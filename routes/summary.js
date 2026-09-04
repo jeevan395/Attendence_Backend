@@ -2,15 +2,25 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
 
+function getISTDateString() {
+  const now = new Date();
+  const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+  const istMs = utcMs + (5.5 * 60 * 60000);
+  const ist = new Date(istMs);
+  const y = ist.getFullYear();
+  const m = String(ist.getMonth() + 1).padStart(2, '0');
+  const d = String(ist.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 router.get('/', async (req, res) => {
   try {
     const { scope = 'today', emp_id, from, to } = req.query;
-
     const params = [];
     let dateFilter = '';
-
     if (scope === 'today') {
-      dateFilter = 'AND login_date = CURDATE()';
+      dateFilter = 'AND login_date = ?';
+      params.push(getISTDateString());
     } else {
       if (from) {
         dateFilter += ' AND login_date >= ?';
@@ -21,17 +31,14 @@ router.get('/', async (req, res) => {
         params.push(to);
       }
     }
-
     let empFilter = '';
     if (emp_id && emp_id !== 'all') {
       empFilter = 'AND emp_id = ?';
       params.push(emp_id);
     }
-
     const groupCols = scope === 'today' ? 'emp_id, emp_name' : 'emp_id, emp_name, login_date';
     const dateSelect = scope === 'today' ? '' : 'login_date,';
     const orderBy = scope === 'today' ? 'first_login DESC' : 'login_date DESC, first_login DESC';
-
     const sql = `
       SELECT
         emp_id,
@@ -57,9 +64,7 @@ router.get('/', async (req, res) => {
       ORDER BY ${orderBy}
       LIMIT 500
     `;
-
     const [rows] = await pool.query(sql, params);
-
     const result = rows.map(r => ({
       empId: r.emp_id,
       empName: r.emp_name,
@@ -69,12 +74,10 @@ router.get('/', async (req, res) => {
       totalSeconds: Number(r.total_seconds) || 0,
       active: !!r.is_active
     }));
-
     res.json({ scope, count: result.length, data: result });
   } catch (err) {
     console.error('summary error', err);
     res.status(500).json({ error: 'Failed to fetch summary' });
   }
 });
-
 module.exports = router;
