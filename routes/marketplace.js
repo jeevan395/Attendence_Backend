@@ -1,0 +1,100 @@
+const express = require("express");
+const router = express.Router();
+const pool = require("../db/pool");
+
+// Haversine formula - distance in km between two lat/long points
+function getDistanceKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+// Main search - GET /api/marketplace/search
+router.get("/search", async (req, res) => {
+  try {
+    const { product, lat, lng, minPrice, maxPrice, maxDistance, sort } = req.query;
+
+    let query = `
+      SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
+             sls.Product_Image, sls.shop_id,
+             si.shop_name, si.owner_name, si.contact_number, si.address,
+             si.latitude, si.longitude
+      FROM stock_live_status sls
+      JOIN shop_info si ON sls.shop_id = si.shop_id
+      WHERE sls.available_qty > 0
+        AND sls.batch_status = 'ACTIVE'
+        AND si.status = 'active'
+    `;
+    const params = [];
+
+    if (product) {
+      query += " AND sls.product_name LIKE ?";
+      params.push(`%${product}%`);
+    }
+    if (minPrice) {
+      query += " AND sls.selling_price >= ?";
+      params.push(Number(minPrice));
+    }
+    if (maxPrice) {
+      query += " AND sls.selling_price <= ?";
+      params.push(Number(maxPrice));
+    }
+
+    const [rows] = await pool.query(query, params);
+
+    // add distance to each row (only if customer's lat/lng was given)
+    let results = rows.map(row => {
+      let distanceKm = null;
+      if (lat && lng && row.latitude && row.longitude) {
+        distanceKm = getDistanceKm(Number(lat), Number(lng), Number(row.latitude), Number(row.longitude));
+      }
+      return { ...row, distanceKm };
+    });
+
+    // filter by max distance if given
+    if (maxDistance) {
+      results = results.filter(r => r.distanceKm !== null && r.distanceKm <= Number(maxDistance));
+    }
+
+    // sort
+    if (sort === "price") {
+      results.sort((a, b) => a.selling_price - b.selling_price);
+    } else if (sort === "distance" && lat && lng) {
+      results.sort((a, b) => (a.distanceKm ?? 99999) - (b.distanceKm ?? 99999));
+    }
+
+    res.json(results);
+  } catch (err) {
+    console.error("Error in marketplace search:", err);
+    res.status(500).json({ error: "Failed to search products" });
+  }
+});
+
+// Autocomplete suggestions - GET /api/marketplace/suggest?q=sun
+router.get("/suggest", async (req, res) => {
+  try {
+    const { q } = req.query;
+    if (!q) return res.json([]);
+
+    const [rows] = await pool.query(
+      `SELECT DISTINCT product_name
+       FROM stock_live_status
+       WHERE product_name LIKE ? AND batch_status = 'ACTIVE' AND available_qty > 0
+       LIMIT 10`,
+      [`%${q}%`]
+    );
+
+    res.json(rows.map(r => r.product_name));
+  } catch (err) {
+    console.error("Error in marketplace suggest:", err);
+    res.status(500).json({ error: "Failed to fetch suggestions" });
+  }
+});
+
+module.exports = router;
