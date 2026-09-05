@@ -6,7 +6,6 @@ const pool = require('../db/pool');
 // this table's text date format: DD-MM-YYYY
 function getISTDateStringDMY() {
   const now = new Date();
-  // Shift to IST (UTC+5:30)
   const istOffsetMs = 5.5 * 60 * 60 * 1000;
   const ist = new Date(now.getTime() + istOffsetMs + now.getTimezoneOffset() * 60000);
   const dd = String(ist.getDate()).padStart(2, '0');
@@ -15,26 +14,19 @@ function getISTDateStringDMY() {
   return `${dd}-${mm}-${yyyy}`;
 }
 
-// Convert "05-09-2026" + "01:42:12 AM" into a full ISO datetime string
 function buildIsoDateTime(dateStr, timeStr) {
   if (!dateStr || !timeStr) return null;
-
   const [day, month, year] = dateStr.split('-').map(Number);
-
   const match = timeStr.trim().match(/^(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);
   if (!match) return null;
-
   let [, hh, mm, ss, ampm] = match;
   hh = parseInt(hh, 10);
   if (ampm.toUpperCase() === 'PM' && hh !== 12) hh += 12;
   if (ampm.toUpperCase() === 'AM' && hh === 12) hh = 0;
-
   const pad = (n) => String(n).padStart(2, '0');
-  // Build as IST offset ISO string
   return `${year}-${pad(month)}-${pad(day)}T${pad(hh)}:${mm}:${ss}+05:30`;
 }
 
-// Convert "00:07:29" into total seconds
 function durationToSeconds(durationStr) {
   if (!durationStr) return 0;
   const parts = durationStr.split(':').map(Number);
@@ -43,15 +35,13 @@ function durationToSeconds(durationStr) {
   return h * 3600 + m * 60 + s;
 }
 
-// Convert one raw DB row into the shape the frontend expects
 function formatRow(row) {
   const logoutRaw = row['LOGOUT'];
   const isActive = !logoutRaw || logoutRaw.trim() === '';
-
   return {
     empId: row['EMP ID'],
     empName: row['EMP Name'],
-    date: row['Date'].split('-').reverse().join('-'), // converts 05-09-2026 → 2026-09-05
+    date: row['Date'].split('-').reverse().join('-'),
     firstLogin: buildIsoDateTime(row['Date'], row['LOGIN']),
     lastLogout: isActive ? null : buildIsoDateTime(row['Date'], row['LOGOUT']),
     totalSeconds: durationToSeconds(row['Duration']),
@@ -62,7 +52,6 @@ function formatRow(row) {
 router.get('/', async (req, res) => {
   try {
     const scope = req.query.scope || 'today';
-
     let rows;
     if (scope === 'today') {
       const todayDMY = getISTDateStringDMY();
@@ -72,12 +61,27 @@ router.get('/', async (req, res) => {
       );
       rows = result;
     } else {
-      // scope === 'all'
       const [result] = await pool.query('SELECT * FROM emp_login_logout_all');
       rows = result;
     }
 
     const formatted = rows.map(formatRow);
+
+    // Cross-check with sessions table for real-time active status
+    const todayISO = new Date().toISOString().slice(0, 10);
+    const [activeSessions] = await pool.query(
+      'SELECT DISTINCT emp_id FROM sessions WHERE login_date = ? AND (logout_time IS NULL OR logout_time = "")',
+      [todayISO]
+    );
+    const activeIds = new Set(activeSessions.map(r => r.emp_id));
+
+    formatted.forEach(row => {
+      if (activeIds.has(row.empId)) {
+        row.active = true;
+        row.lastLogout = null;
+      }
+    });
+
     res.json({ data: formatted });
   } catch (err) {
     console.error('Error in /api/summary:', err);
