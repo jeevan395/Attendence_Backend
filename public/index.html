@@ -122,9 +122,12 @@ function initials(name){
   if(!name) return "?";
   const parts = name.trim().split(/\s+/);
   return ((parts[0][0]||"") + (parts[1] ? parts[1][0] : "")).toUpperCase();
-}function fmtTime(iso){
+}
+  function fmtTime(iso){
   if(!iso) return "—";
-  return String(iso).split(" ")[1]?.substring(0,5) || "—";
+  const d = new Date(iso);
+  if(isNaN(d)) return "—";
+  return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 }
 function fmtDate(iso){
   if(!iso) return "—";
