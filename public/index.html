@@ -202,7 +202,7 @@ function renderSubTabs(){
 function renderFilters(){
   filtersGrid.innerHTML = "";
 
-  if(state.main === "attendance"){
+    if(state.main === "attendance"){
     const empField = document.createElement("div");
     empField.className = "field";
     empField.innerHTML = `<label>Employee</label>
@@ -250,16 +250,16 @@ function renderFilters(){
     const fTo = document.getElementById("fTo");
     if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
 
-  } else {
+    } else {
     const empField = document.createElement("div");
     empField.className = "field";
-    empField.innerHTML = `<label>Employee</label>
+    empField.innerHTML = `<label>Source</label>
       <select id="sEmp">
-        <option value="">All employees</option>
-        ${state.employees.map(e=>`<option value="${e.empId}" ${state.salesEmp===e.empId?"selected":""}>${e.empName}</option>`).join("")}
+        <option value="">All sources</option>
+        <option value="J1" ${state.salesEmp==="J1"?"selected":""}>J1</option>
+        <option value="J2" ${state.salesEmp==="J2"?"selected":""}>J2</option>
       </select>`;
     filtersGrid.appendChild(empField);
-
     const prodField = document.createElement("div");
     prodField.className = "field";
     prodField.innerHTML = `<label>Product</label><input type="text" id="sProduct" list="productList" placeholder="Search product" value="${state.salesProduct}"><datalist id="productList">${state.productList.map(p=>`<option value="${p}">`).join("")}</datalist>`;
