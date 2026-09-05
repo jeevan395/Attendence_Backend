@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const pool = require("../db/pool");
 
-router.get("/stock", async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const { search, minQty, maxQty, source } = req.query;
 
