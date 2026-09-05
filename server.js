@@ -7,6 +7,7 @@ const summaryRoutes = require('./routes/summary');
 const liveRoutes = require('./routes/live');
 const testRoutes = require('./routes/test');
 const salesRoutes = require('./routes/sales');
+const stockRoutes = require('./routes/stock');
 const { startWatcher } = require('./sockets/watcher');
 const app = express();
 app.use(express.static('public'));
@@ -16,6 +17,7 @@ app.use('/api/summary', summaryRoutes);
 app.use('/api/live', liveRoutes);
 app.use('/api/test', testRoutes);
 app.use('/api/sales', salesRoutes);
+app.use('/api/stock', stockRoutes);
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 const server = http.createServer(app);
 const io = new Server(server, {
