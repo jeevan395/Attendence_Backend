@@ -47,24 +47,19 @@ async function pollOnce(io) {
 async function pollSalesOnce(io) {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM sales ORDER BY created_at DESC LIMIT 20`
+      `SELECT * FROM sales ORDER BY sale_id DESC LIMIT 20`
     );
     if (rows.length === 0) return;
 
-    const newestId = rows[0].id || rows[0].created_at;
+    const newestId = rows[0].sale_id;
 
     if (lastSaleId === null) {
       lastSaleId = newestId;
       return;
     }
 
-    if (newestId !== lastSaleId) {
-      const newRows = [];
-      for (const r of rows) {
-        const rId = r.id || r.created_at;
-        if (rId === lastSaleId) break;
-        newRows.push(r);
-      }
+    if (newestId > lastSaleId) {
+      const newRows = rows.filter(r => r.sale_id > lastSaleId);
       newRows.reverse().forEach(r => {
         io.emit('sale:new', r);
       });
@@ -74,7 +69,6 @@ async function pollSalesOnce(io) {
     console.error('sales watcher poll error', err);
   }
 }
-
 function startWatcher(io) {
   pool.query(
     `SELECT session_id, logout_time FROM sessions WHERE login_date = CURDATE()`
