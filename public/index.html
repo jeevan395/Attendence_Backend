@@ -134,7 +134,7 @@ function fmtDate(iso){
 }
 function fmtDateTime(iso){
   if(!iso) return "—";
-  const d = new Date(iso + "Z");
+  const d = new Date(iso);
   if(isNaN(d)) return "—";
   return d.toLocaleDateString([], {day:"2-digit",month:"short", timeZone:"Asia/Kolkata"}) + ", " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit", timeZone:"Asia/Kolkata"});
 }
