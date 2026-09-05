@@ -56,7 +56,7 @@ router.get('/', async (req, res) => {
     if (scope === 'today') {
       const todayDMY = getISTDateStringDMY();
       const [result] = await pool.query(
-        'SELECT * FROM emp_login_logout_all WHERE `Date` = ?',
+        'SELECT * FROM emp_login_logout_all',
         [todayDMY]
       );
       rows = result;
