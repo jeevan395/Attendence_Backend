@@ -13,6 +13,18 @@ function getISTDateString() {
   return `${y}-${m}-${d}`;
 }
 
+function toIstIso(dbTime) {
+  if (!dbTime) return null;
+  const d = new Date(dbTime);
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const da = String(d.getDate()).padStart(2, '0');
+  const h = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  const s = String(d.getSeconds()).padStart(2, '0');
+  return `${y}-${mo}-${da}T${h}:${mi}:${s}+05:30`;
+}
+
 router.get('/', async (req, res) => {
   try {
     const { emp_id, from_time, to_time } = req.query;
@@ -46,7 +58,7 @@ router.get('/', async (req, res) => {
         empId: r.emp_id,
         empName: r.emp_name,
         type: 'login',
-        time: r.login_time,
+        time: toIstIso(r.login_time),
         sourceFile: r.source_file
       });
       if (hasLogout) {
@@ -55,7 +67,7 @@ router.get('/', async (req, res) => {
           empId: r.emp_id,
           empName: r.emp_name,
           type: 'logout',
-          time: r.logout_time,
+          time: toIstIso(r.logout_time),
           durationSeconds: r.duration_seconds,
           sourceFile: r.source_file
         });
@@ -68,4 +80,5 @@ router.get('/', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch live activity' });
   }
 });
+
 module.exports = router;
