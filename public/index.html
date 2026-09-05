@@ -394,12 +394,41 @@ function renderSummary(rows){
   content.innerHTML = mobile + desktop;
 }
 
-function renderLive(rows){
-  countPill.textContent = `${rows.length} event${rows.length===1?"":"s"}`;
-  if(rows.length===0){
-    content.innerHTML = emptyState("No login or logout activity today yet.");
-    return;
+function mergeLiveEvents(rows){
+  const merged = [];
+  const used = new Set();
+  for(let i=0;i<rows.length;i++){
+    if(used.has(i)) continue;
+    const r = rows[i];
+    if(r.type === "logout"){
+      let loginIdx = -1;
+      for(let j=i+1;j<rows.length;j++){
+        if(used.has(j)) continue;
+        if(rows[j].type==="login" && rows[j].empId===r.empId && rows[j].sourceFile===r.sourceFile){
+          loginIdx = j; break;
+        }
+      }
+      const loginRow = loginIdx>=0 ? rows[loginIdx] : null;
+      if(loginIdx>=0) used.add(loginIdx);
+      merged.push({
+        empId:r.empId, empName:r.empName, sourceFile:r.sourceFile,
+        loginTime: loginRow ? loginRow.time : null,
+        logoutTime: r.time,
+        durationSeconds: r.durationSeconds,
+        active:false
+      });
+    } else {
+      merged.push({
+        empId:r.empId, empName:r.empName, sourceFile:r.sourceFile,
+        loginTime:r.time, logoutTime:null, durationSeconds:null, active:true
+      });
+    }
+    used.add(i);
   }
+  return merged;
+}
+
+function renderLive(rows){
   const norm = rows.map(r=>({
     empId: r.empId || r.emp_id,
     empName: r.empName || r.emp_name,
@@ -408,35 +437,40 @@ function renderLive(rows){
     durationSeconds: r.durationSeconds !== undefined ? r.durationSeconds : r.duration_seconds,
     sourceFile: r.sourceFile || r.source_file || null
   }));
+  const sessions = mergeLiveEvents(norm);
 
-  const mobile = `<div class="cards mobile-only">${norm.map(r=>{
+  countPill.textContent = `${sessions.length} session${sessions.length===1?"":"s"}`;
+  if(sessions.length===0){
+    content.innerHTML = emptyState("No login or logout activity today yet.");
+    return;
+  }
+
+  const mobile = `<div class="cards mobile-only">${sessions.map(r=>{
     const c = accentFor(r.empId||"");
-    const isLogin = r.type==="login";
     return `<div class="emp-card" style="border-left-color:${c}">
       <div class="emp-top">
         <div class="avatar" style="background:${tint(c)};color:${c}">${initials(r.empName)}</div>
         <div><p class="emp-name">${r.empName||"Unknown"}</p><p class="emp-id">${r.empId||""}</p></div>
-        <span class="pill ${isLogin?"active":"offline"}">${isLogin?"Logged in":"Logged out"}</span>
+        <span class="pill ${r.active?"active":"offline"}">${r.active?"Active":"Ended"}</span>
       </div>
-      <div class="emp-stats" style="grid-template-columns:1fr 1fr 1fr">
-        <div><p class="stat-label">Time</p><p class="stat-val">${fmtTime(r.time)}</p></div>
-        <div><p class="stat-label">Session length</p><p class="stat-val">${r.durationSeconds!==undefined?fmtDuration(r.durationSeconds):"—"}</p></div>
-        <div><p class="stat-label">Source</p><p class="stat-val">${r.sourceFile||"—"}</p></div>
+      <div class="emp-stats">
+        <div><p class="stat-label">Login</p><p class="stat-val">${fmtTime(r.loginTime)}</p></div>
+        <div><p class="stat-label">Logout</p><p class="stat-val">${fmtTime(r.logoutTime)}</p></div>
+        <div><p class="stat-label">Duration</p><p class="stat-val">${r.durationSeconds!=null?fmtDuration(r.durationSeconds):"—"}</p></div>
       </div>
     </div>`;
   }).join("")}</div>`;
 
   const desktop = `<div class="desktop-only"><table>
-    <thead><tr><th>Employee</th><th>Event</th><th>Time</th><th>Session length</th><th>Source</th></tr></thead>
-    <tbody>${norm.map(r=>{
+    <thead><tr><th>Employee</th><th>Login</th><th>Logout</th><th>Duration</th><th>Source</th></tr></thead>
+    <tbody>${sessions.map(r=>{
       const c = accentFor(r.empId||"");
-      const isLogin = r.type==="login";
       return `<tr>
         <td><div class="name-cell"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:${tint(c)};color:${c}">${initials(r.empName)}</div>
         <div><div style="font-weight:600">${r.empName||"Unknown"}</div><div style="font-size:11.5px;color:var(--ink-soft)">${r.empId||""}</div></div></div></td>
-        <td><span class="pill ${isLogin?"active":"offline"}">${isLogin?"Logged in":"Logged out"}</span></td>
-        <td>${fmtTime(r.time)}</td>
-        <td>${r.durationSeconds!==undefined?fmtDuration(r.durationSeconds):"—"}</td>
+        <td>${fmtTime(r.loginTime)}</td>
+        <td>${fmtTime(r.logoutTime)}</td>
+        <td>${r.durationSeconds!=null?fmtDuration(r.durationSeconds):"—"}</td>
         <td>${r.sourceFile||"—"}</td>
       </tr>`;
     }).join("")}</tbody>
