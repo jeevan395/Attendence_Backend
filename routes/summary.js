@@ -51,7 +51,7 @@ function formatRow(row) {
   return {
     empId: row['EMP ID'],
     empName: row['EMP Name'],
-    date: row['Date'],
+    date: row['Date'].split('-').reverse().join('-'), // converts 05-09-2026 → 2026-09-05
     firstLogin: buildIsoDateTime(row['Date'], row['LOGIN']),
     lastLogout: isActive ? null : buildIsoDateTime(row['Date'], row['LOGOUT']),
     totalSeconds: durationToSeconds(row['Duration']),
