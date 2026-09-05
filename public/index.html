@@ -298,6 +298,12 @@ function emptyState(msg){
 }
 
 function renderSummary(rows){
+  rows.sort((a,b)=>{
+    if(a.active !== b.active) return a.active ? -1 : 1;
+    if(a.active) return new Date(a.firstLogin) - new Date(b.firstLogin);
+    return new Date(a.lastLogout) - new Date(b.lastLogout);
+  });
+
   countPill.textContent = `${rows.length} record${rows.length===1?"":"s"}`;
   if(rows.length===0){
     content.innerHTML = emptyState(state.scope==="today" ? "No logins recorded today yet." : "No records for this filter.");
@@ -381,7 +387,13 @@ function renderLive(rows){
     durationSeconds: r.durationSeconds !== undefined ? r.durationSeconds : r.duration_seconds,
     sourceFile: r.sourceFile || r.source_file || null
   }));
-  const sessions = mergeLiveEvents(norm);
+    const sessions = mergeLiveEvents(norm);
+
+  sessions.sort((a,b)=>{
+    if(a.active !== b.active) return a.active ? -1 : 1;
+    if(a.active) return new Date(a.loginTime) - new Date(b.loginTime);
+    return new Date(a.logoutTime) - new Date(b.logoutTime);
+  });
 
   countPill.textContent = `${sessions.length} session${sessions.length===1?"":"s"}`;
   if(sessions.length===0){
