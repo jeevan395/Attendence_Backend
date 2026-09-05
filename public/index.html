@@ -289,8 +289,8 @@ const filtersGrid = document.getElementById("filtersGrid");
 const connDot = document.getElementById("connDot");
 const connText = document.getElementById("connText");
 
-tabSummary.onclick = () => { state.view="summary"; render(); };
-tabLive.onclick = () => { state.view="live"; render(); };
+tabSummary.onclick = () => { state.view="summary"; render(); loadData(); };
+tabLive.onclick = () => { state.view="live"; render(); loadData(); };
 
 function renderFilters(){
   filtersGrid.innerHTML = "";
