@@ -34,7 +34,7 @@ router.get("/search", async (req, res) => {
     const params = [];
 
     if (product) {
-      query += " AND sls.product_name LIKE ?";
+      query += " AND LOWER(sls.product_name) LIKE LOWER(?)";
       params.push(`%${product}%`);
     }
     if (minPrice) {
