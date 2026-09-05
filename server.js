@@ -6,6 +6,7 @@ const { Server } = require('socket.io');
 
 const summaryRoutes = require('./routes/summary');
 const liveRoutes = require('./routes/live');
+const testRoutes = require('./routes/test');
 const { startWatcher } = require('./sockets/watcher');
 
 const app = express();
@@ -14,6 +15,7 @@ app.use(express.json());
 
 app.use('/api/summary', summaryRoutes);
 app.use('/api/live', liveRoutes);
+app.use('/api/test', testRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
