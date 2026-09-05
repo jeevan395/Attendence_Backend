@@ -2,12 +2,21 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
 
+router.get('/products', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT DISTINCT product_name FROM sales ORDER BY product_name');
+    res.json({ data: rows.map(r => r.product_name) });
+  } catch (err) {
+    console.error('Error in /api/sales/products:', err);
+    res.status(500).json({ error: 'Failed to fetch product list' });
+  }
+});
+
 router.get('/', async (req, res) => {
   try {
     const { emp_id, product, from, to } = req.query;
     let query = 'SELECT product_name, quantity, total_amount, sold_by, created_at FROM sales WHERE 1=1';
     const params = [];
-
     if (emp_id) {
       query += ' AND sold_by = ?';
       params.push(emp_id);
@@ -25,9 +34,7 @@ router.get('/', async (req, res) => {
       params.push(`${to} 23:59:59`);
     }
     query += ' ORDER BY created_at DESC';
-
     const [rows] = await pool.query(query, params);
-
     let empMap = {};
     try {
       const [empRows] = await pool.query('SELECT * FROM employees');
@@ -37,7 +44,6 @@ router.get('/', async (req, res) => {
         if (id) empMap[id] = name || id;
       });
     } catch (e) {}
-
     const formatted = rows.map(r => ({
       product: r.product_name,
       quantity: Number(r.quantity),
@@ -46,7 +52,6 @@ router.get('/', async (req, res) => {
       empName: empMap[r.sold_by] || r.sold_by,
       dateTime: r.created_at
     }));
-
     res.json({ data: formatted });
   } catch (err) {
     console.error('Error in /api/sales:', err);
