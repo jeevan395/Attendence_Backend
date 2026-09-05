@@ -363,8 +363,9 @@ function mergeLiveEvents(rows){
       }
       const loginRow = loginIdx>=0 ? rows[loginIdx] : null;
       if(loginIdx>=0) used.add(loginIdx);
-      merged.push({
-        empId:r.empId, empName:r.empName, sourceFile:r.sourceFile,
+            merged.push({
+        empId:r.empId, empName:r.empName,
+        sourceFile: r.sourceFile || (loginRow ? loginRow.sourceFile : null),
         loginTime: loginRow ? loginRow.time : null,
         logoutTime: r.time,
         durationSeconds: r.durationSeconds,
@@ -574,6 +575,7 @@ socket.on("sale:new", (row)=>{
   await loadProductList();
   render();
   await loadData();
+  setInterval(loadData, 15000);
 })();
 </script>
 </body>
