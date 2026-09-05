@@ -176,7 +176,8 @@ let state = {
   salesProduct: "",
   salesFrom: "",
   salesTo: "",
-  productList: [],
+   productList: [],
+  stockProductList: [],
   stockSearch: "",
   stockMinQty: "",
   stockMaxQty: "",
@@ -304,7 +305,7 @@ function renderFilters(){
     } else {
     const searchField = document.createElement("div");
     searchField.className = "field";
-    searchField.innerHTML = `<label>Search product</label><input type="text" id="stkSearch" placeholder="Product name" value="${state.stockSearch}">`;
+    searchField.innerHTML = `<label>Search product</label><input type="text" id="stkSearch" list="stkProductList" placeholder="Product name" value="${state.stockSearch}"><datalist id="stkProductList">${state.stockProductList.map(p=>`<option value="${p}">`).join("")}</datalist>`;
     filtersGrid.appendChild(searchField);
 
     const minField = document.createElement("div");
@@ -557,6 +558,15 @@ let lastSummaryRows = [];
 let lastLiveRows = [];
 let lastSalesRows = [];
 let lastStockRows = [];
+  async function loadStockProductList(){
+  try{
+    const res = await fetch(`${API_BASE}/api/stock`);
+    const json = await res.json();
+    const rows = Array.isArray(json) ? json : (json.data || []);
+    const names = [...new Set(rows.map(r=>r.product_name))].sort();
+    state.stockProductList = names;
+  }catch(e){}
+}
 async function loadProductList(){
   try{
     const res = await fetch(`${API_BASE}/api/sales/products`);
@@ -668,6 +678,7 @@ socket.on("sale:new", (row)=>{
 (async function init(){
   await loadEmployeeList();  
   await loadProductList();
+  await loadStockProductList();
   render();
   await loadData();
   setInterval(loadData, 15000);
