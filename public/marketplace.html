@@ -131,9 +131,16 @@
 
 <script>
   const API_BASE = ""; // same site, so leave empty
-  let myLat = null, myLng = null;
+    let myLat = null, myLng = null;
   let currentSort = "distance";
   let currentResults = [];
+  let maxDistance = null;
+
+  function toggleDistanceFilter(){
+    maxDistance = maxDistance ? null : 5;
+    document.getElementById('distFilter').classList.toggle('active', !!maxDistance);
+    runSearch();
+  }
 
   // 1. Try to get customer's GPS location on load
   function detectLocation(){
@@ -152,7 +159,8 @@
       document.getElementById('locStatus').textContent = "Location not supported — tap Change";
     }
   }
-  detectLocation();
+    detectLocation();
+  runSearch();
 
   // 2. Manual location search via OpenStreetMap (free, no key)
   async function askManualLocation(){
@@ -212,17 +220,17 @@
   }
 
   // 4. Run the actual search
-  async function runSearch(){
+    async function runSearch(){
     const product = document.getElementById('searchInput').value.trim();
-    if (!product) return;
     document.getElementById('resultsLabel').textContent = "Searching...";
-    let url = `${API_BASE}/api/marketplace/search?product=${encodeURIComponent(product)}&sort=${currentSort}`;
+    let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}`;
+    if (product) url += `&product=${encodeURIComponent(product)}`;
     if (myLat && myLng) url += `&lat=${myLat}&lng=${myLng}`;
+    if (maxDistance) url += `&maxDistance=${maxDistance}`;
     const res = await fetch(url);
     currentResults = await res.json();
     renderResults();
   }
-
   function renderResults(){
     const list = document.getElementById('list');
     const label = document.getElementById('resultsLabel');
