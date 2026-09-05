@@ -2,13 +2,22 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
 
+function getISTDateString() {
+  const now = new Date();
+  const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+  const istMs = utcMs + (5.5 * 60 * 60000);
+  const ist = new Date(istMs);
+  const y = ist.getFullYear();
+  const m = String(ist.getMonth() + 1).padStart(2, '0');
+  const d = String(ist.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 router.get('/', async (req, res) => {
   try {
     const { emp_id, from_time, to_time } = req.query;
-
-    const params = [];
-    let filters = "WHERE login_date = CURDATE()";
-
+    const params = [getISTDateString()];
+    let filters = "WHERE login_date = ?";
     if (emp_id && emp_id !== 'all') {
       filters += ' AND emp_id = ?';
       params.push(emp_id);
@@ -21,17 +30,14 @@ router.get('/', async (req, res) => {
       filters += ' AND TIME(login_time) <= ?';
       params.push(to_time);
     }
-
     const sql = `
-      SELECT session_id, emp_id, emp_name, login_time, logout_time, duration_seconds
+      SELECT session_id, emp_id, emp_name, login_time, logout_time, duration_seconds, source_file
       FROM sessions
       ${filters}
       ORDER BY login_time DESC
       LIMIT 200
     `;
-
     const [rows] = await pool.query(sql, params);
-
     const events = [];
     rows.forEach(r => {
       const hasLogout = r.logout_time && r.logout_time !== '0000-00-00 00:00:00';
@@ -40,7 +46,8 @@ router.get('/', async (req, res) => {
         empId: r.emp_id,
         empName: r.emp_name,
         type: 'login',
-        time: r.login_time
+        time: r.login_time,
+        sourceFile: r.source_file
       });
       if (hasLogout) {
         events.push({
@@ -48,18 +55,17 @@ router.get('/', async (req, res) => {
           empId: r.emp_id,
           empName: r.emp_name,
           type: 'logout',
-          time: r.logout_time
+          time: r.logout_time,
+          durationSeconds: r.duration_seconds,
+          sourceFile: r.source_file
         });
       }
     });
-
     events.sort((a, b) => new Date(b.time) - new Date(a.time));
-
     res.json({ count: events.length, data: events.slice(0, 200) });
   } catch (err) {
     console.error('live feed error', err);
     res.status(500).json({ error: 'Failed to fetch live activity' });
   }
 });
-
 module.exports = router;
