@@ -84,10 +84,10 @@ router.get("/suggest", async (req, res) => {
 
     const [rows] = await pool.query(
       `SELECT DISTINCT product_name
-       FROM stock_live_status
-       WHERE product_name LIKE ? AND batch_status = 'ACTIVE' AND available_qty > 0
-       LIMIT 10`,
-      [`%${q}%`]
+ FROM stock_live_status
+ WHERE LOWER(product_name) LIKE LOWER(?) AND batch_status = 'ACTIVE' AND available_qty > 0
+ LIMIT 10`,
+[`%${q}%`]
     );
 
     res.json(rows.map(r => r.product_name));
