@@ -10,6 +10,7 @@ const testRoutes = require('./routes/test');
 const { startWatcher } = require('./sockets/watcher');
 
 const app = express();
+app.use(express.static('public'));
 app.use(cors());
 app.use(express.json());
 
