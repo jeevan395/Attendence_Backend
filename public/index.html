@@ -392,11 +392,6 @@ function renderLive(rows){
   }));
     const sessions = mergeLiveEvents(norm);
 
-                     sessions.sort((a,b)=>{
-    if(a.active !== b.active) return a.active ? -1 : 1;
-    return new Date(a.loginTime) - new Date(b.loginTime);
-  });
-
   countPill.textContent = `${sessions.length} session${sessions.length===1?"":"s"}`;
   if(sessions.length===0){
     content.innerHTML = emptyState("No login or logout activity today yet.");
