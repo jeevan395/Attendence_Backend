@@ -532,7 +532,11 @@ async function loadData(){
 }
 
 const socket = io(API_BASE, { transports: ["websocket","polling"] });
-socket.on("connect", ()=>{ connDot.className="dot on"; connText.textContent="Live"; });
+socket.on("connect", ()=>{
+  connDot.className="dot on";
+  connText.textContent="Live";
+  loadData();
+});
 socket.on("disconnect", ()=>{ connDot.className="dot off"; connText.textContent="Disconnected"; });
 socket.on("connect_error", ()=>{ connDot.className="dot off"; connText.textContent="Connecting…"; });
 
@@ -556,7 +560,7 @@ socket.on("sale:new", (row)=>{
   if(state.main==="sales"){
     const newRow = {
       product: row.product_name,
-      quantity: row.quantity,
+      quantity: Number(row.quantity),
       totalAmount: row.total_amount,
       source: row.sold_by,
       dateTime: row.sale_date
