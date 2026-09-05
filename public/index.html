@@ -24,7 +24,7 @@
   .dot.on{background:#1F9D6E;} .dot.off{background:#D9642F;}
 
   .main-tabs{display:flex;gap:8px;margin-bottom:12px;}
-  .main-tab{flex:1;text-align:center;padding:12px 10px;border-radius:12px;font-family:'Manrope',sans-serif;font-weight:700;font-size:17px;color:var(--ink-soft);cursor:pointer;user-select:none;border:1px solid var(--border);background:var(--card);}
+  .main-tab{flex:1;text-align:center;padding:12px 10px;border-radius:12px;font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;border:1px solid var(--border);background:var(--card);}
   .main-tab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
 
   .tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:16px;gap:4px;}
@@ -162,7 +162,7 @@ let state = {
   salesEmp: "",
   salesProduct: "",
   salesFrom: "",
-  salesTo: ""
+  salesTo: "",   productList: []
 };
 
 const mainAttendance = document.getElementById("mainAttendance");
@@ -262,7 +262,7 @@ function renderFilters(){
 
     const prodField = document.createElement("div");
     prodField.className = "field";
-    prodField.innerHTML = `<label>Product</label><input type="text" id="sProduct" placeholder="Search product" value="${state.salesProduct}">`;
+    prodField.innerHTML = `<label>Product</label><input type="text" id="sProduct" list="productList" placeholder="Search product" value="${state.salesProduct}"><datalist id="productList">${state.productList.map(p=>`<option value="${p}">`).join("")}</datalist>`;
     filtersGrid.appendChild(prodField);
 
     const fromField = document.createElement("div");
@@ -276,7 +276,7 @@ function renderFilters(){
     filtersGrid.appendChild(toField);
 
     document.getElementById("sEmp").onchange = e => { state.salesEmp = e.target.value; loadData(); };
-    document.getElementById("sProduct").onchange = e => { state.salesProduct = e.target.value; loadData(); };
+    document.getElementById("sProduct").oninput = e => { state.salesProduct = e.target.value; loadData(); };
     document.getElementById("sFrom").onchange = e => { state.salesFrom = e.target.value; loadData(); };
     document.getElementById("sTo").onchange = e => { state.salesTo = e.target.value; loadData(); };
   }
@@ -464,7 +464,13 @@ function renderSales(rows){
 let lastSummaryRows = [];
 let lastLiveRows = [];
 let lastSalesRows = [];
-
+async function loadProductList(){
+  try{
+    const res = await fetch(`${API_BASE}/api/sales/products`);
+    const json = await res.json();
+    state.productList = json.data || [];
+  }catch(e){}
+}
 async function loadEmployeeList(){
   try{
     const res = await fetch(`${API_BASE}/api/summary?scope=all`);
@@ -538,7 +544,8 @@ socket.on("session:logout", (evt)=>{
 });
 
 (async function init(){
-  await loadEmployeeList();
+  await loadEmployeeList();  
+  await loadProductList();
   render();
   await loadData();
 })();
