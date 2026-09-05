@@ -559,7 +559,7 @@ socket.on("sale:new", (row)=>{
       quantity: row.quantity,
       totalAmount: row.total_amount,
       source: row.sold_by,
-      dateTime: row.created_at
+      dateTime: row.sale_date
     };
     lastSalesRows = [newRow, ...lastSalesRows];
     renderSales(lastSalesRows);
