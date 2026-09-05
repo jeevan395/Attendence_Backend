@@ -35,21 +35,11 @@ router.get('/', async (req, res) => {
     }
     query += ' ORDER BY created_at DESC';
     const [rows] = await pool.query(query, params);
-    let empMap = {};
-    try {
-      const [empRows] = await pool.query('SELECT * FROM employees');
-      empRows.forEach(e => {
-        const id = e.emp_id || e.EMP_ID || e['EMP ID'] || e.empId || e.id;
-        const name = e.emp_name || e.EMP_NAME || e['EMP Name'] || e.empName || e.name;
-        if (id) empMap[id] = name || id;
-      });
-    } catch (e) {}
     const formatted = rows.map(r => ({
       product: r.product_name,
       quantity: Number(r.quantity),
-      totalAmount: Number(r.total_amount),
-      empId: r.sold_by,
-      empName: empMap[r.sold_by] || r.sold_by,
+      totalAmount: Number(r.total_amount),     
+      source: r.sold_by,
       dateTime: r.created_at
     }));
     res.json({ data: formatted });
