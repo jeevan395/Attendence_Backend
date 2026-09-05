@@ -391,6 +391,11 @@ function renderLive(rows){
     sourceFile: r.sourceFile || r.source_file || null
   }));
     const sessions = mergeLiveEvents(norm);
+      sessions.sort((a,b)=>{
+    if(a.active !== b.active) return a.active ? -1 : 1;
+    if(a.active) return new Date(b.loginTime) - new Date(a.loginTime);
+    return new Date(b.logoutTime) - new Date(a.logoutTime);
+  });
 
   countPill.textContent = `${sessions.length} session${sessions.length===1?"":"s"}`;
   if(sessions.length===0){
