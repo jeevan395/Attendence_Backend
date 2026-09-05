@@ -552,7 +552,19 @@ socket.on("session:logout", (evt)=>{
     loadData();
   }
 });
-
+socket.on("sale:new", (row)=>{
+  if(state.main==="sales"){
+    const newRow = {
+      product: row.product_name,
+      quantity: row.quantity,
+      totalAmount: row.total_amount,
+      source: row.sold_by,
+      dateTime: row.created_at
+    };
+    lastSalesRows = [newRow, ...lastSalesRows];
+    renderSales(lastSalesRows);
+  }
+});
 (async function init(){
   await loadEmployeeList();  
   await loadProductList();
