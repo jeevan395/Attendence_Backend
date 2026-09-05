@@ -3,199 +3,67 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Attendance — Live Dashboard</title>
+<title>Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
 <style>
   :root{
-    --bg:#F4F5F7;
-    --card:#FFFFFF;
-    --ink:#1A1D24;
-    --ink-soft:#667085;
-    --ink-faint:#98A2B3;
-    --border:#E4E7EC;
-    --active-bg:#E7F8EF;
-    --active-text:#0F7A47;
-    --offline-bg:#F1F2F4;
-    --offline-text:#667085;
-    --radius:14px;
+    --bg:#F4F5F7; --card:#FFFFFF; --ink:#1A1D24; --ink-soft:#667085; --ink-faint:#98A2B3;
+    --border:#E4E7EC; --active-bg:#E7F8EF; --active-text:#0F7A47;
+    --offline-bg:#F1F2F4; --offline-text:#667085; --radius:14px;
   }
   *{box-sizing:border-box;}
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--ink);
-    font-family:'Inter',sans-serif;
-    -webkit-font-smoothing:antialiased;
-  }
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
   .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 60px;}
-  header.app{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    margin-bottom:18px;
-    gap:12px;
-    flex-wrap:wrap;
-  }
-  header.app h1{
-    font-family:'Manrope',sans-serif;
-    font-weight:800;
-    font-size:22px;
-    margin:0;
-    letter-spacing:-0.01em;
-  }
-  .conn{
-    display:flex;
-    align-items:center;
-    gap:6px;
-    font-size:13px;
-    color:var(--ink-soft);
-  }
+  header.app{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;}
+  header.app h1{font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;margin:0;letter-spacing:-0.01em;}
+  .conn{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-soft);}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-faint);}
-  .dot.on{background:#1F9D6E;}
-  .dot.off{background:#D9642F;}
+  .dot.on{background:#1F9D6E;} .dot.off{background:#D9642F;}
 
-  .tabs{
-    display:flex;
-    background:var(--card);
-    border:1px solid var(--border);
-    border-radius:12px;
-    padding:4px;
-    margin-bottom:16px;
-    gap:4px;
-  }
-  .tab{
-    flex:1;
-    text-align:center;
-    padding:10px 12px;
-    border-radius:9px;
-    font-family:'Manrope',sans-serif;
-    font-weight:700;
-    font-size:14px;
-    color:var(--ink-soft);
-    cursor:pointer;
-    user-select:none;
-    border:none;
-    background:none;
-  }
+  .main-tabs{display:flex;gap:8px;margin-bottom:12px;}
+  .main-tab{flex:1;text-align:center;padding:12px 10px;border-radius:12px;font-family:'Manrope',sans-serif;font-weight:700;font-size:17px;color:var(--ink-soft);cursor:pointer;user-select:none;border:1px solid var(--border);background:var(--card);}
+  .main-tab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  .tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:16px;gap:4px;}
+  .tab{flex:1;text-align:center;padding:10px 12px;border-radius:9px;font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;border:none;background:none;}
   .tab.active{background:var(--ink);color:#fff;}
 
-  .panel{
-    background:var(--card);
-    border:1px solid var(--border);
-    border-radius:16px;
-    padding:16px;
-    margin-bottom:16px;
-  }
-  .filters{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:10px;
-  }
-  .filters .full{grid-column:1 / -1;}
-  .field label{
-    display:block;
-    font-size:12px;
-    color:var(--ink-soft);
-    margin-bottom:5px;
-    font-weight:500;
-  }
-  select,input[type=date],input[type=time]{
-    width:100%;
-    padding:9px 10px;
-    border-radius:9px;
-    border:1px solid var(--border);
-    background:#fff;
-    font-family:'Inter',sans-serif;
-    font-size:13.5px;
-    color:var(--ink);
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;}
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;font-weight:500;}
+  select,input[type=date],input[type=time],input[type=text]{
+    width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:#fff;
+    font-family:'Inter',sans-serif;font-size:13.5px;color:var(--ink);
   }
   select:focus,input:focus{outline:2px solid #2F6FED33;border-color:#2F6FED;}
 
-  .scope-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    margin-bottom:14px;
-    flex-wrap:wrap;
-    gap:10px;
-  }
-  .scope-row h2{
-    font-family:'Manrope',sans-serif;
-    font-size:16px;
-    font-weight:700;
-    margin:0;
-  }
-  .count-pill{
-    font-size:12px;
-    color:var(--ink-soft);
-    background:var(--offline-bg);
-    padding:4px 10px;
-    border-radius:99px;
-    font-weight:500;
-  }
+  .scope-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+  .scope-row h2{font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;margin:0;}
+  .count-pill{font-size:12px;color:var(--ink-soft);background:var(--offline-bg);padding:4px 10px;border-radius:99px;font-weight:500;}
 
-  .cards{display:grid;grid-template-columns:1fr;gap:10px;}
-  .emp-card{
-    background:var(--card);
-    border:1px solid var(--border);
-    border-left-width:4px;
-    border-radius:12px;
-    padding:14px;
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-  }
+  .cards{display:grid;grid-template-columns:1fr;gap:12px;}
+  .emp-card{background:var(--card);border:1px solid var(--border);border-left-width:4px;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;}
   .emp-top{display:flex;align-items:center;gap:10px;}
-  .avatar{
-    width:38px;height:38px;border-radius:50%;
-    display:flex;align-items:center;justify-content:center;
-    font-weight:700;font-size:13px;font-family:'Manrope',sans-serif;
-    flex-shrink:0;
-  }
+  .avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;font-family:'Manrope',sans-serif;flex-shrink:0;}
   .emp-name{font-weight:600;font-size:14.5px;margin:0;}
   .emp-id{font-size:12px;color:var(--ink-soft);margin:0;}
-  .pill{
-    margin-left:auto;
-    font-size:11.5px;
-    font-weight:600;
-    padding:4px 10px;
-    border-radius:99px;
-    white-space:nowrap;
-  }
+  .pill{margin-left:auto;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap;}
   .pill.active{background:var(--active-bg);color:var(--active-text);}
   .pill.offline{background:var(--offline-bg);color:var(--offline-text);}
-  .emp-stats{
-    display:grid;
-    grid-template-columns:1fr 1fr 1fr;
-    gap:8px;
-    border-top:1px solid var(--border);
-    padding-top:10px;
-  }
-  .stat-label{font-size:10.5px;color:var(--ink-soft);margin:0 0 3px;text-transform:none;}
+  .emp-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;border-top:1px solid var(--border);padding-top:10px;}
+  .stat-label{font-size:10.5px;color:var(--ink-soft);margin:0 0 3px;}
   .stat-val{font-size:12.5px;font-weight:600;margin:0;}
 
   table{width:100%;border-collapse:collapse;font-size:13.5px;}
-  thead th{
-    text-align:left;
-    font-size:11.5px;
-    color:var(--ink-soft);
-    font-weight:600;
-    padding:8px 10px;
-    border-bottom:1px solid var(--border);
-  }
+  thead th{text-align:left;font-size:11.5px;color:var(--ink-soft);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border);}
   tbody td{padding:10px;border-bottom:1px solid var(--border);}
   tbody tr:last-child td{border-bottom:none;}
   .name-cell{display:flex;align-items:center;gap:10px;}
 
-  .empty{
-    text-align:center;
-    padding:36px 16px;
-    color:var(--ink-soft);
-    font-size:13.5px;
-  }
+  .empty{text-align:center;padding:36px 16px;color:var(--ink-soft);font-size:13.5px;}
   .empty .big{font-size:26px;margin-bottom:6px;}
 
   .desktop-only{display:none;}
@@ -210,14 +78,16 @@
 <body>
 <div class="wrap">
   <header class="app">
-    <h1>Attendance dashboard</h1>
+    <h1>Dashboard</h1>
     <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
   </header>
 
-  <div class="tabs">
-    <button class="tab active" id="tabSummary">Daily summary</button>
-    <button class="tab" id="tabLive">Live activity</button>
+  <div class="main-tabs">
+    <div class="main-tab active" id="mainAttendance">Attendance</div>
+    <div class="main-tab" id="mainSales">Sales</div>
   </div>
+
+  <div class="tabs" id="subTabsWrap"></div>
 
   <div class="panel" id="filtersPanel">
     <div class="filters" id="filtersGrid"></div>
@@ -236,9 +106,9 @@
 const API_BASE = "https://attendence-backend-c50y.onrender.com";
 const ACCENTS = ["#2F6FED","#D9642F","#1F9D6E","#8B5CF6","#B8860B","#0EA5A5"];
 
-function accentFor(empId){
+function accentFor(id){
   let h = 0;
-  for(let i=0;i<empId.length;i++) h = (h*31 + empId.charCodeAt(i)) >>> 0;
+  for(let i=0;i<(id||"").length;i++) h = (h*31 + id.charCodeAt(i)) >>> 0;
   return ACCENTS[h % ACCENTS.length];
 }
 function tint(hex){
@@ -262,6 +132,12 @@ function fmtDate(iso){
   if(isNaN(d)) return "—";
   return d.toLocaleDateString([], {day:"2-digit",month:"short"});
 }
+function fmtDateTime(iso){
+  if(!iso) return "—";
+  const d = new Date(iso);
+  if(isNaN(d)) return "—";
+  return d.toLocaleDateString([], {day:"2-digit",month:"short"}) + ", " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+}
 function fmtDuration(sec){
   if(sec===null || sec===undefined) return "—";
   sec = Math.max(0, Math.round(sec));
@@ -269,19 +145,29 @@ function fmtDuration(sec){
   if(h>0) return `${h}h ${m}m`;
   return `${m}m`;
 }
+function fmtMoney(n){
+  if(n===null||n===undefined||isNaN(n)) return "—";
+  return "₹" + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2});
+}
 
 let state = {
+  main: "attendance",
   view: "summary",
   scope: "today",
   empFilter: "",
   dateFilter: "",
   fromTime: "",
   toTime: "",
-  employees: []
+  employees: [],
+  salesEmp: "",
+  salesProduct: "",
+  salesFrom: "",
+  salesTo: ""
 };
 
-const tabSummary = document.getElementById("tabSummary");
-const tabLive = document.getElementById("tabLive");
+const mainAttendance = document.getElementById("mainAttendance");
+const mainSales = document.getElementById("mainSales");
+const subTabsWrap = document.getElementById("subTabsWrap");
 const viewTitle = document.getElementById("viewTitle");
 const countPill = document.getElementById("countPill");
 const content = document.getElementById("content");
@@ -289,64 +175,122 @@ const filtersGrid = document.getElementById("filtersGrid");
 const connDot = document.getElementById("connDot");
 const connText = document.getElementById("connText");
 
-tabSummary.onclick = () => { state.view="summary"; render(); loadData(); };
-tabLive.onclick = () => { state.view="live"; render(); loadData(); };
+mainAttendance.onclick = () => { state.main="attendance"; state.view="summary"; render(); loadData(); };
+mainSales.onclick = () => { state.main="sales"; render(); loadData(); };
+
+function renderMainTabs(){
+  mainAttendance.classList.toggle("active", state.main==="attendance");
+  mainSales.classList.toggle("active", state.main==="sales");
+}
+
+function renderSubTabs(){
+  subTabsWrap.innerHTML = "";
+  if(state.main !== "attendance"){ subTabsWrap.style.display="none"; return; }
+  subTabsWrap.style.display="flex";
+  const tSummary = document.createElement("button");
+  tSummary.className = "tab" + (state.view==="summary" ? " active" : "");
+  tSummary.textContent = "Daily summary";
+  tSummary.onclick = () => { state.view="summary"; render(); loadData(); };
+  const tLive = document.createElement("button");
+  tLive.className = "tab" + (state.view==="live" ? " active" : "");
+  tLive.textContent = "Live activity";
+  tLive.onclick = () => { state.view="live"; render(); loadData(); };
+  subTabsWrap.appendChild(tSummary);
+  subTabsWrap.appendChild(tLive);
+}
 
 function renderFilters(){
   filtersGrid.innerHTML = "";
-  const empField = document.createElement("div");
-  empField.className = "field";
-  empField.innerHTML = `<label>Employee</label>
-    <select id="fEmp">
-      <option value="">All employees</option>
-      ${state.employees.map(e=>`<option value="${e.empId}" ${state.empFilter===e.empId?"selected":""}>${e.empName}</option>`).join("")}
-    </select>`;
-  filtersGrid.appendChild(empField);
 
-  if(state.view==="summary"){
-    const scopeField = document.createElement("div");
-    scopeField.className = "field";
-    scopeField.innerHTML = `<label>Range</label>
-      <select id="fScope">
-        <option value="today" ${state.scope==="today"?"selected":""}>Today</option>
-        <option value="all" ${state.scope==="all"?"selected":""}>Overall / all history</option>
+  if(state.main === "attendance"){
+    const empField = document.createElement("div");
+    empField.className = "field";
+    empField.innerHTML = `<label>Employee</label>
+      <select id="fEmp">
+        <option value="">All employees</option>
+        ${state.employees.map(e=>`<option value="${e.empId}" ${state.empFilter===e.empId?"selected":""}>${e.empName}</option>`).join("")}
       </select>`;
-    filtersGrid.appendChild(scopeField);
+    filtersGrid.appendChild(empField);
 
-    if(state.scope==="all"){
-      const dateField = document.createElement("div");
-      dateField.className = "field";
-      dateField.innerHTML = `<label>Date</label><input type="date" id="fDate" value="${state.dateFilter}">`;
-      filtersGrid.appendChild(dateField);
+    if(state.view==="summary"){
+      const scopeField = document.createElement("div");
+      scopeField.className = "field";
+      scopeField.innerHTML = `<label>Range</label>
+        <select id="fScope">
+          <option value="today" ${state.scope==="today"?"selected":""}>Today</option>
+          <option value="all" ${state.scope==="all"?"selected":""}>Overall / all history</option>
+        </select>`;
+      filtersGrid.appendChild(scopeField);
+
+      if(state.scope==="all"){
+        const dateField = document.createElement("div");
+        dateField.className = "field";
+        dateField.innerHTML = `<label>Date</label><input type="date" id="fDate" value="${state.dateFilter}">`;
+        filtersGrid.appendChild(dateField);
+      }
+    } else {
+      const fromField = document.createElement("div");
+      fromField.className = "field";
+      fromField.innerHTML = `<label>From time</label><input type="time" id="fFrom" value="${state.fromTime}">`;
+      filtersGrid.appendChild(fromField);
+
+      const toField = document.createElement("div");
+      toField.className = "field";
+      toField.innerHTML = `<label>To time</label><input type="time" id="fTo" value="${state.toTime}">`;
+      filtersGrid.appendChild(toField);
     }
+
+    document.getElementById("fEmp").onchange = e => { state.empFilter = e.target.value; loadData(); };
+    const fScope = document.getElementById("fScope");
+    if(fScope) fScope.onchange = e => { state.scope = e.target.value; render(); loadData(); };
+    const fDate = document.getElementById("fDate");
+    if(fDate) fDate.onchange = e => { state.dateFilter = e.target.value; loadData(); };
+    const fFrom = document.getElementById("fFrom");
+    if(fFrom) fFrom.onchange = e => { state.fromTime = e.target.value; loadData(); };
+    const fTo = document.getElementById("fTo");
+    if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
+
   } else {
+    const empField = document.createElement("div");
+    empField.className = "field";
+    empField.innerHTML = `<label>Employee</label>
+      <select id="sEmp">
+        <option value="">All employees</option>
+        ${state.employees.map(e=>`<option value="${e.empId}" ${state.salesEmp===e.empId?"selected":""}>${e.empName}</option>`).join("")}
+      </select>`;
+    filtersGrid.appendChild(empField);
+
+    const prodField = document.createElement("div");
+    prodField.className = "field";
+    prodField.innerHTML = `<label>Product</label><input type="text" id="sProduct" placeholder="Search product" value="${state.salesProduct}">`;
+    filtersGrid.appendChild(prodField);
+
     const fromField = document.createElement("div");
     fromField.className = "field";
-    fromField.innerHTML = `<label>From time</label><input type="time" id="fFrom" value="${state.fromTime}">`;
+    fromField.innerHTML = `<label>From date</label><input type="date" id="sFrom" value="${state.salesFrom}">`;
     filtersGrid.appendChild(fromField);
 
     const toField = document.createElement("div");
     toField.className = "field";
-    toField.innerHTML = `<label>To time</label><input type="time" id="fTo" value="${state.toTime}">`;
+    toField.innerHTML = `<label>To date</label><input type="date" id="sTo" value="${state.salesTo}">`;
     filtersGrid.appendChild(toField);
-  }
 
-  document.getElementById("fEmp").onchange = e => { state.empFilter = e.target.value; loadData(); };
-  const fScope = document.getElementById("fScope");
-  if(fScope) fScope.onchange = e => { state.scope = e.target.value; render(); loadData(); };
-  const fDate = document.getElementById("fDate");
-  if(fDate) fDate.onchange = e => { state.dateFilter = e.target.value; loadData(); };
-  const fFrom = document.getElementById("fFrom");
-  if(fFrom) fFrom.onchange = e => { state.fromTime = e.target.value; loadData(); };
-  const fTo = document.getElementById("fTo");
-  if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
+    document.getElementById("sEmp").onchange = e => { state.salesEmp = e.target.value; loadData(); };
+    document.getElementById("sProduct").onchange = e => { state.salesProduct = e.target.value; loadData(); };
+    document.getElementById("sFrom").onchange = e => { state.salesFrom = e.target.value; loadData(); };
+    document.getElementById("sTo").onchange = e => { state.salesTo = e.target.value; loadData(); };
+  }
 }
 
 function render(){
-  tabSummary.classList.toggle("active", state.view==="summary");
-  tabLive.classList.toggle("active", state.view==="live");
-  viewTitle.textContent = state.view==="summary" ? "Daily summary" : "Live activity";
+  renderMainTabs();
+  renderSubTabs();
   renderFilters();
+  if(state.main === "attendance"){
+    viewTitle.textContent = state.view==="summary" ? "Daily summary" : "Live activity";
+  } else {
+    viewTitle.textContent = "Sales";
+  }
 }
 
 function emptyState(msg){
@@ -479,8 +423,47 @@ function renderLive(rows){
   content.innerHTML = mobile + desktop;
 }
 
+function renderSales(rows){
+  countPill.textContent = `${rows.length} sale${rows.length===1?"":"s"}`;
+  if(rows.length===0){
+    content.innerHTML = emptyState("No sales found for this filter.");
+    return;
+  }
+  const mobile = `<div class="cards mobile-only">${rows.map(r=>{
+    const c = accentFor(r.empId||"");
+    return `<div class="emp-card" style="border-left-color:${c}">
+      <p class="emp-name" style="margin-bottom:2px">${r.product}</p>
+      <div style="display:flex;gap:14px;font-size:12px;color:var(--ink-soft);flex-wrap:wrap">
+        <span>Qty ${r.quantity}</span><span>${fmtMoney(r.totalAmount)}</span><span>${fmtDateTime(r.dateTime)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding-top:8px;margin-top:2px">
+        <div class="avatar" style="width:26px;height:26px;font-size:11px;background:${tint(c)};color:${c}">${initials(r.empName)}</div>
+        <span style="font-size:12.5px">${r.empName} · ${r.empId}</span>
+      </div>
+    </div>`;
+  }).join("")}</div>`;
+
+  const desktop = `<div class="desktop-only"><table>
+    <thead><tr><th>Product</th><th>Quantity</th><th>Amount</th><th>Sold by</th><th>Date & time</th></tr></thead>
+    <tbody>${rows.map(r=>{
+      const c = accentFor(r.empId||"");
+      return `<tr>
+        <td>${r.product}</td>
+        <td>${r.quantity}</td>
+        <td>${fmtMoney(r.totalAmount)}</td>
+        <td><div class="name-cell"><div class="avatar" style="width:26px;height:26px;font-size:11px;background:${tint(c)};color:${c}">${initials(r.empName)}</div>
+        <div><div style="font-weight:600">${r.empName}</div><div style="font-size:11.5px;color:var(--ink-soft)">${r.empId}</div></div></div></td>
+        <td>${fmtDateTime(r.dateTime)}</td>
+      </tr>`;
+    }).join("")}</tbody>
+  </table></div>`;
+
+  content.innerHTML = mobile + desktop;
+}
+
 let lastSummaryRows = [];
 let lastLiveRows = [];
+let lastSalesRows = [];
 
 async function loadEmployeeList(){
   try{
@@ -495,7 +478,7 @@ async function loadEmployeeList(){
 async function loadData(){
   content.innerHTML = `<div class="empty">Loading…</div>`;
   try{
-    if(state.view==="summary"){
+    if(state.main === "attendance" && state.view === "summary"){
       let url = `${API_BASE}/api/summary?scope=${state.scope}`;
       if(state.empFilter) url += `&emp_id=${encodeURIComponent(state.empFilter)}`;
       if(state.scope==="all" && state.dateFilter) url += `&from=${state.dateFilter}&to=${state.dateFilter}`;
@@ -503,7 +486,7 @@ async function loadData(){
       const json = await res.json();
       lastSummaryRows = json.data || [];
       renderSummary(lastSummaryRows);
-    } else {
+    } else if(state.main === "attendance" && state.view === "live"){
       let url = `${API_BASE}/api/live`;
       const params = [];
       if(state.empFilter) params.push(`emp_id=${encodeURIComponent(state.empFilter)}`);
@@ -514,6 +497,18 @@ async function loadData(){
       const json = await res.json();
       lastLiveRows = json.data || [];
       renderLive(lastLiveRows);
+    } else {
+      let url = `${API_BASE}/api/sales`;
+      const params = [];
+      if(state.salesEmp) params.push(`emp_id=${encodeURIComponent(state.salesEmp)}`);
+      if(state.salesProduct) params.push(`product=${encodeURIComponent(state.salesProduct)}`);
+      if(state.salesFrom) params.push(`from=${state.salesFrom}`);
+      if(state.salesTo) params.push(`to=${state.salesTo}`);
+      if(params.length) url += "?" + params.join("&");
+      const res = await fetch(url);
+      const json = await res.json();
+      lastSalesRows = json.data || [];
+      renderSales(lastSalesRows);
     }
   }catch(e){
     content.innerHTML = emptyState("Couldn't reach the server. Check your connection and try again.");
@@ -526,18 +521,18 @@ socket.on("disconnect", ()=>{ connDot.className="dot off"; connText.textContent=
 socket.on("connect_error", ()=>{ connDot.className="dot off"; connText.textContent="Connecting…"; });
 
 socket.on("session:login", (evt)=>{
-  if(state.view==="live"){
+  if(state.main==="attendance" && state.view==="live"){
     lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"login", time:evt.time}, ...lastLiveRows];
     renderLive(lastLiveRows);
-  } else {
+  } else if(state.main==="attendance"){
     loadData();
   }
 });
 socket.on("session:logout", (evt)=>{
-  if(state.view==="live"){
+  if(state.main==="attendance" && state.view==="live"){
     lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"logout", time:evt.time, durationSeconds:evt.durationSeconds}, ...lastLiveRows];
     renderLive(lastLiveRows);
-  } else {
+  } else if(state.main==="attendance"){
     loadData();
   }
 });
