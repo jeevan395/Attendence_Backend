@@ -18,6 +18,8 @@ app.use('/api/live', liveRoutes);
 app.use('/api/test', testRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/stock', stockRoutes);
+const marketplaceRoutes = require('./routes/marketplace');
+app.use('/api/marketplace', marketplaceRoutes);
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 const server = http.createServer(app);
 const io = new Server(server, {
