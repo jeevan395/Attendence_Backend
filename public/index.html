@@ -60,6 +60,15 @@
   .stat-label{font-size:10.5px;color:var(--ink-soft);margin:0 0 3px;}
   .stat-val{font-size:12.5px;font-weight:600;margin:0;}
 
+  .stock-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;}
+  .stock-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .split-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .split-box{border-radius:10px;padding:8px 10px;}
+  .split-j1{background:#E7F0FE;}
+  .split-j1 .stat-label,.split-j1 .stat-val{color:#1450A3;}
+  .split-j2{background:var(--active-bg);}
+  .split-j2 .stat-label,.split-j2 .stat-val{color:var(--active-text);}
+
   table{width:100%;border-collapse:collapse;font-size:13.5px;}
   thead th{text-align:left;font-size:11.5px;color:var(--ink-soft);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border);}
   tbody td{padding:10px;border-bottom:1px solid var(--border);}
@@ -88,6 +97,7 @@
   <div class="main-tabs">
     <div class="main-tab active" id="mainAttendance">Attendance</div>
     <div class="main-tab" id="mainSales">Sales</div>
+    <div class="main-tab" id="mainStock">Live stock</div>
   </div>
 
   <div class="tabs" id="subTabsWrap"></div>
@@ -165,11 +175,17 @@ let state = {
   salesEmp: "",
   salesProduct: "",
   salesFrom: "",
-  salesTo: "",   productList: []
+  salesTo: "",
+  productList: [],
+  stockSearch: "",
+  stockMinQty: "",
+  stockMaxQty: "",
+  stockSource: ""
 };
 
 const mainAttendance = document.getElementById("mainAttendance");
 const mainSales = document.getElementById("mainSales");
+const mainStock = document.getElementById("mainStock");
 const subTabsWrap = document.getElementById("subTabsWrap");
 const viewTitle = document.getElementById("viewTitle");
 const countPill = document.getElementById("countPill");
@@ -180,10 +196,12 @@ const connText = document.getElementById("connText");
 
 mainAttendance.onclick = () => { state.main="attendance"; state.view="summary"; render(); loadData(); };
 mainSales.onclick = () => { state.main="sales"; render(); loadData(); };
+mainStock.onclick = () => { state.main="stock"; render(); loadData(); };
 
 function renderMainTabs(){
   mainAttendance.classList.toggle("active", state.main==="attendance");
   mainSales.classList.toggle("active", state.main==="sales");
+  mainStock.classList.toggle("active", state.main==="stock");
 }
 
 function renderSubTabs(){
@@ -253,7 +271,7 @@ function renderFilters(){
     const fTo = document.getElementById("fTo");
     if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
 
-    } else {
+    } else if(state.main === "sales") {
     const empField = document.createElement("div");
     empField.className = "field";
     empField.innerHTML = `<label>Source</label>
@@ -282,6 +300,37 @@ function renderFilters(){
     document.getElementById("sProduct").oninput = e => { state.salesProduct = e.target.value; loadData(); };
     document.getElementById("sFrom").onchange = e => { state.salesFrom = e.target.value; loadData(); };
     document.getElementById("sTo").onchange = e => { state.salesTo = e.target.value; loadData(); };
+
+    } else {
+    const searchField = document.createElement("div");
+    searchField.className = "field";
+    searchField.innerHTML = `<label>Search product</label><input type="text" id="stkSearch" placeholder="Product name" value="${state.stockSearch}">`;
+    filtersGrid.appendChild(searchField);
+
+    const minField = document.createElement("div");
+    minField.className = "field";
+    minField.innerHTML = `<label>Min qty</label><input type="text" id="stkMin" placeholder="e.g. 10" value="${state.stockMinQty}">`;
+    filtersGrid.appendChild(minField);
+
+    const maxField = document.createElement("div");
+    maxField.className = "field";
+    maxField.innerHTML = `<label>Max qty</label><input type="text" id="stkMax" placeholder="e.g. 100" value="${state.stockMaxQty}">`;
+    filtersGrid.appendChild(maxField);
+
+    const srcField = document.createElement("div");
+    srcField.className = "field";
+    srcField.innerHTML = `<label>Source</label>
+      <select id="stkSource">
+        <option value="">All sources</option>
+        <option value="J1" ${state.stockSource==="J1"?"selected":""}>J1</option>
+        <option value="J2" ${state.stockSource==="J2"?"selected":""}>J2</option>
+      </select>`;
+    filtersGrid.appendChild(srcField);
+
+    document.getElementById("stkSearch").oninput = e => { state.stockSearch = e.target.value; loadData(); };
+    document.getElementById("stkMin").oninput = e => { state.stockMinQty = e.target.value; loadData(); };
+    document.getElementById("stkMax").oninput = e => { state.stockMaxQty = e.target.value; loadData(); };
+    document.getElementById("stkSource").onchange = e => { state.stockSource = e.target.value; loadData(); };
   }
 }
 
@@ -291,8 +340,10 @@ function render(){
   renderFilters();
   if(state.main === "attendance"){
     viewTitle.textContent = state.view==="summary" ? "Daily summary" : "Live activity";
-  } else {
+  } else if(state.main === "sales"){
     viewTitle.textContent = "Sales";
+  } else {
+    viewTitle.textContent = "Live stock";
   }
 }
 
@@ -472,9 +523,40 @@ function renderSales(rows){
   content.innerHTML = mobile + desktop;
 }
 
+function renderStock(rows){
+  countPill.textContent = `${rows.length} product${rows.length===1?"":"s"}`;
+  if(rows.length===0){
+    content.innerHTML = emptyState("No stock matches this filter.");
+    return;
+  }
+  content.innerHTML = `<div class="cards">${rows.map(r=>{
+    return `<div class="stock-card">
+      <div class="stock-top">
+        <div>
+          <p class="emp-name" style="margin-bottom:2px">${r.product_name}</p>
+          <p class="emp-id">Batch ${r.batch_info} · ${r.shop_id}</p>
+        </div>
+        <span style="font-weight:600;font-size:13px">${fmtMoney(r.selling_price)}</span>
+      </div>
+      <div class="split-grid">
+        <div class="split-box split-j1">
+          <p class="stat-label">J1 alloc / avail</p>
+          <p class="stat-val">${r.J1_Qty} / ${r.j1_available}</p>
+        </div>
+        <div class="split-box split-j2">
+          <p class="stat-label">J2 alloc / avail</p>
+          <p class="stat-val">${r.J2_Qty} / ${r.j2_available}</p>
+        </div>
+      </div>
+      <p class="emp-id" style="margin-top:8px">Expires ${fmtDate(r.expire_date)}</p>
+    </div>`;
+  }).join("")}</div>`;
+}
+
 let lastSummaryRows = [];
 let lastLiveRows = [];
 let lastSalesRows = [];
+let lastStockRows = [];
 async function loadProductList(){
   try{
     const res = await fetch(`${API_BASE}/api/sales/products`);
@@ -515,7 +597,7 @@ async function loadData(){
       const json = await res.json();
       lastLiveRows = json.data || [];
       renderLive(lastLiveRows);
-    } else {
+    } else if(state.main === "sales") {
       let url = `${API_BASE}/api/sales`;
       const params = [];
       if(state.salesEmp) params.push(`emp_id=${encodeURIComponent(state.salesEmp)}`);
@@ -527,6 +609,18 @@ async function loadData(){
       const json = await res.json();
       lastSalesRows = json.data || [];
       renderSales(lastSalesRows);
+    } else {
+      let url = `${API_BASE}/api/stock`;
+      const params = [];
+      if(state.stockSearch) params.push(`search=${encodeURIComponent(state.stockSearch)}`);
+      if(state.stockMinQty) params.push(`minQty=${encodeURIComponent(state.stockMinQty)}`);
+      if(state.stockMaxQty) params.push(`maxQty=${encodeURIComponent(state.stockMaxQty)}`);
+      if(state.stockSource) params.push(`source=${encodeURIComponent(state.stockSource)}`);
+      if(params.length) url += "?" + params.join("&");
+      const res = await fetch(url);
+      const json = await res.json();
+      lastStockRows = Array.isArray(json) ? json : (json.data || []);
+      renderStock(lastStockRows);
     }
   }catch(e){
     content.innerHTML = emptyState("Couldn't reach the server. Check your connection and try again.");
