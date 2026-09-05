@@ -78,7 +78,7 @@ router.get('/', async (req, res) => {
     }
 
     const formatted = rows.map(formatRow);
-    res.json(formatted);
+    res.json({ data: formatted });
   } catch (err) {
     console.error('Error in /api/summary:', err);
     res.status(500).json({ error: 'Failed to fetch summary data' });
