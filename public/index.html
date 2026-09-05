@@ -493,7 +493,8 @@ async function loadEmployeeList(){
 }
 
 async function loadData(){
-  content.innerHTML = `<div class="empty">Loading…</div>`;
+  const isFirstLoad = content.innerHTML === "";
+  if(isFirstLoad) content.innerHTML = `<div class="empty">Loading…</div>`;
   try{
     if(state.main === "attendance" && state.view === "summary"){
       let url = `${API_BASE}/api/summary?scope=${state.scope}`;
