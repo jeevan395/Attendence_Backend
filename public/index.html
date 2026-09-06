@@ -177,11 +177,14 @@ function buildMultiSelect(id, options, selected, placeholder){
   return `<div class="msel" id="${id}">
     <button type="button" class="msel-btn" data-role="toggle">${label} ▾</button>
     <div class="msel-panel" data-role="panel">
+      <label class="msel-opt" style="font-weight:600;border-bottom:1px solid var(--border)">
+        <input type="checkbox" data-role="clear-all" ${selected.length===0?"checked":""}> ${placeholder}
+      </label>
       ${options.map(o=>`<label class="msel-opt"><input type="checkbox" value="${o.value}" ${selected.includes(o.value)?"checked":""}> ${o.label}</label>`).join("")}
     </div>
   </div>`;
 }
-function wireMultiSelect(id, onChange){
+  function wireMultiSelect(id, onChange){
   const root = document.getElementById(id);
   const btn = root.querySelector('[data-role="toggle"]');
   const panel = root.querySelector('[data-role="panel"]');
@@ -190,9 +193,23 @@ function wireMultiSelect(id, onChange){
     document.querySelectorAll('.msel-panel.open').forEach(p=>{ if(p!==panel) p.classList.remove('open'); });
     panel.classList.toggle('open');
   };
-  panel.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+  const clearAllCb = panel.querySelector('[data-role="clear-all"]');
+  const itemCbs = Array.from(panel.querySelectorAll('input[type=checkbox]:not([data-role="clear-all"])'));
+
+  clearAllCb.onchange = () => {
+    if(clearAllCb.checked){
+      itemCbs.forEach(cb => cb.checked = false);
+      onChange([]);
+    } else {
+      clearAllCb.checked = true; // can't manually uncheck "All"; pick an item instead
+    }
+  };
+
+  itemCbs.forEach(cb=>{
     cb.onchange = () => {
-      const values = Array.from(panel.querySelectorAll('input:checked')).map(c=>c.value);
+      if(cb.checked) clearAllCb.checked = false;
+      const values = itemCbs.filter(c=>c.checked).map(c=>c.value);
+      if(values.length===0) clearAllCb.checked = true;
       onChange(values);
     };
   });
