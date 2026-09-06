@@ -69,7 +69,11 @@ router.get('/', async (req, res) => {
     } else {
       let sql = 'SELECT * FROM emp_login_logout_all';
       const params = [];
-      if (empId) { sql += ' WHERE `EMP ID` = ?'; params.push(empId); }
+      if (empId) {
+        const ids = empId.split(',').map(s => s.trim()).filter(Boolean);
+        sql += ` WHERE \`EMP ID\` IN (${ids.map(()=>'?').join(',')})`;
+        params.push(...ids);
+      }
       const [result] = await pool.query(sql, params);
       rows = result;
     }
