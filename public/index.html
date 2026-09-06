@@ -197,7 +197,11 @@ function wireMultiSelect(id, onChange){
     };
   });
 }
-document.addEventListener('click', ()=>{ document.querySelectorAll('.msel-panel.open').forEach(p=>p.classList.remove('open')); });
+document.addEventListener('click', (e)=>{
+  document.querySelectorAll('.msel-panel.open').forEach(p=>{
+    if(!p.closest('.msel').contains(e.target)) p.classList.remove('open');
+  });
+});
 
 let state = {
   main: "attendance",
