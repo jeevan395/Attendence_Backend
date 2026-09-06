@@ -595,7 +595,7 @@ function renderStock(rows){
           <p class="stat-val">${r.J2_Qty} / ${r.j2_available}</p>
         </div>
       </div>
-      <p class="emp-id" style="margin-top:8px">Expires ${fmtDate(r.expire_date)}</p>
+      <p class="emp-id" style="margin-top:8px;display:flex;justify-content:space-between"><span>Expires ${fmtDate(r.expire_date)}</span><span>${r.split_mode || "—"}</span></p>
     </div>`;
   }).join("")}</div>`;
 }
