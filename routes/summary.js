@@ -69,12 +69,23 @@ router.get('/', async (req, res) => {
       rows = result;
     } else {
       let sql = 'SELECT * FROM emp_login_logout_all';
+      const conditions = [];
       const params = [];
       if (empId) {
         const ids = empId.split(',').map(s => s.trim()).filter(Boolean);
-        sql += ` WHERE \`EMP ID\` IN (${ids.map(()=>'?').join(',')})`;
+        conditions.push(`\`EMP ID\` IN (${ids.map(()=>'?').join(',')})`);
         params.push(...ids);
       }
+      if (from) {
+        const [y,m,d] = from.split('-');
+        conditions.push('STR_TO_DATE(`Date`, "%d-%m-%Y") >= STR_TO_DATE(?, "%Y-%m-%d")');
+        params.push(from);
+      }
+      if (to) {
+        conditions.push('STR_TO_DATE(`Date`, "%d-%m-%Y") <= STR_TO_DATE(?, "%Y-%m-%d")');
+        params.push(to);
+      }
+      if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
       const [result] = await pool.query(sql, params);
       rows = result;
     }
