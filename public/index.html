@@ -167,7 +167,7 @@ let state = {
   main: "attendance",
   view: "summary",
   scope: "all",
-  empFilter: "",
+  empFilter: [],
   dateFilter: "",
   fromTime: "",
   toTime: "",
@@ -228,9 +228,8 @@ function renderFilters(){
     const empField = document.createElement("div");
     empField.className = "field";
     empField.innerHTML = `<label>Employee</label>
-      <select id="fEmp">
-        <option value="">All employees</option>
-        ${state.employees.map(e=>`<option value="${e.empId}" ${state.empFilter===e.empId?"selected":""}>${e.empName}</option>`).join("")}
+      <select id="fEmp" multiple size="4">
+        ${state.employees.map(e=>`<option value="${e.empId}" ${state.empFilter.includes(e.empId)?"selected":""}>${e.empName}</option>`).join("")}
       </select>`;
     filtersGrid.appendChild(empField);
 
@@ -262,7 +261,10 @@ function renderFilters(){
       filtersGrid.appendChild(toField);
     }
 
-    document.getElementById("fEmp").onchange = e => { state.empFilter = e.target.value; loadData(); };
+    document.getElementById("fEmp").onchange = e => {
+      state.empFilter = Array.from(e.target.selectedOptions).map(o => o.value);
+      loadData();
+    };
     const fScope = document.getElementById("fScope");
     if(fScope) fScope.onchange = e => { state.scope = e.target.value; render(); loadData(); };
     const fDate = document.getElementById("fDate");
@@ -586,7 +588,7 @@ async function loadData(){
   try{
     if(state.main === "attendance" && state.view === "summary"){
       let url = `${API_BASE}/api/summary?scope=${state.scope}`;
-      if(state.empFilter) url += `&emp_id=${encodeURIComponent(state.empFilter)}`;
+      if(state.empFilter.length) url += `&emp_id=${encodeURIComponent(state.empFilter.join(','))}`;
       if(state.scope==="all" && state.dateFilter) url += `&from=${state.dateFilter}&to=${state.dateFilter}`;
       const res = await fetch(url);
       const json = await res.json();
