@@ -190,41 +190,38 @@
     runSearch();
   }
 
-  // 1. Try to get customer's GPS location on load
+   // 1. Try to get customer's GPS location on load
   function detectLocation(){
-  if (navigator.geolocation) {
-    document.getElementById('locStatus').textContent = "Detecting your location...";
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        myLat = pos.coords.latitude;
-        myLng = pos.coords.longitude;
-        document.getElementById('locStatus').textContent = "Using your current location";
-        runSearch();
-      },
-      err => {
-        if (err.code === err.PERMISSION_DENIED) {
-          document.getElementById('locStatus').textContent = "Location permission denied — tap Change";
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          alert("Please turn on Location (GPS) on your phone for accurate results.");
-          document.getElementById('locStatus').textContent = "Turn on GPS — or tap Change";
-        } else {
-          document.getElementById('locStatus').textContent = "Location not available — tap Change";
-        }
-        runSearch();
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
-  } else {
-    document.getElementById('locStatus').textContent = "Location not supported — tap Change";
-    runSearch();
-  }
-}
+    if (navigator.geolocation) {
+      document.getElementById('locStatus').textContent = "Detecting your location...";
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          myLat = pos.coords.latitude;
+          myLng = pos.coords.longitude;
+          document.getElementById('locStatus').textContent = "Using your current location";
+          runSearch();
+        },
+        err => {
+          if (err.code === err.PERMISSION_DENIED) {
+            document.getElementById('locStatus').textContent = "Location permission denied — tap Change";
+          } else if (err.code === err.POSITION_UNAVAILABLE) {
+            alert("Please turn on Location (GPS) on your phone for accurate results.");
+            document.getElementById('locStatus').textContent = "Turn on GPS — or tap Change";
+          } else {
+            document.getElementById('locStatus').textContent = "Location not available — tap Change";
+          }
+          runSearch();
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
       );
     } else {
       document.getElementById('locStatus').textContent = "Location not supported — tap Change";
       runSearch();
     }
   }
+  detectLocation();
+
+  function openLocationSearch(){
     const box = document.getElementById('locationSearchBox');
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
     document.getElementById('locSearchInput').focus();
