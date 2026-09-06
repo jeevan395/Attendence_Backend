@@ -275,6 +275,16 @@
     currentResults = await res.json();
     renderResults();
   }
+  function handleImgError(img){
+  let retries = parseInt(img.dataset.retry || "0");
+  if(retries < 3){
+    img.dataset.retry = retries + 1;
+    setTimeout(() => { img.src = img.src.split('?')[0] + '?retry=' + Date.now(); }, 400);
+  } else {
+    img.style.background = '#EDE3C8';
+    img.onerror = null;
+  }
+}
   function renderResults(){
     const list = document.getElementById('list');
     const label = document.getElementById('resultsLabel');
@@ -286,7 +296,7 @@
     label.textContent = `${currentResults.length} shop${currentResults.length > 1 ? 's' : ''} have this near you`;
     list.innerHTML = currentResults.map((r, i) => `
       <div class="item" onclick="openDetail(${i})">
-        <img class="thumb" src="${r.Product_Image || ''}" onerror="this.style.background='#EDE3C8'">
+        <img class="thumb" src="${r.Product_Image || ''}" data-retry="0" onerror="handleImgError(this)">
         <div class="item-info">
           <h3>${r.product_name}</h3>
           <div class="item-meta">
@@ -302,7 +312,10 @@
   // 5. Detail view
   function openDetail(i){
     const r = currentResults[i];
-    document.getElementById('d-img').src = r.Product_Image || '';
+    const dImg = document.getElementById('d-img');
+dImg.dataset.retry = "0";
+dImg.onerror = () => handleImgError(dImg);
+dImg.src = r.Product_Image || '';
     document.getElementById('d-name').textContent = r.product_name;
     document.getElementById('d-price').textContent = '₹' + r.selling_price;
     document.getElementById('d-shopname').textContent = r.shop_name;
