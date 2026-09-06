@@ -92,20 +92,20 @@ router.get('/', async (req, res) => {
 
     const formatted = rows.map(formatRow);
 
-    // Cross-check with sessions table for real-time active status
-    const todayISO = new Date().toISOString().slice(0, 10);
+        // Cross-check with sessions table for real-time active status
+    const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const todayISO = istNow.toISOString().slice(0, 10);
     const [activeSessions] = await pool.query(
       'SELECT DISTINCT emp_id FROM sessions WHERE login_date = ? AND (logout_time IS NULL OR logout_time = "")',
       [todayISO]
     );
     const activeIds = new Set(activeSessions.map(r => r.emp_id));
     formatted.forEach(row => {
-      if (activeIds.has(row.empId)) {
+      if (row.date === todayISO && activeIds.has(row.empId)) {
         row.active = true;
         row.lastLogout = null;
       }
     });
-
     res.json({ data: formatted });
   } catch (err) {
     console.error('Error in /api/summary:', err);
