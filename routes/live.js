@@ -27,9 +27,27 @@ function toIstIso(dbTime) {
 
 router.get('/', async (req, res) => {
   try {
-    const { emp_id, from_time, to_time } = req.query;
-    const params = [getISTDateString()];
-    let filters = "WHERE login_date = ?";
+    const { emp_id, from_time, to_time, from, to } = req.query;
+    const params = [];
+    let filters;
+
+    // NEW: if from/to (dates) are given, use a date RANGE instead of today-only.
+    // If neither is given, behavior is unchanged: today only.
+    if (from || to) {
+      filters = 'WHERE 1=1';
+      if (from) {
+        filters += ' AND login_date >= ?';
+        params.push(from);
+      }
+      if (to) {
+        filters += ' AND login_date <= ?';
+        params.push(to);
+      }
+    } else {
+      filters = 'WHERE login_date = ?';
+      params.push(getISTDateString());
+    }
+
     if (emp_id && emp_id !== 'all') {
       filters += ' AND emp_id = ?';
       params.push(emp_id);
@@ -42,6 +60,7 @@ router.get('/', async (req, res) => {
       filters += ' AND TIME(login_time) <= ?';
       params.push(to_time);
     }
+
     const sql = `
       SELECT session_id, emp_id, emp_name, login_time, logout_time, duration_seconds, source_file
       FROM sessions
