@@ -6,11 +6,11 @@ router.get("/", async (req, res) => {
   try {
     const { search, minQty, maxQty, source } = req.query;
 
-    let query = `
-      SELECT product_name, batch_info, selling_price, expire_date, shop_id,
-             J1_Qty, J2_Qty, j1_available, j2_available, available_qty
-      FROM stock_live_status
-      WHERE batch_status = 'ACTIVE' AND available_qty > 0
+    let query = `SELECT product_name, batch_info, selling_price, expire_date, shop_id,
+       J1_Qty, J2_Qty, j1_available, j2_available,
+       (COALESCE(j1_available,0) + COALESCE(j2_available,0)) AS available_qty
+FROM stock_live_status
+WHERE batch_status = 'ACTIVE' AND (COALESCE(j1_available,0) + COALESCE(j2_available,0)) > 0
     `;
     const params = [];
 
