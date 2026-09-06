@@ -316,6 +316,15 @@ function renderFilters(){
       toField.className = "field";
       toField.innerHTML = `<label>To time</label><input type="time" id="fTo" value="${state.toTime}">`;
       filtersGrid.appendChild(toField);
+      const fromDateField = document.createElement("div");
+fromDateField.className = "field";
+fromDateField.innerHTML = `<label>From date</label><input type="date" id="fFromDate" value="${state.fromDate}">`;
+filtersGrid.appendChild(fromDateField);
+
+const toDateField = document.createElement("div");
+toDateField.className = "field";
+toDateField.innerHTML = `<label>To date</label><input type="date" id="fToDate" value="${state.toDate}">`;
+filtersGrid.appendChild(toDateField);
     }
 
     wireMultiSelect("fEmp", values => { state.empFilter = values; loadData(); });
@@ -327,6 +336,10 @@ function renderFilters(){
     if(fFrom) fFrom.onchange = e => { state.fromTime = e.target.value; loadData(); };
     const fTo = document.getElementById("fTo");
     if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
+    const fFromDate = document.getElementById("fFromDate");
+if(fFromDate) fFromDate.onchange = e => { state.fromDate = e.target.value; loadData(); };
+const fToDate = document.getElementById("fToDate");
+if(fToDate) fToDate.onchange = e => { state.toDate = e.target.value; loadData(); };
 
   } else if(state.main === "sales") {
     const empField = document.createElement("div");
@@ -654,6 +667,8 @@ renderSummary(lastSummaryRows);
       if(state.empFilter.length) params.push(`emp_id=${encodeURIComponent(state.empFilter.join(','))}`);
       if(state.fromTime) params.push(`from_time=${state.fromTime}`);
       if(state.toTime) params.push(`to_time=${state.toTime}`);
+      if(state.fromDate) params.push(`from=${state.fromDate}`);
+if(state.toDate) params.push(`to=${state.toDate}`);
       if(params.length) url += "?" + params.join("&");
       const res = await fetch(url);
       const json = await res.json();
