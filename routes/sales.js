@@ -18,8 +18,9 @@ router.get('/', async (req, res) => {
     let query = 'SELECT product_name, quantity, total_amount, sold_by, created_at FROM sales WHERE 1=1';
     const params = [];
     if (emp_id) {
-      query += ' AND sold_by = ?';
-      params.push(emp_id);
+      const ids = emp_id.split(',').map(s => s.trim()).filter(Boolean);
+      query += ` AND sold_by IN (${ids.map(()=>'?').join(',')})`;
+      params.push(...ids);
     }
     if (product) {
       query += ' AND product_name LIKE ?';
