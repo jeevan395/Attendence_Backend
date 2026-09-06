@@ -628,7 +628,9 @@ async function loadEmployeeList(){
   }catch(e){}
 }
 
+let loadRequestId = 0;
 async function loadData(){
+  const requestId = ++loadRequestId;
   const isFirstLoad = content.innerHTML === "";
   if(isFirstLoad) content.innerHTML = `<div class="empty">Loading…</div>`;
   try{
@@ -639,7 +641,8 @@ async function loadData(){
       const res = await fetch(url);
       const json = await res.json();
       lastSummaryRows = json.data || [];
-      renderSummary(lastSummaryRows);
+      if(requestId !== loadRequestId) return;
+renderSummary(lastSummaryRows);
     } else if(state.main === "attendance" && state.view === "live"){
       let url = `${API_BASE}/api/live`;
       const params = [];
@@ -650,7 +653,8 @@ async function loadData(){
       const res = await fetch(url);
       const json = await res.json();
       lastLiveRows = json.data || [];
-      renderLive(lastLiveRows);
+      if(requestId !== loadRequestId) return;
+renderLive(lastLiveRows);
     } else if(state.main === "sales") {
       let url = `${API_BASE}/api/sales`;
       const params = [];
@@ -662,7 +666,8 @@ async function loadData(){
       const res = await fetch(url);
       const json = await res.json();
       lastSalesRows = json.data || [];
-      renderSales(lastSalesRows);
+     if(requestId !== loadRequestId) return;
+renderSales(lastSalesRows);
     } else {
       let url = `${API_BASE}/api/stock`;
       const params = [];
@@ -674,9 +679,11 @@ async function loadData(){
       const res = await fetch(url);
       const json = await res.json();
       lastStockRows = Array.isArray(json) ? json : (json.data || []);
-      renderStock(lastStockRows);
+      if(requestId !== loadRequestId) return;
+renderStock(lastStockRows);
     }
   }catch(e){
+    if(requestId !== loadRequestId) return;
     content.innerHTML = emptyState("Couldn't reach the server. Check your connection and try again.");
   }
 }
