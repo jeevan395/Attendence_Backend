@@ -53,6 +53,7 @@ router.get('/', async (req, res) => {
   try {
     const scope = req.query.scope || 'today';
     const empId = req.query.emp_id;
+    const { from, to } = req.query;
     let rows;
 
     if (scope === 'today') {
