@@ -85,6 +85,14 @@
     .mobile-only{display:none;}
     .filters{grid-template-columns:1fr 1fr 1fr 1fr;}
   }
+
+  .msel{position:relative;}
+  .msel-btn{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:#fff;font-family:'Inter',sans-serif;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer;}
+  .msel-panel{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:9px;margin-top:4px;max-height:220px;overflow-y:auto;z-index:30;box-shadow:0 4px 12px rgba(0,0,0,0.08);display:none;}
+  .msel-panel.open{display:block;}
+  .msel-opt{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13.5px;cursor:pointer;}
+  .msel-opt:hover{background:var(--bg);}
+  .msel-opt input{width:16px;height:16px;}
 </style>
 </head>
 <body>
@@ -133,7 +141,7 @@ function initials(name){
   const parts = name.trim().split(/\s+/);
   return ((parts[0][0]||"") + (parts[1] ? parts[1][0] : "")).toUpperCase();
 }
-  function fmtTime(iso){
+function fmtTime(iso){
   if(!iso) return "—";
   const d = new Date(iso);
   if(isNaN(d)) return "—";
@@ -151,7 +159,7 @@ function fmtDateTime(iso){
   if(isNaN(d)) return "—";
   return d.toLocaleDateString([], {day:"2-digit",month:"short", timeZone:"Asia/Kolkata"}) + ", " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit", timeZone:"Asia/Kolkata"});
 }
-  function fmtDuration(sec){
+function fmtDuration(sec){
   if(sec===null || sec===undefined) return "—";
   sec = Math.max(0, Math.round(sec));
   const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60);
@@ -163,6 +171,34 @@ function fmtMoney(n){
   return "₹" + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2});
 }
 
+function buildMultiSelect(id, options, selected, placeholder){
+  const label = selected.length===0 ? placeholder :
+    (selected.length===1 ? (options.find(o=>o.value===selected[0])||{}).label || selected[0] : `${selected.length} selected`);
+  return `<div class="msel" id="${id}">
+    <button type="button" class="msel-btn" data-role="toggle">${label} ▾</button>
+    <div class="msel-panel" data-role="panel">
+      ${options.map(o=>`<label class="msel-opt"><input type="checkbox" value="${o.value}" ${selected.includes(o.value)?"checked":""}> ${o.label}</label>`).join("")}
+    </div>
+  </div>`;
+}
+function wireMultiSelect(id, onChange){
+  const root = document.getElementById(id);
+  const btn = root.querySelector('[data-role="toggle"]');
+  const panel = root.querySelector('[data-role="panel"]');
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.msel-panel.open').forEach(p=>{ if(p!==panel) p.classList.remove('open'); });
+    panel.classList.toggle('open');
+  };
+  panel.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.onchange = () => {
+      const values = Array.from(panel.querySelectorAll('input:checked')).map(c=>c.value);
+      onChange(values);
+    };
+  });
+}
+document.addEventListener('click', ()=>{ document.querySelectorAll('.msel-panel.open').forEach(p=>p.classList.remove('open')); });
+
 let state = {
   main: "attendance",
   view: "summary",
@@ -172,16 +208,16 @@ let state = {
   fromTime: "",
   toTime: "",
   employees: [],
-  salesEmp: "",
+  salesEmp: [],
   salesProduct: "",
   salesFrom: "",
   salesTo: "",
-   productList: [],
+  productList: [],
   stockProductList: [],
   stockSearch: "",
   stockMinQty: "",
   stockMaxQty: "",
-  stockSource: ""
+  stockSource: []
 };
 
 const mainAttendance = document.getElementById("mainAttendance");
@@ -224,13 +260,11 @@ function renderSubTabs(){
 function renderFilters(){
   filtersGrid.innerHTML = "";
 
-    if(state.main === "attendance"){
+  if(state.main === "attendance"){
     const empField = document.createElement("div");
     empField.className = "field";
-    empField.innerHTML = `<label>Employee</label>
-      <select id="fEmp" multiple size="4">
-        ${state.employees.map(e=>`<option value="${e.empId}" ${state.empFilter.includes(e.empId)?"selected":""}>${e.empName}</option>`).join("")}
-      </select>`;
+    empField.innerHTML = `<label>Employee</label>` +
+      buildMultiSelect("fEmp", state.employees.map(e=>({value:e.empId,label:e.empName})), state.empFilter, "All employees");
     filtersGrid.appendChild(empField);
 
     if(state.view==="summary"){
@@ -261,10 +295,7 @@ function renderFilters(){
       filtersGrid.appendChild(toField);
     }
 
-    document.getElementById("fEmp").onchange = e => {
-      state.empFilter = Array.from(e.target.selectedOptions).map(o => o.value);
-      loadData();
-    };
+    wireMultiSelect("fEmp", values => { state.empFilter = values; loadData(); });
     const fScope = document.getElementById("fScope");
     if(fScope) fScope.onchange = e => { state.scope = e.target.value; render(); loadData(); };
     const fDate = document.getElementById("fDate");
@@ -274,16 +305,13 @@ function renderFilters(){
     const fTo = document.getElementById("fTo");
     if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
 
-    } else if(state.main === "sales") {
+  } else if(state.main === "sales") {
     const empField = document.createElement("div");
     empField.className = "field";
-    empField.innerHTML = `<label>Source</label>
-      <select id="sEmp">
-        <option value="">All sources</option>
-        <option value="J1" ${state.salesEmp==="J1"?"selected":""}>J1</option>
-        <option value="J2" ${state.salesEmp==="J2"?"selected":""}>J2</option>
-      </select>`;
+    empField.innerHTML = `<label>Source</label>` +
+      buildMultiSelect("sEmp", [{value:"J1",label:"J1"},{value:"J2",label:"J2"}], state.salesEmp, "All sources");
     filtersGrid.appendChild(empField);
+
     const prodField = document.createElement("div");
     prodField.className = "field";
     prodField.innerHTML = `<label>Product</label><input type="text" id="sProduct" list="productList" placeholder="Search product" value="${state.salesProduct}"><datalist id="productList">${state.productList.map(p=>`<option value="${p}">`).join("")}</datalist>`;
@@ -299,12 +327,12 @@ function renderFilters(){
     toField.innerHTML = `<label>To date</label><input type="date" id="sTo" value="${state.salesTo}">`;
     filtersGrid.appendChild(toField);
 
-    document.getElementById("sEmp").onchange = e => { state.salesEmp = e.target.value; loadData(); };
+    wireMultiSelect("sEmp", values => { state.salesEmp = values; loadData(); });
     document.getElementById("sProduct").oninput = e => { state.salesProduct = e.target.value; loadData(); };
     document.getElementById("sFrom").onchange = e => { state.salesFrom = e.target.value; loadData(); };
     document.getElementById("sTo").onchange = e => { state.salesTo = e.target.value; loadData(); };
 
-    } else {
+  } else {
     const searchField = document.createElement("div");
     searchField.className = "field";
     searchField.innerHTML = `<label>Search product</label><input type="text" id="stkSearch" list="stkProductList" placeholder="Product name" value="${state.stockSearch}"><datalist id="stkProductList">${state.stockProductList.map(p=>`<option value="${p}">`).join("")}</datalist>`;
@@ -322,18 +350,14 @@ function renderFilters(){
 
     const srcField = document.createElement("div");
     srcField.className = "field";
-    srcField.innerHTML = `<label>Source</label>
-      <select id="stkSource">
-        <option value="">All sources</option>
-        <option value="J1" ${state.stockSource==="J1"?"selected":""}>J1</option>
-        <option value="J2" ${state.stockSource==="J2"?"selected":""}>J2</option>
-      </select>`;
+    srcField.innerHTML = `<label>Source</label>` +
+      buildMultiSelect("stkSource", [{value:"J1",label:"J1"},{value:"J2",label:"J2"}], state.stockSource, "All sources");
     filtersGrid.appendChild(srcField);
 
     document.getElementById("stkSearch").oninput = e => { state.stockSearch = e.target.value; loadData(); };
     document.getElementById("stkMin").oninput = e => { state.stockMinQty = e.target.value; loadData(); };
     document.getElementById("stkMax").oninput = e => { state.stockMaxQty = e.target.value; loadData(); };
-    document.getElementById("stkSource").onchange = e => { state.stockSource = e.target.value; loadData(); };
+    wireMultiSelect("stkSource", values => { state.stockSource = values; loadData(); });
   }
 }
 
@@ -413,7 +437,7 @@ function mergeLiveEvents(rows){
       }
       const loginRow = loginIdx>=0 ? rows[loginIdx] : null;
       if(loginIdx>=0) used.add(loginIdx);
-            merged.push({
+      merged.push({
         empId:r.empId, empName:r.empName,
         sourceFile: r.sourceFile || (loginRow ? loginRow.sourceFile : null),
         loginTime: loginRow ? loginRow.time : null,
@@ -441,8 +465,8 @@ function renderLive(rows){
     durationSeconds: r.durationSeconds !== undefined ? r.durationSeconds : r.duration_seconds,
     sourceFile: r.sourceFile || r.source_file || null
   }));
-    const sessions = mergeLiveEvents(norm);
-      sessions.sort((a,b)=>{
+  const sessions = mergeLiveEvents(norm);
+  sessions.sort((a,b)=>{
     if(a.active !== b.active) return a.active ? -1 : 1;
     if(a.active) return new Date(b.loginTime) - new Date(a.loginTime);
     return new Date(b.logoutTime) - new Date(a.logoutTime);
@@ -556,7 +580,8 @@ let lastSummaryRows = [];
 let lastLiveRows = [];
 let lastSalesRows = [];
 let lastStockRows = [];
-  async function loadStockProductList(){
+
+async function loadStockProductList(){
   try{
     const res = await fetch(`${API_BASE}/api/stock`);
     const json = await res.json();
@@ -597,7 +622,7 @@ async function loadData(){
     } else if(state.main === "attendance" && state.view === "live"){
       let url = `${API_BASE}/api/live`;
       const params = [];
-      if(state.empFilter) params.push(`emp_id=${encodeURIComponent(state.empFilter)}`);
+      if(state.empFilter.length) params.push(`emp_id=${encodeURIComponent(state.empFilter.join(','))}`);
       if(state.fromTime) params.push(`from_time=${state.fromTime}`);
       if(state.toTime) params.push(`to_time=${state.toTime}`);
       if(params.length) url += "?" + params.join("&");
@@ -608,7 +633,7 @@ async function loadData(){
     } else if(state.main === "sales") {
       let url = `${API_BASE}/api/sales`;
       const params = [];
-      if(state.salesEmp) params.push(`emp_id=${encodeURIComponent(state.salesEmp)}`);
+      if(state.salesEmp.length) params.push(`emp_id=${encodeURIComponent(state.salesEmp.join(','))}`);
       if(state.salesProduct) params.push(`product=${encodeURIComponent(state.salesProduct)}`);
       if(state.salesFrom) params.push(`from=${state.salesFrom}`);
       if(state.salesTo) params.push(`to=${state.salesTo}`);
@@ -623,7 +648,7 @@ async function loadData(){
       if(state.stockSearch) params.push(`search=${encodeURIComponent(state.stockSearch)}`);
       if(state.stockMinQty) params.push(`minQty=${encodeURIComponent(state.stockMinQty)}`);
       if(state.stockMaxQty) params.push(`maxQty=${encodeURIComponent(state.stockMaxQty)}`);
-      if(state.stockSource) params.push(`source=${encodeURIComponent(state.stockSource)}`);
+      if(state.stockSource.length) params.push(`source=${encodeURIComponent(state.stockSource.join(','))}`);
       if(params.length) url += "?" + params.join("&");
       const res = await fetch(url);
       const json = await res.json();
