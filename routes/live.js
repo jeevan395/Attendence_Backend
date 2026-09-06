@@ -48,13 +48,11 @@ router.get('/', async (req, res) => {
       params.push(getISTDateString());
     }
 
-    if (emp_id && emp_id !== 'all') {
-  const ids = emp_id.split(',').map(s => s.trim()).filter(Boolean);
-  filters += ` AND emp_id IN (${ids.map(() => '?').join(',')})`;
-  params.push(...ids);
-}
-  
-  }
+        if (emp_id && emp_id !== 'all') {
+      const ids = emp_id.split(',').map(s => s.trim()).filter(Boolean);
+      filters += ` AND emp_id IN (${ids.map(() => '?').join(',')})`;
+      params.push(...ids);
+    }
     if (from_time) {
       filters += ' AND TIME(login_time) >= ?';
       params.push(from_time);
