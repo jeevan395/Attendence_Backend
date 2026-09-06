@@ -1,19 +1,16 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db/pool");
-
 router.get("/", async (req, res) => {
   try {
     const { search, minQty, maxQty, source } = req.query;
-
     let query = `SELECT product_name, batch_info, selling_price, expire_date, shop_id,
        J1_Qty, J2_Qty, j1_available, j2_available,
-       available_qty
+       available_qty, split_mode
 FROM stock_live_status
 WHERE batch_status = 'ACTIVE' AND available_qty > 0
     `;
     const params = [];
-
     if (search) {
       query += " AND product_name LIKE ?";
       params.push(`%${search}%`);
@@ -33,9 +30,7 @@ WHERE batch_status = 'ACTIVE' AND available_qty > 0
       if (sources.includes("J2")) conditions.push("j2_available > 0");
       if (conditions.length) query += ` AND (${conditions.join(' OR ')})`;
     }
-
     query += " ORDER BY product_name ASC";
-
     const [rows] = await pool.query(query, params);
     res.json(rows);
   } catch (err) {
@@ -43,5 +38,4 @@ WHERE batch_status = 'ACTIVE' AND available_qty > 0
     res.status(500).json({ error: "Failed to fetch stock data" });
   }
 });
-
 module.exports = router;
