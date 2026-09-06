@@ -19,7 +19,6 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 router.get("/search", async (req, res) => {
   try {
     const { product, lat, lng, minPrice, maxPrice, maxDistance, sort } = req.query;
-
     let query = `
       SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
              sls.Product_Image, sls.shop_id,
@@ -32,7 +31,6 @@ router.get("/search", async (req, res) => {
         AND si.status = 'active'
     `;
     const params = [];
-
     if (product) {
       query += " AND LOWER(sls.product_name) LIKE LOWER(?)";
       params.push(`%${product}%`);
@@ -45,7 +43,6 @@ router.get("/search", async (req, res) => {
       query += " AND sls.selling_price <= ?";
       params.push(Number(maxPrice));
     }
-
     const [rows] = await pool.query(query, params);
 
     // add distance to each row (only if customer's lat/lng was given)
@@ -56,6 +53,17 @@ router.get("/search", async (req, res) => {
       }
       return { ...row, distanceKm };
     });
+
+    // dedupe: one card per shop per product (collapse batches, keep cheapest)
+    const seen = new Map();
+    for (const r of results) {
+      const key = `${r.shop_id}|${r.product_name.toLowerCase()}`;
+      const existing = seen.get(key);
+      if (!existing || r.selling_price < existing.selling_price) {
+        seen.set(key, r);
+      }
+    }
+    results = Array.from(seen.values());
 
     // filter by max distance if given
     if (maxDistance) {
@@ -81,7 +89,6 @@ router.get("/suggest", async (req, res) => {
   try {
     const { q } = req.query;
     if (!q) return res.json([]);
-
     const [rows] = await pool.query(
       `SELECT DISTINCT product_name
  FROM stock_live_status
@@ -89,7 +96,6 @@ router.get("/suggest", async (req, res) => {
  LIMIT 10`,
 [`%${q}%`]
     );
-
     res.json(rows.map(r => r.product_name));
   } catch (err) {
     console.error("Error in marketplace suggest:", err);
