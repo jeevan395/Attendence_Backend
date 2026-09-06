@@ -353,11 +353,7 @@ function emptyState(msg){
 }
 
 function renderSummary(rows){
-  rows.sort((a,b)=>{
-    if(a.active !== b.active) return a.active ? -1 : 1;
-    if(a.active) return new Date(a.firstLogin) - new Date(b.firstLogin);
-    return new Date(a.lastLogout) - new Date(b.lastLogout);
-  });
+  rows.sort((a,b)=> new Date(b.date) - new Date(a.date) || new Date(b.firstLogin) - new Date(a.firstLogin));
 
   countPill.textContent = `${rows.length} record${rows.length===1?"":"s"}`;
   if(rows.length===0){
