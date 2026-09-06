@@ -27,11 +27,11 @@ router.get('/', async (req, res) => {
       params.push(`%${product}%`);
     }
     if (from) {
-      query += ' AND created_at >= ?';
+      query += " AND CONVERT_TZ(created_at, '+00:00', '+05:30') >= ?";
       params.push(`${from} 00:00:00`);
     }
     if (to) {
-      query += ' AND created_at <= ?';
+      query += " AND CONVERT_TZ(created_at, '+00:00', '+05:30') <= ?";
       params.push(`${to} 23:59:59`);
     }
     query += ' ORDER BY created_at DESC';
