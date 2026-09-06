@@ -111,12 +111,16 @@
       <span>🔍</span>
       <input type="text" id="searchInput" placeholder="Search for rice, oil, atta...">
       <div class="suggest-box" id="suggestBox"></div>
-    </div>
-    <div class="loc-chip">
-      <span class="dot"></span>
-      <span id="locStatus">Detecting your location...</span>
-      <button onclick="askManualLocation()">Change</button>
-    </div>
+    </div><div class="loc-chip">
+  <span class="dot"></span>
+  <span id="locStatus">Detecting your location...</span>
+  <button onclick="openLocationSearch()">Change</button>
+</div>
+<div id="locationSearchBox" style="display:none; position:relative; margin-top:8px;">
+  <input type="text" id="locSearchInput" placeholder="Type village, area, or pincode..." 
+    style="width:100%; padding:10px 12px; border:1px solid #E4DCC8; border-radius:3px; font-family:inherit; font-size:14px;">
+  <div class="suggest-box" id="locSuggestBox"></div>
+</div>
   </div>
 
   <div class="filters">
@@ -209,53 +213,49 @@
   }
   detectLocation();
 
-  // 2. Manual location search — India-biased, with fallback for villages/pincodes
-  async function askManualLocation(){
-    const place = prompt("Type a place name, area, or pincode (e.g. Yerravaripalem, Tirupati or 517501):");
-    if (!place) return;
-    document.getElementById('locStatus').textContent = "Searching location...";
-
-    const found = await geocodePlace(place);
-
-    if (found) {
-      myLat = found.lat;
-      myLng = found.lng;
-      document.getElementById('locStatus').textContent = "Using: " + (found.label || place);
-      runSearch();
-    } else {
-      document.getElementById('locStatus').textContent = "Place not found — tap Change to retry";
-    }
+    function openLocationSearch(){
+    const box = document.getElementById('locationSearchBox');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    document.getElementById('locSearchInput').focus();
   }
 
-  // Tries multiple query variations so villages/pincodes resolve like Google does
-  async function geocodePlace(place){
-    const attempts = [
-      place,                                   // exact text as typed
-      place + ", Andhra Pradesh, India",       // add state context
-      place + ", India"                        // broader fallback
-    ];
+  let locSuggestTimer;
+  document.getElementById('locSearchInput').addEventListener('input', function(){
+    clearTimeout(locSuggestTimer);
+    const q = this.value.trim();
+    const box = document.getElementById('locSuggestBox');
+    if (q.length < 3) { box.classList.remove('open'); return; }
 
-    for (const query of attempts) {
+    locSuggestTimer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&addressdetails=1&q=${encodeURIComponent(query)}`,
+          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`,
           { headers: { 'Accept-Language': 'en' } }
         );
         const data = await res.json();
-        if (data && data.length > 0) {
-          return {
-            lat: parseFloat(data[0].lat),
-            lng: parseFloat(data[0].lon),
-            label: data[0].display_name
-          };
-        }
-      } catch (e) {
-        // try next variation
-      }
-    }
-    return null;
-  }
+        if (!data || data.length === 0) { box.classList.remove('open'); return; }
 
+        box.innerHTML = data.map(place => `
+          <div class="suggest-item" onclick="selectLocation(${place.lat}, ${place.lon}, '${place.display_name.replace(/'/g, "\\'")}')">
+            ${place.display_name}
+          </div>
+        `).join('');
+        box.classList.add('open');
+      } catch (e) {
+        box.classList.remove('open');
+      }
+    }, 350);
+  });
+
+  function selectLocation(lat, lng, label){
+    myLat = lat;
+    myLng = lng;
+    document.getElementById('locStatus').textContent = "Using: " + label.split(',').slice(0,2).join(',');
+    document.getElementById('locSuggestBox').classList.remove('open');
+    document.getElementById('locationSearchBox').style.display = 'none';
+    document.getElementById('locSearchInput').value = '';
+    runSearch();
+  }
   // 3. Autocomplete suggestions
   let suggestTimer;
   document.getElementById('searchInput').addEventListener('input', function(){
