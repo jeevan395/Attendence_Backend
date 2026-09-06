@@ -174,8 +174,8 @@
 </div>
 
 <script>
-  const API_BASE = ""; // same site, so leave empty
-    let myLat = null, myLng = null;
+  const API_BASE = "";
+  let myLat = null, myLng = null;
   let currentSort = "distance";
   let currentResults = [];
   let maxDistance = null;
@@ -189,42 +189,71 @@
   // 1. Try to get customer's GPS location on load
   function detectLocation(){
     if (navigator.geolocation) {
+      document.getElementById('locStatus').textContent = "Detecting your location...";
       navigator.geolocation.getCurrentPosition(
         pos => {
           myLat = pos.coords.latitude;
           myLng = pos.coords.longitude;
           document.getElementById('locStatus').textContent = "Using your current location";
+          runSearch();
         },
         err => {
           document.getElementById('locStatus').textContent = "Location not available — tap Change";
+          runSearch();
         }
       );
     } else {
       document.getElementById('locStatus').textContent = "Location not supported — tap Change";
+      runSearch();
     }
   }
-    detectLocation();
-  runSearch();
+  detectLocation();
 
-  // 2. Manual location search via OpenStreetMap (free, no key)
+  // 2. Manual location search — India-biased, with fallback for villages/pincodes
   async function askManualLocation(){
-    const place = prompt("Type a place name (e.g. Piler):");
+    const place = prompt("Type a place name, area, or pincode (e.g. Yerravaripalem, Tirupati or 517501):");
     if (!place) return;
     document.getElementById('locStatus').textContent = "Searching location...";
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place)}`);
-      const data = await res.json();
-      if (data.length > 0) {
-        myLat = parseFloat(data[0].lat);
-        myLng = parseFloat(data[0].lon);
-        document.getElementById('locStatus').textContent = "Using: " + place;
-        runSearch();
-      } else {
-        document.getElementById('locStatus').textContent = "Place not found — tap Change to retry";
-      }
-    } catch (e) {
-      document.getElementById('locStatus').textContent = "Search failed — tap Change to retry";
+
+    const found = await geocodePlace(place);
+
+    if (found) {
+      myLat = found.lat;
+      myLng = found.lng;
+      document.getElementById('locStatus').textContent = "Using: " + (found.label || place);
+      runSearch();
+    } else {
+      document.getElementById('locStatus').textContent = "Place not found — tap Change to retry";
     }
+  }
+
+  // Tries multiple query variations so villages/pincodes resolve like Google does
+  async function geocodePlace(place){
+    const attempts = [
+      place,                                   // exact text as typed
+      place + ", Andhra Pradesh, India",       // add state context
+      place + ", India"                        // broader fallback
+    ];
+
+    for (const query of attempts) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&addressdetails=1&q=${encodeURIComponent(query)}`,
+          { headers: { 'Accept-Language': 'en' } }
+        );
+        const data = await res.json();
+        if (data && data.length > 0) {
+          return {
+            lat: parseFloat(data[0].lat),
+            lng: parseFloat(data[0].lon),
+            label: data[0].display_name
+          };
+        }
+      } catch (e) {
+        // try next variation
+      }
+    }
+    return null;
   }
 
   // 3. Autocomplete suggestions
@@ -264,7 +293,7 @@
   }
 
   // 4. Run the actual search
-    async function runSearch(){
+  async function runSearch(){
     const product = document.getElementById('searchInput').value.trim();
     document.getElementById('resultsLabel').textContent = "Searching...";
     let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}`;
@@ -275,16 +304,18 @@
     currentResults = await res.json();
     renderResults();
   }
+
   function handleImgError(img){
-  let retries = parseInt(img.dataset.retry || "0");
-  if(retries < 3){
-    img.dataset.retry = retries + 1;
-    setTimeout(() => { img.src = img.src.split('?')[0] + '?retry=' + Date.now(); }, 400);
-  } else {
-    img.style.background = '#EDE3C8';
-    img.onerror = null;
+    let retries = parseInt(img.dataset.retry || "0");
+    if(retries < 3){
+      img.dataset.retry = retries + 1;
+      setTimeout(() => { img.src = img.src.split('?')[0] + '?retry=' + Date.now(); }, 400);
+    } else {
+      img.style.background = '#EDE3C8';
+      img.onerror = null;
+    }
   }
-}
+
   function renderResults(){
     const list = document.getElementById('list');
     const label = document.getElementById('resultsLabel');
@@ -313,9 +344,9 @@
   function openDetail(i){
     const r = currentResults[i];
     const dImg = document.getElementById('d-img');
-dImg.dataset.retry = "0";
-dImg.onerror = () => handleImgError(dImg);
-dImg.src = r.Product_Image || '';
+    dImg.dataset.retry = "0";
+    dImg.onerror = () => handleImgError(dImg);
+    dImg.src = r.Product_Image || '';
     document.getElementById('d-name').textContent = r.product_name;
     document.getElementById('d-price').textContent = '₹' + r.selling_price;
     document.getElementById('d-shopname').textContent = r.shop_name;
@@ -327,21 +358,21 @@ dImg.src = r.Product_Image || '';
     document.getElementById('d-call').href = `tel:${r.contact_number}`;
     const msg = `Hi, is ${r.product_name} available?`;
     const waMsg = encodeURIComponent(msg);
-const waNumber = `91${r.contact_number}`;
-const msgBtn = document.getElementById('d-msg');
-msgBtn.href = `https://wa.me/${waNumber}?text=${waMsg}`;
-msgBtn.onclick = function(e){
-  e.preventDefault();
-  const appUrl = `whatsapp://send?phone=${waNumber}&text=${waMsg}`;
-  const fallbackUrl = `https://wa.me/${waNumber}?text=${waMsg}`;
-  const now = Date.now();
-  window.location.href = appUrl;
-  setTimeout(() => {
-    if (Date.now() - now < 1500) {
-      window.open(fallbackUrl, '_blank');
-    }
-  }, 1000);
-};
+    const waNumber = `91${r.contact_number}`;
+    const msgBtn = document.getElementById('d-msg');
+    msgBtn.href = `https://wa.me/${waNumber}?text=${waMsg}`;
+    msgBtn.onclick = function(e){
+      e.preventDefault();
+      const appUrl = `whatsapp://send?phone=${waNumber}&text=${waMsg}`;
+      const fallbackUrl = `https://wa.me/${waNumber}?text=${waMsg}`;
+      const now = Date.now();
+      window.location.href = appUrl;
+      setTimeout(() => {
+        if (Date.now() - now < 1500) {
+          window.open(fallbackUrl, '_blank');
+        }
+      }, 1000);
+    };
     document.getElementById('contact-panel').classList.remove('open');
     document.getElementById('contact-btn').style.display = 'block';
     document.getElementById('detail').classList.add('open');
