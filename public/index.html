@@ -400,7 +400,10 @@ function emptyState(msg){
 }
 
 function renderSummary(rows){
-  rows.sort((a,b)=> new Date(b.date) - new Date(a.date) || new Date(b.firstLogin) - new Date(a.firstLogin));
+  rows.sort((a,b)=>{
+  if(a.active !== b.active) return a.active ? -1 : 1;
+  return new Date(b.date) - new Date(a.date) || new Date(b.firstLogin) - new Date(a.firstLogin);
+});
 
   countPill.textContent = `${rows.length} record${rows.length===1?"":"s"}`;
   if(rows.length===0){
