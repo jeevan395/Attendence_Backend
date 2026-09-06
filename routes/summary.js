@@ -59,7 +59,11 @@ router.get('/', async (req, res) => {
       const todayDMY = getISTDateStringDMY();
       let sql = 'SELECT * FROM emp_login_logout_all WHERE `Date` = ?';
       const params = [todayDMY];
-      if (empId) { sql += ' AND `EMP ID` = ?'; params.push(empId); }
+      if (empId) {
+  const ids = empId.split(',').map(s => s.trim()).filter(Boolean);
+  sql += ` AND \`EMP ID\` IN (${ids.map(()=>'?').join(',')})`;
+  params.push(...ids);
+}
       const [result] = await pool.query(sql, params);
       rows = result;
     } else {
