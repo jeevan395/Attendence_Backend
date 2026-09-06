@@ -52,16 +52,21 @@ function formatRow(row) {
 router.get('/', async (req, res) => {
   try {
     const scope = req.query.scope || 'today';
+    const empId = req.query.emp_id;
     let rows;
+
     if (scope === 'today') {
       const todayDMY = getISTDateStringDMY();
-      const [result] = await pool.query(
-        'SELECT * FROM emp_login_logout_all',
-        [todayDMY]
-      );
+      let sql = 'SELECT * FROM emp_login_logout_all WHERE `Date` = ?';
+      const params = [todayDMY];
+      if (empId) { sql += ' AND `EMP ID` = ?'; params.push(empId); }
+      const [result] = await pool.query(sql, params);
       rows = result;
     } else {
-      const [result] = await pool.query('SELECT * FROM emp_login_logout_all');
+      let sql = 'SELECT * FROM emp_login_logout_all';
+      const params = [];
+      if (empId) { sql += ' WHERE `EMP ID` = ?'; params.push(empId); }
+      const [result] = await pool.query(sql, params);
       rows = result;
     }
 
@@ -74,7 +79,6 @@ router.get('/', async (req, res) => {
       [todayISO]
     );
     const activeIds = new Set(activeSessions.map(r => r.emp_id));
-
     formatted.forEach(row => {
       if (activeIds.has(row.empId)) {
         row.active = true;
