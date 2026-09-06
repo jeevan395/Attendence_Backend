@@ -326,7 +326,22 @@ dImg.src = r.Product_Image || '';
     document.getElementById('d-phone').textContent = r.contact_number;
     document.getElementById('d-call').href = `tel:${r.contact_number}`;
     const msg = `Hi, is ${r.product_name} available?`;
-    document.getElementById('d-msg').href = `https://wa.me/91${r.contact_number}?text=${encodeURIComponent(msg)}`;
+    const waMsg = encodeURIComponent(msg);
+const waNumber = `91${r.contact_number}`;
+const msgBtn = document.getElementById('d-msg');
+msgBtn.href = `https://wa.me/${waNumber}?text=${waMsg}`;
+msgBtn.onclick = function(e){
+  e.preventDefault();
+  const appUrl = `whatsapp://send?phone=${waNumber}&text=${waMsg}`;
+  const fallbackUrl = `https://wa.me/${waNumber}?text=${waMsg}`;
+  const now = Date.now();
+  window.location.href = appUrl;
+  setTimeout(() => {
+    if (Date.now() - now < 1500) {
+      window.open(fallbackUrl, '_blank');
+    }
+  }, 1000);
+};
     document.getElementById('contact-panel').classList.remove('open');
     document.getElementById('contact-btn').style.display = 'block';
     document.getElementById('detail').classList.add('open');
