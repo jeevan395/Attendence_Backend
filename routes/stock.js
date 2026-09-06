@@ -26,11 +26,12 @@ router.get("/", async (req, res) => {
       query += " AND available_qty <= ?";
       params.push(Number(maxQty));
     }
-    if (source === "J1") {
-      query += " AND j1_available > 0";
-    }
-    if (source === "J2") {
-      query += " AND j2_available > 0";
+    if (source) {
+      const sources = source.split(',').map(s => s.trim());
+      const conditions = [];
+      if (sources.includes("J1")) conditions.push("j1_available > 0");
+      if (sources.includes("J2")) conditions.push("j2_available > 0");
+      if (conditions.length) query += ` AND (${conditions.join(' OR ')})`;
     }
 
     query += " ORDER BY product_name ASC";
