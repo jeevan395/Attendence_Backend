@@ -285,8 +285,8 @@
       const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(q)}`);
       const shops = await res.json();
       if (shops.length === 0) { box.classList.remove('open'); return; }
-      box.innerHTML = shops.map(s =>
-        `<div class="suggest-item" onclick='selectShop(${s.shop_id}, ${JSON.stringify(s.shop_name)})'>${s.shop_name} — ${s.address}</div>`
+            box.innerHTML = shops.map(s =>
+        `<div class="suggest-item" onclick='selectShop(${JSON.stringify(s.shop_id)}, ${JSON.stringify(s.shop_name)})'>${s.shop_name} — ${s.address}</div>`
       ).join('');
       box.classList.add('open');
     }, 300);
@@ -299,10 +299,9 @@
     if (!val) return;
     const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(val)}`);
     const shops = await res.json();
-    const match = shops.find(s =>
-  String(s.shop_id) === val ||
-  s.shop_name.toLowerCase() === val.toLowerCase() ||
-  (s.shop_code && s.shop_code.toLowerCase() === val.toLowerCase())
+        const match = shops.find(s =>
+  s.shop_id.toLowerCase() === val.toLowerCase() ||
+  s.shop_name.toLowerCase() === val.toLowerCase()
 );
     if (match) {
       selectedShopId = match.shop_id;
