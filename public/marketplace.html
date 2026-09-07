@@ -111,6 +111,15 @@
       <span>🔍</span>
       <input type="text" id="searchInput" placeholder="Search for rice, oil, atta...">
       <div class="suggest-box" id="suggestBox"></div>
+      <div class="search-box" style="margin-top:8px;">
+  <span>🏬</span>
+  <input type="text" id="shopSearchInput" placeholder="Search by shop name or ID...">
+  <div class="suggest-box" id="shopSuggestBox"></div>
+</div>
+<div id="shopFilterChip" style="display:none;margin-top:6px;font-size:12.5px;color:#445C36;font-weight:600;">
+  Showing: <span id="shopFilterName"></span>
+  <button onclick="clearShopFilter()" style="margin-left:8px;background:none;border:none;color:#A63A2E;font-weight:600;cursor:pointer;">Clear</button>
+</div>
     </div><div class="loc-chip">
   <span class="dot"></span>
   <span id="locStatus">Detecting your location...</span>
@@ -176,7 +185,56 @@
     </div>
   </div>
 </div>
+let selectedShopId = null;
 
+let shopSuggestTimer;
+document.getElementById('shopSearchInput').addEventListener('input', function(){
+  clearTimeout(shopSuggestTimer);
+  const q = this.value.trim();
+  const box = document.getElementById('shopSuggestBox');
+  if (q.length < 1) { box.classList.remove('open'); return; }
+  shopSuggestTimer = setTimeout(async () => {
+    const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(q)}`);
+    const shops = await res.json();
+    if (shops.length === 0) { box.classList.remove('open'); return; }
+    box.innerHTML = shops.map(s =>
+      `<div class="suggest-item" onclick='selectShop(${s.shop_id}, ${JSON.stringify(s.shop_name)})'>${s.shop_name} — ${s.address}</div>`
+    ).join('');
+    box.classList.add('open');
+  }, 300);
+});
+
+document.getElementById('shopSearchInput').addEventListener('keydown', function(e){
+  if (e.key === 'Enter') {
+    document.getElementById('shopSuggestBox').classList.remove('open');
+    const val = this.value.trim();
+    if (val && !isNaN(val)) {
+      selectedShopId = Number(val);
+      showShopFilter(`Shop #${val}`);
+      runSearch();
+    }
+  }
+});
+
+function selectShop(id, name){
+  selectedShopId = id;
+  document.getElementById('shopSearchInput').value = name;
+  document.getElementById('shopSuggestBox').classList.remove('open');
+  showShopFilter(name);
+  runSearch();
+}
+
+function showShopFilter(name){
+  document.getElementById('shopFilterChip').style.display = 'block';
+  document.getElementById('shopFilterName').textContent = name;
+}
+
+function clearShopFilter(){
+  selectedShopId = null;
+  document.getElementById('shopSearchInput').value = '';
+  document.getElementById('shopFilterChip').style.display = 'none';
+  runSearch();
+}
 <script>
   const API_BASE = "";
   let myLat = null, myLng = null;
