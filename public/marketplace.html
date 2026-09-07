@@ -299,7 +299,11 @@
     if (!val) return;
     const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(val)}`);
     const shops = await res.json();
-    const match = shops.find(s => String(s.shop_id) === val || s.shop_name.toLowerCase() === val.toLowerCase());
+    const match = shops.find(s =>
+  String(s.shop_id) === val ||
+  s.shop_name.toLowerCase() === val.toLowerCase() ||
+  (s.shop_code && s.shop_code.toLowerCase() === val.toLowerCase())
+);
     if (match) {
       selectedShopId = match.shop_id;
       showShopFilter(match.shop_name);
