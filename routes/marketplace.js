@@ -18,7 +18,7 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 // Main search - GET /api/marketplace/search
 router.get("/search", async (req, res) => {
   try {
-    const { product, lat, lng, minPrice, maxPrice, maxDistance, sort } = req.query;
+    const { product, lat, lng, minPrice, maxPrice, maxDistance, sort, shopId } = req.query;
     let query = `
       SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
              sls.Product_Image, sls.shop_id,
