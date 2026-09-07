@@ -202,7 +202,8 @@
   }
   detectLocation();
   
-  setInterval(runSearch, 15000);
+  setInterval(() => {   const product = document.getElementById('searchInput').value.trim();   
+                     if (product || selectedShopId) runSearch(); }, 15000);
 
   function openLocationSearch(){
     const box = document.getElementById('locationSearchBox');
@@ -291,18 +292,27 @@
     }, 300);
   });
 
-  document.getElementById('shopSearchInput').addEventListener('keydown', function(e){
-    if (e.key === 'Enter') {
-      document.getElementById('shopSuggestBox').classList.remove('open');
-      const val = this.value.trim();
-      if (val && !isNaN(val)) {
-        selectedShopId = Number(val);
-        showShopFilter(`Shop #${val}`);
-        runSearch();
-      }
+  document.getElementById('shopSearchInput').addEventListener('keydown', async function(e){
+  if (e.key === 'Enter') {
+    document.getElementById('shopSuggestBox').classList.remove('open');
+    const val = this.value.trim();
+    if (!val) return;
+    const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(val)}`);
+    const shops = await res.json();
+    const match = shops.find(s => String(s.shop_id) === val || s.shop_name.toLowerCase() === val.toLowerCase());
+    if (match) {
+      selectedShopId = match.shop_id;
+      showShopFilter(match.shop_name);
+      runSearch();
+    } else {
+      selectedShopId = null;
+      document.getElementById('shopFilterChip').style.display = 'none';
+      currentResults = [];
+      renderResults();
+      document.getElementById('resultsLabel').textContent = "No shop found with that code";
     }
-  });
-
+  }
+});
   function selectShop(id, name){
     selectedShopId = id;
     document.getElementById('shopSearchInput').value = name;
