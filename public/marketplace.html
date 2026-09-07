@@ -82,15 +82,10 @@
   <div class="head">
     <h1>Find near you</h1>
     <p>Search a product to see which nearby shops have it</p>
-    <div class="search-box">
+        <div class="search-box">
       <span>🔍</span>
-      <input type="text" id="searchInput" placeholder="Search for rice, oil, atta...">
+      <input type="text" id="searchInput" placeholder="Search product, shop name, or shop ID...">
       <div class="suggest-box" id="suggestBox"></div>
-    </div>
-    <div class="search-box" style="margin-top:8px;">
-      <span>🏬</span>
-      <input type="text" id="shopSearchInput" placeholder="Search by shop name or ID...">
-      <div class="suggest-box" id="shopSuggestBox"></div>
     </div>
     <div id="shopFilterChip" style="display:none;margin-top:6px;font-size:12.5px;color:#445C36;font-weight:600;">
       Showing: <span id="shopFilterName"></span>
@@ -329,10 +324,8 @@
     document.getElementById('shopFilterName').textContent = name;
   }
 
-    function clearShopFilter(){
+      function clearShopFilter(){
     selectedShopId = null;
-    document.getElementById('shopSearchInput').value = '';
-    document.getElementById('shopSuggestBox').classList.remove('open');
     document.getElementById('shopFilterChip').style.display = 'none';
     runSearch();
   }
