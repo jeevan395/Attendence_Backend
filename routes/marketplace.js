@@ -43,6 +43,10 @@ router.get("/search", async (req, res) => {
       query += " AND sls.selling_price <= ?";
       params.push(Number(maxPrice));
     }
+    if (shopId) {
+  query += " AND sls.shop_id = ?";
+  params.push(Number(shopId));
+}
     const [rows] = await pool.query(query, params);
 
     // add distance to each row (only if customer's lat/lng was given)
@@ -102,5 +106,21 @@ router.get("/suggest", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch suggestions" });
   }
 });
-
+// Shop search/autocomplete - GET /api/marketplace/shop-suggest?q=
+router.get("/shop-suggest", async (req, res) => {
+  try {
+    const { q } = req.query;
+    if (!q) return res.json([]);
+    const [rows] = await pool.query(
+      `SELECT shop_id, shop_name, address FROM shop_info
+       WHERE status='active' AND (LOWER(shop_name) LIKE LOWER(?) OR shop_id = ?)
+       LIMIT 10`,
+      [`%${q}%`, isNaN(q) ? -1 : Number(q)]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error("Error in shop suggest:", err);
+    res.status(500).json({ error: "Failed to fetch shop suggestions" });
+  }
+});
 module.exports = router;
