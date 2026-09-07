@@ -242,17 +242,27 @@
     runSearch();
   }
 
-  let suggestTimer;
+    let suggestTimer;
   document.getElementById('searchInput').addEventListener('input', function(){
     clearTimeout(suggestTimer);
     const q = this.value.trim();
     const box = document.getElementById('suggestBox');
-    if (q.length < 2) { box.classList.remove('open'); return; }
+    if (q.length < 1) { box.classList.remove('open'); return; }
     suggestTimer = setTimeout(async () => {
-      const res = await fetch(`${API_BASE}/api/marketplace/suggest?q=${encodeURIComponent(q)}`);
-      const items = await res.json();
-      if (items.length === 0) { box.classList.remove('open'); return; }
-      box.innerHTML = items.map(name => `<div class="suggest-item" onclick="selectSuggestion('${name.replace(/'/g,"\\'")}')">${name}</div>`).join('');
+      const [prodRes, shopRes] = await Promise.all([
+        q.length >= 2 ? fetch(`${API_BASE}/api/marketplace/suggest?q=${encodeURIComponent(q)}`) : Promise.resolve(null),
+        fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(q)}`)
+      ]);
+      const items = prodRes ? await prodRes.json() : [];
+      const shops = await shopRes.json();
+      if (items.length === 0 && shops.length === 0) { box.classList.remove('open'); return; }
+      let html = items.map(name =>
+        `<div class="suggest-item" onclick="selectSuggestion('${name.replace(/'/g,"\\'")}')">🔍 ${name}</div>`
+      ).join('');
+      html += shops.map(s =>
+        `<div class="suggest-item" onclick='selectShop(${JSON.stringify(s.shop_id)}, ${JSON.stringify(s.shop_name)})'>🏬 ${s.shop_name} — ${s.address}</div>`
+      ).join('');
+      box.innerHTML = html;
       box.classList.add('open');
     }, 300);
   });
@@ -263,62 +273,33 @@
     runSearch();
   }
 
-  document.getElementById('searchInput').addEventListener('keydown', function(e){
+  document.getElementById('searchInput').addEventListener('keydown', async function(e){
     if (e.key === 'Enter') {
       document.getElementById('suggestBox').classList.remove('open');
-      runSearch();
-    }
-  });
-
-  let shopSuggestTimer;
-  document.getElementById('shopSearchInput').addEventListener('input', function(){
-    clearTimeout(shopSuggestTimer);
-    const q = this.value.trim();
-    const box = document.getElementById('shopSuggestBox');
-    if (q.length < 1) { box.classList.remove('open'); return; }
-    shopSuggestTimer = setTimeout(async () => {
-      const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(q)}`);
+      const val = this.value.trim();
+      if (!val) { runSearch(); return; }
+      const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(val)}`);
       const shops = await res.json();
-      if (shops.length === 0) { box.classList.remove('open'); return; }
-            box.innerHTML = shops.map(s =>
-        `<div class="suggest-item" onclick='selectShop(${JSON.stringify(s.shop_id)}, ${JSON.stringify(s.shop_name)})'>${s.shop_name} — ${s.address}</div>`
-      ).join('');
-      box.classList.add('open');
-    }, 300);
+      const match = shops.find(s =>
+        s.shop_id.toLowerCase() === val.toLowerCase() ||
+        s.shop_name.toLowerCase() === val.toLowerCase()
+      );
+      if (match) {
+        selectedShopId = match.shop_id;
+        showShopFilter(match.shop_name);
+        document.getElementById('searchInput').value = '';
+      }
+      runSearch();
+    }
   });
 
-  document.getElementById('shopSearchInput').addEventListener('keydown', async function(e){
-  if (e.key === 'Enter') {
-    document.getElementById('shopSuggestBox').classList.remove('open');
-    const val = this.value.trim();
-    if (!val) return;
-    const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(val)}`);
-    const shops = await res.json();
-        const match = shops.find(s =>
-  s.shop_id.toLowerCase() === val.toLowerCase() ||
-  s.shop_name.toLowerCase() === val.toLowerCase()
-);
-    if (match) {
-      selectedShopId = match.shop_id;
-      showShopFilter(match.shop_name);
-      runSearch();
-    } else {
-      selectedShopId = null;
-      document.getElementById('shopFilterChip').style.display = 'none';
-      currentResults = [];
-      renderResults();
-      document.getElementById('resultsLabel').textContent = "No shop found with that code";
-    }
-  }
-});
   function selectShop(id, name){
     selectedShopId = id;
-    document.getElementById('shopSearchInput').value = name;
-    document.getElementById('shopSuggestBox').classList.remove('open');
+    document.getElementById('searchInput').value = '';
+    document.getElementById('suggestBox').classList.remove('open');
     showShopFilter(name);
     runSearch();
   }
-
   function showShopFilter(name){
     document.getElementById('shopFilterChip').style.display = 'block';
     document.getElementById('shopFilterName').textContent = name;
@@ -420,7 +401,16 @@
     document.getElementById('contact-btn').style.display = 'block';
     document.getElementById('detail').classList.add('open');
   }
-  function closeDetail(){
+    document.addEventListener('click', function(e){
+    if (!e.target.closest('#searchInput') && !e.target.closest('#suggestBox')) {
+      document.getElementById('suggestBox').classList.remove('open');
+    }
+    if (!e.target.closest('#locSearchInput') && !e.target.closest('#locSuggestBox')) {
+      document.getElementById('locSuggestBox').classList.remove('open');
+    }
+  });
+
+    function closeDetail(){
     document.getElementById('detail').classList.remove('open');
   }
   function revealContact(){
