@@ -43,9 +43,9 @@ router.get("/search", async (req, res) => {
       query += " AND sls.selling_price <= ?";
       params.push(Number(maxPrice));
     }
-    if (shopId) {
+        if (shopId) {
   query += " AND sls.shop_id = ?";
-  params.push(Number(shopId));
+  params.push(shopId);
 }
     const [rows] = await pool.query(query, params);
 
@@ -112,10 +112,10 @@ router.get("/shop-suggest", async (req, res) => {
     const { q } = req.query;
     if (!q) return res.json([]);
     const [rows] = await pool.query(
-      `SELECT shop_id, shop_name, shop_code, address FROM shop_info
-       WHERE status='active' AND (LOWER(shop_name) LIKE LOWER(?) OR LOWER(shop_code) LIKE LOWER(?) OR shop_id = ?)
+      `SELECT shop_id, shop_name, address FROM shop_info
+       WHERE status='active' AND (LOWER(shop_name) LIKE LOWER(?) OR LOWER(shop_id) LIKE LOWER(?))
        LIMIT 10`,
-      [`%${q}%`, `%${q}%`, isNaN(q) ? -1 : Number(q)]
+      [`%${q}%`, `%${q}%`]
     );
     res.json(rows);
   } catch (err) {
