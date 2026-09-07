@@ -329,13 +329,13 @@
     document.getElementById('shopFilterName').textContent = name;
   }
 
-  function clearShopFilter(){
+    function clearShopFilter(){
     selectedShopId = null;
     document.getElementById('shopSearchInput').value = '';
+    document.getElementById('shopSuggestBox').classList.remove('open');
     document.getElementById('shopFilterChip').style.display = 'none';
     runSearch();
   }
-
   function setSort(type){
     currentSort = type;
     document.getElementById('sortNearest').classList.toggle('active', type === 'distance');
