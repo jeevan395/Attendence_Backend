@@ -112,10 +112,10 @@ router.get("/shop-suggest", async (req, res) => {
     const { q } = req.query;
     if (!q) return res.json([]);
     const [rows] = await pool.query(
-      `SELECT shop_id, shop_name, address FROM shop_info
-       WHERE status='active' AND (LOWER(shop_name) LIKE LOWER(?) OR shop_id = ?)
+      `SELECT shop_id, shop_name, shop_code, address FROM shop_info
+       WHERE status='active' AND (LOWER(shop_name) LIKE LOWER(?) OR LOWER(shop_code) LIKE LOWER(?) OR shop_id = ?)
        LIMIT 10`,
-      [`%${q}%`, isNaN(q) ? -1 : Number(q)]
+      [`%${q}%`, `%${q}%`, isNaN(q) ? -1 : Number(q)]
     );
     res.json(rows);
   } catch (err) {
