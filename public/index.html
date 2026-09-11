@@ -862,8 +862,8 @@ function initDashboard(){
     await loadProductList();
     await loadStockProductList();
     render();
-    await loadData();
-    setInterval(loadData, 15000);
+        await loadData();
+    setInterval(() => { if (!document.hidden) loadData(); }, 5000);
   })();
 }
 </script>
