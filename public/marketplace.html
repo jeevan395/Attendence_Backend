@@ -197,9 +197,10 @@
   }
   detectLocation();
   
-  setInterval(() => {   const product = document.getElementById('searchInput').value.trim();   
-                     if (product || selectedShopId) runSearch(); }, 15000);
-
+  let pollTimer = setInterval(() => { if (!document.hidden) runSearch(); }, 5000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) runSearch();
+});
   function openLocationSearch(){
     const box = document.getElementById('locationSearchBox');
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
