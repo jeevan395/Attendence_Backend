@@ -862,8 +862,25 @@ function initDashboard(){
     await loadProductList();
     await loadStockProductList();
     render();
-        await loadData();
-    setInterval(() => { if (!document.hidden) loadData(); }, 5000);
+            await loadData();
+    setInterval(async () => {
+      if (document.hidden) return;
+      const res = await fetch(`${GATE_API_BASE}/api/shop/verify`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ shopId: sessionStorage.getItem('shopId') })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        dashboardRoot.style.display = 'none';
+        shopGate.style.display = 'flex';
+        gateErrorText.textContent = 'This shop is now inactive.';
+        gateError.classList.add('show');
+        shopIdInput.value = '';
+        dashboardStarted = false;
+        return;
+      }
+      loadData();
+    }, 5000);
   })();
 }
 </script>
