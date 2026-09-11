@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Owner Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #0f7c39;
+      --green-soft: #e8f7ee;
+      --bg: #f5f6f5;
+      --card: #ffffff;
+      --ink: #14161a;
+      --ink-soft: #6b7280;
+      --line: #eceeec;
+      --radius: 14px;
+
+      /* light stat-card palette */
+      --blue-bg: #eef4ff;
+      --blue-ink: #3b6fd9;
+      --orange-bg: #fff6ec;
+      --orange-ink: #d98a3d;
+      --purple-bg: #f7f1fd;
+      --purple-ink: #9a5fd6;
+      --red-bg: #fdefef;
+      --red-ink: #d9605f;
+
+      /* page-width breakpoints, used in JS-free media queries below */
+      --content-max: 1180px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      color: var(--ink);
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* ============ APP SHELL ============ */
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ---- Sidebar (tablet landscape / laptop / desktop) ---- */
+    .sidebar {
+      display: none;
+      flex-direction: column;
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-right: 1px solid var(--line);
+      padding: 22px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .sidebar .brand {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      padding: 0 10px 20px;
+    }
+
+    .sidebar .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 2px;
+    }
+
+    .sidebar .nav-item.active {
+      background: var(--green-soft);
+      color: var(--green-dark);
+    }
+
+    .sidebar .nav-item svg {
+      flex-shrink: 0;
+    }
+
+    /* ---- Main column ---- */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding-bottom: 82px;
+      /* room for mobile bottom nav */
+    }
+
+    .content {
+      max-width: var(--content-max);
+      margin: 0 auto;
+      padding: 0 0 24px;
+    }
+
+    /* ============ HEADER ============ */
+    .header {
+      background: var(--card);
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .greeting-label {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin: 0 0 2px;
+    }
+
+    .biz-name {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: 19px;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .owner-line {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin-top: 3px;
+    }
+
+    .shop-badge {
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      height: fit-content;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .search-box {
+      flex: 1;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .search-box input {
+      border: none;
+      background: none;
+      outline: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      width: 100%;
+      color: var(--ink);
+    }
+
+    .search-box svg {
+      flex-shrink: 0;
+      color: var(--ink-soft);
+    }
+
+    .scan-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* ============ SECTIONS ============ */
+    .section {
+      padding: 16px 18px 0;
+    }
+
+    .section-title {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 700;
+      font-size: 14.5px;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title .sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+
+    /* ---- Stat cards (lighter colors) ---- */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    .stat-box {
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .stat-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .stat-value {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.85;
+      line-height: 1.25;
+    }
+
+    .stat-blue {
+      background: var(--blue-bg);
+    }
+
+    .stat-blue .stat-value,
+    .stat-blue .stat-label {
+      color: var(--blue-ink);
+    }
+
+    .stat-orange {
+      background: var(--orange-bg);
+    }
+
+    .stat-orange .stat-value,
+    .stat-orange .stat-label {
+      color: var(--orange-ink);
+    }
+
+    .stat-purple {
+      background: var(--purple-bg);
+    }
+
+    .stat-purple .stat-value,
+    .stat-purple .stat-label {
+      color: var(--purple-ink);
+    }
+
+    .stat-red {
+      background: var(--red-bg);
+    }
+
+    .stat-red .stat-value,
+    .stat-red .stat-label {
+      color: var(--red-ink);
+    }
+
+    /* ---- Profit & Loss ---- */
+    .pl-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .pl-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .pl-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .pl-row .lbl {
+      color: var(--ink-soft);
+    }
+
+    .pl-row .val {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .pl-divider {
+      height: 1px;
+      background: var(--line);
+      margin: 2px 0;
+    }
+
+    .pl-net {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pl-net .lbl {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .pl-net .val {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--green-dark);
+    }
+
+    /* ---- Quick actions ---- */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .action-tile {
+      border-radius: 14px;
+      padding: 14px 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .action-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .action-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .act-green {
+      background: var(--green-soft);
+    }
+
+    .act-green .action-label {
+      color: var(--green-dark);
+    }
+
+    .act-blue {
+      background: var(--blue-bg);
+    }
+
+    .act-blue .action-label {
+      color: var(--blue-ink);
+    }
+
+    .act-orange {
+      background: var(--orange-bg);
+    }
+
+    .act-orange .action-label {
+      color: var(--orange-ink);
+    }
+
+    .act-purple {
+      background: var(--purple-bg);
+    }
+
+    .act-purple .action-label {
+      color: var(--purple-ink);
+    }
+
+    .act-teal {
+      background: #e6f7f5;
+    }
+
+    .act-teal .action-label {
+      color: #12897d;
+    }
+
+    .act-red {
+      background: var(--red-bg);
+    }
+
+    .act-red .action-label {
+      color: var(--red-ink);
+    }
+
+    /* ============ MOBILE BOTTOM NAV ============ */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-around;
+      padding: 9px 4px 10px;
+      z-index: 50;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink-soft);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .nav-item.active {
+      color: var(--green);
+    }
+
+    /* ======================================================
+     RESPONSIVE BREAKPOINTS
+     Mobile  : < 640px   -> stacked, bottom nav (default above)
+     Tablet  : 640–1023px -> 4-across stat cards, bottom nav stays
+     Laptop+ : >= 1024px  -> sidebar nav, bottom nav hidden, wider grids
+  ====================================================== */
+
+    /* Tablet and up: stat cards go 4-across, actions get more room */
+    @media (min-width:640px) {
+      .stat-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .action-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      .content {
+        padding-bottom: 0;
+      }
+    }
+
+    /* Laptop / desktop: sidebar replaces bottom nav, content gets side padding */
+    @media (min-width:1024px) {
+      .sidebar {
+        display: flex;
+      }
+
+      .main {
+        padding-bottom: 0;
+      }
+
+      .bottom-nav {
+        display: none;
+      }
+
+      .header {
+        padding: 22px 32px 18px;
+        border-radius: 0;
+      }
+
+      .section {
+        padding: 20px 32px 0;
+      }
+
+      .search-box {
+        max-width: 420px;
+      }
+    }
+
+    </style>
+  </head>
+
+  <body>
+    <div class="app">
+
+      <!-- Sidebar: shown from 1024px up -->
+      <nav class="sidebar">
+        <p class="brand">Devi Paper Plates</p>
+        <a class="nav-item active" href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M3 11l9-8 9 8" />
+            <path d="M5 10v10h14V10" />
+          </svg>
+          Home
+        </a>
+        <a class="nav-item" href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="7" width="18" height="13" rx="2" />
+            <path d="M16 3v4M8 3v4M3 11h18" />
+          </svg>
+          Stock
+        </a>
+        <a class="nav-item" href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18" />
+            <path d="M7 15l3-3 3 3 5-6" />
+          </svg>
+          Reports
+        </a>
+        <a class="nav-item" href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          Staff
+        </a>
+        <a class="nav-item" href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+            <circle cx="5" cy="12" r="1" />
+          </svg>
+          More
+        </a>
+      </nav>
+
+      <div class="main">
+        <div class="content">
+
+          <div class="header">
+            <div class="header-top">
+              <div>
+                <p class="greeting-label">Good afternoon,</p>
+                <p class="biz-name">Devi Paper Plates Mfg. Pvt. Ltd.</p>
+                <p class="owner-line">Jeevan Derangula · Owner</p>
+              </div>
+              <div class="shop-badge">BSS001</div>
+            </div>
+            <div class="search-row">
+              <div class="search-box">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" placeholder="Search product or scan barcode">
+              </div>
+              <button class="scan-btn" aria-label="Scan barcode">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Today's activity: 4 light-colored cards -->
+          <div class="section">
+            <p class="section-title">Today's activity <span class="sub">Sample data</span></p>
+            <div class="stat-grid">
+
+              <div class="stat-box stat-blue">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" />
+                    <path d="M4 6v12a2 2 0 0 0 2 2h14v-4" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="stat-value" id="statProductsSold">128</p>
+                  <p class="stat-label">Products sold today</p>
+                </div>
+              </div>
+
+              <div class="stat-box stat-orange">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 11l-2 2-1-1" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="stat-value" id="statStaffAttendance">3 / 1</p>
+                  <p class="stat-label">Staff login / logout</p>
+                </div>
+              </div>
+
+              <div class="stat-box stat-purple">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21v-1a8 8 0 0 1 16 0v1" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="stat-value" id="statUniqueCustomers">7</p>
+                  <p class="stat-label">Unique customers today</p>
+                </div>
+              </div>
+
+              <div class="stat-box stat-red">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="stat-value" id="statExpiring">5</p>
+                  <p class="stat-label">Batches expiring in 10 days</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Profit & Loss -->
+          <div class="section">
+            <p class="section-title">Profit &amp; Loss <span class="sub">Today</span></p>
+            <div class="pl-card">
+              <div class="pl-rows">
+                <div class="pl-row"><span class="lbl">Sales revenue</span><span class="val" id="plRevenue">₹18,450</span></div>
+                <div class="pl-row"><span class="lbl">Cost of goods sold</span><span class="val" id="plCogs">₹11,200</span></div>
+                <div class="pl-row"><span class="lbl">Stock purchased (investment)</span><span class="val" id="plPurchase">₹4,600</span></div>
+                <div class="pl-divider"></div>
+                <div class="pl-net"><span class="lbl">Net profit</span><span class="val" id="plNet">₹7,250</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick actions -->
+          <div class="section" style="padding-bottom:20px;">
+            <p class="section-title">Quick actions</p>
+            <div class="action-grid">
+
+              <button class="action-tile act-green" onclick="location.href='product-add.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f7c39" stroke-width="2">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg></div>
+                <p class="action-label">Add Product</p>
+              </button>
+
+              <button class="action-tile act-blue" onclick="location.href='stock-add.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2">
+                    <rect x="3" y="7" width="18" height="13" rx="2" />
+                    <path d="M16 3v4M8 3v4M3 11h18" />
+                  </svg></div>
+                <p class="action-label">Add Stock</p>
+              </button>
+
+              <button class="action-tile act-orange" onclick="location.href='stock-new.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2">
+                    <path d="M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                  </svg></div>
+                <p class="action-label">New Stock</p>
+              </button>
+
+              <button class="action-tile act-purple" onclick="location.href='customers.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a5fd6" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                  </svg></div>
+                <p class="action-label">Customers</p>
+              </button>
+
+              <button class="action-tile act-teal" onclick="location.href='reports.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#12897d" stroke-width="2">
+                    <path d="M3 3v18h18" />
+                    <path d="M7 15l3-3 3 3 5-6" />
+                  </svg></div>
+                <p class="action-label">Reports</p>
+              </button>
+
+              <button class="action-tile act-red" onclick="location.href='expiry.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d9605f" stroke-width="2">
+                    <path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" />
+                  </svg></div>
+                <p class="action-label">Expiry Alerts</p>
+              </button>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Mobile / tablet-portrait bottom nav (hidden at >=1024px) -->
+      <div class="bottom-nav">
+        <div class="nav-item active">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M3 11l9-8 9 8" />
+            <path d="M5 10v10h14V10" />
+          </svg>
+          Home
+        </div>
+        <div class="nav-item">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="7" width="18" height="13" rx="2" />
+            <path d="M16 3v4M8 3v4M3 11h18" />
+          </svg>
+          Stock
+        </div>
+        <div class="nav-item">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18" />
+            <path d="M7 15l3-3 3 3 5-6" />
+          </svg>
+          Reports
+        </div>
+        <div class="nav-item">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          Staff
+        </div>
+        <div class="nav-item">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+            <circle cx="5" cy="12" r="1" />
+          </svg>
+          More
+        </div>
+      </div>
+
+    </div>
+
+    <script>
+    // Placeholder for wiring real data — replace the fetch below with your
+    // actual API/sheet endpoint (same pattern as your other pages using socket.io).
+    // fetch('/api/owner-home-summary').then(r => r.json()).then(data => {
+    //   document.getElementById('statProductsSold').textContent = data.productsSoldToday;
+    //   document.getElementById('statStaffAttendance').textContent = data.loginCount + ' / ' + data.logoutCount;
+    //   document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
+    //   document.getElementById('statExpiring').textContent = data.batchesExpiringIn10Days;
+    //   document.getElementById('plRevenue').textContent = '₹' + data.revenue.toLocaleString('en-IN');
+    //   document.getElementById('plCogs').textContent = '₹' + data.cogs.toLocaleString('en-IN');
+    //   document.getElementById('plPurchase').textContent = '₹' + data.stockPurchased.toLocaleString('en-IN');
+    //   document.getElementById('plNet').textContent = '₹' + data.netProfit.toLocaleString('en-IN');
+    // });
+
+    </script>
+  </body>
+
+</html>
