@@ -773,22 +773,14 @@
       </div>
 
     </div>
-
-    <script>
-    // Placeholder for wiring real data — replace the fetch below with your
-    // actual API/sheet endpoint (same pattern as your other pages using socket.io).
-    // fetch('/api/owner-home-summary').then(r => r.json()).then(data => {
-    //   document.getElementById('statProductsSold').textContent = data.productsSoldToday;
-    //   document.getElementById('statStaffAttendance').textContent = data.loginCount + ' / ' + data.logoutCount;
-    //   document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
-    //   document.getElementById('statExpiring').textContent = data.batchesExpiringIn10Days;
-    //   document.getElementById('plRevenue').textContent = '₹' + data.revenue.toLocaleString('en-IN');
-    //   document.getElementById('plCogs').textContent = '₹' + data.cogs.toLocaleString('en-IN');
-    //   document.getElementById('plPurchase').textContent = '₹' + data.stockPurchased.toLocaleString('en-IN');
-    //   document.getElementById('plNet').textContent = '₹' + data.netProfit.toLocaleString('en-IN');
-    // });
-
-    </script>
+<script>
+  fetch('/api/owner-home-summary?shop_id=BSS001')
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('statProductsSold').textContent = data.productsSoldToday;
+    })
+    .catch(err => console.error('Failed to load owner home summary:', err));
+</script>
   </body>
 
 </html>
