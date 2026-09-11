@@ -1,0 +1,41 @@
+const express = require('express');
+const router = express.Router();
+const pool = require('../db/pool');
+
+// Get today's start/end (IST) as UTC datetime strings for the query
+function getISTDayBoundsUTC() {
+  const now = new Date();
+  const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  const istNow = new Date(now.getTime() + istOffsetMs);
+  const y = istNow.getUTCFullYear();
+  const m = istNow.getUTCMonth();
+  const d = istNow.getUTCDate();
+  const startIST = new Date(Date.UTC(y, m, d, 0, 0, 0) - istOffsetMs);
+  const endIST = new Date(Date.UTC(y, m, d, 23, 59, 59) - istOffsetMs);
+  const fmt = (dt) => dt.toISOString().slice(0, 19).replace('T', ' ');
+  return { start: fmt(startIST), end: fmt(endIST) };
+}
+
+router.get('/', async (req, res) => {
+  try {
+    // Hardcoded for now — later, replace with the logged-in user's shop_id
+    const shopId = req.query.shop_id || 'BSS001';
+    const { start, end } = getISTDayBoundsUTC();
+
+    const [rows] = await pool.query(
+      `SELECT COALESCE(SUM(quantity), 0) AS productsSoldToday
+       FROM sales
+       WHERE shop_id = ?
+         AND status = 'Completed'
+         AND sale_date BETWEEN ? AND ?`,
+      [shopId, start, end]
+    );
+
+    res.json({ productsSoldToday: Number(rows[0].productsSoldToday) });
+  } catch (err) {
+    console.error('Error in /api/owner-home-summary:', err);
+    res.status(500).json({ error: 'Failed to fetch owner home summary' });
+  }
+});
+
+module.exports = router;
