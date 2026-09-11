@@ -93,37 +93,137 @@
   .msel-opt{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13.5px;cursor:pointer;}
   .msel-opt:hover{background:var(--bg);}
   .msel-opt input{width:16px;height:16px;}
+
+  /* ---- Shop ID gate (new) ---- */
+  #shopGate{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  #shopGate .gate-card{ width:100%; max-width:370px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:34px 30px; box-shadow:0 1px 3px rgba(20,24,31,0.04); }
+  #shopGate .gate-mark{ width:38px; height:38px; border-radius:9px; background:var(--ink); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; color:#fff; margin-bottom:20px; }
+  #shopGate h1{ font-size:20px; font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
+  #shopGate p{ color:var(--ink-soft); font-size:13.5px; line-height:1.55; margin:0 0 24px; }
+  #shopGate label{ font-size:12.5px; color:var(--ink-soft); margin-bottom:7px; display:block; font-weight:500; }
+  #shopGate input{ width:100%; background:#fff; border:1.5px solid var(--border); color:var(--ink); font-size:15px; padding:11px 13px; border-radius:8px; font-family:inherit; }
+  #shopGate input:focus{ outline:none; border-color:var(--ink); }
+  #shopGate input.err{ border-color:#D9642F; }
+  #shopGate .gate-error{ display:none; align-items:center; gap:7px; color:#D9642F; font-size:12.5px; margin-top:9px; }
+  #shopGate .gate-error.show{ display:flex; }
+  #shopGate button{ width:100%; margin-top:18px; background:var(--ink); color:#fff; border:none; font-family:inherit; font-weight:600; font-size:14px; padding:11px; border-radius:8px; cursor:pointer; }
+  #shopGate button:disabled{ opacity:0.6; cursor:not-allowed; }
+  #shopGate .hint{ margin-top:16px; font-size:11.5px; color:var(--ink-faint); text-align:center; }
+  #dashboardRoot{ display:none; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="app">
-    <h1>Dashboard</h1>
-    <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
-  </header>
 
-  <div class="main-tabs">
-    <div class="main-tab active" id="mainAttendance">Attendance</div>
-    <div class="main-tab" id="mainSales">Sales</div>
-    <div class="main-tab" id="mainStock">Live stock</div>
+<!-- ============ SHOP ID GATE (new) ============ -->
+<div id="shopGate">
+  <div class="gate-card">
+    <div class="gate-mark">S</div>
+    <h1>Enter Shop ID</h1>
+    <p>Type your shop's ID to open the dashboard.</p>
+    <label for="shopIdInput">Shop ID</label>
+    <input id="shopIdInput" type="text" placeholder="e.g. XYZ001" autocomplete="off" spellcheck="false">
+    <div class="gate-error" id="gateError"><span id="gateErrorText">That Shop ID doesn't match any shop.</span></div>
+    <button id="enterBtn">Continue</button>
+    <div class="hint">Only active shops can be accessed.</div>
   </div>
+</div>
 
-  <div class="tabs" id="subTabsWrap"></div>
+<!-- ============ YOUR EXISTING DASHBOARD (unchanged, just wrapped and hidden until verified) ============ -->
+<div id="dashboardRoot">
+  <div class="wrap">
+    <header class="app">
+      <h1>Dashboard</h1>
+      <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
+    </header>
 
-  <div class="panel" id="filtersPanel">
-    <div class="filters" id="filtersGrid"></div>
-  </div>
-
-  <div class="panel">
-    <div class="scope-row">
-      <h2 id="viewTitle">Daily summary</h2>
-      <span class="count-pill" id="countPill">0 records</span>
+    <div class="main-tabs">
+      <div class="main-tab active" id="mainAttendance">Attendance</div>
+      <div class="main-tab" id="mainSales">Sales</div>
+      <div class="main-tab" id="mainStock">Live stock</div>
     </div>
-    <div id="content"></div>
+
+    <div class="tabs" id="subTabsWrap"></div>
+
+    <div class="panel" id="filtersPanel">
+      <div class="filters" id="filtersGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="scope-row">
+        <h2 id="viewTitle">Daily summary</h2>
+        <span class="count-pill" id="countPill">0 records</span>
+      </div>
+      <div id="content"></div>
+    </div>
   </div>
 </div>
 
 <script>
+/* ============ SHOP ID GATE LOGIC (new) ============ */
+const GATE_API_BASE = "https://attendence-backend-c50y.onrender.com";
+
+const shopGate = document.getElementById('shopGate');
+const dashboardRoot = document.getElementById('dashboardRoot');
+const shopIdInput = document.getElementById('shopIdInput');
+const enterBtn = document.getElementById('enterBtn');
+const gateError = document.getElementById('gateError');
+const gateErrorText = document.getElementById('gateErrorText');
+
+async function verifyShopAndEnter(){
+  const shopId = shopIdInput.value.trim().toUpperCase();
+  if(!shopId){
+    shopIdInput.classList.add('err');
+    gateErrorText.textContent = 'Please enter a Shop ID.';
+    gateError.classList.add('show');
+    return;
+  }
+
+  shopIdInput.classList.remove('err');
+  gateError.classList.remove('show');
+  enterBtn.disabled = true;
+  enterBtn.textContent = 'Checking…';
+
+  try {
+    const res = await fetch(`${GATE_API_BASE}/api/shop/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shopId })
+    });
+    const data = await res.json();
+
+    if(!res.ok || !data.ok){
+      shopIdInput.classList.add('err');
+      gateErrorText.textContent = data.error || "That Shop ID doesn't match any active shop.";
+      gateError.classList.add('show');
+      enterBtn.disabled = false;
+      enterBtn.textContent = 'Continue';
+      return;
+    }
+
+    // Verified and active — show the dashboard
+    sessionStorage.setItem('shopId', data.shop.shopId);
+    sessionStorage.setItem('shopName', data.shop.name);
+    shopGate.style.display = 'none';
+    dashboardRoot.style.display = 'block';
+    initDashboard(); // starts your existing dashboard code below
+
+  } catch (err) {
+    shopIdInput.classList.add('err');
+    gateErrorText.textContent = 'Could not reach the server. Try again.';
+    gateError.classList.add('show');
+    enterBtn.disabled = false;
+    enterBtn.textContent = 'Continue';
+  }
+}
+
+enterBtn.addEventListener('click', verifyShopAndEnter);
+shopIdInput.addEventListener('keydown', e => { if(e.key === 'Enter') verifyShopAndEnter(); });
+shopIdInput.addEventListener('input', () => {
+  shopIdInput.classList.remove('err');
+  gateError.classList.remove('show');
+});
+
+/* ============ YOUR EXISTING DASHBOARD CODE (unchanged) ============ */
 const API_BASE = "https://attendence-backend-c50y.onrender.com";
 const ACCENTS = ["#2F6FED","#D9642F","#1F9D6E","#8B5CF6","#B8860B","#0EA5A5"];
 
@@ -184,7 +284,7 @@ function buildMultiSelect(id, options, selected, placeholder){
     </div>
   </div>`;
 }
-  function wireMultiSelect(id, onChange){
+function wireMultiSelect(id, onChange){
   const root = document.getElementById(id);
   const btn = root.querySelector('[data-role="toggle"]');
   const panel = root.querySelector('[data-role="panel"]');
@@ -201,7 +301,7 @@ function buildMultiSelect(id, options, selected, placeholder){
       itemCbs.forEach(cb => cb.checked = false);
       onChange([]);
     } else {
-      clearAllCb.checked = true; // can't manually uncheck "All"; pick an item instead
+      clearAllCb.checked = true;
     }
   };
 
@@ -229,7 +329,7 @@ let state = {
   fromTime: "",
   toTime: "",
   fromDate: "",
-toDate: "",
+  toDate: "",
   employees: [],
   salesEmp: [],
   salesProduct: "",
@@ -317,14 +417,14 @@ function renderFilters(){
       toField.innerHTML = `<label>To time</label><input type="time" id="fTo" value="${state.toTime}">`;
       filtersGrid.appendChild(toField);
       const fromDateField = document.createElement("div");
-fromDateField.className = "field";
-fromDateField.innerHTML = `<label>From date</label><input type="date" id="fFromDate" value="${state.fromDate}">`;
-filtersGrid.appendChild(fromDateField);
+      fromDateField.className = "field";
+      fromDateField.innerHTML = `<label>From date</label><input type="date" id="fFromDate" value="${state.fromDate}">`;
+      filtersGrid.appendChild(fromDateField);
 
-const toDateField = document.createElement("div");
-toDateField.className = "field";
-toDateField.innerHTML = `<label>To date</label><input type="date" id="fToDate" value="${state.toDate}">`;
-filtersGrid.appendChild(toDateField);
+      const toDateField = document.createElement("div");
+      toDateField.className = "field";
+      toDateField.innerHTML = `<label>To date</label><input type="date" id="fToDate" value="${state.toDate}">`;
+      filtersGrid.appendChild(toDateField);
     }
 
     wireMultiSelect("fEmp", values => { state.empFilter = values; loadData(); });
@@ -337,9 +437,9 @@ filtersGrid.appendChild(toDateField);
     const fTo = document.getElementById("fTo");
     if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
     const fFromDate = document.getElementById("fFromDate");
-if(fFromDate) fFromDate.onchange = e => { state.fromDate = e.target.value; loadData(); };
-const fToDate = document.getElementById("fToDate");
-if(fToDate) fToDate.onchange = e => { state.toDate = e.target.value; loadData(); };
+    if(fFromDate) fFromDate.onchange = e => { state.fromDate = e.target.value; loadData(); };
+    const fToDate = document.getElementById("fToDate");
+    if(fToDate) fToDate.onchange = e => { state.toDate = e.target.value; loadData(); };
 
   } else if(state.main === "sales") {
     const empField = document.createElement("div");
@@ -416,9 +516,9 @@ function emptyState(msg){
 
 function renderSummary(rows){
   rows.sort((a,b)=>{
-  if(a.active !== b.active) return a.active ? -1 : 1;
-  return new Date(b.date) - new Date(a.date) || new Date(b.firstLogin) - new Date(a.firstLogin);
-});
+    if(a.active !== b.active) return a.active ? -1 : 1;
+    return new Date(b.date) - new Date(a.date) || new Date(b.firstLogin) - new Date(a.firstLogin);
+  });
 
   countPill.textContent = `${rows.length} record${rows.length===1?"":"s"}`;
   if(rows.length===0){
@@ -660,7 +760,7 @@ async function loadData(){
       const json = await res.json();
       lastSummaryRows = json.data || [];
       if(requestId !== loadRequestId) return;
-renderSummary(lastSummaryRows);
+      renderSummary(lastSummaryRows);
     } else if(state.main === "attendance" && state.view === "live"){
       let url = `${API_BASE}/api/live`;
       const params = [];
@@ -668,13 +768,13 @@ renderSummary(lastSummaryRows);
       if(state.fromTime) params.push(`from_time=${state.fromTime}`);
       if(state.toTime) params.push(`to_time=${state.toTime}`);
       if(state.fromDate) params.push(`from=${state.fromDate}`);
-if(state.toDate) params.push(`to=${state.toDate}`);
+      if(state.toDate) params.push(`to=${state.toDate}`);
       if(params.length) url += "?" + params.join("&");
       const res = await fetch(url);
       const json = await res.json();
       lastLiveRows = json.data || [];
       if(requestId !== loadRequestId) return;
-renderLive(lastLiveRows);
+      renderLive(lastLiveRows);
     } else if(state.main === "sales") {
       let url = `${API_BASE}/api/sales`;
       const params = [];
@@ -686,8 +786,8 @@ renderLive(lastLiveRows);
       const res = await fetch(url);
       const json = await res.json();
       lastSalesRows = json.data || [];
-     if(requestId !== loadRequestId) return;
-renderSales(lastSalesRows);
+      if(requestId !== loadRequestId) return;
+      renderSales(lastSalesRows);
     } else {
       let url = `${API_BASE}/api/stock`;
       const params = [];
@@ -700,7 +800,7 @@ renderSales(lastSalesRows);
       const json = await res.json();
       lastStockRows = Array.isArray(json) ? json : (json.data || []);
       if(requestId !== loadRequestId) return;
-renderStock(lastStockRows);
+      renderStock(lastStockRows);
     }
   }catch(e){
     if(requestId !== loadRequestId) return;
@@ -708,52 +808,59 @@ renderStock(lastStockRows);
   }
 }
 
-const socket = io(API_BASE, { transports: ["websocket","polling"] });
-socket.on("connect", ()=>{
-  connDot.className="dot on";
-  connText.textContent="Live";
-  loadData();
-});
-socket.on("disconnect", ()=>{ connDot.className="dot off"; connText.textContent="Disconnected"; });
-socket.on("connect_error", ()=>{ connDot.className="dot off"; connText.textContent="Connecting…"; });
+let dashboardStarted = false;
+function initDashboard(){
+  if(dashboardStarted) return; // only start once, even if gate somehow runs twice
+  dashboardStarted = true;
 
-socket.on("session:login", (evt)=>{
-  if(state.main==="attendance" && state.view==="live"){
-    lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"login", time:evt.time}, ...lastLiveRows];
-    renderLive(lastLiveRows);
-  } else if(state.main==="attendance"){
+  const socket = io(API_BASE, { transports: ["websocket","polling"] });
+  socket.on("connect", ()=>{
+    connDot.className="dot on";
+    connText.textContent="Live";
     loadData();
-  }
-});
-socket.on("session:logout", (evt)=>{
-  if(state.main==="attendance" && state.view==="live"){
-    lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"logout", time:evt.time, durationSeconds:evt.durationSeconds}, ...lastLiveRows];
-    renderLive(lastLiveRows);
-  } else if(state.main==="attendance"){
-    loadData();
-  }
-});
-socket.on("sale:new", (row)=>{
-  if(state.main==="sales"){
-    const newRow = {
-      product: row.product_name,
-      quantity: Number(row.quantity),
-      totalAmount: row.total_amount,
-      source: row.sold_by,
-      dateTime: row.sale_date
-    };
-    lastSalesRows = [newRow, ...lastSalesRows];
-    renderSales(lastSalesRows);
-  }
-});
-(async function init(){
-  await loadEmployeeList();  
-  await loadProductList();
-  await loadStockProductList();
-  render();
-  await loadData();
-  setInterval(loadData, 15000);
-})();
+  });
+  socket.on("disconnect", ()=>{ connDot.className="dot off"; connText.textContent="Disconnected"; });
+  socket.on("connect_error", ()=>{ connDot.className="dot off"; connText.textContent="Connecting…"; });
+
+  socket.on("session:login", (evt)=>{
+    if(state.main==="attendance" && state.view==="live"){
+      lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"login", time:evt.time}, ...lastLiveRows];
+      renderLive(lastLiveRows);
+    } else if(state.main==="attendance"){
+      loadData();
+    }
+  });
+  socket.on("session:logout", (evt)=>{
+    if(state.main==="attendance" && state.view==="live"){
+      lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"logout", time:evt.time, durationSeconds:evt.durationSeconds}, ...lastLiveRows];
+      renderLive(lastLiveRows);
+    } else if(state.main==="attendance"){
+      loadData();
+    }
+  });
+  socket.on("sale:new", (row)=>{
+    if(state.main==="sales"){
+      const newRow = {
+        product: row.product_name,
+        quantity: Number(row.quantity),
+        totalAmount: row.total_amount,
+        source: row.sold_by,
+        dateTime: row.sale_date
+      };
+      lastSalesRows = [newRow, ...lastSalesRows];
+      renderSales(lastSalesRows);
+    }
+  });
+
+  (async function init(){
+    await loadEmployeeList();
+    await loadProductList();
+    await loadStockProductList();
+    render();
+    await loadData();
+    setInterval(loadData, 15000);
+  })();
+}
 </script>
 </body>
 </html>
