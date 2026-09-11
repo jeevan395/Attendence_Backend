@@ -3,33 +3,86 @@ const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
+const mysql = require('mysql2/promise');
 const summaryRoutes = require('./routes/summary');
 const liveRoutes = require('./routes/live');
 const testRoutes = require('./routes/test');
 const salesRoutes = require('./routes/sales');
 const stockRoutes = require('./routes/stock');
 const { startWatcher } = require('./sockets/watcher');
+
 const app = express();
 app.use(express.static('public'));
 app.use(cors());
 app.use(express.json());
+
 app.use('/api/summary', summaryRoutes);
 app.use('/api/live', liveRoutes);
 app.use('/api/test', testRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/stock', stockRoutes);
+
 const marketplaceRoutes = require('./routes/marketplace');
 app.use('/api/marketplace', marketplaceRoutes);
+
+// ---- Shop ID check (added directly here, no separate route file) ----
+const shopPool = mysql.createPool({
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT || 4000,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
+  waitForConnections: true,
+  connectionLimit: 10,
+});
+
+app.post('/api/shop/verify', async (req, res) => {
+  const { shopId } = req.body;
+
+  if (!shopId || typeof shopId !== 'string') {
+    return res.status(400).json({ ok: false, error: 'Shop ID is required.' });
+  }
+
+  try {
+    const [rows] = await shopPool.query(
+      'SELECT shop_id, shop_name, address, status FROM shop_info WHERE shop_id = ? LIMIT 1',
+      [shopId.trim().toUpperCase()]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Shop ID not found.' });
+    }
+
+    const shop = rows[0];
+
+    if (shop.status !== 'active') {
+      return res.status(403).json({ ok: false, error: 'This shop is not active.' });
+    }
+
+    return res.json({
+      ok: true,
+      shop: { shopId: shop.shop_id, name: shop.shop_name, address: shop.address },
+    });
+  } catch (err) {
+    console.error('Shop verify error:', err);
+    return res.status(500).json({ ok: false, error: 'Something went wrong. Try again.' });
+  }
+});
+// ---- end of shop ID check ----
+
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*' } // tighten this to your frontend's actual origin in production
+  cors: { origin: '*' }
 });
 io.on('connection', (socket) => {
   console.log('Client connected:', socket.id);
   socket.on('disconnect', () => console.log('Client disconnected:', socket.id));
 });
 startWatcher(io);
+
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
