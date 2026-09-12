@@ -226,9 +226,12 @@
                 <p class="stat-value" id="statItemsSold">-</p>
                 <p class="stat-label">Items sold today</p>
               </div>
-              <div class="stat-box" style="background:#f3f0ff; grid-column: auto;">
-                <p class="stat-value" id="statStockAdded" style="color:#6b4fd8;">-</p>
-                <p class="stat-label" style="color:#6b4fd8;">Stock added today</p>
+                            <div class="stat-box" style="background:#f3f0ff; grid-column: auto; flex-direction:row; justify-content:space-between; align-items:flex-end;">
+                <div>
+                  <p class="stat-value" id="statStockAdded" style="color:#6b4fd8;">-</p>
+                  <p class="stat-label" style="color:#6b4fd8;">Stock added today</p>
+                </div>
+                <p class="stat-label" id="statStockAddedUnits" style="color:#444441; white-space:nowrap;">-</p>
               </div>
             </div>
           </div>
@@ -409,21 +412,23 @@
           });
       })();
 
-      // Load stock added today (shop-wide count)
+            // Load stock added today (respects J1/J2 split for this employee's location)
       (function loadStockAdded() {
         let data = {};
         try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
         const shopId = data.shop_id || 'BSS001';
-        fetch(`https://attendence-backend-c50y.onrender.com/api/stock/added-today?shop_id=${shopId}`)
+        const location = data.location || '';
+        fetch(`https://attendence-backend-c50y.onrender.com/api/stock/added-today?shop_id=${shopId}&location=${location}`)
           .then(res => res.json())
           .then(result => {
             document.getElementById('statStockAdded').textContent = result.count ?? 0;
+            document.getElementById('statStockAddedUnits').textContent = (result.units ?? 0) + ' units';
           })
           .catch(() => {
             document.getElementById('statStockAdded').textContent = '-';
+            document.getElementById('statStockAddedUnits').textContent = '-';
           });
       })();
-
       function doLogout() {
         let data = {};
         try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
