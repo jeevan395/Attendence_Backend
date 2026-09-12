@@ -170,4 +170,33 @@ router.delete('/:barcode', async (req, res) => {
   }
 });
 
+// ============================================================
+// ADD THIS ROUTE INTO YOUR EXISTING routes/products.js
+// Paste it BEFORE the line: module.exports = router;
+// ============================================================
+
+// GET /api/products/:barcode?shop_id=BSS001  -> look up ONE product by barcode
+// Used by the Stock Entries page to auto-fill product details when a barcode is typed
+router.get('/:barcode', async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    const barcode = req.params.barcode.trim();
+
+    const [rows] = await pool.query(
+      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image
+       FROM product_info
+       WHERE barcode = ? AND shop_id = ?`,
+      [barcode, shopId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ found: false, error: 'Product not found in Product Info' });
+    }
+
+    res.json({ found: true, product: rows[0] });
+  } catch (err) {
+    console.error('Error looking up product:', err);
+    res.status(500).json({ error: 'Failed to look up product' });
+  }
+});
 module.exports = router;
