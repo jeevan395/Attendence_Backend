@@ -174,77 +174,82 @@ router.post("/", async (req, res) => {
 // ============================================================
 // PUT /api/stock/:sno  -> edit quantity, block if already sold more
 // ============================================================
+// ============================================================
+// PUT /api/stock/:sno  -> edit J1/J2 separately, block per side
+// ============================================================
 router.put("/:sno", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
     const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
-    const newQuantity = Number(req.body.quantity);
+    const splitMode = req.body.split_mode;
+    let newJ1 = Number(req.body.j1);
+    let newJ2 = Number(req.body.j2);
 
-    if (!newQuantity || newQuantity < 0) {
+    if (newJ1 < 0 || newJ2 < 0 || isNaN(newJ1) || isNaN(newJ2)) {
       conn.release();
-      return res.status(400).json({ error: "Valid quantity is required" });
+      return res.status(400).json({ error: "Valid J1 and J2 quantities are required" });
     }
 
     const [rows] = await conn.query(
-      `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`,
-      [sno, shopId]
+      `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
     );
-    if (rows.length === 0) {
-      conn.release();
-      return res.status(404).json({ error: "Stock entry not found" });
-    }
+    if (rows.length === 0) { conn.release(); return res.status(404).json({ error: "Stock entry not found" }); }
     const oldEntry = rows[0];
 
+    // ---- Sold per side (from sales.split_side) ----
     const [soldRows] = await conn.query(
-      `SELECT COALESCE(SUM(quantity), 0) AS total_sold
-       FROM sales WHERE barcode = ? AND batch_no = ? AND shop_id = ?`,
+      `SELECT split_side, COALESCE(SUM(quantity),0) AS sold
+       FROM sales WHERE barcode = ? AND batch_no = ? AND shop_id = ?
+       GROUP BY split_side`,
       [oldEntry.barcode, oldEntry.batch_no, shopId]
     );
-    const totalSold = Number(soldRows[0].total_sold);
+    let soldJ1 = 0, soldJ2 = 0;
+    soldRows.forEach(r => { if (r.split_side === 'J1') soldJ1 = Number(r.sold); if (r.split_side === 'J2') soldJ2 = Number(r.sold); });
 
-    const [removedRows] = await conn.query(
-      `SELECT COALESCE(removed_qty, 0) AS removed_qty
-       FROM stock_live_status WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-      [oldEntry.barcode, oldEntry.batch_no, shopId]
-    );
-    const totalRemoved = removedRows.length > 0 ? Number(removedRows[0].removed_qty) : 0;
-
-    const blockQty = totalSold + totalRemoved;
-    if (newQuantity < blockQty) {
+    // ---- Block per side ----
+    if (newJ1 < soldJ1) {
       conn.release();
-      return res.status(400).json({
-        error: `Cannot set quantity below ${blockQty} (already sold ${totalSold}, removed ${totalRemoved}).`
-      });
+      return res.status(400).json({ error: `J1 cannot go below ${soldJ1} (already sold from J1).` });
+    }
+    if (newJ2 < soldJ2) {
+      conn.release();
+      return res.status(400).json({ error: `J2 cannot go below ${soldJ2} (already sold from J2).` });
     }
 
+    // ---- Total quantity depends on split mode ----
+    const newQuantity = splitMode === "Full Sharing" ? Math.max(newJ1, newJ2) : (newJ1 + newJ2);
     const newTotalPurchasedPrice = newQuantity * oldEntry.purchasing_price;
-    const newAvailableQty = newQuantity - blockQty;
+    const newJ1Available = newJ1 - soldJ1;
+    const newJ2Available = newJ2 - soldJ2;
 
     await conn.beginTransaction();
 
     await conn.query(
-      `UPDATE stock_entries SET quantity = ?, total_purchased_price = ? WHERE sno = ? AND shop_id = ?`,
-      [newQuantity, newTotalPurchasedPrice, sno, shopId]
+      `UPDATE stock_entries SET quantity = ?, total_purchased_price = ?, j1 = ?, j2 = ? WHERE sno = ? AND shop_id = ?`,
+      [newQuantity, newTotalPurchasedPrice, newJ1, newJ2, sno, shopId]
     );
 
     await conn.query(
       `INSERT INTO stock_entries_audit
-        (action_type, old_sno, old_quantity, old_total_purchased_price,
-         new_sno, new_quantity, new_total_purchased_price, shop_id)
-       VALUES ('UPDATE', ?, ?, ?, ?, ?, ?, ?)`,
-      [oldEntry.sno, oldEntry.quantity, oldEntry.total_purchased_price,
-       oldEntry.sno, newQuantity, newTotalPurchasedPrice, shopId]
+        (action_type, old_sno, old_quantity, old_j1, old_j2,
+         new_sno, new_quantity, new_j1, new_j2, shop_id)
+       VALUES ('UPDATE', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [oldEntry.sno, oldEntry.quantity, oldEntry.j1, oldEntry.j2,
+       oldEntry.sno, newQuantity, newJ1, newJ2, shopId]
     );
 
     await conn.query(
-      `UPDATE stock_live_status SET available_qty = ? WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-      [newAvailableQty, oldEntry.barcode, oldEntry.batch_no, shopId]
+      `UPDATE stock_live_status
+       SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?
+       WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2,
+       oldEntry.barcode, oldEntry.batch_no, shopId]
     );
 
     await conn.commit();
     conn.release();
-    res.json({ success: true, available_qty: newAvailableQty });
+    res.json({ success: true, j1_available: newJ1Available, j2_available: newJ2Available });
   } catch (err) {
     await conn.rollback();
     conn.release();
