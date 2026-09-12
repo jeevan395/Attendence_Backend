@@ -17,9 +17,24 @@ function getISTTodayBounds() {
 
 router.get('/', async (req, res) => {
   try {
-    const shopId = req.query.shop_id || 'BSS001';
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+
+    // 1. Check shop exists and is active
+    const [shopRows] = await pool.query(
+      'SELECT status FROM shop_info WHERE shop_id = ? LIMIT 1',
+      [shopId]
+    );
+
+    if (shopRows.length === 0) {
+      return res.status(404).json({ error: 'Shop ID not found.' });
+    }
+    if (shopRows[0].status !== 'active') {
+      return res.status(403).json({ error: 'This shop is not active.' });
+    }
+
     const { start, end } = getISTTodayBounds();
 
+    // 2. Sales stats — scoped to this shop_id
     const [salesRows] = await pool.query(
       `SELECT 
          COALESCE(SUM(quantity), 0) AS productsSoldToday,
@@ -31,20 +46,27 @@ router.get('/', async (req, res) => {
       [shopId, start, end]
     );
 
+    // 3. Total staff — scoped to this shop_id
     const [staffRows] = await pool.query(
-      `SELECT 
-         COUNT(*) AS totalStaff,
-         SUM(is_logged_in = 1) AS loggedIn
-       FROM employees
-       WHERE shop_id = ? AND is_deleted = 0`,
+      `SELECT COUNT(*) AS totalStaff FROM employees WHERE shop_id = ? AND is_deleted = 0`,
       [shopId]
     );
-
     const totalStaff = Number(staffRows[0].totalStaff);
-    const loggedIn = Number(staffRows[0].loggedIn);
+
+    // 4. Currently active staff — scoped to this shop_id
+    const [activeRows] = await pool.query(
+      `SELECT COUNT(DISTINCT emp_id) AS activeCount
+       FROM sessions
+       WHERE shop_id = ?
+         AND login_date = CURDATE()
+         AND (logout_time IS NULL OR logout_time = '0000-00-00 00:00:00')`,
+      [shopId]
+    );
+    const loggedIn = Number(activeRows[0].activeCount);
     const notLoggedIn = totalStaff - loggedIn;
 
     res.json({
+      shopId,
       productsSoldToday: Number(salesRows[0].productsSoldToday),
       uniqueCustomersToday: Number(salesRows[0].uniqueCustomersToday),
       totalStaff,
