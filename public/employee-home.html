@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
     <style>
     :root {
       --green: #16a34a;
@@ -283,21 +284,28 @@
               list.innerHTML = '<p style="font-size:12.5px; color:var(--ink-soft);">No sales yet today.</p>';
               return;
             }
-            const themes = [
-              { bg: 'var(--blue-bg)', ink: 'var(--blue-ink)' },
-              { bg: 'var(--orange-bg)', ink: 'var(--orange-ink)' },
-              { bg: 'var(--green-soft)', ink: 'var(--green-dark)' }
-            ];
-            list.innerHTML = rows.map((r, i) => {
+            function pickIcon(name) {
+              const n = (name || '').toLowerCase();
+              if (n.includes('bisleri') || n.includes('water') || n.includes('juice') || n.includes('drink')) return { icon: 'ti-bottle', bg: '#eef4ff', ink: '#3b6fd9' };
+              if (n.includes('plus') || n.includes('tablet') || n.includes('syrup') || n.includes('med')) return { icon: 'ti-pill', bg: '#fff6ec', ink: '#d98a3d' };
+              return { icon: 'ti-box', bg: '#e8f7ee', ink: '#0f7c39' };
+            }
+            list.innerHTML = rows.map(r => {
               const time = new Date(r.dateTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-              const theme = themes[i % themes.length];
+              const ic = pickIcon(r.product);
               return `
-                <div style="background:${theme.bg}; border-radius:13px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
-                  <div>
-                    <p style="font-size:13.5px; font-weight:800; margin:0; color:var(--ink); font-family:'Manrope',sans-serif;">${r.product} × ${r.quantity}</p>
-                    <p style="font-size:11px; font-weight:600; margin:3px 0 0; color:${theme.ink};">${r.paymentMode || '-'} · Batch ${r.batchNo || '-'} · ${time}</p>
+                <div style="background:#fff; border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:14px; box-shadow:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);">
+                  <div style="width:44px; height:44px; border-radius:12px; background:${ic.bg}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <i class="ti ${ic.icon}" style="font-size:22px; color:${ic.ink};"></i>
                   </div>
-                  <p style="font-size:15px; font-weight:800; margin:0; color:${theme.ink}; font-family:'Manrope',sans-serif;">₹${r.totalAmount}</p>
+                  <div style="flex:1; min-width:0;">
+                    <p style="font-size:14.5px; font-weight:700; margin:0; color:var(--ink); font-family:'Manrope',sans-serif;">${r.product} × ${r.quantity}</p>
+                    <div style="display:flex; gap:6px; margin-top:5px; flex-wrap:wrap; align-items:center;">
+                      <span style="background:${ic.bg}; color:${ic.ink}; font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:6px;">${r.paymentMode || '-'}</span>
+                      <span style="color:var(--ink-soft); font-size:10.5px;">Batch ${r.batchNo || '-'} · ${time}</span>
+                    </div>
+                  </div>
+                  <p style="font-size:17px; font-weight:800; margin:0; color:#0f7c39; white-space:nowrap; font-family:'Manrope',sans-serif;">₹${r.totalAmount}</p>
                 </div>
               `;
             }).join('');
