@@ -241,7 +241,8 @@ document.getElementById('btnPassword').onclick = async () => {
     const data = await res.json();
     if (!res.ok) { document.getElementById('err2Text').textContent = data.error; document.getElementById('err2').classList.add('show'); return; }
     loginData = data;
-    if (data.role === 'Owner') {
+        if (data.role === 'Owner') {
+      loginData.login_time = new Date().toISOString();
       localStorage.setItem('loginData', JSON.stringify(loginData));
       window.location.href = 'owner-home.html';
     } else {
@@ -266,7 +267,8 @@ document.getElementById('btnLocation').onclick = async () => {
     });
     const data = await res.json();
     if (!res.ok) { document.getElementById('err3Text').textContent = data.error; document.getElementById('err3').classList.add('show'); return; }
-    loginData.location = location;
+        loginData.location = location;
+    loginData.login_time = new Date().toISOString();
     localStorage.setItem('loginData', JSON.stringify(loginData));
     window.location.href = 'employee-home.html';
   } catch (e) {
