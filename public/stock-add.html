@@ -458,7 +458,7 @@
     return '';
   }
 
-  function renderTable(rows){
+    function renderTable(rows){
     const tbody = document.getElementById('tableBody');
     tbody.innerHTML = rows.map(e => {
       const st = statusOf(e);
@@ -467,12 +467,12 @@
       <tr>
         <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('${img}')"></div><div><div class="prod-name">${e.product_name||''}</div><div class="prod-barcode">${e.barcode||''}</div></div></div></td>
         <td><span class="batch-tag">${e.batch_no||''}</span></td>
-        <td class="mono">${e.quantity}</td>
+        <td class="mono">${Number(e.quantity)||0}</td>
         <td class="mono">${Number(e.purchasing_price||0).toFixed(2)}</td>
         <td class="mono">${Number(e.selling_price||0).toFixed(2)}</td>
         <td class="mono">${expiryText(e)}</td>
-        <td><span class="split-mode">${e.split_mode||''}</span><span class="split"><b>${e.j1??0}</b> / <b>${e.j2??0}</b></span></td>
-        <td><span class="split"><b>${e.j1_available??0}</b> / <b>${e.j2_available??0}</b></span></td>
+        <td><span class="split-mode">${e.split_mode||''}</span><span class="split"><b>${Number(e.j1)||0}</b> / <b>${Number(e.j2)||0}</b></span></td>
+        <td><span class="split"><b>${Number(e.j1_available)||0}</b> / <b>${Number(e.j2_available)||0}</b></span></td>
         <td>${pillHtml(st)}</td>
         <td><div class="row-actions">
           ${extraActionsHtml(e, st)}
@@ -482,7 +482,6 @@
       </tr>`;
     }).join('');
   }
-
   function renderRowList(rows){
     const list = document.getElementById('rowList');
     list.innerHTML = rows.map(e => {
@@ -497,8 +496,8 @@
           <p class="row-sub">Batch ${e.batch_no||''} · ${expiryText(e)}</p>
           <div class="row-btns">${extraActionsHtml(e, st)}</div>
         </div>
-        <div class="row-right">
-          <p class="row-qty ${st.toLowerCase()}">${e.available_qty} / ${e.quantity}</p>
+                <div class="row-right">
+          <p class="row-qty ${st.toLowerCase()}">${Number(e.available_qty)||0} / ${Number(e.quantity)||0}</p>
           <p class="row-status">${statusLabel}</p>
           <button class="row-del" onclick="event.stopPropagation(); deleteEntry(${e.sno})">🗑</button>
         </div>
