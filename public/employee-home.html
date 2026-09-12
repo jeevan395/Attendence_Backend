@@ -113,6 +113,15 @@
 
     .footer-note { padding: 20px 18px 28px; text-align: center; font-size: 11px; color: var(--ink-soft); }
 
+    .shift-strip {
+      margin: 16px 18px 0; background: var(--card); border-radius: 14px; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      border: 1px solid var(--line);
+    }
+    .shift-side p:first-child { font-size: 10.5px; color: var(--ink-soft); margin: 0 0 3px; font-weight: 600; }
+    .shift-side p:last-child { font-size: 15px; font-weight: 800; margin: 0; font-family: 'Manrope', sans-serif; color: var(--ink); }
+    .shift-side.right { text-align: right; }
+
     /* ======================================================
        RESPONSIVE BREAKPOINTS
        Mobile  : < 640px   -> stacked, logout button in header
@@ -178,6 +187,18 @@
               <div class="loc-badge" id="locBadge">Location: -</div>
             </div>
             <button class="logout-btn-mobile" onclick="doLogout()">Logout</button>
+          </div>
+
+          <!-- Shift strip -->
+          <div class="shift-strip">
+            <div class="shift-side">
+              <p>On shift since</p>
+              <p id="shiftSince">-</p>
+            </div>
+            <div class="shift-side right">
+              <p>Today</p>
+              <p id="shiftDuration">0h 0m</p>
+            </div>
           </div>
 
           <!-- Today's snapshot -->
@@ -257,6 +278,29 @@
                 if (data.location) {
           document.getElementById('locBadge').textContent = 'Location: ' + data.location;
         }
+      })();
+
+      // Shift strip: since-time + live duration (updates every 1 sec)
+      (function shiftTimer() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        if (!data.login_time) return;
+
+        const loginDate = new Date(data.login_time);
+        document.getElementById('shiftSince').textContent = loginDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+        function updateShiftDuration() {
+          const now = new Date();
+          let diffMs = now - loginDate;
+          if (diffMs < 0) diffMs = 0;
+          const totalMinutes = Math.floor(diffMs / 60000);
+          const hours = Math.floor(totalMinutes / 60);
+          const minutes = totalMinutes % 60;
+          document.getElementById('shiftDuration').textContent = hours + 'h ' + minutes + 'm';
+        }
+
+        updateShiftDuration();
+        setInterval(updateShiftDuration, 1000);
       })();
 
       // Load real "Today's sales" for employee's location
