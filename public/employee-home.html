@@ -305,16 +305,20 @@
             }
 
             const firstLogin = new Date(info.first_login);
-            document.getElementById('shiftSince').textContent = firstLogin.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('shiftSince').textContent = firstLogin.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 
             const closedSeconds = info.closed_seconds || 0;
             const openLoginTime = info.open_login_time ? new Date(info.open_login_time) : null;
             const TARGET_SECONDS = 10 * 60 * 60;
 
+            function nowIST() {
+              return new Date(Date.now() + (5.5 * 60 * 60 * 1000));
+            }
+
             function updateShiftDuration() {
               let totalSeconds = closedSeconds;
               if (openLoginTime) {
-                const liveSeconds = Math.max(0, Math.floor((new Date() - openLoginTime) / 1000));
+                const liveSeconds = Math.max(0, Math.floor((nowIST() - openLoginTime) / 1000));
                 totalSeconds += liveSeconds;
               }
               const totalMinutes = Math.floor(totalSeconds / 60);
