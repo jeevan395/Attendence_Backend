@@ -1,6 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db/pool");
+
+// ============================================================
+// GET /api/stock  -> live stock list (unchanged from your original)
+// ============================================================
 router.get("/", async (req, res) => {
   try {
     const { search, minQty, maxQty, source } = req.query;
@@ -38,4 +42,136 @@ WHERE batch_status = 'ACTIVE' AND available_qty > 0
     res.status(500).json({ error: "Failed to fetch stock data" });
   }
 });
+
+// ============================================================
+// GET /api/stock/next-batch?shop_id=BSS001
+// Returns the highest existing batch number, so the UI can show
+// "Last batch: B008" and the owner knows what to continue from.
+// ============================================================
+router.get("/next-batch", async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+
+    const [rows] = await pool.query(
+      `SELECT batch_no FROM stock_entries
+       WHERE shop_id = ? AND batch_no REGEXP '^[A-Za-z]+[0-9]+$'
+       ORDER BY CAST(SUBSTRING(batch_no, 2) AS UNSIGNED) DESC
+       LIMIT 1`,
+      [shopId]
+    );
+
+    const lastBatch = rows.length > 0 ? rows[0].batch_no : null;
+    res.json({ last_batch: lastBatch });
+  } catch (err) {
+    console.error("Error fetching last batch:", err);
+    res.status(500).json({ error: "Failed to fetch last batch number" });
+  }
+});
+
+// ============================================================
+// POST /api/stock  -> add a new stock entry
+// Validates required fields, blocks duplicate barcode+batch,
+// writes to stock_entries + stock_entries_audit + stock_live_status
+// ============================================================
+router.post("/", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
+    const {
+      barcode, product_name, quantity, purchasing_price, selling_price,
+      batch_no, units, manufacturing_date, expire_date, split_mode, j1, j2
+    } = req.body;
+
+    // ---- Required field validation ----
+    const required = { barcode, product_name, quantity, purchasing_price, selling_price, batch_no, expire_date, split_mode };
+    const missing = Object.entries(required)
+      .filter(([, v]) => v === undefined || v === null || v === "")
+      .map(([k]) => k);
+
+    if (missing.length > 0) {
+      conn.release();
+      return res.status(400).json({ error: `Missing required fields: ${missing.join(", ")}` });
+    }
+
+    if (split_mode !== "Full Sharing") {
+      if (j1 === undefined || j1 === null || j1 === "" || j2 === undefined || j2 === null || j2 === "") {
+        conn.release();
+        return res.status(400).json({ error: "J1 Qty and J2 Qty are required" });
+      }
+    }
+
+    const qty = Number(quantity);
+    const pp = Number(purchasing_price);
+    const sp = Number(selling_price);
+    const j1Qty = split_mode === "Full Sharing" ? qty : Number(j1);
+    const j2Qty = split_mode === "Full Sharing" ? qty : Number(j2);
+    const totalPurchasedPrice = qty * pp;
+
+    // ---- Duplicate check: same barcode + batch already exists in stock_live_status ----
+    const [dupRows] = await conn.query(
+      `SELECT barcode FROM stock_live_status WHERE barcode = ? AND batch_info = ?`,
+      [barcode, batch_no]
+    );
+    if (dupRows.length > 0) {
+      conn.release();
+      return res.status(409).json({ error: `Batch "${batch_no}" already exists for this product. Use a different batch number.` });
+    }
+
+    await conn.beginTransaction();
+
+    // ---- 1. Insert into stock_entries ----
+    const [insertResult] = await conn.query(
+      `INSERT INTO stock_entries
+        (entry_date, barcode, product_name, quantity, purchasing_price, selling_price,
+         total_purchased_price, batch_no, units, manufacturing_date, expire_date,
+         split_mode, j1, j2, status, shop_id)
+       VALUES (CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Synced', ?)`,
+      [barcode, product_name, qty, pp, sp, totalPurchasedPrice, batch_no,
+       units || '', manufacturing_date || null, expire_date, split_mode, j1Qty, j2Qty, shopId]
+    );
+
+    // ---- 2. Insert into stock_entries_audit ----
+    await conn.query(
+      `INSERT INTO stock_entries_audit
+        (action_type, new_sno, new_entry_date, new_barcode, new_product_name, new_quantity,
+         new_purchasing_price, new_selling_price, new_total_purchased_price, new_batch_no,
+         new_units, new_manufacturing_date, new_expire_date, new_split_mode, new_j1, new_j2,
+         new_status, shop_id)
+       VALUES ('INSERT', ?, CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Synced', ?)`,
+      [insertResult.insertId, barcode, product_name, qty, pp, sp, totalPurchasedPrice,
+       batch_no, units || '', manufacturing_date || null, expire_date, split_mode, j1Qty, j2Qty, shopId]
+    );
+
+    // ---- 3. Get product image + kgs/ltr from product_info for the live status row ----
+    const [prodRows] = await conn.query(
+      `SELECT product_image, units FROM product_info WHERE barcode = ? AND shop_id = ?`,
+      [barcode, shopId]
+    );
+    const productImage = prodRows.length > 0 ? prodRows[0].product_image : null;
+    const kgsLtr = units || (prodRows.length > 0 ? prodRows[0].units : '');
+
+    // ---- 4. Insert into stock_live_status ----
+    await conn.query(
+      `INSERT INTO stock_live_status
+        (barcode, entry_date, product_name, kgs_ltr, purchasing_price, batch_info,
+         manufacturing_date, expire_date, split_mode, J1_Qty, J2_Qty, selling_price,
+         j1_available, j2_available, batch_status, available_qty, removed_qty,
+         Product_Image, shop_id)
+       VALUES (?, CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, 0, ?, ?)`,
+      [barcode, product_name, kgsLtr, pp, batch_no, manufacturing_date || null, expire_date,
+       split_mode, j1Qty, j2Qty, sp, j1Qty, j2Qty, qty,
+       productImage ? JSON.stringify({ url: productImage }) : null, shopId]
+    );
+
+    await conn.commit();
+    conn.release();
+    res.json({ success: true, message: "Stock entry saved", sno: insertResult.insertId });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("Error saving stock entry:", err);
+    res.status(500).json({ error: "Failed to save stock entry" });
+  }
+});
+
 module.exports = router;
