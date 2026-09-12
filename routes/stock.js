@@ -7,34 +7,31 @@ const pool = require("../db/pool");
 // ============================================================
 router.get("/", async (req, res) => {
   try {
+    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
     const { search, minQty, maxQty, source } = req.query;
-    let query = `SELECT product_name, batch_info, selling_price, expire_date, shop_id,
-       J1_Qty, J2_Qty, j1_available, j2_available,
-       available_qty, split_mode
-FROM stock_live_status
-WHERE batch_status = 'ACTIVE' AND available_qty > 0
+    let query = `
+      SELECT se.sno, se.barcode, se.batch_no, se.product_name, se.quantity,
+             se.purchasing_price, se.selling_price, se.manufacturing_date,
+             se.expire_date, se.split_mode, se.j1, se.j2,
+             sls.available_qty, sls.j1_available, sls.j2_available,
+             sls.batch_status, sls.Product_Image
+      FROM stock_entries se
+      JOIN stock_live_status sls
+        ON se.barcode = sls.barcode AND se.batch_no = sls.batch_info AND se.shop_id = sls.shop_id
+      WHERE se.shop_id = ?
     `;
-    const params = [];
-    if (search) {
-      query += " AND product_name LIKE ?";
-      params.push(`%${search}%`);
-    }
-    if (minQty) {
-      query += " AND available_qty >= ?";
-      params.push(Number(minQty));
-    }
-    if (maxQty) {
-      query += " AND available_qty <= ?";
-      params.push(Number(maxQty));
-    }
+    const params = [shopId];
+    if (search) { query += " AND se.product_name LIKE ?"; params.push(`%${search}%`); }
+    if (minQty) { query += " AND sls.available_qty >= ?"; params.push(Number(minQty)); }
+    if (maxQty) { query += " AND sls.available_qty <= ?"; params.push(Number(maxQty)); }
     if (source) {
       const sources = source.split(',').map(s => s.trim());
       const conditions = [];
-      if (sources.includes("J1")) conditions.push("j1_available > 0");
-      if (sources.includes("J2")) conditions.push("j2_available > 0");
+      if (sources.includes("J1")) conditions.push("sls.j1_available > 0");
+      if (sources.includes("J2")) conditions.push("sls.j2_available > 0");
       if (conditions.length) query += ` AND (${conditions.join(' OR ')})`;
     }
-    query += " ORDER BY product_name ASC";
+    query += " ORDER BY se.product_name ASC";
     const [rows] = await pool.query(query, params);
     res.json(rows);
   } catch (err) {
@@ -253,6 +250,45 @@ router.put("/:sno", async (req, res) => {
     conn.release();
     console.error("Error updating stock entry:", err);
     res.status(500).json({ error: "Failed to update stock entry" });
+  }
+});
+// ============================================================
+// DELETE /api/stock/:sno  -> delete a stock entry
+// ============================================================
+router.delete("/:sno", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { sno } = req.params;
+    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+
+    const [rows] = await conn.query(
+      `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
+    );
+    if (rows.length === 0) { conn.release(); return res.status(404).json({ error: "Stock entry not found" }); }
+    const old = rows[0];
+
+    await conn.beginTransaction();
+
+    await conn.query(`DELETE FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]);
+    await conn.query(
+      `DELETE FROM stock_live_status WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [old.barcode, old.batch_no, shopId]
+    );
+    await conn.query(
+      `INSERT INTO stock_entries_audit
+        (action_type, old_sno, old_barcode, old_product_name, old_quantity, old_batch_no, shop_id)
+       VALUES ('DELETE', ?, ?, ?, ?, ?, ?)`,
+      [old.sno, old.barcode, old.product_name, old.quantity, old.batch_no, shopId]
+    );
+
+    await conn.commit();
+    conn.release();
+    res.json({ success: true });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("Error deleting stock entry:", err);
+    res.status(500).json({ error: "Failed to delete stock entry" });
   }
 });
 module.exports = router;
