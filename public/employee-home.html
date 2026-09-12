@@ -294,9 +294,12 @@
               const time = new Date(r.dateTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
               const th = pickTheme(r.product);
               const letter = (r.product || '?').trim().charAt(0).toUpperCase();
+              const thumb = r.image
+                ? `<img src="${r.image}" alt="${r.product}" style="width:44px; height:44px; border-radius:12px; object-fit:cover; flex-shrink:0;" onerror="this.outerHTML='<div style=\\'width:44px;height:44px;border-radius:12px;background:${th.bg.replace('#','%23')};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:Manrope,sans-serif;font-weight:800;font-size:18px;color:${th.ink.replace('#','%23')};\\'>${letter}</div>'" />`
+                : `<div style="width:44px; height:44px; border-radius:12px; background:${th.bg}; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:'Manrope',sans-serif; font-weight:800; font-size:18px; color:${th.ink};">${letter}</div>`;
               return `
                 <div style="background:#fff; border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:14px; box-shadow:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);">
-                  <div style="width:44px; height:44px; border-radius:12px; background:${th.bg}; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:'Manrope',sans-serif; font-weight:800; font-size:18px; color:${th.ink};">${letter}</div>
+                  ${thumb}
                   <div style="flex:1; min-width:0;">
                     <p style="font-size:14.5px; font-weight:700; margin:0; color:var(--ink); font-family:'Manrope',sans-serif;">${r.product} × ${r.quantity}</p>
                     <div style="display:flex; gap:6px; margin-top:5px; flex-wrap:wrap; align-items:center;">
