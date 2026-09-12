@@ -160,7 +160,7 @@ router.post("/", async (req, res) => {
        VALUES (?, CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, 0, ?, ?)`,
       [barcode, product_name, kgsLtr, pp, batch_no, manufacturing_date || null, expire_date,
        split_mode, j1Qty, j2Qty, sp, j1Qty, j2Qty, qty,
-       productImage ? JSON.stringify({ url: productImage }) : null, shopId]
+       productImage ? JSON.stringify(productImage) : null, shopId]
     );
 
     await conn.commit();
