@@ -533,4 +533,57 @@ router.get("/added-today", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+// ============================================================
+// GET /api/stock/new-stock?shop_id=BSS001&location=J1
+// Location-filtered active stock list for employee view
+// Status (Active/Sold/Expired) calculated live, no DB changes
+// ============================================================
+router.get("/new-stock", async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+    const location = (req.query.location || "").trim().toUpperCase();
+
+    const [rows] = await pool.query(
+      `SELECT barcode, product_name, kgs_ltr, batch_info, expire_date, split_mode,
+              J1_Qty, J2_Qty, j1_available, j2_available, available_qty,
+              batch_status, removed_qty, Product_Image
+       FROM stock_live_status
+       WHERE shop_id = ?
+       ORDER BY product_name ASC`,
+      [shopId]
+    );
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const result = rows.map(r => {
+      const assigned = location === 'J2' ? r.J2_Qty : r.J1_Qty;
+      const available = location === 'J2' ? r.j2_available : r.j1_available;
+      const expireDate = new Date(r.expire_date);
+      const isExpired = expireDate < today;
+
+      let status = 'ACTIVE';
+      if (r.batch_status === 'REMOVED') status = 'REMOVED';
+      else if (isExpired) status = 'EXPIRED';
+      else if (available <= 0) status = 'SOLD';
+
+      return {
+        barcode: r.barcode,
+        product_name: r.product_name,
+        batch_info: r.batch_info,
+        split_mode: r.split_mode,
+        assigned,
+        available,
+        expire_date: r.expire_date,
+        status,
+        image: r.Product_Image || null
+      };
+    });
+
+    res.json({ data: result });
+  } catch (err) {
+    console.error("new-stock error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
