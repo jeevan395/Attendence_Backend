@@ -272,6 +272,94 @@ router.put("/:sno", async (req, res) => {
   }
 });
 // ============================================================
+// PUT /api/stock/:sno/extend-expiry -> extend expiry, reactivate batch
+// ============================================================
+router.put("/:sno/extend-expiry", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { sno } = req.params;
+    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
+    const { expire_date } = req.body;
+
+    if (!expire_date) {
+      conn.release();
+      return res.status(400).json({ error: "expire_date is required" });
+    }
+
+    const [rows] = await conn.query(
+      `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
+    );
+    if (rows.length === 0) { conn.release(); return res.status(404).json({ error: "Stock entry not found" }); }
+    const entry = rows[0];
+
+    await conn.beginTransaction();
+
+    await conn.query(
+      `UPDATE stock_entries SET expire_date = ? WHERE sno = ? AND shop_id = ?`,
+      [expire_date, sno, shopId]
+    );
+
+    await conn.query(
+      `UPDATE stock_live_status
+       SET expire_date = ?, batch_status = 'ACTIVE',
+           available_qty = ?, j1_available = J1_Qty, j2_available = J2_Qty, removed_qty = 0
+       WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [expire_date, entry.quantity, entry.barcode, entry.batch_no, shopId]
+    );
+
+    await conn.commit();
+    conn.release();
+    res.json({ success: true, message: "Expiry extended, batch is now Active" });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("Error extending expiry:", err);
+    res.status(500).json({ error: "Failed to extend expiry" });
+  }
+});
+
+// ============================================================
+// PUT /api/stock/:sno/remove -> mark batch as Removed
+// ============================================================
+router.put("/:sno/remove", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { sno } = req.params;
+    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
+
+    const [rows] = await conn.query(
+      `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
+    );
+    if (rows.length === 0) { conn.release(); return res.status(404).json({ error: "Stock entry not found" }); }
+    const entry = rows[0];
+
+    const [liveRows] = await conn.query(
+      `SELECT available_qty FROM stock_live_status WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [entry.barcode, entry.batch_no, shopId]
+    );
+    if (liveRows.length === 0) { conn.release(); return res.status(404).json({ error: "Live status not found" }); }
+    const currentAvailable = liveRows[0].available_qty;
+
+    await conn.beginTransaction();
+
+    await conn.query(
+      `UPDATE stock_live_status
+       SET batch_status = 'REMOVED', removed_qty = ?, available_qty = 0, j1_available = 0, j2_available = 0
+       WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [currentAvailable, entry.barcode, entry.batch_no, shopId]
+    );
+
+    await conn.commit();
+    conn.release();
+    res.json({ success: true, message: "Batch marked as Removed" });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("Error removing batch:", err);
+    res.status(500).json({ error: "Failed to remove batch" });
+  }
+});
+// ============================================================
 // DELETE /api/stock/:sno  -> delete a stock entry
 // ============================================================
 router.delete("/:sno", async (req, res) => {
