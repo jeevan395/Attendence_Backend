@@ -1,0 +1,173 @@
+const express = require('express');
+const router = express.Router();
+const pool = require('../db/pool');
+const multer = require('multer');
+const cloudinary = require('cloudinary').v2;
+
+const upload = multer({ storage: multer.memoryStorage() });
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
+// GET /api/products?shop_id=BSS001   -> list all products for this shop
+router.get('/', async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    const [rows] = await pool.query(
+      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image
+       FROM product_info
+       WHERE shop_id = ?
+       ORDER BY product_name ASC`,
+      [shopId]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching products:', err);
+    res.status(500).json({ error: 'Failed to fetch products' });
+  }
+});
+
+// POST /api/products/upload-image   -> uploads an image file to Cloudinary, returns URL
+router.post('/upload-image', upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image file provided' });
+    }
+    const barcode = (req.body.barcode || 'product_' + Date.now()).trim();
+
+    const uploadResult = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { public_id: barcode, overwrite: true, invalidate: true },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      );
+      stream.end(req.file.buffer);
+    });
+
+    res.json({ url: uploadResult.secure_url });
+  } catch (err) {
+    console.error('Error uploading image:', err);
+    res.status(500).json({ error: 'Image upload failed' });
+  }
+});
+
+// POST /api/products   -> add or update a product (same logic as VBA PushProductToTiDB)
+router.post('/', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+    const {
+      barcode, product_name, units, full_name,
+      purchasing_price, selling_price, product_image
+    } = req.body;
+
+    if (!barcode || !product_name) {
+      conn.release();
+      return res.status(400).json({ error: 'Barcode and product name are required' });
+    }
+
+    const [existingRows] = await conn.query(
+      `SELECT product_name, units, full_name, purchasing_price, selling_price, product_image
+       FROM product_info WHERE barcode = ? AND shop_id = ?`,
+      [barcode, shopId]
+    );
+
+    const recordExists = existingRows.length > 0;
+    const old = recordExists ? existingRows[0] : null;
+
+    await conn.query(
+      `INSERT INTO product_info
+        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, shop_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+        product_name=VALUES(product_name),
+        units=VALUES(units),
+        full_name=VALUES(full_name),
+        purchasing_price=VALUES(purchasing_price),
+        selling_price=VALUES(selling_price),
+        product_image=VALUES(product_image),
+        shop_id=VALUES(shop_id)`,
+      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', shopId]
+    );
+
+    await conn.query(
+      `INSERT INTO product_info_audit
+        (action_type, old_barcode, new_barcode, old_product_name, new_product_name,
+         old_units, new_units, old_full_name, new_full_name,
+         old_purchasing_price, new_purchasing_price, old_selling_price, new_selling_price, shop_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        recordExists ? 'UPDATE' : 'INSERT',
+        recordExists ? barcode : null,
+        barcode,
+        recordExists ? old.product_name : null,
+        product_name,
+        recordExists ? old.units : null,
+        units || '',
+        recordExists ? old.full_name : null,
+        full_name || '',
+        recordExists ? old.purchasing_price : null,
+        purchasing_price || 0,
+        recordExists ? old.selling_price : null,
+        selling_price || 0,
+        shopId
+      ]
+    );
+
+    conn.release();
+    res.json({ success: true, action: recordExists ? 'updated' : 'added' });
+  } catch (err) {
+    conn.release();
+    console.error('Error saving product:', err);
+    res.status(500).json({ error: 'Failed to save product' });
+  }
+});
+
+// DELETE /api/products/:barcode?shop_id=BSS001
+router.delete('/:barcode', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    const barcode = req.params.barcode;
+
+    const [existingRows] = await conn.query(
+      `SELECT product_name, units, full_name, purchasing_price, selling_price
+       FROM product_info WHERE barcode = ? AND shop_id = ?`,
+      [barcode, shopId]
+    );
+
+    if (existingRows.length === 0) {
+      conn.release();
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    const old = existingRows[0];
+
+    await conn.query(
+      `DELETE FROM product_info WHERE barcode = ? AND shop_id = ?`,
+      [barcode, shopId]
+    );
+
+    await conn.query(
+      `INSERT INTO product_info_audit
+        (action_type, old_barcode, new_barcode, old_product_name, new_product_name,
+         old_units, new_units, old_full_name, new_full_name,
+         old_purchasing_price, new_purchasing_price, old_selling_price, new_selling_price, shop_id)
+       VALUES ('DELETE', ?, NULL, ?, NULL, ?, NULL, ?, NULL, ?, NULL, ?, NULL, ?)`,
+      [barcode, old.product_name, old.units, old.full_name, old.purchasing_price, old.selling_price, shopId]
+    );
+
+    conn.release();
+    res.json({ success: true });
+  } catch (err) {
+    conn.release();
+    console.error('Error deleting product:', err);
+    res.status(500).json({ error: 'Failed to delete product' });
+  }
+});
+
+module.exports = router;
