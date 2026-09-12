@@ -310,12 +310,6 @@
     }
 
     /* ---- Profit & Loss ---- */
-    .pl-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 16px;
-    }
 
     .pl-rows {
       display: flex;
@@ -364,7 +358,71 @@
       font-size: 20px;
       color: var(--green-dark);
     }
+    .pl-net-value {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--green-dark);
+    }
 
+    .pl-stacked-wrap {
+      margin-top: 14px;
+    }
+
+    .pl-stacked-bar {
+      display: flex;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #f2f2f2;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .seg-cogs {
+      background: linear-gradient(90deg, #f7b26b, #f0955b);
+    }
+
+    .seg-net {
+      background: linear-gradient(90deg, #6fce8a, #3fae63);
+    }
+
+    .pl-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #888;
+    }
+
+    .pl-legend .item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pl-legend .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .pl-legend .pct {
+      color: #bbb;
+      margin-left: 3px;
+    }
+
+    .pl-note {
+      margin-top: 12px;
+      background: linear-gradient(135deg, #eafaf0, #f2fbf5);
+      color: #3a8a56;
+      font-size: 11px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      line-height: 1.4;
+      border: 1px solid #dcf3e3;
+    }
     /* ---- Quick actions ---- */
     .action-grid {
       display: grid;
@@ -662,16 +720,30 @@
             </div>
           </div>
 
-          <!-- Profit & Loss -->
+                    <!-- Profit & Loss -->
           <div class="section">
             <p class="section-title">Profit &amp; Loss <span class="sub">Today</span></p>
             <div class="pl-card">
               <div class="pl-rows">
-                <div class="pl-row"><span class="lbl">Sales revenue</span><span class="val" id="plRevenue">₹18,450</span></div>
-                <div class="pl-row"><span class="lbl">Cost of goods sold</span><span class="val" id="plCogs">₹11,200</span></div>
-                <div class="pl-row"><span class="lbl">Stock purchased (investment)</span><span class="val" id="plPurchase">₹4,600</span></div>
+                <div class="pl-row"><span class="lbl">Sales revenue</span><span class="val" id="plRevenue">₹0</span></div>
+                <div class="pl-row"><span class="lbl">Cost of goods sold</span><span class="val" id="plCogs">₹0</span></div>
                 <div class="pl-divider"></div>
-                <div class="pl-net"><span class="lbl">Net profit</span><span class="val" id="plNet">₹7,250</span></div>
+                <div class="pl-net"><span class="lbl">Net profit</span><span class="pl-net-value" id="plNet">₹0</span></div>
+              </div>
+
+              <div class="pl-stacked-wrap">
+                <div class="pl-stacked-bar">
+                  <div class="seg-cogs" id="plBarCogs" style="width:0%"></div>
+                  <div class="seg-net" id="plBarNet" style="width:0%"></div>
+                </div>
+                <div class="pl-legend">
+                  <span class="item"><span class="dot" style="background:#f0955b"></span>COGS<span class="pct" id="plPctCogs"></span></span>
+                  <span class="item"><span class="dot" style="background:#3fae63"></span>Profit<span class="pct" id="plPctNet"></span></span>
+                </div>
+              </div>
+
+              <div class="pl-note">
+                Based only on today's completed sales — updates live as sales come in.
               </div>
             </div>
           </div>
@@ -782,9 +854,19 @@
         document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
         document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.notLoggedIn;
         document.getElementById('statExpiring').textContent = data.batchesExpiring;
+
         document.getElementById('plRevenue').textContent = '₹' + data.plRevenue.toLocaleString('en-IN');
         document.getElementById('plCogs').textContent = '₹' + data.plCogs.toLocaleString('en-IN');
         document.getElementById('plNet').textContent = '₹' + data.plNet.toLocaleString('en-IN');
+
+        const revenue = data.plRevenue || 0;
+        const cogsPct = revenue > 0 ? Math.round((data.plCogs / revenue) * 100) : 0;
+        const netPct = revenue > 0 ? 100 - cogsPct : 0;
+
+        document.getElementById('plBarCogs').style.width = cogsPct + '%';
+        document.getElementById('plBarNet').style.width = netPct + '%';
+        document.getElementById('plPctCogs').textContent = ' ' + cogsPct + '%';
+        document.getElementById('plPctNet').textContent = ' ' + netPct + '%';
       })
       .catch(err => console.error('Failed to load owner home summary:', err));
   }
