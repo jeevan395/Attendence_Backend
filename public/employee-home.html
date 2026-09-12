@@ -203,14 +203,14 @@
             <p class="section-title">Quick actions</p>
             <div class="action-grid">
 
-              <button class="action-tile act-blue" onclick="location.href='stock-add.html'">
+                            <button class="action-tile act-blue" style="opacity:0.5; cursor:not-allowed;" disabled>
                 <div class="action-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2">
                     <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" />
                   </svg>
                 </div>
                 <p class="action-label">New Stock</p>
-                <p class="action-sub" id="stockActionSub">Add stock</p>
+                <p class="action-sub">Coming soon</p>
               </button>
 
               <button class="action-tile act-green" onclick="location.href='sales.html'">
@@ -245,9 +245,8 @@
 
         if (data.emp_name) document.getElementById('empName').textContent = data.emp_name;
         document.getElementById('empLine').textContent = data.emp_id + (data.role ? ' · ' + data.role : '');
-        if (data.location) {
+                if (data.location) {
           document.getElementById('locBadge').textContent = 'Location: ' + data.location;
-          document.getElementById('stockActionSub').textContent = 'Add stock to ' + data.location;
         }
       })();
 
