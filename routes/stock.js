@@ -455,4 +455,45 @@ router.post("/logout", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+// ============================================================
+// GET /api/stock/today-shift?emp_id=EMP001
+// Total time worked TODAY across all sessions (any location)
+// ============================================================
+router.get("/today-shift", async (req, res) => {
+  try {
+    const { emp_id } = req.query;
+    if (!emp_id) return res.status(400).json({ error: "emp_id required" });
+
+    const [rows] = await pool.query(
+      `SELECT login_time, logout_time, duration_seconds
+       FROM sessions
+       WHERE emp_id = ? AND login_date = DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE)
+       ORDER BY login_time ASC`,
+      [emp_id]
+    );
+
+    if (rows.length === 0) {
+      return res.json({ first_login: null, closed_seconds: 0, open_login_time: null });
+    }
+
+    let closedSeconds = 0;
+    let openLoginTime = null;
+    rows.forEach(r => {
+      if (r.logout_time === null) {
+        openLoginTime = r.login_time;
+      } else {
+        closedSeconds += Number(r.duration_seconds || 0);
+      }
+    });
+
+    res.json({
+      first_login: rows[0].login_time,
+      closed_seconds: closedSeconds,
+      open_login_time: openLoginTime
+    });
+  } catch (err) {
+    console.error("today-shift error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
