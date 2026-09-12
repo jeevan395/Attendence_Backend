@@ -15,30 +15,36 @@ router.get('/products', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const { emp_id, product, from, to, location } = req.query;
-    let query = 'SELECT product_name, quantity, total_amount, payment_mode, batch_no, sold_by, created_at, split_side FROM sales WHERE 1=1';
+    let query = `
+      SELECT s.product_name, s.quantity, s.total_amount, s.payment_mode, s.batch_no,
+             s.sold_by, s.created_at, s.split_side, sls.Product_Image
+      FROM sales s
+      LEFT JOIN stock_live_status sls ON s.batch_no = sls.batch_info
+      WHERE 1=1
+    `;
     const params = [];
     if (emp_id) {
       const ids = emp_id.split(',').map(s => s.trim()).filter(Boolean);
-      query += ` AND sold_by IN (${ids.map(()=>'?').join(',')})`;
+      query += ` AND s.sold_by IN (${ids.map(()=>'?').join(',')})`;
       params.push(...ids);
     }
     if (product) {
-      query += ' AND product_name LIKE ?';
+      query += ' AND s.product_name LIKE ?';
       params.push(`%${product}%`);
     }
     if (location) {
-      query += ' AND split_side = ?';
+      query += ' AND s.split_side = ?';
       params.push(location);
     }
     if (from) {
-      query += " AND CONVERT_TZ(created_at, '+00:00', '+05:30') >= ?";
+      query += " AND CONVERT_TZ(s.created_at, '+00:00', '+05:30') >= ?";
       params.push(`${from} 00:00:00`);
     }
     if (to) {
-      query += " AND CONVERT_TZ(created_at, '+00:00', '+05:30') <= ?";
+      query += " AND CONVERT_TZ(s.created_at, '+00:00', '+05:30') <= ?";
       params.push(`${to} 23:59:59`);
     }
-    query += ' ORDER BY created_at DESC';
+    query += ' ORDER BY s.created_at DESC';
     const [rows] = await pool.query(query, params);
     const formatted = rows.map(r => ({
       product: r.product_name,
@@ -48,7 +54,8 @@ router.get('/', async (req, res) => {
       batchNo: r.batch_no,
       source: r.sold_by,
       location: r.split_side,
-      dateTime: r.created_at
+      dateTime: r.created_at,
+      image: r.Product_Image || null
     }));
     res.json({ data: formatted });
   } catch (err) {
