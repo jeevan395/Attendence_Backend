@@ -310,4 +310,104 @@ router.delete("/:sno", async (req, res) => {
     res.status(500).json({ error: "Failed to delete stock entry" });
   }
 });
+// ============================================================
+// LOGIN: STEP 1 - check mobile number -> return name + role
+// ============================================================
+router.post("/check-mobile", async (req, res) => {
+  try {
+    const { contact_no } = req.body;
+    if (!contact_no) return res.status(400).json({ error: "Mobile number required" });
+
+    const [rows] = await pool.query(
+      `SELECT emp_id, emp_name, role FROM employees WHERE contact_no = ? AND is_deleted = 0`,
+      [contact_no]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: "Mobile number not found" });
+
+    res.json({ emp_name: rows[0].emp_name, role: rows[0].role });
+  } catch (err) {
+    console.error("check-mobile error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ============================================================
+// LOGIN: STEP 2 - check emp_id + password -> return shop info
+// ============================================================
+router.post("/verify-password", async (req, res) => {
+  try {
+    const { contact_no, emp_id, password } = req.body;
+    if (!contact_no || !emp_id || !password) {
+      return res.status(400).json({ error: "Missing fields" });
+    }
+
+    const [rows] = await pool.query(
+      `SELECT * FROM employees WHERE contact_no = ? AND emp_id = ? AND password = ? AND is_deleted = 0`,
+      [contact_no, emp_id, password]
+    );
+    if (rows.length === 0) return res.status(401).json({ error: "Invalid EMP ID or password" });
+
+    const emp = rows[0];
+    const [shopRows] = await pool.query(
+      `SELECT shop_id, shop_name FROM shop_info WHERE shop_id = ?`,
+      [emp.shop_id]
+    );
+    const shop = shopRows[0];
+
+    if (emp.role === "Owner") {
+      return res.json({
+        role: "Owner",
+        emp_id: emp.emp_id,
+        emp_name: emp.emp_name,
+        shop_id: shop.shop_id,
+        shop_name: shop.shop_name
+      });
+    } else {
+      return res.json({
+        role: "Employee",
+        emp_id: emp.emp_id,
+        emp_name: emp.emp_name,
+        shop_name: shop.shop_name,
+        shop_id: emp.shop_id
+      });
+    }
+  } catch (err) {
+    console.error("verify-password error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ============================================================
+// LOGIN: STEP 3 (Employee only) - verify location, finalize login
+// ============================================================
+router.post("/verify-location", async (req, res) => {
+  try {
+    const { emp_id, shop_id, location_code } = req.body;
+    if (!emp_id || !shop_id || !location_code) {
+      return res.status(400).json({ error: "Location required" });
+    }
+
+    const [locRows] = await pool.query(
+      `SELECT * FROM locations WHERE location_code = ? AND shop_id = ?`,
+      [location_code, shop_id]
+    );
+    if (locRows.length === 0) return res.status(400).json({ error: "Invalid location" });
+
+    await pool.query(
+      `UPDATE employees SET working_as = ?, is_logged_in = 1, status = 'LOGIN' WHERE emp_id = ?`,
+      [location_code, emp_id]
+    );
+
+    await pool.query(
+      `INSERT INTO sessions (emp_id, emp_name, login_date, login_time, shop_id)
+       SELECT emp_id, emp_name, CURDATE(), NOW(), shop_id FROM employees WHERE emp_id = ?`,
+      [emp_id]
+    );
+
+    res.json({ success: true, message: "Login successful" });
+  } catch (err) {
+    console.error("verify-location error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
