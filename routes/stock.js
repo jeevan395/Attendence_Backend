@@ -188,7 +188,7 @@ router.put("/:sno", async (req, res) => {
     const newQuantity = Number(req.body.quantity);
     let newJ1 = Number(req.body.j1);
     let newJ2 = Number(req.body.j2);
-
+    const newExpireDate = req.body.expire_date || null;
     if (!splitMode || isNaN(newQuantity) || newQuantity <= 0 ||
         isNaN(newJ1) || isNaN(newJ2) || newJ1 < 0 || newJ2 < 0) {
       conn.release();
@@ -239,11 +239,17 @@ router.put("/:sno", async (req, res) => {
 
     await conn.beginTransaction();
 
-    await conn.query(
-      `UPDATE stock_entries SET quantity = ?, total_purchased_price = ?, split_mode = ?, j1 = ?, j2 = ? WHERE sno = ? AND shop_id = ?`,
-      [newQuantity, newTotalPurchasedPrice, splitMode, newJ1, newJ2, sno, shopId]
-    );
-
+        if (newExpireDate) {
+      await conn.query(
+        `UPDATE stock_entries SET quantity = ?, total_purchased_price = ?, split_mode = ?, j1 = ?, j2 = ?, expire_date = ? WHERE sno = ? AND shop_id = ?`,
+        [newQuantity, newTotalPurchasedPrice, splitMode, newJ1, newJ2, newExpireDate, sno, shopId]
+      );
+    } else {
+      await conn.query(
+        `UPDATE stock_entries SET quantity = ?, total_purchased_price = ?, split_mode = ?, j1 = ?, j2 = ? WHERE sno = ? AND shop_id = ?`,
+        [newQuantity, newTotalPurchasedPrice, splitMode, newJ1, newJ2, sno, shopId]
+      );
+    }
     await conn.query(
       `INSERT INTO stock_entries_audit
         (action_type, old_sno, old_quantity, old_j1, old_j2,
@@ -253,14 +259,23 @@ router.put("/:sno", async (req, res) => {
        oldEntry.sno, newQuantity, newJ1, newJ2, shopId]
     );
 
-    await conn.query(
-      `UPDATE stock_live_status
-       SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?, split_mode = ?
-       WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-      [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2, splitMode,
-       oldEntry.barcode, oldEntry.batch_no, shopId]
-    );
-
+        if (newExpireDate) {
+      await conn.query(
+        `UPDATE stock_live_status
+         SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?, split_mode = ?, expire_date = ?
+         WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+        [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2, splitMode, newExpireDate,
+         oldEntry.barcode, oldEntry.batch_no, shopId]
+      );
+    } else {
+      await conn.query(
+        `UPDATE stock_live_status
+         SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?, split_mode = ?
+         WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+        [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2, splitMode,
+         oldEntry.barcode, oldEntry.batch_no, shopId]
+      );
+    }
     await conn.commit();
     conn.release();
     res.json({ success: true, j1_available: newJ1Available, j2_available: newJ2Available });
