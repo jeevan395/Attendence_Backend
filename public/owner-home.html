@@ -779,6 +779,7 @@
     .then(data => {
       document.getElementById('statProductsSold').textContent = data.productsSoldToday;
       document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
+      document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.notLoggedIn;
     })
     .catch(err => console.error('Failed to load owner home summary:', err));
 </script>
