@@ -43,8 +43,22 @@
   .panel-title{font-weight:600;font-size:15.5px;}
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;}
   .search{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--sans);font-size:13.5px;background:var(--bg);min-width:180px;}
-  .filter-chip{border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:13px;background:var(--surface);cursor:pointer;color:var(--ink-soft);}
+  .filter-chip{position:relative;border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:13px;background:var(--surface);cursor:pointer;color:var(--ink-soft);}
   .filter-chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  /* -------- Chip count badges -------- */
+  .chip-badge{
+    position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;padding:0 4px;
+    font-size:10.5px;font-weight:700;font-family:var(--sans);line-height:1;
+    background:var(--grey-bg);color:var(--grey);border:1px solid var(--surface);
+  }
+  .chip-badge.badge-active{background:var(--green);color:#fff;}
+  .chip-badge.badge-expiring{background:var(--amber);color:#fff;}
+  .chip-badge.badge-expired{background:var(--red);color:#fff;}
+  .chip-badge.badge-sold{background:var(--grey);color:#fff;}
+  .chip-badge.badge-removed{background:#6b6a63;color:#fff;}
+  .chip-badge.badge-all{background:var(--ink);color:#fff;}
 
   /* -------- Desktop table -------- */
   table{width:100%;border-collapse:collapse;}
@@ -192,12 +206,12 @@
       <div class="panel-title">All Stock Entries</div>
       <div class="toolbar">
         <input class="search" id="searchInput" placeholder="Search barcode or product…" oninput="renderAll()">
-        <div class="filter-chip active" data-filter="All" onclick="setFilter(this)">All</div>
-        <div class="filter-chip" data-filter="Active" onclick="setFilter(this)">Active</div>
-        <div class="filter-chip" data-filter="Expiring" onclick="setFilter(this)">Expiring</div>
-        <div class="filter-chip" data-filter="Sold" onclick="setFilter(this)">Sold</div>
-        <div class="filter-chip" data-filter="Expired" onclick="setFilter(this)">Expired</div>
-        <div class="filter-chip" data-filter="Removed" onclick="setFilter(this)">Removed</div>
+        <div class="filter-chip active" data-filter="All" onclick="setFilter(this)">All<span class="chip-badge badge-all" id="badgeAll">0</span></div>
+        <div class="filter-chip" data-filter="Active" onclick="setFilter(this)">Active<span class="chip-badge badge-active" id="badgeActive">0</span></div>
+        <div class="filter-chip" data-filter="Expiring" onclick="setFilter(this)">Expiring<span class="chip-badge badge-expiring" id="badgeExpiring">0</span></div>
+        <div class="filter-chip" data-filter="Sold" onclick="setFilter(this)">Sold<span class="chip-badge badge-sold" id="badgeSold">0</span></div>
+        <div class="filter-chip" data-filter="Expired" onclick="setFilter(this)">Expired<span class="chip-badge badge-expired" id="badgeExpired">0</span></div>
+        <div class="filter-chip" data-filter="Removed" onclick="setFilter(this)">Removed<span class="chip-badge badge-removed" id="badgeRemoved">0</span></div>
       </div>
     </div>
 
@@ -372,6 +386,23 @@
     renderAll();
   }
 
+  function setBadge(id, count){
+    const el = document.getElementById(id);
+    el.textContent = count;
+    el.style.display = count > 0 ? 'flex' : 'none';
+  }
+
+  function updateChipBadges(){
+    const counts = { Active:0, Expiring:0, Sold:0, Expired:0, Removed:0 };
+    stockData.forEach(e => { counts[statusOf(e)] = (counts[statusOf(e)]||0) + 1; });
+    setBadge('badgeAll', stockData.length);
+    setBadge('badgeActive', counts.Active);
+    setBadge('badgeExpiring', counts.Expiring);
+    setBadge('badgeSold', counts.Sold);
+    setBadge('badgeExpired', counts.Expired);
+    setBadge('badgeRemoved', counts.Removed);
+  }
+
   function renderAll(){
     const search = document.getElementById('searchInput').value.trim().toLowerCase();
     let filtered = stockData.filter(e => {
@@ -386,6 +417,8 @@
     document.getElementById('statUnits').textContent = stockData.reduce((s,e)=>s+(Number(e.available_qty)||0),0);
     document.getElementById('statExpiring').textContent = stockData.filter(e=>statusOf(e)==='Expiring').length;
     document.getElementById('statSold').textContent = stockData.filter(e=>statusOf(e)==='Sold').length;
+
+    updateChipBadges();
 
     renderTable(filtered);
     renderRowList(filtered);
