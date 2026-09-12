@@ -198,14 +198,6 @@
             </div>
           </div>
 
-          <!-- Today's sales (REAL DATA) -->
-          <div class="section">
-            <p class="section-title">Today's sales <span class="sub" id="salesLocLabel">-</span></p>
-            <div id="salesList" style="display:flex; flex-direction:column; gap:8px;">
-              <p style="font-size:12.5px; color:var(--ink-soft);">Loading...</p>
-            </div>
-          </div>
-
           <!-- Quick actions -->
           <div class="section" style="padding-bottom: 8px;">
             <p class="section-title">Quick actions</p>
@@ -231,6 +223,14 @@
                 <p class="action-sub">Bill a customer</p>
               </button>
 
+            </div>
+          </div>
+
+          <!-- Today's sales (REAL DATA) -->
+          <div class="section">
+            <p class="section-title">Today's sales <span class="sub" id="salesLocLabel">-</span></p>
+            <div id="salesList" style="display:flex; flex-direction:column; gap:8px;">
+              <p style="font-size:12.5px; color:var(--ink-soft);">Loading...</p>
             </div>
           </div>
 
@@ -283,15 +283,21 @@
               list.innerHTML = '<p style="font-size:12.5px; color:var(--ink-soft);">No sales yet today.</p>';
               return;
             }
-            list.innerHTML = rows.map(r => {
+            const themes = [
+              { bg: 'var(--blue-bg)', ink: 'var(--blue-ink)' },
+              { bg: 'var(--orange-bg)', ink: 'var(--orange-ink)' },
+              { bg: 'var(--green-soft)', ink: 'var(--green-dark)' }
+            ];
+            list.innerHTML = rows.map((r, i) => {
               const time = new Date(r.dateTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+              const theme = themes[i % themes.length];
               return `
-                <div style="background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:${theme.bg}; border-radius:13px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
                   <div>
-                    <p style="font-size:13px; font-weight:700; margin:0;">${r.product} × ${r.quantity}</p>
-                    <p style="font-size:11px; color:var(--ink-soft); margin:2px 0 0;">${r.paymentMode || '-'} · Batch ${r.batchNo || '-'} · ${time}</p>
+                    <p style="font-size:13.5px; font-weight:800; margin:0; color:var(--ink); font-family:'Manrope',sans-serif;">${r.product} × ${r.quantity}</p>
+                    <p style="font-size:11px; font-weight:600; margin:3px 0 0; color:${theme.ink};">${r.paymentMode || '-'} · Batch ${r.batchNo || '-'} · ${time}</p>
                   </div>
-                  <p style="font-size:13.5px; font-weight:800; margin:0;">₹${r.totalAmount}</p>
+                  <p style="font-size:15px; font-weight:800; margin:0; color:${theme.ink}; font-family:'Manrope',sans-serif;">₹${r.totalAmount}</p>
                 </div>
               `;
             }).join('');
