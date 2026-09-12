@@ -455,6 +455,11 @@
     document.getElementById('mfgInput').value = entry.manufacturing_date ? entry.manufacturing_date.split('T')[0] : '';
     document.getElementById('expInput').value = entry.expire_date ? entry.expire_date.split('T')[0] : '';
     document.getElementById('sellInput').value = entry.selling_price;
+       document.getElementById('splitSection').style.display = 'block';
+   document.getElementById('splitMode').value = entry.split_mode || 'Equally';
+   document.getElementById('j1Input').value = entry.j1 ?? 0;
+   document.getElementById('j2Input').value = entry.j2 ?? 0;
+   recalcSplit();
     document.getElementById('saveBtn').textContent = 'Save Changes';
     document.getElementById('overlay').classList.add('show');
   }
@@ -556,13 +561,31 @@
     const qty = Number(document.getElementById('qtyInput').value);
     if(!qty || qty < 0){ warnBox.textContent = 'Please enter a valid quantity.'; warnBox.style.display='block'; return; }
 
-    if(editingSno){
+        if(editingSno){
+      const splitMode = document.getElementById('splitMode').value;
+      const j1 = Number(document.getElementById('j1Input').value);
+      const j2 = Number(document.getElementById('j2Input').value);
+
+      if(splitMode === 'Full Sharing'){
+        if(j1 !== qty || j2 !== qty){
+          warnBox.textContent = `Full Sharing requires J1 = J2 = Quantity (${qty}).`;
+          warnBox.style.display = 'block';
+          return;
+        }
+      } else {
+        if(j1 + j2 !== qty){
+          warnBox.textContent = `J1 + J2 (${j1+j2}) must equal Quantity (${qty}).`;
+          warnBox.style.display = 'block';
+          return;
+        }
+      }
+
       // ---- EDIT MODE: PUT /api/stock/:sno ----
       try{
         const res = await fetch(`${API_BASE}/stock/${editingSno}`, {
           method:'PUT',
           headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ quantity: qty, selling_price: Number(document.getElementById('sellInput').value)||0, shop_id: SHOP_ID })
+          body: JSON.stringify({ quantity: qty, selling_price: Number(document.getElementById('sellInput').value)||0, split_mode: splitMode, j1, j2, shop_id: SHOP_ID })
         });
         const data = await res.json();
         if(!res.ok){
