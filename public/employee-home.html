@@ -126,8 +126,19 @@
         .shift-pct { font-size: 10.5px; color: var(--ink-soft); margin: 6px 0 0; text-align: right; }
 
     .tab-row { display: flex; gap: 6px; padding: 14px 18px 0; overflow-x: auto; }
-    .tab-btn { background: #fff; color: var(--ink-soft); font-size: 11.5px; font-weight: 600; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line); white-space: nowrap; cursor: pointer; font-family: inherit; }
+    .tab-btn { position: relative; background: #fff; color: var(--ink-soft); font-size: 11.5px; font-weight: 600; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line); white-space: nowrap; cursor: pointer; font-family: inherit; }
     .tab-btn.active { background: var(--green-soft); color: var(--green-dark); border-color: var(--green-soft); font-weight: 700; }
+    .tab-badge {
+      position: absolute; top: -7px; right: -7px; min-width: 17px; height: 17px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; padding: 0 4px;
+      font-size: 10px; font-weight: 700; font-family: 'Inter', sans-serif; line-height: 1;
+      background: #f1efe8; color: #6b7280; border: 1px solid #fff;
+    }
+    .tab-badge.badge-active { background: var(--green-dark); color: #fff; }
+    .tab-badge.badge-expiring { background: #d98a3d; color: #fff; }
+    .tab-badge.badge-expired { background: #d9605f; color: #fff; }
+    .tab-badge.badge-sold { background: #6b7280; color: #fff; }
+    .tab-badge.badge-removed { background: #444441; color: #fff; }
     .stock-list { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; }
     .stock-card { background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); }
     .stock-thumb { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
@@ -314,11 +325,11 @@
             </div>
 
             <div class="tab-row" id="tabRow">
-              <button class="tab-btn active" data-tab="ACTIVE">Active</button>
-              <button class="tab-btn" data-tab="EXPIRING">Expiring</button>
-              <button class="tab-btn" data-tab="SOLD">Sold</button>
-              <button class="tab-btn" data-tab="EXPIRED">Expired</button>
-              <button class="tab-btn" data-tab="REMOVED">Removed</button>
+              <button class="tab-btn active" data-tab="ACTIVE">Active<span class="tab-badge badge-active" id="tabBadgeACTIVE">0</span></button>
+              <button class="tab-btn" data-tab="EXPIRING">Expiring<span class="tab-badge badge-expiring" id="tabBadgeEXPIRING">0</span></button>
+              <button class="tab-btn" data-tab="SOLD">Sold<span class="tab-badge badge-sold" id="tabBadgeSOLD">0</span></button>
+              <button class="tab-btn" data-tab="EXPIRED">Expired<span class="tab-badge badge-expired" id="tabBadgeEXPIRED">0</span></button>
+              <button class="tab-btn" data-tab="REMOVED">Removed<span class="tab-badge badge-removed" id="tabBadgeREMOVED">0</span></button>
             </div>
 
             <div class="stock-search-wrap">
@@ -561,7 +572,22 @@
         return name.includes(term) || barcode.includes(term) || batch.includes(term);
       }
 
+      function updateTabBadges() {
+        const counts = { ACTIVE: 0, EXPIRING: 0, SOLD: 0, EXPIRED: 0, REMOVED: 0 };
+        allNewStock.forEach(item => {
+          const tab = getItemTab(item);
+          if (counts.hasOwnProperty(tab)) counts[tab]++;
+        });
+        Object.keys(counts).forEach(tab => {
+          const el = document.getElementById('tabBadge' + tab);
+          if (!el) return;
+          el.textContent = counts[tab];
+          el.style.display = counts[tab] > 0 ? 'flex' : 'none';
+        });
+      }
+
       function renderNewStockList() {
+        updateTabBadges();
         const list = document.getElementById('stockList');
         const filtered = allNewStock.filter(item => getItemTab(item) === currentStockTab && matchesSearch(item));
         if (filtered.length === 0) {
