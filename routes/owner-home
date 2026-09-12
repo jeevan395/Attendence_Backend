@@ -20,7 +20,7 @@ router.get('/', async (req, res) => {
     const shopId = req.query.shop_id || 'BSS001';
     const { start, end } = getISTTodayBounds();
 
-    const [rows] = await pool.query(
+    const [salesRows] = await pool.query(
       `SELECT 
          COALESCE(SUM(quantity), 0) AS productsSoldToday,
          COUNT(DISTINCT NULLIF(customer_mobile, '')) AS uniqueCustomersToday
@@ -31,9 +31,25 @@ router.get('/', async (req, res) => {
       [shopId, start, end]
     );
 
+    const [staffRows] = await pool.query(
+      `SELECT 
+         COUNT(*) AS totalStaff,
+         SUM(is_logged_in = 1) AS loggedIn
+       FROM employees
+       WHERE shop_id = ? AND is_deleted = 0`,
+      [shopId]
+    );
+
+    const totalStaff = Number(staffRows[0].totalStaff);
+    const loggedIn = Number(staffRows[0].loggedIn);
+    const notLoggedIn = totalStaff - loggedIn;
+
     res.json({
-      productsSoldToday: Number(rows[0].productsSoldToday),
-      uniqueCustomersToday: Number(rows[0].uniqueCustomersToday)
+      productsSoldToday: Number(salesRows[0].productsSoldToday),
+      uniqueCustomersToday: Number(salesRows[0].uniqueCustomersToday),
+      totalStaff,
+      loggedIn,
+      notLoggedIn
     });
   } catch (err) {
     console.error('Error in /api/owner-home-summary:', err);
