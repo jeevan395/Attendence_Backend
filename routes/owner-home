@@ -61,7 +61,6 @@ router.get('/', async (req, res) => {
     const loggedIn = Number(activeRows[0].activeCount);
     const notLoggedIn = totalStaff - loggedIn;
 
-    // NEW: Batches expiring in 10 days
     const [expiringRows] = await pool.query(
       `SELECT COUNT(*) AS count FROM stock_live_status
        WHERE shop_id = ?
@@ -72,40 +71,32 @@ router.get('/', async (req, res) => {
       [shopId]
     );
     const batchesExpiring = Number(expiringRows[0].count);
-const [plRows] = await pool.query(
-  `SELECT 
-     COALESCE(SUM(total_amount), 0) AS revenue,
-     COALESCE(SUM(purchase_price * quantity), 0) AS cogs
-   FROM sales
-   WHERE shop_id = ?
-     AND status = 'Completed'
-     AND sale_date BETWEEN ? AND ?`,
-  [shopId, start, end]
-);
-const plRevenue = Number(plRows[0].revenue);
-const plCogs = Number(plRows[0].cogs);
-const plNet = plRevenue - plCogs;
-const [plRows] = await pool.query(
-  `SELECT 
-     COALESCE(SUM(total_amount), 0) AS revenue,
-     COALESCE(SUM(purchase_price * quantity), 0) AS cogs
-   FROM sales
-   WHERE shop_id = ?
-     AND status = 'Completed'
-     AND sale_date BETWEEN ? AND ?`,
-  [shopId, start, end]
-);
-const plRevenue = Number(plRows[0].revenue);
-const plCogs = Number(plRows[0].cogs);
-const plNet = plRevenue - plCogs;    
-res.json({
+
+    const [plRows] = await pool.query(
+      `SELECT 
+         COALESCE(SUM(total_amount), 0) AS revenue,
+         COALESCE(SUM(purchase_price * quantity), 0) AS cogs
+       FROM sales
+       WHERE shop_id = ?
+         AND status = 'Completed'
+         AND sale_date BETWEEN ? AND ?`,
+      [shopId, start, end]
+    );
+    const plRevenue = Number(plRows[0].revenue);
+    const plCogs = Number(plRows[0].cogs);
+    const plNet = plRevenue - plCogs;
+
+    res.json({
       shopId,
       productsSoldToday: Number(salesRows[0].productsSoldToday),
       uniqueCustomersToday: Number(salesRows[0].uniqueCustomersToday),
       totalStaff,
       loggedIn,
       notLoggedIn,
-      batchesExpiring   // NEW
+      batchesExpiring,
+      plRevenue,
+      plCogs,
+      plNet
     });
   } catch (err) {
     console.error('Error in /api/owner-home-summary:', err);
