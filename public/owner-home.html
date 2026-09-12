@@ -643,6 +643,7 @@
                 <p class="owner-line">Jeevan Derangula · Owner</p>
               </div>
               <div class="shop-badge">BSS001</div>
+            <button onclick="doLogout()" style="margin-left:8px;background:#fdefef;color:#d9605f;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Logout</button>
             </div>
             <div class="search-row">
               <div class="search-box">
@@ -870,7 +871,20 @@
       })
       .catch(err => console.error('Failed to load owner home summary:', err));
   }
-
+async function doLogout(){
+  const data = JSON.parse(localStorage.getItem('loginData') || '{}');
+  if(data.role === 'Employee'){
+    try{
+      await fetch('https://attendence-backend-c50y.onrender.com/api/stock/logout', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ emp_id: data.emp_id })
+      });
+    }catch(e){ console.error('Logout call failed', e); }
+  }
+  localStorage.removeItem('loginData');
+  window.location.href = 'index.html';
+}
   loadOwnerHome();
   setInterval(loadOwnerHome, 5000);
 </script>
