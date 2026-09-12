@@ -19,7 +19,6 @@ router.get('/', async (req, res) => {
   try {
     const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
 
-    // 1. Check shop exists and is active
     const [shopRows] = await pool.query(
       'SELECT status FROM shop_info WHERE shop_id = ? LIMIT 1',
       [shopId]
@@ -34,7 +33,6 @@ router.get('/', async (req, res) => {
 
     const { start, end } = getISTTodayBounds();
 
-    // 2. Sales stats — scoped to this shop_id
     const [salesRows] = await pool.query(
       `SELECT 
          COALESCE(SUM(quantity), 0) AS productsSoldToday,
@@ -46,14 +44,12 @@ router.get('/', async (req, res) => {
       [shopId, start, end]
     );
 
-    // 3. Total staff — scoped to this shop_id
     const [staffRows] = await pool.query(
       `SELECT COUNT(*) AS totalStaff FROM employees WHERE shop_id = ? AND is_deleted = 0`,
       [shopId]
     );
     const totalStaff = Number(staffRows[0].totalStaff);
 
-    // 4. Currently active staff — scoped to this shop_id
     const [activeRows] = await pool.query(
       `SELECT COUNT(DISTINCT emp_id) AS activeCount
        FROM sessions
@@ -65,13 +61,26 @@ router.get('/', async (req, res) => {
     const loggedIn = Number(activeRows[0].activeCount);
     const notLoggedIn = totalStaff - loggedIn;
 
+    // NEW: Batches expiring in 10 days
+    const [expiringRows] = await pool.query(
+      `SELECT COUNT(*) AS count FROM stock_live_status
+       WHERE shop_id = ?
+         AND batch_status = 'ACTIVE'
+         AND available_qty > 0
+         AND expire_date <= DATE_ADD(CURDATE(), INTERVAL 10 DAY)
+         AND expire_date >= CURDATE()`,
+      [shopId]
+    );
+    const batchesExpiring = Number(expiringRows[0].count);
+
     res.json({
       shopId,
       productsSoldToday: Number(salesRows[0].productsSoldToday),
       uniqueCustomersToday: Number(salesRows[0].uniqueCustomersToday),
       totalStaff,
       loggedIn,
-      notLoggedIn
+      notLoggedIn,
+      batchesExpiring   // NEW
     });
   } catch (err) {
     console.error('Error in /api/owner-home-summary:', err);
