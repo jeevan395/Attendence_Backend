@@ -778,6 +778,7 @@
     .then(r => r.json())
     .then(data => {
       document.getElementById('statProductsSold').textContent = data.productsSoldToday;
+      document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
     })
     .catch(err => console.error('Failed to load owner home summary:', err));
 </script>
