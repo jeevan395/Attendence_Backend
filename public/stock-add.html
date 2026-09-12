@@ -846,6 +846,12 @@ function recalcSplit(){
   }
 
   recalcSplit();
+        const scrollBtn = document.createElement('button');
+      scrollBtn.innerHTML = '↑';
+      scrollBtn.style.cssText = 'display:none; position:fixed; bottom:30px; right:25px; z-index:999; width:45px; height:45px; border-radius:50%; border:none; background:#16a34a; color:white; font-size:20px; cursor:pointer;';
+      document.body.appendChild(scrollBtn);
+      window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
+      scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 </script>
 
 </body>
