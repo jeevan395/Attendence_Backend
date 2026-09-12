@@ -199,11 +199,11 @@ window.onload = function () {
   const saved = localStorage.getItem("loginData");
   if (saved) {
     loginData = JSON.parse(saved);
-    sessionStorage.setItem('shopId', loginData.shop_id);
-    sessionStorage.setItem('shopName', loginData.shop_name);
-    shopGate.style.display = 'none';
-    dashboardRoot.style.display = 'block';
-    initDashboard();
+    if (loginData.role === 'Owner') {
+      window.location.href = 'owner-home.html';
+    } else {
+      window.location.href = 'employee-home.html';
+    }
   }
 };
 
@@ -243,11 +243,7 @@ document.getElementById('btnPassword').onclick = async () => {
     loginData = data;
     if (data.role === 'Owner') {
       localStorage.setItem('loginData', JSON.stringify(loginData));
-      sessionStorage.setItem('shopId', loginData.shop_id);
-      sessionStorage.setItem('shopName', loginData.shop_name);
-      shopGate.style.display = 'none';
-      dashboardRoot.style.display = 'block';
-      initDashboard();
+      window.location.href = 'owner-home.html';
     } else {
       document.getElementById('businessDisplay').textContent = data.shop_name;
       document.getElementById('step2Card').style.display = 'none';
@@ -272,11 +268,7 @@ document.getElementById('btnLocation').onclick = async () => {
     if (!res.ok) { document.getElementById('err3Text').textContent = data.error; document.getElementById('err3').classList.add('show'); return; }
     loginData.location = location;
     localStorage.setItem('loginData', JSON.stringify(loginData));
-    sessionStorage.setItem('shopId', loginData.shop_id);
-    sessionStorage.setItem('shopName', loginData.shop_name);
-    shopGate.style.display = 'none';
-    dashboardRoot.style.display = 'block';
-    initDashboard();
+    window.location.href = 'employee-home.html';
   } catch (e) {
     document.getElementById('err3Text').textContent = 'Server error';
     document.getElementById('err3').classList.add('show');
