@@ -121,15 +121,40 @@ window.addEventListener('pageshow', function(e){
 
 <!-- ============ SHOP ID GATE (new) ============ -->
 <div id="shopGate">
-  <div class="gate-card">
+  <div class="gate-card" id="step1Card">
     <div class="gate-mark">S</div>
-    <h1>Enter Shop ID</h1>
-    <p>Type your shop's ID to open the dashboard.</p>
-    <label for="shopIdInput">Shop ID</label>
-    <input id="shopIdInput" type="text" placeholder="e.g. XYZ001" autocomplete="off" spellcheck="false">
-    <div class="gate-error" id="gateError"><span id="gateErrorText">That Shop ID doesn't match any shop.</span></div>
-    <button id="enterBtn">Continue</button>
-    <div class="hint">Only active shops can be accessed.</div>
+    <h1>Login</h1>
+    <p>Enter your mobile number to continue.</p>
+    <label for="mobileInput">Mobile Number</label>
+    <input id="mobileInput" type="text" placeholder="10-digit number" autocomplete="off" maxlength="10">
+    <div class="gate-error" id="err1"><span id="err1Text"></span></div>
+    <button id="btnMobile">Next</button>
+  </div>
+
+  <div class="gate-card" id="step2Card" style="display:none;">
+    <div class="gate-mark">S</div>
+    <h1 id="nameDisplay">—</h1>
+    <p>Enter your EMP ID and password.</p>
+    <label for="empIdInput">EMP ID</label>
+    <input id="empIdInput" type="text" autocomplete="off">
+    <label for="passInput" style="margin-top:10px;">Password</label>
+    <input id="passInput" type="password" autocomplete="off">
+    <div class="gate-error" id="err2"><span id="err2Text"></span></div>
+    <button id="btnPassword">Login</button>
+  </div>
+
+  <div class="gate-card" id="step3Card" style="display:none;">
+    <div class="gate-mark">S</div>
+    <h1 id="businessDisplay">—</h1>
+    <p>Select your location.</p>
+    <label for="locInput">Location</label>
+    <select id="locInput">
+      <option value="">Select</option>
+      <option value="J1">J1</option>
+      <option value="J2">J2</option>
+    </select>
+    <div class="gate-error" id="err3"><span id="err3Text"></span></div>
+    <button id="btnLocation">Continue</button>
   </div>
 </div>
 
@@ -164,72 +189,100 @@ window.addEventListener('pageshow', function(e){
 </div>
 
 <script>
-/* ============ SHOP ID GATE LOGIC (new) ============ */
+//* ============ LOGIN LOGIC ============ */
 const GATE_API_BASE = "https://attendence-backend-c50y.onrender.com";
-
-const shopGate = document.getElementById('shopGate');
 const dashboardRoot = document.getElementById('dashboardRoot');
-const shopIdInput = document.getElementById('shopIdInput');
-const enterBtn = document.getElementById('enterBtn');
-const gateError = document.getElementById('gateError');
-const gateErrorText = document.getElementById('gateErrorText');
+const shopGate = document.getElementById('shopGate');
+let mobileNumber = "", loginData = {};
 
-async function verifyShopAndEnter(){
-  const shopId = shopIdInput.value.trim().toUpperCase();
-  if(!shopId){
-    shopIdInput.classList.add('err');
-    gateErrorText.textContent = 'Please enter a Shop ID.';
-    gateError.classList.add('show');
-    return;
-  }
-
-  shopIdInput.classList.remove('err');
-  gateError.classList.remove('show');
-  enterBtn.disabled = true;
-  enterBtn.textContent = 'Checking…';
-
-  try {
-    const res = await fetch(`${GATE_API_BASE}/api/shop/verify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ shopId })
-    });
-    const data = await res.json();
-
-    if(!res.ok || !data.ok){
-      shopIdInput.classList.add('err');
-      gateErrorText.textContent = data.error || "That Shop ID doesn't match any active shop.";
-      gateError.classList.add('show');
-      enterBtn.disabled = false;
-      enterBtn.textContent = 'Continue';
-      return;
-    }
-
-    // Verified and active — show the dashboard
-    sessionStorage.setItem('shopId', data.shop.shopId);
-    sessionStorage.setItem('shopName', data.shop.name);
+window.onload = function () {
+  const saved = localStorage.getItem("loginData");
+  if (saved) {
+    loginData = JSON.parse(saved);
+    sessionStorage.setItem('shopId', loginData.shop_id);
+    sessionStorage.setItem('shopName', loginData.shop_name);
     shopGate.style.display = 'none';
     dashboardRoot.style.display = 'block';
-    initDashboard(); // starts your existing dashboard code below
-
-  } catch (err) {
-    shopIdInput.classList.add('err');
-    gateErrorText.textContent = 'Could not reach the server. Try again.';
-    gateError.classList.add('show');
-    enterBtn.disabled = false;
-    enterBtn.textContent = 'Continue';
+    initDashboard();
   }
-}
+};
 
-enterBtn.addEventListener('click', verifyShopAndEnter);
-shopIdInput.addEventListener('keydown', e => { if(e.key === 'Enter') verifyShopAndEnter(); });
-shopIdInput.addEventListener('input', () => {
-  shopIdInput.classList.remove('err');
-  gateError.classList.remove('show');
-});
+document.getElementById('btnMobile').onclick = async () => {
+  const mobile = document.getElementById('mobileInput').value.trim();
+  document.getElementById('err1').classList.remove('show');
+  if (!mobile) { document.getElementById('err1Text').textContent = 'Enter mobile number'; document.getElementById('err1').classList.add('show'); return; }
+  try {
+    const res = await fetch(`${GATE_API_BASE}/api/stock/check-mobile`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contact_no: mobile })
+    });
+    const data = await res.json();
+    if (!res.ok) { document.getElementById('err1Text').textContent = data.error; document.getElementById('err1').classList.add('show'); return; }
+    mobileNumber = mobile;
+    document.getElementById('nameDisplay').textContent = data.emp_name;
+    document.getElementById('step1Card').style.display = 'none';
+    document.getElementById('step2Card').style.display = 'block';
+  } catch (e) {
+    document.getElementById('err1Text').textContent = 'Server error';
+    document.getElementById('err1').classList.add('show');
+  }
+};
 
-/* ============ YOUR EXISTING DASHBOARD CODE (unchanged) ============ */
-const API_BASE = "https://attendence-backend-c50y.onrender.com";
+document.getElementById('btnPassword').onclick = async () => {
+  const empid = document.getElementById('empIdInput').value.trim();
+  const password = document.getElementById('passInput').value;
+  document.getElementById('err2').classList.remove('show');
+  if (!empid || !password) { document.getElementById('err2Text').textContent = 'Enter EMP ID and Password'; document.getElementById('err2').classList.add('show'); return; }
+  try {
+    const res = await fetch(`${GATE_API_BASE}/api/stock/verify-password`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contact_no: mobileNumber, emp_id: empid, password })
+    });
+    const data = await res.json();
+    if (!res.ok) { document.getElementById('err2Text').textContent = data.error; document.getElementById('err2').classList.add('show'); return; }
+    loginData = data;
+    if (data.role === 'Owner') {
+      localStorage.setItem('loginData', JSON.stringify(loginData));
+      sessionStorage.setItem('shopId', loginData.shop_id);
+      sessionStorage.setItem('shopName', loginData.shop_name);
+      shopGate.style.display = 'none';
+      dashboardRoot.style.display = 'block';
+      initDashboard();
+    } else {
+      document.getElementById('businessDisplay').textContent = data.shop_name;
+      document.getElementById('step2Card').style.display = 'none';
+      document.getElementById('step3Card').style.display = 'block';
+    }
+  } catch (e) {
+    document.getElementById('err2Text').textContent = 'Server error';
+    document.getElementById('err2').classList.add('show');
+  }
+};
+
+document.getElementById('btnLocation').onclick = async () => {
+  const location = document.getElementById('locInput').value;
+  document.getElementById('err3').classList.remove('show');
+  if (!location) { document.getElementById('err3Text').textContent = 'Select a location'; document.getElementById('err3').classList.add('show'); return; }
+  try {
+    const res = await fetch(`${GATE_API_BASE}/api/stock/verify-location`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emp_id: loginData.emp_id, shop_id: loginData.shop_id, location_code: location })
+    });
+    const data = await res.json();
+    if (!res.ok) { document.getElementById('err3Text').textContent = data.error; document.getElementById('err3').classList.add('show'); return; }
+    loginData.location = location;
+    localStorage.setItem('loginData', JSON.stringify(loginData));
+    sessionStorage.setItem('shopId', loginData.shop_id);
+    sessionStorage.setItem('shopName', loginData.shop_name);
+    shopGate.style.display = 'none';
+    dashboardRoot.style.display = 'block';
+    initDashboard();
+  } catch (e) {
+    document.getElementById('err3Text').textContent = 'Server error';
+    document.getElementById('err3').classList.add('show');
+  }
+};
+  const API_BASE = "https://attendence-backend-c50y.onrender.com";
 const ACCENTS = ["#2F6FED","#D9642F","#1F9D6E","#8B5CF6","#B8860B","#0EA5A5"];
 
 function accentFor(id){
@@ -865,20 +918,6 @@ function initDashboard(){
             await loadData();
     setInterval(async () => {
       if (document.hidden) return;
-      const res = await fetch(`${GATE_API_BASE}/api/shop/verify`, {
-        method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ shopId: sessionStorage.getItem('shopId') })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        dashboardRoot.style.display = 'none';
-        shopGate.style.display = 'flex';
-        gateErrorText.textContent = 'This shop is now inactive.';
-        gateError.classList.add('show');
-        shopIdInput.value = '';
-        dashboardStarted = false;
-        return;
-      }
       loadData();
     }, 5000);
   })();
