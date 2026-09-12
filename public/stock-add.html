@@ -15,6 +15,7 @@
     --mono:'IBM Plex Mono', monospace; --sans:'IBM Plex Sans', sans-serif;
   }
   *{box-sizing:border-box;}
+  html,body{max-width:100%;overflow-x:hidden;}
   body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;}
   .app{max-width:1180px;margin:0 auto;padding:28px 20px 60px;}
 
@@ -45,6 +46,7 @@
   .filter-chip{border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:13px;background:var(--surface);cursor:pointer;color:var(--ink-soft);}
   .filter-chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
 
+  /* -------- Desktop table -------- */
   table{width:100%;border-collapse:collapse;}
   thead th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-soft);padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap;}
   tbody td{padding:13px 16px;font-size:13.5px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle;}
@@ -70,7 +72,31 @@
   .icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);}
   .icon-btn:hover{background:var(--bg);}
 
-  /* Drawer */
+  /* -------- Mobile GPay-style row list -------- */
+  .rowlist{display:none;}
+  .row-item{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;}
+  .row-item:last-child{border-bottom:none;}
+  .row-item:active{background:var(--bg);}
+  .row-icon{width:38px;height:38px;border-radius:50%;background-size:cover;background-position:center;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;background-color:var(--grey-bg);}
+  .row-mid{flex:1;min-width:0;}
+  .row-title{font-size:14px;font-weight:600;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row-sub{font-size:11.5px;color:var(--ink-soft);margin:0;}
+  .row-right{text-align:right;flex-shrink:0;}
+  .row-qty{font-size:14px;font-weight:700;margin:0;font-family:var(--mono);}
+  .row-qty.active{color:var(--green);}
+  .row-qty.expiring{color:var(--amber);}
+  .row-qty.sold{color:var(--grey);}
+  .row-status{font-size:10px;margin:2px 0 0;color:var(--grey);}
+  .row-del{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);flex-shrink:0;}
+  .empty-msg{padding:30px 20px;text-align:center;color:var(--ink-soft);font-size:13.5px;}
+
+  @media (max-width:860px){
+    .stats{grid-template-columns:1fr 1fr;}
+    table{display:none;}
+    .rowlist{display:block;}
+  }
+
+  /* -------- Drawer -------- */
   .overlay{position:fixed;inset:0;background:rgba(23,59,53,0.35);display:none;align-items:stretch;justify-content:flex-end;z-index:50;}
   .overlay.show{display:flex;}
   .drawer{width:460px;max-width:94vw;background:var(--surface);height:100%;padding:0;overflow-y:auto;box-shadow:-8px 0 30px rgba(0,0,0,0.12);}
@@ -82,21 +108,18 @@
   .field{margin-bottom:16px;}
   .field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;}
   .field input,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:14px;background:var(--bg);}
+  .field input:disabled,.field input[readonly]{color:var(--ink-soft);background:var(--grey-bg);}
   .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   .hint{font-size:11.5px;color:var(--grey);margin-top:5px;}
 
   .barcode-row{display:flex;gap:8px;}
   .barcode-row input{flex:1;}
-  .scan-btn{
-    width:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);
-    cursor:pointer;font-size:16px;color:var(--ink-soft);flex-shrink:0;
-  }
+  .scan-btn{width:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:16px;color:var(--ink-soft);flex-shrink:0;}
 
-  /* Lookup result card */
   .lookup-card{border-radius:10px;padding:14px;margin-bottom:18px;display:none;}
   .lookup-card.found{background:var(--green-bg);border:1px solid #CDE7D5;display:flex;gap:12px;}
   .lookup-card.notfound{background:var(--amber-bg);border:1px solid #F0DCC0;display:block;}
-  .lookup-thumb{width:52px;height:52px;border-radius:8px;background-size:cover;background-position:center;flex-shrink:0;border:1px solid #CDE7D5;}
+  .lookup-thumb{width:52px;height:52px;border-radius:8px;background-size:cover;background-position:center;flex-shrink:0;border:1px solid #CDE7D5;background-color:#fff;}
   .lookup-info{flex:1;}
   .lookup-title{font-weight:600;font-size:14px;margin-bottom:2px;}
   .lookup-sub{font-size:12px;color:var(--ink-soft);font-family:var(--mono);}
@@ -112,14 +135,11 @@
   .section-label:first-child{border-top:none;padding-top:0;margin-top:0;}
 
   .split-info{font-size:12px;color:var(--ink-soft);background:var(--grey-bg);padding:8px 10px;border-radius:7px;margin-top:8px;}
+  .warn-box{font-size:12.5px;color:var(--red);background:var(--red-bg);padding:10px 12px;border-radius:8px;margin-bottom:16px;display:none;}
+  .ok-box{font-size:12.5px;color:var(--green);background:var(--green-bg);padding:10px 12px;border-radius:8px;margin-bottom:16px;display:none;}
 
   .save-btn{width:100%;background:var(--ink);color:#fff;border:none;padding:13px;border-radius:9px;font-weight:600;font-size:14.5px;cursor:pointer;margin-top:8px;}
   .save-btn:disabled{background:var(--grey);cursor:not-allowed;}
-
-  @media (max-width:860px){
-    .stats{grid-template-columns:1fr 1fr;}
-    table{display:block;overflow-x:auto;}
-  }
 </style>
 </head>
 <body>
@@ -128,32 +148,32 @@
 
   <div class="topbar">
     <div class="brand">
-      <div class="back-btn">←</div>
+      <div class="back-btn" onclick="window.location.href='owner-home.html'">←</div>
       <div class="brand-mark">DP</div>
       <div>
         <div class="brand-name">Stock Entries</div>
-        <div class="brand-sub">Shop ID: BSS001</div>
+        <div class="brand-sub">Shop ID: <span id="shopIdLabel">BSS001</span></div>
       </div>
     </div>
     <button class="add-btn" onclick="openDrawer()">+ New Stock Entry</button>
   </div>
 
   <div class="stats">
-    <div class="stat"><div class="num">8</div><div class="label">Total Batches</div></div>
-    <div class="stat"><div class="num">62</div><div class="label">Units in Stock</div></div>
-    <div class="stat warn"><div class="num">2</div><div class="label">Expiring within 7 days</div></div>
-    <div class="stat danger"><div class="num">1</div><div class="label">Sold Out</div></div>
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="label">Total Batches</div></div>
+    <div class="stat"><div class="num" id="statUnits">0</div><div class="label">Units in Stock</div></div>
+    <div class="stat warn"><div class="num" id="statExpiring">0</div><div class="label">Expiring within 7 days</div></div>
+    <div class="stat danger"><div class="num" id="statSold">0</div><div class="label">Sold Out</div></div>
   </div>
 
   <div class="panel">
     <div class="panel-head">
       <div class="panel-title">All Stock Entries</div>
       <div class="toolbar">
-        <input class="search" placeholder="Search barcode or product…">
-        <div class="filter-chip active">All</div>
-        <div class="filter-chip">Active</div>
-        <div class="filter-chip">Expiring</div>
-        <div class="filter-chip">Sold</div>
+        <input class="search" id="searchInput" placeholder="Search barcode or product…" oninput="renderAll()">
+        <div class="filter-chip active" data-filter="All" onclick="setFilter(this)">All</div>
+        <div class="filter-chip" data-filter="Active" onclick="setFilter(this)">Active</div>
+        <div class="filter-chip" data-filter="Expiring" onclick="setFilter(this)">Expiring</div>
+        <div class="filter-chip" data-filter="Sold" onclick="setFilter(this)">Sold</div>
       </div>
     </div>
 
@@ -164,45 +184,11 @@
           <th>Expiry</th><th>Split</th><th>Status</th><th></th>
         </tr>
       </thead>
-      <tbody>
-        <tr>
-          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754508/8906017290040.jpg')"></div><div><div class="prod-name">Bisleri (1 L)</div><div class="prod-barcode">8906017290040</div></div></div></td>
-          <td><span class="batch-tag">B001</span></td>
-          <td class="mono">10</td><td class="mono">19.00</td><td class="mono">20.00</td>
-          <td class="mono">7d 16h left</td>
-          <td><span class="split-mode">Equally</span><span class="split"><b>5</b> / <b>5</b></span></td>
-          <td><span class="pill active"><span class="pill-dot"></span>Active</span></td>
-          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
-        </tr>
-        <tr>
-          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754524/8901425076804.jpg')"></div><div><div class="prod-name">camlin White Glue (45 g)</div><div class="prod-barcode">8901425076804</div></div></div></td>
-          <td><span class="batch-tag">B002</span></td>
-          <td class="mono">10</td><td class="mono">20.00</td><td class="mono">25.00</td>
-          <td class="mono">1y 1m left</td>
-          <td><span class="split-mode">Manual</span><span class="split"><b>6</b> / <b>4</b></span></td>
-          <td><span class="pill active"><span class="pill-dot"></span>Active</span></td>
-          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
-        </tr>
-        <tr>
-          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754539/8909106084568.jpg')"></div><div><div class="prod-name">Cllinic Plus (6 ml)</div><div class="prod-barcode">8909106084568</div></div></div></td>
-          <td><span class="batch-tag">B003</span></td>
-          <td class="mono">0</td><td class="mono">0.80</td><td class="mono">1.00</td>
-          <td class="mono">—</td>
-          <td><span class="split-mode">Full Sharing</span><span class="split"><b>10</b> / <b>10</b></span></td>
-          <td><span class="pill sold"><span class="pill-dot"></span>Sold Out</span></td>
-          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
-        </tr>
-        <tr>
-          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754665/89002940.jpg')"></div><div><div class="prod-name">Parachute Coconut Oil (100 ml)</div><div class="prod-barcode">89002940</div></div></div></td>
-          <td><span class="batch-tag">B006</span></td>
-          <td class="mono">10</td><td class="mono">60.00</td><td class="mono">65.00</td>
-          <td class="mono">6d 16h left</td>
-          <td><span class="split-mode">Full Sharing</span><span class="split"><b>10</b> / <b>10</b></span></td>
-          <td><span class="pill expiring"><span class="pill-dot"></span>Expiring Soon</span></td>
-          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
-        </tr>
-      </tbody>
+      <tbody id="tableBody"></tbody>
     </table>
+
+    <div class="rowlist" id="rowList"></div>
+    <div class="empty-msg" id="emptyMsg" style="display:none;">No stock entries found.</div>
   </div>
 </div>
 
@@ -210,119 +196,334 @@
 <div class="overlay" id="overlay">
   <div class="drawer">
     <div class="drawer-head">
-      <h3>New Stock Entry</h3>
+      <h3 id="drawerTitle">New Stock Entry</h3>
       <button class="close-btn" onclick="closeDrawer()">✕</button>
     </div>
     <div class="drawer-body">
 
-      <div class="section-label">1. Find the product</div>
-      <div class="field">
-        <label>Barcode</label>
-        <div class="barcode-row">
-          <input id="barcodeInput" placeholder="Scan or type barcode, then press Enter" onkeyup="if(event.key==='Enter') lookupBarcode()">
-          <button class="scan-btn" title="Look up" onclick="lookupBarcode()">🔍</button>
-        </div>
-        <div class="hint">Try a sample: 8906017290040 (found) or 9999999999999 (not found)</div>
-      </div>
+      <div class="warn-box" id="warnBox"></div>
+      <div class="ok-box" id="okBox"></div>
 
-      <!-- Found card -->
-      <div class="lookup-card found" id="foundCard">
-        <div class="lookup-thumb" id="foundThumb"></div>
-        <div class="lookup-info">
-          <div class="lookup-title" id="foundName">—</div>
-          <div class="lookup-sub" id="foundUnits">—</div>
-          <div class="lookup-sub">Purchase ₹<span id="foundPP">0</span> · Selling ₹<span id="foundSP">0</span></div>
-          <span class="lookup-tag">✓ Found in Product Info</span>
+      <div id="addModeSection">
+        <div class="section-label">1. Find the product</div>
+        <div class="field">
+          <label>Barcode</label>
+          <div class="barcode-row">
+            <input id="barcodeInput" placeholder="Scan or type barcode, then press Enter" onkeyup="if(event.key==='Enter') lookupBarcode()">
+            <button class="scan-btn" title="Look up" onclick="lookupBarcode()">🔍</button>
+          </div>
         </div>
-      </div>
 
-      <!-- Not found card -->
-      <div class="lookup-card notfound" id="notfoundCard">
-        <div class="notfound-title">Barcode not in Product Info</div>
-        <div class="notfound-sub">Add it here — it'll be saved to Product Info too, so future stock entries auto-fill.</div>
-        <div class="mini-field"><label>Product Name</label><input id="newName" placeholder="e.g. Parle-G"></div>
-        <div class="field-row">
-          <div class="mini-field"><label>Units</label><input id="newUnits" placeholder="e.g. 100 g"></div>
-          <div class="mini-field"><label>Purchasing Price</label><input id="newPP" placeholder="₹"></div>
+        <div class="lookup-card found" id="foundCard">
+          <div class="lookup-thumb" id="foundThumb"></div>
+          <div class="lookup-info">
+            <div class="lookup-title" id="foundName">—</div>
+            <div class="lookup-sub" id="foundUnits">—</div>
+            <div class="lookup-sub">Purchase ₹<span id="foundPP">0</span> · Selling ₹<span id="foundSP">0</span></div>
+            <span class="lookup-tag">✓ Found in Product Info</span>
+          </div>
         </div>
-        <div class="mini-field"><label>Selling Price</label><input id="newSP" placeholder="₹"></div>
-        <button class="mini-save" onclick="saveNewProduct()">Add to Product Info & Continue</button>
+
+        <div class="lookup-card notfound" id="notfoundCard">
+          <div class="notfound-title">Barcode not in Product Info</div>
+          <div class="notfound-sub">Add it here — it'll be saved to Product Info too, so future stock entries auto-fill.</div>
+          <div class="mini-field"><label>Product Name</label><input id="newName" placeholder="e.g. Parle-G"></div>
+          <div class="field-row">
+            <div class="mini-field"><label>Units</label><input id="newUnits" placeholder="e.g. 100 g"></div>
+            <div class="mini-field"><label>Purchasing Price</label><input id="newPP" placeholder="₹"></div>
+          </div>
+          <div class="mini-field"><label>Selling Price</label><input id="newSP" placeholder="₹"></div>
+          <button class="mini-save" onclick="saveNewProduct()">Add to Product Info & Continue</button>
+        </div>
       </div>
 
       <div class="section-label">2. Stock details</div>
       <div class="field-row">
         <div class="field"><label>Quantity</label><input id="qtyInput" placeholder="e.g. 10" oninput="recalcSplit()"></div>
-        <div class="field"><label>Batch No.</label><input value="B009" readonly></div>
+        <div class="field"><label>Batch No.</label><input id="batchInput" readonly></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>Manufacturing Date</label><input type="date"></div>
-        <div class="field"><label>Expiry Date</label><input type="date"></div>
+        <div class="field"><label>Manufacturing Date</label><input type="date" id="mfgInput"></div>
+        <div class="field"><label>Expiry Date</label><input type="date" id="expInput"></div>
       </div>
-
-      <div class="section-label">3. Split mode</div>
       <div class="field">
-        <label>Split Mode</label>
-        <select id="splitMode" onchange="recalcSplit()">
-          <option value="Equally">Equally — split qty evenly between J1 & J2</option>
-          <option value="Manual">Manual — enter J1 & J2 yourself</option>
-          <option value="Full Sharing">Full Sharing — both get full quantity</option>
-        </select>
+        <label>Selling Price</label><input id="sellInput" placeholder="₹">
       </div>
-      <div class="field-row">
-        <div class="field"><label>J1 Qty</label><input id="j1Input" placeholder="0"></div>
-        <div class="field"><label>J2 Qty</label><input id="j2Input" placeholder="0"></div>
-      </div>
-      <div class="split-info" id="splitInfo">Enter quantity above to auto-calculate the split.</div>
 
-      <button class="save-btn">Save Stock Entry</button>
+      <div id="splitSection">
+        <div class="section-label">3. Split mode</div>
+        <div class="field">
+          <label>Split Mode</label>
+          <select id="splitMode" onchange="recalcSplit()">
+            <option value="Equally">Equally — split qty evenly between J1 & J2</option>
+            <option value="Manual">Manual — enter J1 & J2 yourself</option>
+            <option value="Full Sharing">Full Sharing — both get full quantity</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>J1 Qty</label><input id="j1Input" placeholder="0"></div>
+          <div class="field"><label>J2 Qty</label><input id="j2Input" placeholder="0"></div>
+        </div>
+        <div class="split-info" id="splitInfo">Enter quantity above to auto-calculate the split.</div>
+      </div>
+
+      <button class="save-btn" id="saveBtn" onclick="saveEntry()">Save Stock Entry</button>
     </div>
   </div>
 </div>
 
 <script>
-  // Sample Product Info table (this stands in for your TiDB product_info table)
-  const productDB = {
-    "8906017290040": {name:"Bisleri", units:"1 L", pp:19.00, sp:20.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1787754508/8906017290040.jpg"},
-    "8901425076804": {name:"camlin White Glue", units:"45 g", pp:20.00, sp:25.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1787754524/8901425076804.jpg"},
-    "8909106084568": {name:"Cllinic Plus", units:"6 ml", pp:0.80, sp:1.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1787754539/8909106084568.jpg"},
-    "P1651009": {name:"Colgate Anti cavity", units:"38 gm", pp:18.00, sp:20.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1788663396/P1651009.jpg"}
-  };
+  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+  const SHOP_ID = 'BSS001';
+  let stockData = [];
+  let currentFilter = 'All';
+  let editingSno = null; // null = add mode, otherwise editing this sno
 
-  function openDrawer(){ document.getElementById('overlay').classList.add('show'); }
-  function closeDrawer(){ document.getElementById('overlay').classList.remove('show'); resetLookup(); }
+  document.addEventListener('DOMContentLoaded', loadStock);
 
+  async function loadStock(){
+    try{
+      const res = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}`);
+      stockData = await res.json();
+      if(!Array.isArray(stockData)) stockData = [];
+      renderAll();
+    }catch(err){
+      console.error('Failed to load stock', err);
+      document.getElementById('emptyMsg').style.display = 'block';
+      document.getElementById('emptyMsg').textContent = 'Could not load stock data. Check your connection.';
+    }
+  }
+
+  function daysLeft(expireDate){
+    if(!expireDate) return null;
+    const d = new Date(expireDate);
+    const now = new Date();
+    return Math.floor((d - now) / (1000*60*60*24));
+  }
+
+  function statusOf(entry){
+    const avail = Number(entry.available_qty) || 0;
+    if(avail <= 0) return 'Sold';
+    const dl = daysLeft(entry.expire_date);
+    if(dl !== null && dl <= 7) return 'Expiring';
+    return 'Active';
+  }
+
+  function setFilter(el){
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentFilter = el.dataset.filter;
+    renderAll();
+  }
+
+  function renderAll(){
+    const search = document.getElementById('searchInput').value.trim().toLowerCase();
+    let filtered = stockData.filter(e => {
+      const matchesSearch = !search || (e.product_name||'').toLowerCase().includes(search) || (e.barcode||'').toLowerCase().includes(search);
+      const st = statusOf(e);
+      const matchesFilter = currentFilter === 'All' || st === currentFilter;
+      return matchesSearch && matchesFilter;
+    });
+
+    // stats (computed from full dataset, not filtered)
+    document.getElementById('statTotal').textContent = stockData.length;
+    document.getElementById('statUnits').textContent = stockData.reduce((s,e)=>s+(Number(e.available_qty)||0),0);
+    document.getElementById('statExpiring').textContent = stockData.filter(e=>statusOf(e)==='Expiring').length;
+    document.getElementById('statSold').textContent = stockData.filter(e=>statusOf(e)==='Sold').length;
+
+    renderTable(filtered);
+    renderRowList(filtered);
+    document.getElementById('emptyMsg').style.display = filtered.length === 0 ? 'block' : 'none';
+    if(filtered.length === 0) document.getElementById('emptyMsg').textContent = 'No stock entries found.';
+  }
+
+  function pillHtml(status){
+    const map = { Active:'active', Expiring:'expiring', Sold:'sold' };
+    const label = status === 'Sold' ? 'Sold Out' : (status === 'Expiring' ? 'Expiring Soon' : 'Active');
+    return `<span class="pill ${map[status]}"><span class="pill-dot"></span>${label}</span>`;
+  }
+
+  function expiryText(entry){
+    const dl = daysLeft(entry.expire_date);
+    if(dl === null) return '—';
+    if(dl < 0) return 'Expired';
+    const years = Math.floor(dl/365);
+    const months = Math.floor((dl%365)/30);
+    const days = dl%30;
+    if(years >= 1) return `${years}y ${months}m left`;
+    if(dl >= 30) return `${months}m ${days}d left`;
+    return `${dl}d left`;
+  }
+
+  function renderTable(rows){
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = rows.map(e => {
+      const st = statusOf(e);
+      const img = e.Product_Image ? (typeof e.Product_Image === 'string' ? e.Product_Image : '') : '';
+      return `
+      <tr>
+        <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('${img}')"></div><div><div class="prod-name">${e.product_name||''}</div><div class="prod-barcode">${e.barcode||''}</div></div></div></td>
+        <td><span class="batch-tag">${e.batch_no||''}</span></td>
+        <td class="mono">${e.available_qty}</td>
+        <td class="mono">${Number(e.purchasing_price||0).toFixed(2)}</td>
+        <td class="mono">${Number(e.selling_price||0).toFixed(2)}</td>
+        <td class="mono">${expiryText(e)}</td>
+        <td><span class="split-mode">${e.split_mode||''}</span><span class="split"><b>${e.j1_available??e.j1??0}</b> / <b>${e.j2_available??e.j2??0}</b></span></td>
+        <td>${pillHtml(st)}</td>
+        <td><div class="row-actions">
+          <button class="icon-btn" onclick="openEditDrawer(${e.sno})">✎</button>
+          <button class="icon-btn" onclick="deleteEntry(${e.sno})">🗑</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderRowList(rows){
+    const list = document.getElementById('rowList');
+    list.innerHTML = rows.map(e => {
+      const st = statusOf(e);
+      const img = e.Product_Image ? (typeof e.Product_Image === 'string' ? e.Product_Image : '') : '';
+      const statusLabel = st === 'Sold' ? 'Sold out' : (st === 'Expiring' ? 'Expiring soon' : 'Active');
+      return `
+      <div class="row-item" onclick="openEditDrawer(${e.sno})">
+        <div class="row-icon" style="background-image:url('${img}')"></div>
+        <div class="row-mid">
+          <p class="row-title">${e.product_name||''}</p>
+          <p class="row-sub">Batch ${e.batch_no||''} · ${expiryText(e)}</p>
+        </div>
+        <div class="row-right">
+          <p class="row-qty ${st.toLowerCase()}">${e.available_qty}</p>
+          <p class="row-status">${statusLabel}</p>
+        </div>
+        <button class="row-del" onclick="event.stopPropagation(); deleteEntry(${e.sno})">🗑</button>
+      </div>`;
+    }).join('');
+  }
+
+  // ---------------- Drawer: add vs edit ----------------
+  function resetDrawer(){
+    document.getElementById('barcodeInput').value = '';
+    document.getElementById('qtyInput').value = '';
+    document.getElementById('batchInput').value = '';
+    document.getElementById('mfgInput').value = '';
+    document.getElementById('expInput').value = '';
+    document.getElementById('sellInput').value = '';
+    document.getElementById('j1Input').value = '';
+    document.getElementById('j2Input').value = '';
+    document.getElementById('warnBox').style.display = 'none';
+    document.getElementById('okBox').style.display = 'none';
+    resetLookup();
+  }
+
+  function openDrawer(){
+    editingSno = null;
+    resetDrawer();
+    document.getElementById('drawerTitle').textContent = 'New Stock Entry';
+    document.getElementById('addModeSection').style.display = 'block';
+    document.getElementById('splitSection').style.display = 'block';
+    document.getElementById('qtyInput').readOnly = false;
+    document.getElementById('batchInput').placeholder = 'Auto-filled';
+    document.getElementById('saveBtn').textContent = 'Save Stock Entry';
+    fetchNextBatch();
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  async function fetchNextBatch(){
+    try{
+      const res = await fetch(`${API_BASE}/stock/next-batch?shop_id=${SHOP_ID}`);
+      const data = await res.json();
+      if(data.last_batch){
+        const num = parseInt(data.last_batch.replace(/[^0-9]/g,'')) + 1;
+        const prefix = data.last_batch.replace(/[0-9]+$/,'');
+        document.getElementById('batchInput').value = prefix + String(num).padStart(3,'0');
+      } else {
+        document.getElementById('batchInput').value = 'B001';
+      }
+    }catch(err){ console.error('next-batch failed', err); }
+  }
+
+  function openEditDrawer(sno){
+    const entry = stockData.find(e => e.sno === sno);
+    if(!entry) return;
+    editingSno = sno;
+    resetDrawer();
+    document.getElementById('drawerTitle').textContent = 'Edit — ' + entry.product_name;
+    document.getElementById('addModeSection').style.display = 'none';
+    document.getElementById('splitSection').style.display = 'none';
+    document.getElementById('qtyInput').value = entry.quantity;
+    document.getElementById('batchInput').value = entry.batch_no;
+    document.getElementById('mfgInput').value = entry.manufacturing_date ? entry.manufacturing_date.split('T')[0] : '';
+    document.getElementById('expInput').value = entry.expire_date ? entry.expire_date.split('T')[0] : '';
+    document.getElementById('sellInput').value = entry.selling_price;
+    document.getElementById('saveBtn').textContent = 'Save Changes';
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function closeDrawer(){
+    document.getElementById('overlay').classList.remove('show');
+  }
+
+  // ---------------- Barcode lookup (Product Info) ----------------
   function resetLookup(){
     document.getElementById('foundCard').style.display='none';
     document.getElementById('notfoundCard').style.display='none';
   }
 
-  function lookupBarcode(){
+  let lookedUpProduct = null;
+
+  async function lookupBarcode(){
     const code = document.getElementById('barcodeInput').value.trim();
     resetLookup();
+    lookedUpProduct = null;
     if(!code) return;
-    const product = productDB[code];
-    if(product){
-      document.getElementById('foundCard').style.display='flex';
-      document.getElementById('foundThumb').style.backgroundImage = `url('${product.img}')`;
-      document.getElementById('foundName').textContent = product.name + " (" + product.units + ")";
-      document.getElementById('foundUnits').textContent = "Units: " + product.units;
-      document.getElementById('foundPP').textContent = product.pp.toFixed(2);
-      document.getElementById('foundSP').textContent = product.sp.toFixed(2);
-    } else {
-      document.getElementById('notfoundCard').style.display='block';
+    try{
+      const res = await fetch(`${API_BASE}/products/${encodeURIComponent(code)}?shop_id=${SHOP_ID}`);
+      if(res.status === 404){
+        document.getElementById('notfoundCard').style.display='block';
+        return;
+      }
+      const data = await res.json();
+      if(data.found){
+        lookedUpProduct = data.product;
+        document.getElementById('foundCard').style.display='flex';
+        document.getElementById('foundThumb').style.backgroundImage = `url('${data.product.product_image||''}')`;
+        document.getElementById('foundName').textContent = data.product.product_name + (data.product.units ? " (" + data.product.units + ")" : '');
+        document.getElementById('foundUnits').textContent = "Units: " + (data.product.units||'—');
+        document.getElementById('foundPP').textContent = Number(data.product.purchasing_price||0).toFixed(2);
+        document.getElementById('foundSP').textContent = Number(data.product.selling_price||0).toFixed(2);
+        document.getElementById('sellInput').value = data.product.selling_price || '';
+      }
+    }catch(err){
+      console.error('Barcode lookup failed', err);
     }
   }
 
-  function saveNewProduct(){
+  async function saveNewProduct(){
     const code = document.getElementById('barcodeInput').value.trim();
-    const name = document.getElementById('newName').value || "New Product";
-    const units = document.getElementById('newUnits').value || "";
+    const name = document.getElementById('newName').value.trim();
+    const units = document.getElementById('newUnits').value.trim();
     const pp = parseFloat(document.getElementById('newPP').value) || 0;
     const sp = parseFloat(document.getElementById('newSP').value) || 0;
-    productDB[code] = {name, units, pp, sp, img:""};
-    lookupBarcode();
+    if(!code || !name){ alert('Barcode and Product Name are required.'); return; }
+    try{
+      const res = await fetch(`${API_BASE}/products`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ barcode: code, product_name: name, units, full_name: name, purchasing_price: pp, selling_price: sp, shop_id: SHOP_ID })
+      });
+      const data = await res.json();
+      if(data.success){
+        lookupBarcode();
+      } else {
+        alert(data.error || 'Failed to add product');
+      }
+    }catch(err){
+      console.error('Save product failed', err);
+      alert('Failed to add product. Check your connection.');
+    }
   }
 
+  // ---------------- Split calc (add mode only) ----------------
   function recalcSplit(){
     const qty = parseInt(document.getElementById('qtyInput').value) || 0;
     const mode = document.getElementById('splitMode').value;
@@ -342,6 +543,103 @@
     } else {
       j1.readOnly = false; j2.readOnly = false;
       info.textContent = `Manual mode — enter J1 and J2 quantities yourself.`;
+    }
+  }
+
+  // ---------------- Save (add or edit) ----------------
+  async function saveEntry(){
+    const warnBox = document.getElementById('warnBox');
+    const okBox = document.getElementById('okBox');
+    warnBox.style.display = 'none';
+    okBox.style.display = 'none';
+
+    const qty = Number(document.getElementById('qtyInput').value);
+    if(!qty || qty < 0){ warnBox.textContent = 'Please enter a valid quantity.'; warnBox.style.display='block'; return; }
+
+    if(editingSno){
+      // ---- EDIT MODE: PUT /api/stock/:sno ----
+      try{
+        const res = await fetch(`${API_BASE}/stock/${editingSno}`, {
+          method:'PUT',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ quantity: qty, selling_price: Number(document.getElementById('sellInput').value)||0, shop_id: SHOP_ID })
+        });
+        const data = await res.json();
+        if(!res.ok){
+          warnBox.textContent = data.error || 'Could not save changes.';
+          warnBox.style.display = 'block';
+          return;
+        }
+        okBox.textContent = 'Saved successfully.';
+        okBox.style.display = 'block';
+        await loadStock();
+        setTimeout(closeDrawer, 700);
+      }catch(err){
+        console.error('Edit save failed', err);
+        warnBox.textContent = 'Could not reach the server. Check your connection.';
+        warnBox.style.display = 'block';
+      }
+    } else {
+      // ---- ADD MODE: POST /api/stock ----
+      const barcode = document.getElementById('barcodeInput').value.trim();
+      if(!barcode){ warnBox.textContent = 'Please enter a barcode.'; warnBox.style.display='block'; return; }
+      const productName = lookedUpProduct ? lookedUpProduct.product_name : document.getElementById('newName').value.trim();
+      if(!productName){ warnBox.textContent = 'Product not found — add it above first.'; warnBox.style.display='block'; return; }
+
+      const payload = {
+        barcode,
+        product_name: productName,
+        quantity: qty,
+        purchasing_price: lookedUpProduct ? lookedUpProduct.purchasing_price : (parseFloat(document.getElementById('newPP').value)||0),
+        selling_price: Number(document.getElementById('sellInput').value) || (lookedUpProduct ? lookedUpProduct.selling_price : 0),
+        batch_no: document.getElementById('batchInput').value,
+        units: lookedUpProduct ? lookedUpProduct.units : document.getElementById('newUnits').value,
+        manufacturing_date: document.getElementById('mfgInput').value || null,
+        expire_date: document.getElementById('expInput').value,
+        split_mode: document.getElementById('splitMode').value,
+        j1: document.getElementById('j1Input').value,
+        j2: document.getElementById('j2Input').value,
+        shop_id: SHOP_ID
+      };
+
+      try{
+        const res = await fetch(`${API_BASE}/stock`, {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if(!res.ok){
+          warnBox.textContent = data.error || 'Could not save entry.';
+          warnBox.style.display = 'block';
+          return;
+        }
+        okBox.textContent = 'Stock entry saved.';
+        okBox.style.display = 'block';
+        await loadStock();
+        setTimeout(closeDrawer, 700);
+      }catch(err){
+        console.error('Add save failed', err);
+        warnBox.textContent = 'Could not reach the server. Check your connection.';
+        warnBox.style.display = 'block';
+      }
+    }
+  }
+
+  // ---------------- Delete ----------------
+  async function deleteEntry(sno){
+    if(!confirm('Delete this stock entry? This cannot be undone.')) return;
+    try{
+      const res = await fetch(`${API_BASE}/stock/${sno}?shop_id=${SHOP_ID}`, { method:'DELETE' });
+      const data = await res.json();
+      if(!res.ok){
+        alert(data.error || 'Could not delete entry.');
+        return;
+      }
+      await loadStock();
+    }catch(err){
+      console.error('Delete failed', err);
+      alert('Could not reach the server. Check your connection.');
     }
   }
 
