@@ -174,4 +174,85 @@ router.post("/", async (req, res) => {
   }
 });
 
+// ============================================================
+// PUT /api/stock/:sno  -> edit quantity, block if already sold more
+// ============================================================
+router.put("/:sno", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { sno } = req.params;
+    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
+    const newQuantity = Number(req.body.quantity);
+
+    if (!newQuantity || newQuantity < 0) {
+      conn.release();
+      return res.status(400).json({ error: "Valid quantity is required" });
+    }
+
+    const [rows] = await conn.query(
+      `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`,
+      [sno, shopId]
+    );
+    if (rows.length === 0) {
+      conn.release();
+      return res.status(404).json({ error: "Stock entry not found" });
+    }
+    const oldEntry = rows[0];
+
+    const [soldRows] = await conn.query(
+      `SELECT COALESCE(SUM(quantity), 0) AS total_sold
+       FROM sales WHERE barcode = ? AND batch_no = ? AND shop_id = ?`,
+      [oldEntry.barcode, oldEntry.batch_no, shopId]
+    );
+    const totalSold = Number(soldRows[0].total_sold);
+
+    const [removedRows] = await conn.query(
+      `SELECT COALESCE(removed_qty, 0) AS removed_qty
+       FROM stock_live_status WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [oldEntry.barcode, oldEntry.batch_no, shopId]
+    );
+    const totalRemoved = removedRows.length > 0 ? Number(removedRows[0].removed_qty) : 0;
+
+    const blockQty = totalSold + totalRemoved;
+    if (newQuantity < blockQty) {
+      conn.release();
+      return res.status(400).json({
+        error: `Cannot set quantity below ${blockQty} (already sold ${totalSold}, removed ${totalRemoved}).`
+      });
+    }
+
+    const newTotalPurchasedPrice = newQuantity * oldEntry.purchasing_price;
+    const newAvailableQty = newQuantity - blockQty;
+
+    await conn.beginTransaction();
+
+    await conn.query(
+      `UPDATE stock_entries SET quantity = ?, total_purchased_price = ? WHERE sno = ? AND shop_id = ?`,
+      [newQuantity, newTotalPurchasedPrice, sno, shopId]
+    );
+
+    await conn.query(
+      `INSERT INTO stock_entries_audit
+        (action_type, old_sno, old_quantity, old_total_purchased_price,
+         new_sno, new_quantity, new_total_purchased_price, shop_id)
+       VALUES ('UPDATE', ?, ?, ?, ?, ?, ?, ?)`,
+      [oldEntry.sno, oldEntry.quantity, oldEntry.total_purchased_price,
+       oldEntry.sno, newQuantity, newTotalPurchasedPrice, shopId]
+    );
+
+    await conn.query(
+      `UPDATE stock_live_status SET available_qty = ? WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [newAvailableQty, oldEntry.barcode, oldEntry.batch_no, shopId]
+    );
+
+    await conn.commit();
+    conn.release();
+    res.json({ success: true, available_qty: newAvailableQty });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("Error updating stock entry:", err);
+    res.status(500).json({ error: "Failed to update stock entry" });
+  }
+});
 module.exports = router;
