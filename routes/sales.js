@@ -14,8 +14,8 @@ router.get('/products', async (req, res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const { emp_id, product, from, to } = req.query;
-    let query = 'SELECT product_name, quantity, total_amount, sold_by, created_at FROM sales WHERE 1=1';
+    const { emp_id, product, from, to, location } = req.query;
+    let query = 'SELECT product_name, quantity, total_amount, payment_mode, batch_no, sold_by, created_at, split_side FROM sales WHERE 1=1';
     const params = [];
     if (emp_id) {
       const ids = emp_id.split(',').map(s => s.trim()).filter(Boolean);
@@ -25,6 +25,10 @@ router.get('/', async (req, res) => {
     if (product) {
       query += ' AND product_name LIKE ?';
       params.push(`%${product}%`);
+    }
+    if (location) {
+      query += ' AND split_side = ?';
+      params.push(location);
     }
     if (from) {
       query += " AND CONVERT_TZ(created_at, '+00:00', '+05:30') >= ?";
@@ -39,8 +43,11 @@ router.get('/', async (req, res) => {
     const formatted = rows.map(r => ({
       product: r.product_name,
       quantity: Number(r.quantity),
-      totalAmount: Number(r.total_amount),     
+      totalAmount: Number(r.total_amount),
+      paymentMode: r.payment_mode,
+      batchNo: r.batch_no,
       source: r.sold_by,
+      location: r.split_side,
       dateTime: r.created_at
     }));
     res.json({ data: formatted });
