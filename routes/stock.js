@@ -380,6 +380,7 @@ router.post("/verify-password", async (req, res) => {
 // ============================================================
 // LOGIN: STEP 3 (Employee only) - verify location, finalize login
 // ============================================================
+
 router.post("/verify-location", async (req, res) => {
   try {
     const { emp_id, shop_id, location_code } = req.body;
@@ -403,6 +404,18 @@ router.post("/verify-location", async (req, res) => {
        SELECT emp_id, emp_name, CURDATE(), NOW(), shop_id FROM employees WHERE emp_id = ?`,
       [emp_id]
     );
+
+    const [empInfo] = await pool.query(
+      `SELECT emp_name, shop_id FROM employees WHERE emp_id = ?`,
+      [emp_id]
+    );
+    if (empInfo.length > 0) {
+      await pool.query(
+        `INSERT INTO emp_login_logout_all (\`EMP ID\`, \`EMP Name\`, \`Shop ID\`, \`Date\`, \`LOGIN\`)
+         VALUES (?, ?, ?, CURDATE(), NOW())`,
+        [emp_id, empInfo[0].emp_name, empInfo[0].shop_id]
+      );
+    }
 
     res.json({ success: true, message: "Login successful" });
   } catch (err) {
