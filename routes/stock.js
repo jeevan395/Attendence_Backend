@@ -185,12 +185,27 @@ router.put("/:sno", async (req, res) => {
     const { sno } = req.params;
     const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
     const splitMode = req.body.split_mode;
+    const newQuantity = Number(req.body.quantity);
     let newJ1 = Number(req.body.j1);
     let newJ2 = Number(req.body.j2);
 
-    if (newJ1 < 0 || newJ2 < 0 || isNaN(newJ1) || isNaN(newJ2)) {
+    if (!splitMode || isNaN(newQuantity) || newQuantity <= 0 ||
+        isNaN(newJ1) || isNaN(newJ2) || newJ1 < 0 || newJ2 < 0) {
       conn.release();
-      return res.status(400).json({ error: "Valid J1 and J2 quantities are required" });
+      return res.status(400).json({ error: "Valid Quantity, J1 and J2 are required" });
+    }
+
+    // ---- Split mode total-match validation ----
+    if (splitMode === "Full Sharing") {
+      if (newJ1 !== newQuantity || newJ2 !== newQuantity) {
+        conn.release();
+        return res.status(400).json({ error: `Full Sharing requires J1 = J2 = Quantity (${newQuantity}).` });
+      }
+    } else {
+      if (newJ1 + newJ2 !== newQuantity) {
+        conn.release();
+        return res.status(400).json({ error: `J1 + J2 (${newJ1 + newJ2}) must equal Quantity (${newQuantity}).` });
+      }
     }
 
     const [rows] = await conn.query(
@@ -209,7 +224,6 @@ router.put("/:sno", async (req, res) => {
     let soldJ1 = 0, soldJ2 = 0;
     soldRows.forEach(r => { if (r.split_side === 'J1') soldJ1 = Number(r.sold); if (r.split_side === 'J2') soldJ2 = Number(r.sold); });
 
-    // ---- Block per side ----
     if (newJ1 < soldJ1) {
       conn.release();
       return res.status(400).json({ error: `J1 cannot go below ${soldJ1} (already sold from J1).` });
@@ -219,8 +233,6 @@ router.put("/:sno", async (req, res) => {
       return res.status(400).json({ error: `J2 cannot go below ${soldJ2} (already sold from J2).` });
     }
 
-    // ---- Total quantity depends on split mode ----
-    const newQuantity = splitMode === "Full Sharing" ? Math.max(newJ1, newJ2) : (newJ1 + newJ2);
     const newTotalPurchasedPrice = newQuantity * oldEntry.purchasing_price;
     const newJ1Available = newJ1 - soldJ1;
     const newJ2Available = newJ2 - soldJ2;
@@ -228,8 +240,8 @@ router.put("/:sno", async (req, res) => {
     await conn.beginTransaction();
 
     await conn.query(
-      `UPDATE stock_entries SET quantity = ?, total_purchased_price = ?, j1 = ?, j2 = ? WHERE sno = ? AND shop_id = ?`,
-      [newQuantity, newTotalPurchasedPrice, newJ1, newJ2, sno, shopId]
+      `UPDATE stock_entries SET quantity = ?, total_purchased_price = ?, split_mode = ?, j1 = ?, j2 = ? WHERE sno = ? AND shop_id = ?`,
+      [newQuantity, newTotalPurchasedPrice, splitMode, newJ1, newJ2, sno, shopId]
     );
 
     await conn.query(
@@ -243,9 +255,9 @@ router.put("/:sno", async (req, res) => {
 
     await conn.query(
       `UPDATE stock_live_status
-       SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?
+       SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?, split_mode = ?
        WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-      [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2,
+      [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2, splitMode,
        oldEntry.barcode, oldEntry.batch_no, shopId]
     );
 
