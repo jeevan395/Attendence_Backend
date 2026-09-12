@@ -134,6 +134,7 @@
       font-size: 10px; font-weight: 700; font-family: 'Inter', sans-serif; line-height: 1;
       background: #f1efe8; color: #6b7280; border: 1px solid #fff;
     }
+    .tab-badge.badge-all { background: var(--ink); color: #fff; }
     .tab-badge.badge-active { background: var(--green-dark); color: #fff; }
     .tab-badge.badge-expiring { background: #d98a3d; color: #fff; }
     .tab-badge.badge-expired { background: #d9605f; color: #fff; }
@@ -325,6 +326,7 @@
             </div>
 
             <div class="tab-row" id="tabRow">
+              <button class="tab-btn" data-tab="ALL">All<span class="tab-badge badge-all" id="tabBadgeALL">0</span></button>
               <button class="tab-btn active" data-tab="ACTIVE">Active<span class="tab-badge badge-active" id="tabBadgeACTIVE">0</span></button>
               <button class="tab-btn" data-tab="EXPIRING">Expiring<span class="tab-badge badge-expiring" id="tabBadgeEXPIRING">0</span></button>
               <button class="tab-btn" data-tab="SOLD">Sold<span class="tab-badge badge-sold" id="tabBadgeSOLD">0</span></button>
@@ -578,6 +580,11 @@
           const tab = getItemTab(item);
           if (counts.hasOwnProperty(tab)) counts[tab]++;
         });
+        const allEl = document.getElementById('tabBadgeALL');
+        if (allEl) {
+          allEl.textContent = allNewStock.length;
+          allEl.style.display = allNewStock.length > 0 ? 'flex' : 'none';
+        }
         Object.keys(counts).forEach(tab => {
           const el = document.getElementById('tabBadge' + tab);
           if (!el) return;
@@ -589,7 +596,7 @@
       function renderNewStockList() {
         updateTabBadges();
         const list = document.getElementById('stockList');
-        const filtered = allNewStock.filter(item => getItemTab(item) === currentStockTab && matchesSearch(item));
+        const filtered = allNewStock.filter(item => (currentStockTab === 'ALL' || getItemTab(item) === currentStockTab) && matchesSearch(item));
         if (filtered.length === 0) {
           list.innerHTML = '<p class="empty-note">No items here.</p>';
           return;
