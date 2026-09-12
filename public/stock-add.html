@@ -65,12 +65,20 @@
   .pill.expiring .pill-dot{background:var(--amber);}
   .pill.sold{background:var(--grey-bg);color:var(--grey);}
   .pill.sold .pill-dot{background:var(--grey);}
+  .pill.expired{background:var(--red-bg);color:var(--red);}
+  .pill.expired .pill-dot{background:var(--red);}
+  .pill.removed{background:#EDEBE4;color:#6b6a63;}
+  .pill.removed .pill-dot{background:#6b6a63;}
   .split-mode{font-size:11px;color:var(--ink-soft);display:block;margin-bottom:2px;}
   .split{font-size:12px;color:var(--ink-soft);}
   .split b{color:var(--ink);}
   .row-actions{display:flex;gap:8px;}
   .icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);}
   .icon-btn:hover{background:var(--bg);}
+  .text-btn{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-soft);white-space:nowrap;}
+  .text-btn:hover{background:var(--bg);}
+  .text-btn.extend{color:var(--green);border-color:#CDE7D5;}
+  .text-btn.remove{color:var(--red);border-color:#F0CFCD;}
 
   /* -------- Mobile GPay-style row list -------- */
   .rowlist{display:none;}
@@ -81,13 +89,16 @@
   .row-mid{flex:1;min-width:0;}
   .row-title{font-size:14px;font-weight:600;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .row-sub{font-size:11.5px;color:var(--ink-soft);margin:0;}
-  .row-right{text-align:right;flex-shrink:0;}
+  .row-right{text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
   .row-qty{font-size:14px;font-weight:700;margin:0;font-family:var(--mono);}
   .row-qty.active{color:var(--green);}
   .row-qty.expiring{color:var(--amber);}
   .row-qty.sold{color:var(--grey);}
-  .row-status{font-size:10px;margin:2px 0 0;color:var(--grey);}
+  .row-qty.expired{color:var(--red);}
+  .row-qty.removed{color:#6b6a63;}
+  .row-status{font-size:10px;margin:0;color:var(--grey);}
   .row-del{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);flex-shrink:0;}
+  .row-btns{display:flex;gap:6px;}
   .empty-msg{padding:30px 20px;text-align:center;color:var(--ink-soft);font-size:13.5px;}
 
   @media (max-width:860px){
@@ -140,6 +151,17 @@
 
   .save-btn{width:100%;background:var(--ink);color:#fff;border:none;padding:13px;border-radius:9px;font-weight:600;font-size:14.5px;cursor:pointer;margin-top:8px;}
   .save-btn:disabled{background:var(--grey);cursor:not-allowed;}
+
+  /* -------- Extend / Remove confirm modal -------- */
+  .modal-overlay{position:fixed;inset:0;background:rgba(23,59,53,0.35);display:none;align-items:center;justify-content:center;z-index:60;}
+  .modal-overlay.show{display:flex;}
+  .modal-box{background:var(--surface);border-radius:14px;padding:22px;width:340px;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,0.15);}
+  .modal-title{font-size:16px;font-weight:600;margin:0 0 8px;}
+  .modal-sub{font-size:13px;color:var(--ink-soft);margin:0 0 16px;line-height:1.4;}
+  .modal-btn-row{display:flex;gap:10px;margin-top:6px;}
+  .modal-btn{flex:1;padding:11px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);}
+  .modal-btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .modal-btn.danger{background:var(--red);color:#fff;border-color:var(--red);}
 </style>
 </head>
 <body>
@@ -174,6 +196,8 @@
         <div class="filter-chip" data-filter="Active" onclick="setFilter(this)">Active</div>
         <div class="filter-chip" data-filter="Expiring" onclick="setFilter(this)">Expiring</div>
         <div class="filter-chip" data-filter="Sold" onclick="setFilter(this)">Sold</div>
+        <div class="filter-chip" data-filter="Expired" onclick="setFilter(this)">Expired</div>
+        <div class="filter-chip" data-filter="Removed" onclick="setFilter(this)">Removed</div>
       </div>
     </div>
 
@@ -272,12 +296,42 @@
   </div>
 </div>
 
+<!-- Extend expiry confirm modal -->
+<div class="modal-overlay" id="extendModal">
+  <div class="modal-box">
+    <p class="modal-title">Extend expiry?</p>
+    <p class="modal-sub" id="extendSub">This batch will become Active again once you set a future expiry date.</p>
+    <div class="field">
+      <label>New expiry date</label>
+      <input type="date" id="extendDateInput">
+    </div>
+    <div class="modal-btn-row">
+      <button class="modal-btn" onclick="closeExtendModal()">Cancel</button>
+      <button class="modal-btn primary" onclick="confirmExtend()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remove batch confirm modal -->
+<div class="modal-overlay" id="removeModal">
+  <div class="modal-box">
+    <p class="modal-title">Remove this batch?</p>
+    <p class="modal-sub">This batch will be marked Removed and taken out of available stock. You can bring it back later using Extend.</p>
+    <div class="modal-btn-row">
+      <button class="modal-btn" onclick="closeRemoveModal()">Cancel</button>
+      <button class="modal-btn danger" onclick="confirmRemove()">Remove</button>
+    </div>
+  </div>
+</div>
+
 <script>
   const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
   const SHOP_ID = 'BSS001';
   let stockData = [];
   let currentFilter = 'All';
   let editingSno = null; // null = add mode, otherwise editing this sno
+  let extendTargetSno = null;
+  let removeTargetSno = null;
 
   document.addEventListener('DOMContentLoaded', loadStock);
 
@@ -302,9 +356,11 @@
   }
 
   function statusOf(entry){
+    if(entry.batch_status === 'REMOVED') return 'Removed';
     const avail = Number(entry.available_qty) || 0;
     if(avail <= 0) return 'Sold';
     const dl = daysLeft(entry.expire_date);
+    if(dl !== null && dl < 0) return 'Expired';
     if(dl !== null && dl <= 7) return 'Expiring';
     return 'Active';
   }
@@ -338,9 +394,11 @@
   }
 
   function pillHtml(status){
-    const map = { Active:'active', Expiring:'expiring', Sold:'sold' };
-    const label = status === 'Sold' ? 'Sold Out' : (status === 'Expiring' ? 'Expiring Soon' : 'Active');
-    return `<span class="pill ${map[status]}"><span class="pill-dot"></span>${label}</span>`;
+    const map = { Active:'active', Expiring:'expiring', Sold:'sold', Expired:'expired', Removed:'removed' };
+    const labels = { Active:'Active', Expiring:'Expiring Soon', Sold:'Sold Out', Expired:'Expired', Removed:'Removed' };
+    const cls = map[status] || 'active';
+    const label = labels[status] || status;
+    return `<span class="pill ${cls}"><span class="pill-dot"></span>${label}</span>`;
   }
 
   function expiryText(entry){
@@ -353,6 +411,18 @@
     if(years >= 1) return `${years}y ${months}m left`;
     if(dl >= 30) return `${months}m ${days}d left`;
     return `${dl}d left`;
+  }
+
+  // Extra action buttons (Extend / Remove) shown only for Expired and Removed rows
+  function extraActionsHtml(entry, st){
+    if(st === 'Expired'){
+      return `<button class="text-btn extend" onclick="event.stopPropagation(); openExtendModal(${entry.sno})">Extend</button>
+              <button class="text-btn remove" onclick="event.stopPropagation(); openRemoveModal(${entry.sno})">Remove</button>`;
+    }
+    if(st === 'Removed'){
+      return `<button class="text-btn extend" onclick="event.stopPropagation(); openExtendModal(${entry.sno})">Extend</button>`;
+    }
+    return '';
   }
 
   function renderTable(rows){
@@ -372,6 +442,7 @@
         <td><span class="split"><b>${e.j1_available??0}</b> / <b>${e.j2_available??0}</b></span></td>
         <td>${pillHtml(st)}</td>
         <td><div class="row-actions">
+          ${extraActionsHtml(e, st)}
           <button class="icon-btn" onclick="openEditDrawer(${e.sno})">✎</button>
           <button class="icon-btn" onclick="deleteEntry(${e.sno})">🗑</button>
         </div></td>
@@ -384,21 +455,84 @@
     list.innerHTML = rows.map(e => {
       const st = statusOf(e);
       const img = e.Product_Image ? (typeof e.Product_Image === 'string' ? e.Product_Image : '') : '';
-      const statusLabel = st === 'Sold' ? 'Sold out' : (st === 'Expiring' ? 'Expiring soon' : 'Active');
+      const statusLabel = st === 'Sold' ? 'Sold out' : (st === 'Expiring' ? 'Expiring soon' : st);
       return `
       <div class="row-item" onclick="openEditDrawer(${e.sno})">
         <div class="row-icon" style="background-image:url('${img}')"></div>
         <div class="row-mid">
           <p class="row-title">${e.product_name||''}</p>
           <p class="row-sub">Batch ${e.batch_no||''} · ${expiryText(e)}</p>
+          <div class="row-btns">${extraActionsHtml(e, st)}</div>
         </div>
         <div class="row-right">
           <p class="row-qty ${st.toLowerCase()}">${e.available_qty} / ${e.quantity}</p>
           <p class="row-status">${statusLabel}</p>
+          <button class="row-del" onclick="event.stopPropagation(); deleteEntry(${e.sno})">🗑</button>
         </div>
-        <button class="row-del" onclick="event.stopPropagation(); deleteEntry(${e.sno})">🗑</button>
       </div>`;
     }).join('');
+  }
+
+  // ---------------- Extend expiry ----------------
+  function openExtendModal(sno){
+    extendTargetSno = sno;
+    document.getElementById('extendDateInput').value = '';
+    document.getElementById('extendModal').classList.add('show');
+  }
+
+  function closeExtendModal(){
+    document.getElementById('extendModal').classList.remove('show');
+    extendTargetSno = null;
+  }
+
+  async function confirmExtend(){
+    const newDate = document.getElementById('extendDateInput').value;
+    if(!newDate){ alert('Please pick a new expiry date.'); return; }
+    const today = new Date(); today.setHours(0,0,0,0);
+    if(new Date(newDate) <= today){ alert('New expiry date must be in the future.'); return; }
+
+    try{
+      const res = await fetch(`${API_BASE}/stock/${extendTargetSno}/extend-expiry`, {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ expire_date: newDate, shop_id: SHOP_ID })
+      });
+      const data = await res.json();
+      if(!res.ok){ alert(data.error || 'Could not extend expiry.'); return; }
+      closeExtendModal();
+      await loadStock();
+    }catch(err){
+      console.error('Extend expiry failed', err);
+      alert('Could not reach the server. Check your connection.');
+    }
+  }
+
+  // ---------------- Remove batch ----------------
+  function openRemoveModal(sno){
+    removeTargetSno = sno;
+    document.getElementById('removeModal').classList.add('show');
+  }
+
+  function closeRemoveModal(){
+    document.getElementById('removeModal').classList.remove('show');
+    removeTargetSno = null;
+  }
+
+  async function confirmRemove(){
+    try{
+      const res = await fetch(`${API_BASE}/stock/${removeTargetSno}/remove`, {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ shop_id: SHOP_ID })
+      });
+      const data = await res.json();
+      if(!res.ok){ alert(data.error || 'Could not remove batch.'); return; }
+      closeRemoveModal();
+      await loadStock();
+    }catch(err){
+      console.error('Remove batch failed', err);
+      alert('Could not reach the server. Check your connection.');
+    }
   }
 
   // ---------------- Drawer: add vs edit ----------------
