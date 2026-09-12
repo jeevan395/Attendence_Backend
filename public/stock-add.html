@@ -529,16 +529,28 @@
   }
 
   // ---------------- Split calc (add mode only) ----------------
-  function recalcSplit(){
+function recalcSplit(){
     const qty = parseInt(document.getElementById('qtyInput').value) || 0;
     const mode = document.getElementById('splitMode').value;
     const j1 = document.getElementById('j1Input');
     const j2 = document.getElementById('j2Input');
     const info = document.getElementById('splitInfo');
+    const warnBox = document.getElementById('warnBox');
+
+    if(mode === 'Equally' && qty % 2 !== 0){
+      warnBox.textContent = `Quantity ${qty} is odd — cannot split equally. Please switch Split Mode to Manual.`;
+      warnBox.style.display = 'block';
+      j1.value = ''; j2.value = '';
+      j1.readOnly = false; j2.readOnly = false;
+      info.textContent = `Odd quantity — switch to Manual mode and enter J1/J2 yourself.`;
+      return;
+    }
+
+    warnBox.style.display = 'none';
 
     if(mode === 'Equally'){
-      j1.value = Math.floor(qty/2);
-      j2.value = qty - Math.floor(qty/2);
+      j1.value = qty/2;
+      j2.value = qty/2;
       j1.readOnly = true; j2.readOnly = true;
       info.textContent = `Auto-split: J1 gets ${j1.value}, J2 gets ${j2.value}.`;
     } else if(mode === 'Full Sharing'){
@@ -549,7 +561,7 @@
       j1.readOnly = false; j2.readOnly = false;
       info.textContent = `Manual mode — enter J1 and J2 quantities yourself.`;
     }
-  }
+}
 
   // ---------------- Save (add or edit) ----------------
   async function saveEntry(){
