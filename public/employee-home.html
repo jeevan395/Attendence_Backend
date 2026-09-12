@@ -212,19 +212,23 @@
 
           <!-- Today's snapshot -->
           <div class="section">
-            <p class="section-title">Today's snapshot <span class="sub">Sample data</span></p>
-            <div class="stat-grid">
-              <div class="stat-box stat-blue">
-                <p class="stat-value" id="statStockAdded">3</p>
-                <p class="stat-label">Stock added today</p>
-              </div>
+            <p class="section-title">Today's snapshot</p>
+            <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr);">
               <div class="stat-box stat-orange">
-                <p class="stat-value" id="statSalesMade">5</p>
+                <p class="stat-value" id="statSalesMade">-</p>
                 <p class="stat-label">Sales made today</p>
               </div>
               <div class="stat-box stat-green">
-                <p class="stat-value" id="statCollected">₹420</p>
+                <p class="stat-value" id="statCollected">-</p>
                 <p class="stat-label">Collected today</p>
+              </div>
+              <div class="stat-box stat-blue">
+                <p class="stat-value" id="statItemsSold">-</p>
+                <p class="stat-label">Items sold today</p>
+              </div>
+              <div class="stat-box" style="background:#f3f0ff; grid-column: auto;">
+                <p class="stat-value" id="statStockAdded" style="color:#6b4fd8;">-</p>
+                <p class="stat-label" style="color:#6b4fd8;">Stock added today</p>
               </div>
             </div>
           </div>
@@ -360,6 +364,14 @@
           .then(result => {
             const list = document.getElementById('salesList');
             const rows = result.data || [];
+
+            const salesCount = rows.length;
+            const totalCollected = rows.reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
+            const totalItems = rows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
+            document.getElementById('statSalesMade').textContent = salesCount;
+            document.getElementById('statCollected').textContent = '₹' + totalCollected;
+            document.getElementById('statItemsSold').textContent = totalItems;
+
             if (rows.length === 0) {
               list.innerHTML = '<p style="font-size:12.5px; color:var(--ink-soft);">No sales yet today.</p>';
               return;
@@ -394,6 +406,21 @@
           })
           .catch(() => {
             document.getElementById('salesList').innerHTML = '<p style="font-size:12.5px; color:var(--red-ink);">Failed to load sales.</p>';
+          });
+      })();
+
+      // Load stock added today (shop-wide count)
+      (function loadStockAdded() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        const shopId = data.shop_id || 'BSS001';
+        fetch(`https://attendence-backend-c50y.onrender.com/api/stock/added-today?shop_id=${shopId}`)
+          .then(res => res.json())
+          .then(result => {
+            document.getElementById('statStockAdded').textContent = result.count ?? 0;
+          })
+          .catch(() => {
+            document.getElementById('statStockAdded').textContent = '-';
           });
       })();
 
