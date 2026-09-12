@@ -399,23 +399,11 @@ router.post("/verify-location", async (req, res) => {
       [location_code, emp_id]
     );
 
-    await pool.query(
+        await pool.query(
       `INSERT INTO sessions (emp_id, emp_name, login_date, login_time, shop_id)
        SELECT emp_id, emp_name, CURDATE(), NOW(), shop_id FROM employees WHERE emp_id = ?`,
       [emp_id]
     );
-
-    const [empInfo] = await pool.query(
-      `SELECT emp_name, shop_id FROM employees WHERE emp_id = ?`,
-      [emp_id]
-    );
-    if (empInfo.length > 0) {
-      await pool.query(
-        `INSERT INTO emp_login_logout_all (\`EMP ID\`, \`EMP Name\`, \`Shop ID\`, \`Date\`, \`LOGIN\`)
-         VALUES (?, ?, ?, CURDATE(), NOW())`,
-        [emp_id, empInfo[0].emp_name, empInfo[0].shop_id]
-      );
-    }
 
     res.json({ success: true, message: "Login successful" });
   } catch (err) {
@@ -458,35 +446,11 @@ router.post("/logout", async (req, res) => {
       );
     }
 
-    // 2. Update or insert today's row in emp_login_logout_all
-    const [existing] = await pool.query(
-      `SELECT * FROM emp_login_logout_all WHERE \`EMP ID\` = ? AND \`Date\` = CURDATE()`,
-      [emp_id]
-    );
-
-    if (existing.length > 0) {
-      await pool.query(
-        `UPDATE emp_login_logout_all
-         SET \`LOGOUT\` = NOW(),
-             \`Duration\` = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, \`LOGIN\`, NOW()))
-         WHERE \`EMP ID\` = ? AND \`Date\` = CURDATE()`,
-        [emp_id]
-      );
-    } else {
-      // fallback insert if no login row exists for today
-      await pool.query(
-        `INSERT INTO emp_login_logout_all (\`EMP ID\`, \`EMP Name\`, \`Shop ID\`, \`Date\`, \`LOGOUT\`)
-         VALUES (?, ?, ?, CURDATE(), NOW())`,
-        [emp_id, emp.emp_name, emp.shop_id]
-      );
-    }
-
-    // 3. Update employees table
+        // 2. Update employees table
     await pool.query(
       `UPDATE employees SET is_logged_in = 0, status = 'LOGOUT' WHERE emp_id = ?`,
       [emp_id]
     );
-
     res.json({ success: true, message: "Logout successful" });
   } catch (err) {
     console.error("logout error:", err);
