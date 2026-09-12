@@ -284,24 +284,23 @@
               list.innerHTML = '<p style="font-size:12.5px; color:var(--ink-soft);">No sales yet today.</p>';
               return;
             }
-            function pickIcon(name) {
+            function pickTheme(name) {
               const n = (name || '').toLowerCase();
-              if (n.includes('bisleri') || n.includes('water') || n.includes('juice') || n.includes('drink')) return { icon: 'ti-bottle', bg: '#eef4ff', ink: '#3b6fd9' };
-              if (n.includes('plus') || n.includes('tablet') || n.includes('syrup') || n.includes('med')) return { icon: 'ti-pill', bg: '#fff6ec', ink: '#d98a3d' };
-              return { icon: 'ti-box', bg: '#e8f7ee', ink: '#0f7c39' };
+              if (n.includes('bisleri') || n.includes('water') || n.includes('juice') || n.includes('drink')) return { bg: '#eef4ff', ink: '#3b6fd9' };
+              if (n.includes('plus') || n.includes('tablet') || n.includes('syrup') || n.includes('med')) return { bg: '#fff6ec', ink: '#d98a3d' };
+              return { bg: '#e8f7ee', ink: '#0f7c39' };
             }
             list.innerHTML = rows.map(r => {
               const time = new Date(r.dateTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-              const ic = pickIcon(r.product);
+              const th = pickTheme(r.product);
+              const letter = (r.product || '?').trim().charAt(0).toUpperCase();
               return `
                 <div style="background:#fff; border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:14px; box-shadow:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);">
-                  <div style="width:44px; height:44px; border-radius:12px; background:${ic.bg}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                    <i class="ti ${ic.icon}" style="font-size:22px; color:${ic.ink};"></i>
-                  </div>
+                  <div style="width:44px; height:44px; border-radius:12px; background:${th.bg}; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:'Manrope',sans-serif; font-weight:800; font-size:18px; color:${th.ink};">${letter}</div>
                   <div style="flex:1; min-width:0;">
                     <p style="font-size:14.5px; font-weight:700; margin:0; color:var(--ink); font-family:'Manrope',sans-serif;">${r.product} × ${r.quantity}</p>
                     <div style="display:flex; gap:6px; margin-top:5px; flex-wrap:wrap; align-items:center;">
-                      <span style="background:${ic.bg}; color:${ic.ink}; font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:6px;">${r.paymentMode || '-'}</span>
+                      <span style="background:${th.bg}; color:${th.ink}; font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:6px;">${r.paymentMode || '-'}</span>
                       <span style="color:var(--ink-soft); font-size:10.5px;">Batch ${r.batchNo || '-'} · ${time}</span>
                     </div>
                   </div>
