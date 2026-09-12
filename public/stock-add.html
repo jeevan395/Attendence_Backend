@@ -731,7 +731,7 @@ function recalcSplit(){
         const res = await fetch(`${API_BASE}/stock/${editingSno}`, {
           method:'PUT',
           headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ quantity: qty, selling_price: Number(document.getElementById('sellInput').value)||0, split_mode: splitMode, j1, j2, shop_id: SHOP_ID })
+          body: JSON.stringify({ quantity: qty, selling_price: Number(document.getElementById('sellInput').value)||0, split_mode: splitMode, j1, j2, expire_date: document.getElementById('expInput').value, shop_id: SHOP_ID })
         });
         const data = await res.json();
         if(!res.ok){
