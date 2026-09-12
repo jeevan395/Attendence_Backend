@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Entries — Devi Paper Plates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#173B35; --ink-soft:#3C5D57; --bg:#F6F4EF; --surface:#FFFFFF;
+    --line:#E4E0D6; --amber:#B8752F; --amber-bg:#FBEEDF;
+    --green:#2E7D4F; --green-bg:#E7F3EA; --red:#B23A34; --red-bg:#FBEAE9;
+    --grey:#8A8478; --grey-bg:#F0EEE8;
+    --mono:'IBM Plex Mono', monospace; --sans:'IBM Plex Sans', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;}
+  .app{max-width:1180px;margin:0 auto;padding:28px 20px 60px;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:14px;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .back-btn{
+    width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft);font-size:16px;
+  }
+  .brand-mark{width:42px;height:42px;border-radius:10px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;}
+  .brand-name{font-weight:600;font-size:16px;line-height:1.2;}
+  .brand-sub{font-size:12.5px;color:var(--ink-soft);font-family:var(--mono);}
+  .add-btn{background:var(--ink);color:#fff;border:none;padding:11px 20px;border-radius:8px;font-size:14px;font-weight:600;font-family:var(--sans);cursor:pointer;}
+  .add-btn:hover{background:#0F2B26;}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .stat .num{font-size:26px;font-weight:700;font-family:var(--mono);}
+  .stat .label{font-size:12.5px;color:var(--ink-soft);margin-top:4px;}
+  .stat.warn .num{color:var(--amber);}
+  .stat.danger .num{color:var(--red);}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:12px;}
+  .panel-title{font-weight:600;font-size:15.5px;}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;}
+  .search{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--sans);font-size:13.5px;background:var(--bg);min-width:180px;}
+  .filter-chip{border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:13px;background:var(--surface);cursor:pointer;color:var(--ink-soft);}
+  .filter-chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  table{width:100%;border-collapse:collapse;}
+  thead th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-soft);padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  tbody td{padding:13px 16px;font-size:13.5px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle;}
+  tbody tr:hover{background:#FAF9F5;}
+  .prod-cell{display:flex;align-items:center;gap:10px;}
+  .prod-thumb{width:34px;height:34px;border-radius:7px;background:var(--grey-bg);background-size:cover;background-position:center;flex-shrink:0;border:1px solid var(--line);}
+  .prod-name{font-weight:500;}
+  .prod-barcode{font-family:var(--mono);font-size:11px;color:var(--grey);}
+  .mono{font-family:var(--mono);font-size:13px;}
+  .batch-tag{font-family:var(--mono);font-size:12px;background:var(--grey-bg);padding:3px 8px;border-radius:6px;color:var(--ink-soft);}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;}
+  .pill-dot{width:6px;height:6px;border-radius:50%;}
+  .pill.active{background:var(--green-bg);color:var(--green);}
+  .pill.active .pill-dot{background:var(--green);}
+  .pill.expiring{background:var(--amber-bg);color:var(--amber);}
+  .pill.expiring .pill-dot{background:var(--amber);}
+  .pill.sold{background:var(--grey-bg);color:var(--grey);}
+  .pill.sold .pill-dot{background:var(--grey);}
+  .split-mode{font-size:11px;color:var(--ink-soft);display:block;margin-bottom:2px;}
+  .split{font-size:12px;color:var(--ink-soft);}
+  .split b{color:var(--ink);}
+  .row-actions{display:flex;gap:8px;}
+  .icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);}
+  .icon-btn:hover{background:var(--bg);}
+
+  /* Drawer */
+  .overlay{position:fixed;inset:0;background:rgba(23,59,53,0.35);display:none;align-items:stretch;justify-content:flex-end;z-index:50;}
+  .overlay.show{display:flex;}
+  .drawer{width:460px;max-width:94vw;background:var(--surface);height:100%;padding:0;overflow-y:auto;box-shadow:-8px 0 30px rgba(0,0,0,0.12);}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2;}
+  .drawer-head h3{margin:0;font-size:17px;}
+  .close-btn{background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink-soft);}
+  .drawer-body{padding:24px;}
+
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;}
+  .field input,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:14px;background:var(--bg);}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .hint{font-size:11.5px;color:var(--grey);margin-top:5px;}
+
+  .barcode-row{display:flex;gap:8px;}
+  .barcode-row input{flex:1;}
+  .scan-btn{
+    width:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);
+    cursor:pointer;font-size:16px;color:var(--ink-soft);flex-shrink:0;
+  }
+
+  /* Lookup result card */
+  .lookup-card{border-radius:10px;padding:14px;margin-bottom:18px;display:none;}
+  .lookup-card.found{background:var(--green-bg);border:1px solid #CDE7D5;display:flex;gap:12px;}
+  .lookup-card.notfound{background:var(--amber-bg);border:1px solid #F0DCC0;display:block;}
+  .lookup-thumb{width:52px;height:52px;border-radius:8px;background-size:cover;background-position:center;flex-shrink:0;border:1px solid #CDE7D5;}
+  .lookup-info{flex:1;}
+  .lookup-title{font-weight:600;font-size:14px;margin-bottom:2px;}
+  .lookup-sub{font-size:12px;color:var(--ink-soft);font-family:var(--mono);}
+  .lookup-tag{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:var(--green);background:#fff;padding:2px 8px;border-radius:20px;}
+  .notfound-title{font-weight:600;font-size:13.5px;color:var(--amber);margin-bottom:4px;}
+  .notfound-sub{font-size:12px;color:#8a6428;margin-bottom:12px;}
+  .mini-field{margin-bottom:10px;}
+  .mini-field label{display:block;font-size:11.5px;font-weight:600;color:#8a6428;margin-bottom:4px;}
+  .mini-field input{width:100%;padding:8px 10px;border:1px solid #F0DCC0;border-radius:7px;background:#fff;font-family:var(--sans);font-size:13px;}
+  .mini-save{background:var(--amber);color:#fff;border:none;padding:9px 14px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;}
+
+  .section-label{font-size:12px;font-weight:700;letter-spacing:0.2px;color:var(--ink-soft);margin:22px 0 12px;padding-top:16px;border-top:1px solid var(--line);}
+  .section-label:first-child{border-top:none;padding-top:0;margin-top:0;}
+
+  .split-info{font-size:12px;color:var(--ink-soft);background:var(--grey-bg);padding:8px 10px;border-radius:7px;margin-top:8px;}
+
+  .save-btn{width:100%;background:var(--ink);color:#fff;border:none;padding:13px;border-radius:9px;font-weight:600;font-size:14.5px;cursor:pointer;margin-top:8px;}
+  .save-btn:disabled{background:var(--grey);cursor:not-allowed;}
+
+  @media (max-width:860px){
+    .stats{grid-template-columns:1fr 1fr;}
+    table{display:block;overflow-x:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="back-btn">←</div>
+      <div class="brand-mark">DP</div>
+      <div>
+        <div class="brand-name">Stock Entries</div>
+        <div class="brand-sub">Shop ID: BSS001</div>
+      </div>
+    </div>
+    <button class="add-btn" onclick="openDrawer()">+ New Stock Entry</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num">8</div><div class="label">Total Batches</div></div>
+    <div class="stat"><div class="num">62</div><div class="label">Units in Stock</div></div>
+    <div class="stat warn"><div class="num">2</div><div class="label">Expiring within 7 days</div></div>
+    <div class="stat danger"><div class="num">1</div><div class="label">Sold Out</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">All Stock Entries</div>
+      <div class="toolbar">
+        <input class="search" placeholder="Search barcode or product…">
+        <div class="filter-chip active">All</div>
+        <div class="filter-chip">Active</div>
+        <div class="filter-chip">Expiring</div>
+        <div class="filter-chip">Sold</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th><th>Batch</th><th>Qty</th><th>Purchase ₹</th><th>Selling ₹</th>
+          <th>Expiry</th><th>Split</th><th>Status</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754508/8906017290040.jpg')"></div><div><div class="prod-name">Bisleri (1 L)</div><div class="prod-barcode">8906017290040</div></div></div></td>
+          <td><span class="batch-tag">B001</span></td>
+          <td class="mono">10</td><td class="mono">19.00</td><td class="mono">20.00</td>
+          <td class="mono">7d 16h left</td>
+          <td><span class="split-mode">Equally</span><span class="split"><b>5</b> / <b>5</b></span></td>
+          <td><span class="pill active"><span class="pill-dot"></span>Active</span></td>
+          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
+        </tr>
+        <tr>
+          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754524/8901425076804.jpg')"></div><div><div class="prod-name">camlin White Glue (45 g)</div><div class="prod-barcode">8901425076804</div></div></div></td>
+          <td><span class="batch-tag">B002</span></td>
+          <td class="mono">10</td><td class="mono">20.00</td><td class="mono">25.00</td>
+          <td class="mono">1y 1m left</td>
+          <td><span class="split-mode">Manual</span><span class="split"><b>6</b> / <b>4</b></span></td>
+          <td><span class="pill active"><span class="pill-dot"></span>Active</span></td>
+          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
+        </tr>
+        <tr>
+          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754539/8909106084568.jpg')"></div><div><div class="prod-name">Cllinic Plus (6 ml)</div><div class="prod-barcode">8909106084568</div></div></div></td>
+          <td><span class="batch-tag">B003</span></td>
+          <td class="mono">0</td><td class="mono">0.80</td><td class="mono">1.00</td>
+          <td class="mono">—</td>
+          <td><span class="split-mode">Full Sharing</span><span class="split"><b>10</b> / <b>10</b></span></td>
+          <td><span class="pill sold"><span class="pill-dot"></span>Sold Out</span></td>
+          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
+        </tr>
+        <tr>
+          <td><div class="prod-cell"><div class="prod-thumb" style="background-image:url('https://res.cloudinary.com/t2npjdqf/image/upload/v1787754665/89002940.jpg')"></div><div><div class="prod-name">Parachute Coconut Oil (100 ml)</div><div class="prod-barcode">89002940</div></div></div></td>
+          <td><span class="batch-tag">B006</span></td>
+          <td class="mono">10</td><td class="mono">60.00</td><td class="mono">65.00</td>
+          <td class="mono">6d 16h left</td>
+          <td><span class="split-mode">Full Sharing</span><span class="split"><b>10</b> / <b>10</b></span></td>
+          <td><span class="pill expiring"><span class="pill-dot"></span>Expiring Soon</span></td>
+          <td><div class="row-actions"><button class="icon-btn">✎</button><button class="icon-btn">🗑</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add / Edit Drawer -->
+<div class="overlay" id="overlay">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h3>New Stock Entry</h3>
+      <button class="close-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+
+      <div class="section-label">1. Find the product</div>
+      <div class="field">
+        <label>Barcode</label>
+        <div class="barcode-row">
+          <input id="barcodeInput" placeholder="Scan or type barcode, then press Enter" onkeyup="if(event.key==='Enter') lookupBarcode()">
+          <button class="scan-btn" title="Look up" onclick="lookupBarcode()">🔍</button>
+        </div>
+        <div class="hint">Try a sample: 8906017290040 (found) or 9999999999999 (not found)</div>
+      </div>
+
+      <!-- Found card -->
+      <div class="lookup-card found" id="foundCard">
+        <div class="lookup-thumb" id="foundThumb"></div>
+        <div class="lookup-info">
+          <div class="lookup-title" id="foundName">—</div>
+          <div class="lookup-sub" id="foundUnits">—</div>
+          <div class="lookup-sub">Purchase ₹<span id="foundPP">0</span> · Selling ₹<span id="foundSP">0</span></div>
+          <span class="lookup-tag">✓ Found in Product Info</span>
+        </div>
+      </div>
+
+      <!-- Not found card -->
+      <div class="lookup-card notfound" id="notfoundCard">
+        <div class="notfound-title">Barcode not in Product Info</div>
+        <div class="notfound-sub">Add it here — it'll be saved to Product Info too, so future stock entries auto-fill.</div>
+        <div class="mini-field"><label>Product Name</label><input id="newName" placeholder="e.g. Parle-G"></div>
+        <div class="field-row">
+          <div class="mini-field"><label>Units</label><input id="newUnits" placeholder="e.g. 100 g"></div>
+          <div class="mini-field"><label>Purchasing Price</label><input id="newPP" placeholder="₹"></div>
+        </div>
+        <div class="mini-field"><label>Selling Price</label><input id="newSP" placeholder="₹"></div>
+        <button class="mini-save" onclick="saveNewProduct()">Add to Product Info & Continue</button>
+      </div>
+
+      <div class="section-label">2. Stock details</div>
+      <div class="field-row">
+        <div class="field"><label>Quantity</label><input id="qtyInput" placeholder="e.g. 10" oninput="recalcSplit()"></div>
+        <div class="field"><label>Batch No.</label><input value="B009" readonly></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Manufacturing Date</label><input type="date"></div>
+        <div class="field"><label>Expiry Date</label><input type="date"></div>
+      </div>
+
+      <div class="section-label">3. Split mode</div>
+      <div class="field">
+        <label>Split Mode</label>
+        <select id="splitMode" onchange="recalcSplit()">
+          <option value="Equally">Equally — split qty evenly between J1 & J2</option>
+          <option value="Manual">Manual — enter J1 & J2 yourself</option>
+          <option value="Full Sharing">Full Sharing — both get full quantity</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>J1 Qty</label><input id="j1Input" placeholder="0"></div>
+        <div class="field"><label>J2 Qty</label><input id="j2Input" placeholder="0"></div>
+      </div>
+      <div class="split-info" id="splitInfo">Enter quantity above to auto-calculate the split.</div>
+
+      <button class="save-btn">Save Stock Entry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Sample Product Info table (this stands in for your TiDB product_info table)
+  const productDB = {
+    "8906017290040": {name:"Bisleri", units:"1 L", pp:19.00, sp:20.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1787754508/8906017290040.jpg"},
+    "8901425076804": {name:"camlin White Glue", units:"45 g", pp:20.00, sp:25.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1787754524/8901425076804.jpg"},
+    "8909106084568": {name:"Cllinic Plus", units:"6 ml", pp:0.80, sp:1.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1787754539/8909106084568.jpg"},
+    "P1651009": {name:"Colgate Anti cavity", units:"38 gm", pp:18.00, sp:20.00, img:"https://res.cloudinary.com/t2npjdqf/image/upload/v1788663396/P1651009.jpg"}
+  };
+
+  function openDrawer(){ document.getElementById('overlay').classList.add('show'); }
+  function closeDrawer(){ document.getElementById('overlay').classList.remove('show'); resetLookup(); }
+
+  function resetLookup(){
+    document.getElementById('foundCard').style.display='none';
+    document.getElementById('notfoundCard').style.display='none';
+  }
+
+  function lookupBarcode(){
+    const code = document.getElementById('barcodeInput').value.trim();
+    resetLookup();
+    if(!code) return;
+    const product = productDB[code];
+    if(product){
+      document.getElementById('foundCard').style.display='flex';
+      document.getElementById('foundThumb').style.backgroundImage = `url('${product.img}')`;
+      document.getElementById('foundName').textContent = product.name + " (" + product.units + ")";
+      document.getElementById('foundUnits').textContent = "Units: " + product.units;
+      document.getElementById('foundPP').textContent = product.pp.toFixed(2);
+      document.getElementById('foundSP').textContent = product.sp.toFixed(2);
+    } else {
+      document.getElementById('notfoundCard').style.display='block';
+    }
+  }
+
+  function saveNewProduct(){
+    const code = document.getElementById('barcodeInput').value.trim();
+    const name = document.getElementById('newName').value || "New Product";
+    const units = document.getElementById('newUnits').value || "";
+    const pp = parseFloat(document.getElementById('newPP').value) || 0;
+    const sp = parseFloat(document.getElementById('newSP').value) || 0;
+    productDB[code] = {name, units, pp, sp, img:""};
+    lookupBarcode();
+  }
+
+  function recalcSplit(){
+    const qty = parseInt(document.getElementById('qtyInput').value) || 0;
+    const mode = document.getElementById('splitMode').value;
+    const j1 = document.getElementById('j1Input');
+    const j2 = document.getElementById('j2Input');
+    const info = document.getElementById('splitInfo');
+
+    if(mode === 'Equally'){
+      j1.value = Math.floor(qty/2);
+      j2.value = qty - Math.floor(qty/2);
+      j1.readOnly = true; j2.readOnly = true;
+      info.textContent = `Auto-split: J1 gets ${j1.value}, J2 gets ${j2.value}.`;
+    } else if(mode === 'Full Sharing'){
+      j1.value = qty; j2.value = qty;
+      j1.readOnly = true; j2.readOnly = true;
+      info.textContent = `Both J1 and J2 get the full quantity (${qty} each).`;
+    } else {
+      j1.readOnly = false; j2.readOnly = false;
+      info.textContent = `Manual mode — enter J1 and J2 quantities yourself.`;
+    }
+  }
+
+  recalcSplit();
+</script>
+
+</body>
+</html>
