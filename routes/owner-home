@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
 
-// Get today's start/end (IST) as UTC datetime strings for the query
 function getISTTodayBounds() {
   const now = new Date();
   const istOffsetMs = 5.5 * 60 * 60 * 1000;
@@ -15,14 +14,16 @@ function getISTTodayBounds() {
     end: `${y}-${m}-${d} 23:59:59`
   };
 }
+
 router.get('/', async (req, res) => {
   try {
-    // Hardcoded for now — later, replace with the logged-in user's shop_id
     const shopId = req.query.shop_id || 'BSS001';
-    const { start, end } = getISTDayBoundsUTC();
+    const { start, end } = getISTTodayBounds();
 
     const [rows] = await pool.query(
-      `SELECT COALESCE(SUM(quantity), 0) AS productsSoldToday
+      `SELECT 
+         COALESCE(SUM(quantity), 0) AS productsSoldToday,
+         COUNT(DISTINCT NULLIF(customer_mobile, '')) AS uniqueCustomersToday
        FROM sales
        WHERE shop_id = ?
          AND status = 'Completed'
@@ -30,7 +31,10 @@ router.get('/', async (req, res) => {
       [shopId, start, end]
     );
 
-    res.json({ productsSoldToday: Number(rows[0].productsSoldToday) });
+    res.json({
+      productsSoldToday: Number(rows[0].productsSoldToday),
+      uniqueCustomersToday: Number(rows[0].uniqueCustomersToday)
+    });
   } catch (err) {
     console.error('Error in /api/owner-home-summary:', err);
     res.status(500).json({ error: 'Failed to fetch owner home summary' });
