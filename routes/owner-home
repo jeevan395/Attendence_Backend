@@ -3,19 +3,18 @@ const router = express.Router();
 const pool = require('../db/pool');
 
 // Get today's start/end (IST) as UTC datetime strings for the query
-function getISTDayBoundsUTC() {
+function getISTTodayBounds() {
   const now = new Date();
   const istOffsetMs = 5.5 * 60 * 60 * 1000;
   const istNow = new Date(now.getTime() + istOffsetMs);
   const y = istNow.getUTCFullYear();
-  const m = istNow.getUTCMonth();
-  const d = istNow.getUTCDate();
-  const startIST = new Date(Date.UTC(y, m, d, 0, 0, 0) - istOffsetMs);
-  const endIST = new Date(Date.UTC(y, m, d, 23, 59, 59) - istOffsetMs);
-  const fmt = (dt) => dt.toISOString().slice(0, 19).replace('T', ' ');
-  return { start: fmt(startIST), end: fmt(endIST) };
+  const m = String(istNow.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(istNow.getUTCDate()).padStart(2, '0');
+  return {
+    start: `${y}-${m}-${d} 00:00:00`,
+    end: `${y}-${m}-${d} 23:59:59`
+  };
 }
-
 router.get('/', async (req, res) => {
   try {
     // Hardcoded for now — later, replace with the logged-in user's shop_id
