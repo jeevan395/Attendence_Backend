@@ -503,11 +503,31 @@ router.get("/today-shift", async (req, res) => {
 router.get("/added-today", async (req, res) => {
   try {
     const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+    const location = (req.query.location || "").trim().toUpperCase();
+
     const [rows] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM stock_entries WHERE shop_id = ? AND entry_date = CURDATE()`,
-      [shopId]
+      `SELECT
+         COUNT(*) AS cnt,
+         COALESCE(SUM(
+           CASE
+             WHEN split_mode = 'Full Sharing' THEN quantity
+             WHEN ? = 'J1' THEN j1
+             WHEN ? = 'J2' THEN j2
+             ELSE 0
+           END
+         ), 0) AS units
+       FROM stock_entries
+       WHERE shop_id = ?
+         AND entry_date = CURDATE()
+         AND (
+           split_mode = 'Full Sharing'
+           OR (? = 'J1' AND j1 > 0)
+           OR (? = 'J2' AND j2 > 0)
+         )`,
+      [location, location, shopId, location, location]
     );
-    res.json({ count: rows[0].cnt });
+
+    res.json({ count: rows[0].cnt, units: rows[0].units });
   } catch (err) {
     console.error("added-today error:", err);
     res.status(500).json({ error: "Server error" });
