@@ -72,7 +72,19 @@ router.get('/', async (req, res) => {
       [shopId]
     );
     const batchesExpiring = Number(expiringRows[0].count);
-
+const [plRows] = await pool.query(
+  `SELECT 
+     COALESCE(SUM(total_amount), 0) AS revenue,
+     COALESCE(SUM(purchase_price * quantity), 0) AS cogs
+   FROM sales
+   WHERE shop_id = ?
+     AND status = 'Completed'
+     AND sale_date BETWEEN ? AND ?`,
+  [shopId, start, end]
+);
+const plRevenue = Number(plRows[0].revenue);
+const plCogs = Number(plRows[0].cogs);
+const plNet = plRevenue - plCogs;
     res.json({
       shopId,
       productsSoldToday: Number(salesRows[0].productsSoldToday),
