@@ -29,7 +29,7 @@
       --red-bg: #fdefef;
       --red-ink: #d9605f;
 
-      --content-max: 900px;
+      --content-max: 1000px;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -37,18 +37,10 @@
 
     .app { display: flex; min-height: 100vh; }
 
-    /* ---- Sidebar (desktop) ---- */
     .sidebar {
-      display: none;
-      flex-direction: column;
-      width: 220px;
-      flex-shrink: 0;
-      background: var(--card);
-      border-right: 1px solid var(--line);
-      padding: 22px 14px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
+      display: none; flex-direction: column; width: 220px; flex-shrink: 0;
+      background: var(--card); border-right: 1px solid var(--line); padding: 22px 14px;
+      position: sticky; top: 0; height: 100vh;
     }
     .sidebar .brand { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; padding: 0 10px 20px; }
     .sidebar .nav-item {
@@ -57,6 +49,7 @@
       text-decoration: none; cursor: pointer;
     }
     .sidebar .nav-item.active { background: var(--green-soft); color: var(--green-dark); }
+    .sidebar .nav-item.disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
     .sidebar .logout-item {
       margin-top: auto; display: flex; align-items: center; gap: 11px; padding: 11px 12px;
       border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--red-ink);
@@ -66,9 +59,14 @@
     .main { flex: 1; min-width: 0; }
     .content { max-width: var(--content-max); margin: 0 auto; padding: 0 0 24px; }
 
-    /* ---- Header ---- */
     .header { background: var(--card); padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
     .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; background: var(--green-soft); color: var(--green-dark);
+      display: flex; align-items: center; justify-content: center; font-family: 'Manrope', sans-serif;
+      font-weight: 800; font-size: 15px; flex-shrink: 0;
+    }
     .greeting-label { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 2px; }
     .emp-name { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 19px; margin: 0; line-height: 1.25; }
     .emp-line { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
@@ -81,13 +79,32 @@
       padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
     }
 
-    /* ---- Sections ---- */
+    .shift-strip {
+      margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg); border-radius: 10px; padding: 9px 12px;
+      font-size: 12.5px; color: var(--ink-soft);
+    }
+    .shift-left, .shift-right { display: flex; align-items: center; gap: 8px; }
+    .shift-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .shift-strip b { color: var(--ink); font-weight: 700; }
+
+    .scroll-top-btn {
+      position: fixed; bottom: 22px; right: 22px; width: 42px; height: 42px;
+      border-radius: 50%; background: var(--ink); color: #fff; border: none;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .scroll-top-btn.show { opacity: 1; pointer-events: auto; }
+    .scroll-top-btn:active { transform: scale(0.92); }
+
     .section { padding: 16px 18px 0; }
     .section-title { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14.5px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
     .section-title .sub { font-family: 'Inter', sans-serif; font-weight: 500; font-size: 11.5px; color: var(--ink-soft); }
 
     .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-    .stat-box { border-radius: 13px; padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .stat-box { border-radius: 13px; padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; transition: transform 0.15s ease; }
     .stat-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; line-height: 1; }
     .stat-label { font-size: 10px; font-weight: 600; opacity: 0.85; line-height: 1.25; }
     .stat-blue { background: var(--blue-bg); }
@@ -97,7 +114,7 @@
     .stat-green { background: var(--green-soft); }
     .stat-green .stat-value, .stat-green .stat-label { color: var(--green-dark); }
 
-    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+    .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 4px; }
     .action-tile {
       border-radius: 16px; padding: 22px 14px; display: flex; flex-direction: column;
       align-items: center; gap: 10px; text-align: center; border: none; cursor: pointer; font-family: inherit;
@@ -110,24 +127,50 @@
     .act-green { background: var(--green-soft); }
     .act-green .action-label, .act-green .action-sub { color: var(--green-dark); }
 
+    /* ---- Recent activity ---- */
+    .activity-list { display: flex; flex-direction: column; gap: 8px; }
+    .activity-row {
+      display: flex; align-items: center; gap: 12px; background: var(--card);
+      border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
+    }
+    .activity-icon {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--green-soft); color: var(--green-dark);
+    }
+    .activity-mid { flex: 1; min-width: 0; }
+    .activity-title { font-size: 13px; font-weight: 700; margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .activity-sub { font-size: 11px; color: var(--ink-soft); margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .activity-tag {
+      background: var(--bg); padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 600; color: var(--ink-soft);
+    }
+    .activity-right { text-align: right; flex-shrink: 0; }
+    .activity-amt { font-size: 14px; font-weight: 800; font-family: 'Manrope', sans-serif; color: var(--green-dark); }
+    .activity-time { font-size: 10.5px; color: var(--ink-soft); margin-top: 2px; }
+
     .footer-note { padding: 20px 18px 28px; text-align: center; font-size: 11px; color: var(--ink-soft); }
 
-    /* ======================================================
-       RESPONSIVE BREAKPOINTS
-       Mobile  : < 640px   -> stacked, logout button in header
-       Tablet  : 640–1023px -> wider stat/action grids
-       Desktop : >= 1024px  -> sidebar nav w/ logout, header logout hidden
-    ====================================================== */
     @media (min-width:640px) {
-      .stat-grid { grid-template-columns: repeat(3, 1fr); }
-      .action-grid { grid-template-columns: 1fr 1fr; max-width: 480px; }
       .content { padding-bottom: 0; }
     }
     @media (min-width:1024px) {
       .sidebar { display: flex; }
       .logout-btn-mobile { display: none; }
-      .header { padding: 22px 32px 18px; }
-      .section { padding: 20px 32px 0; }
+      .header { padding: 26px 40px 22px; }
+      .section { padding: 24px 40px 0; }
+      .content { max-width: 1200px; }
+      .stat-grid { gap: 16px; }
+      .stat-box { padding: 20px 18px; border-radius: 16px; }
+      .stat-value { font-size: 26px; }
+      .stat-label { font-size: 12px; }
+      .action-grid { gap: 18px; }
+      .action-tile { padding: 30px 18px; border-radius: 20px; }
+      .action-icon { width: 52px; height: 52px; border-radius: 15px; }
+      .action-label { font-size: 15px; }
+      .action-sub { font-size: 12px; }
+      .activity-row { padding: 14px 18px; border-radius: 14px; }
+      .activity-title { font-size: 14.5px; }
+      .activity-amt { font-size: 16px; }
     }
     </style>
   </head>
@@ -135,7 +178,6 @@
   <body>
     <div class="app">
 
-      <!-- Sidebar: shown from 1024px up -->
       <nav class="sidebar">
         <p class="brand">Employee Panel</p>
         <a class="nav-item active" href="employee-home.html">
@@ -144,7 +186,7 @@
           </svg>
           Home
         </a>
-               <a class="nav-item" style="opacity:0.5; cursor:not-allowed; pointer-events:none;">
+        <a class="nav-item disabled">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" />
           </svg>
@@ -169,41 +211,52 @@
 
           <div class="header">
             <div class="header-top">
-              <div>
-                <p class="greeting-label">Welcome back,</p>
-                <p class="emp-name" id="empName">Employee</p>
-                <p class="emp-line" id="empLine">-</p>
+              <div class="header-left">
+                <div class="avatar" id="empAvatar">-</div>
+                <div>
+                  <p class="greeting-label" id="greetingLabel">Welcome back,</p>
+                  <p class="emp-name" id="empName">Employee</p>
+                  <p class="emp-line" id="empLine">-</p>
+                </div>
               </div>
               <div class="loc-badge" id="locBadge">Location: -</div>
             </div>
+
+            <div class="shift-strip">
+              <span class="shift-left">
+                <span class="shift-dot"></span>
+                On shift since <b id="shiftSince">-</b>
+              </span>
+              <span class="shift-right">
+                Today: <b id="shiftDuration">-</b>
+              </span>
+            </div>
+
             <button class="logout-btn-mobile" onclick="doLogout()">Logout</button>
           </div>
 
-          <!-- Today's snapshot -->
           <div class="section">
             <p class="section-title">Today's snapshot <span class="sub">Sample data</span></p>
             <div class="stat-grid">
               <div class="stat-box stat-blue">
-                <p class="stat-value" id="statStockAdded">3</p>
+                <p class="stat-value">3</p>
                 <p class="stat-label">Stock added today</p>
               </div>
               <div class="stat-box stat-orange">
-                <p class="stat-value" id="statSalesMade">5</p>
+                <p class="stat-value">5</p>
                 <p class="stat-label">Sales made today</p>
               </div>
               <div class="stat-box stat-green">
-                <p class="stat-value" id="statCollected">₹420</p>
+                <p class="stat-value">₹420</p>
                 <p class="stat-label">Collected today</p>
               </div>
             </div>
           </div>
 
-          <!-- Quick actions -->
           <div class="section" style="padding-bottom: 8px;">
             <p class="section-title">Quick actions</p>
             <div class="action-grid">
-
-                            <button class="action-tile act-blue" style="opacity:0.5; cursor:not-allowed;" disabled>
+              <button class="action-tile act-blue" style="opacity:0.5; cursor:not-allowed;" disabled>
                 <div class="action-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2">
                     <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" />
@@ -212,8 +265,7 @@
                 <p class="action-label">New Stock</p>
                 <p class="action-sub">Coming soon</p>
               </button>
-
-              <button class="action-tile act-green" onclick="location.href='sales.html'">
+              <button class="action-tile act-green">
                 <div class="action-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f7c39" stroke-width="2">
                     <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
@@ -222,7 +274,66 @@
                 <p class="action-label">Sales</p>
                 <p class="action-sub">Bill a customer</p>
               </button>
+            </div>
+          </div>
 
+          <div class="section" style="padding-bottom: 8px;">
+            <p class="section-title">Today's sales <span class="sub">Sample data</span></p>
+            <div class="activity-list">
+              <div class="activity-row">
+                <div class="activity-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                </div>
+                <div class="activity-mid">
+                  <p class="activity-title">Bisleri (1 L) × 1</p>
+                  <p class="activity-sub">
+                    <span class="activity-tag">Cash</span>
+                    <span class="activity-tag">Batch B001</span>
+                  </p>
+                </div>
+                <div class="activity-right">
+                  <p class="activity-amt">₹20</p>
+                  <p class="activity-time">1:42 PM</p>
+                </div>
+              </div>
+              <div class="activity-row">
+                <div class="activity-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                </div>
+                <div class="activity-mid">
+                  <p class="activity-title">Cllinic Plus (6 ml) × 2</p>
+                  <p class="activity-sub">
+                    <span class="activity-tag">UPI</span>
+                    <span class="activity-tag">Batch B003</span>
+                  </p>
+                </div>
+                <div class="activity-right">
+                  <p class="activity-amt">₹2</p>
+                  <p class="activity-time">12:55 PM</p>
+                </div>
+              </div>
+              <div class="activity-row">
+                <div class="activity-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                </div>
+                <div class="activity-mid">
+                  <p class="activity-title">Colgate Anti cavity (38 gm) × 10</p>
+                  <p class="activity-sub">
+                    <span class="activity-tag">Cash</span>
+                    <span class="activity-tag">Batch B004</span>
+                  </p>
+                </div>
+                <div class="activity-right">
+                  <p class="activity-amt">₹200</p>
+                  <p class="activity-time">11:20 AM</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -232,38 +343,83 @@
       </div>
     </div>
 
-    <script>
-      // Guard: no login data -> back to login page
-      (function () {
-        let data = {};
-        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+    <button class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+        <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
+      </svg>
+    </button>
 
-        if (!data.emp_id) {
+    <script>
+      const scrollBtn = document.getElementById('scrollTopBtn');
+      window.addEventListener('scroll', function () {
+        if (window.scrollY > 200) {
+          scrollBtn.classList.add('show');
+        } else {
+          scrollBtn.classList.remove('show');
+        }
+      });
+      scrollBtn.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      let loginData = {};
+      let shiftStartTime = null;
+
+      (function () {
+        try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+
+        if (!loginData.emp_id) {
           window.location.href = 'index.html';
           return;
         }
 
-        if (data.emp_name) document.getElementById('empName').textContent = data.emp_name;
-        document.getElementById('empLine').textContent = data.emp_id + (data.role ? ' · ' + data.role : '');
-                if (data.location) {
-          document.getElementById('locBadge').textContent = 'Location: ' + data.location;
+        if (loginData.emp_name) {
+          document.getElementById('empName').textContent = loginData.emp_name;
+          const initials = loginData.emp_name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+          document.getElementById('empAvatar').textContent = initials || '-';
         }
+        document.getElementById('empLine').textContent = loginData.emp_id + (loginData.role ? ' · ' + loginData.role : '');
+        if (loginData.location) {
+          document.getElementById('locBadge').textContent = 'Location: ' + loginData.location;
+        }
+
+        const hour = new Date().getHours();
+        let greeting = 'Good evening,';
+        if (hour < 12) greeting = 'Good morning,';
+        else if (hour < 17) greeting = 'Good afternoon,';
+        document.getElementById('greetingLabel').textContent = greeting;
+
+        if (loginData.login_time) {
+          shiftStartTime = new Date(loginData.login_time);
+        } else {
+          shiftStartTime = new Date();
+        }
+        document.getElementById('shiftSince').textContent = shiftStartTime.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+        updateShiftDuration();
+        setInterval(updateShiftDuration, 60000);
       })();
 
-      function doLogout() {
-        let data = {};
-        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+      function updateShiftDuration() {
+        if (!shiftStartTime) return;
+        const now = new Date();
+        let diffMin = Math.floor((now - shiftStartTime) / 60000);
+        if (diffMin < 0) diffMin = 0;
+        const hrs = Math.floor(diffMin / 60);
+        const mins = diffMin % 60;
+        document.getElementById('shiftDuration').textContent = hrs + 'h ' + mins + 'm';
+      }
 
+      function doLogout() {
         const finish = () => {
           localStorage.removeItem('loginData');
           window.location.href = 'index.html';
         };
 
-        if (data.emp_id) {
+        if (loginData.emp_id) {
           fetch('https://attendence-backend-c50y.onrender.com/api/stock/logout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ emp_id: data.emp_id })
+            body: JSON.stringify({ emp_id: loginData.emp_id })
           })
             .then(finish)
             .catch(finish);
