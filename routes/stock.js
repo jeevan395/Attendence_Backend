@@ -567,30 +567,50 @@ router.get("/today-shift", async (req, res) => {
     const { emp_id } = req.query;
     if (!emp_id) return res.status(400).json({ error: "emp_id required" });
 
-    const [rows] = await pool.query(
+    // 1. Open session (no logout yet) — no date filter
+    const [openRows] = await pool.query(
+      `SELECT login_time FROM sessions
+       WHERE emp_id = ? AND logout_time IS NULL
+       ORDER BY login_time DESC LIMIT 1`,
+      [emp_id]
+    );
+
+    // 2. Today's already-closed sessions
+    const [closedRows] = await pool.query(
       `SELECT login_time, logout_time, duration_seconds
        FROM sessions
-       WHERE emp_id = ? AND login_date = DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE)
+       WHERE emp_id = ? AND logout_time IS NOT NULL
+         AND DATE(logout_time) = DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE)
        ORDER BY login_time ASC`,
       [emp_id]
     );
 
-    if (rows.length === 0) {
-      return res.json({ first_login: null, closed_seconds: 0, open_login_time: null });
-    }
+    // 3. Today's midnight (IST)
+    const [[{ today_midnight }]] = await pool.query(
+      `SELECT DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE) AS today_midnight`
+    );
 
     let closedSeconds = 0;
-    let openLoginTime = null;
-    rows.forEach(r => {
-      if (r.logout_time === null) {
-        openLoginTime = r.login_time;
-      } else {
-        closedSeconds += Number(r.duration_seconds || 0);
-      }
+    let firstLogin = null;
+
+    closedRows.forEach(r => {
+      const start = new Date(r.login_time) < new Date(today_midnight)
+        ? new Date(today_midnight)
+        : new Date(r.login_time);
+      const end = new Date(r.logout_time);
+      closedSeconds += Math.max(0, Math.floor((end - start) / 1000));
+      if (!firstLogin || start < new Date(firstLogin)) firstLogin = start;
     });
 
+    let openLoginTime = null;
+    if (openRows.length > 0) {
+      const rawLogin = new Date(openRows[0].login_time);
+      openLoginTime = rawLogin < new Date(today_midnight) ? today_midnight : openRows[0].login_time;
+      if (!firstLogin || new Date(openLoginTime) < new Date(firstLogin)) firstLogin = openLoginTime;
+    }
+
     res.json({
-      first_login: rows[0].login_time,
+      first_login: firstLogin,
       closed_seconds: closedSeconds,
       open_login_time: openLoginTime
     });
