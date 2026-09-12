@@ -774,14 +774,20 @@
 
     </div>
 <script>
-  fetch('/api/owner-home-summary?shop_id=BSS001')
-    .then(r => r.json())
-    .then(data => {
-      document.getElementById('statProductsSold').textContent = data.productsSoldToday;
-      document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
-      document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.notLoggedIn;
-    })
-    .catch(err => console.error('Failed to load owner home summary:', err));
+  function loadOwnerHome() {
+    fetch('/api/owner-home-summary?shop_id=BSS001')
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('statProductsSold').textContent = data.productsSoldToday;
+        document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
+        document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.notLoggedIn;
+        document.getElementById('statExpiring').textContent = data.batchesExpiring;
+      })
+      .catch(err => console.error('Failed to load owner home summary:', err));
+  }
+
+  loadOwnerHome();
+  setInterval(loadOwnerHome, 5000);  // refresh every 5 seconds
 </script>
   </body>
 
