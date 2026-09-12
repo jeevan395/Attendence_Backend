@@ -22,7 +22,7 @@ app.use('/api/test', testRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/owner-home-summary', require('./routes/owner-home'));
-
+app.use('/api/products', require('./routes/products'));
 const marketplaceRoutes = require('./routes/marketplace');
 app.use('/api/marketplace', marketplaceRoutes);
 
