@@ -410,4 +410,74 @@ router.post("/verify-location", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+// ============================================================
+// LOGOUT (Employee only)
+// ============================================================
+router.post("/logout", async (req, res) => {
+  try {
+    const { emp_id } = req.body;
+    if (!emp_id) return res.status(400).json({ error: "emp_id required" });
+
+    const [empRows] = await pool.query(
+      `SELECT emp_name, shop_id FROM employees WHERE emp_id = ?`,
+      [emp_id]
+    );
+    if (empRows.length === 0) return res.status(404).json({ error: "Employee not found" });
+    const emp = empRows[0];
+
+    // 1. Close the open session in `sessions` table
+    const [openSession] = await pool.query(
+      `SELECT session_id, login_time FROM sessions
+       WHERE emp_id = ? AND logout_time IS NULL
+       ORDER BY session_id DESC LIMIT 1`,
+      [emp_id]
+    );
+
+    if (openSession.length > 0) {
+      const session = openSession[0];
+      await pool.query(
+        `UPDATE sessions
+         SET logout_time = NOW(),
+             duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW()),
+             duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW()))
+         WHERE session_id = ?`,
+        [session.session_id]
+      );
+    }
+
+    // 2. Update or insert today's row in emp_login_logout_all
+    const [existing] = await pool.query(
+      `SELECT * FROM emp_login_logout_all WHERE \`EMP ID\` = ? AND \`Date\` = CURDATE()`,
+      [emp_id]
+    );
+
+    if (existing.length > 0) {
+      await pool.query(
+        `UPDATE emp_login_logout_all
+         SET \`LOGOUT\` = NOW(),
+             \`Duration\` = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, \`LOGIN\`, NOW()))
+         WHERE \`EMP ID\` = ? AND \`Date\` = CURDATE()`,
+        [emp_id]
+      );
+    } else {
+      // fallback insert if no login row exists for today
+      await pool.query(
+        `INSERT INTO emp_login_logout_all (\`EMP ID\`, \`EMP Name\`, \`Shop ID\`, \`Date\`, \`LOGOUT\`)
+         VALUES (?, ?, ?, CURDATE(), NOW())`,
+        [emp_id, emp.emp_name, emp.shop_id]
+      );
+    }
+
+    // 3. Update employees table
+    await pool.query(
+      `UPDATE employees SET is_logged_in = 0, status = 'LOGOUT' WHERE emp_id = ?`,
+      [emp_id]
+    );
+
+    res.json({ success: true, message: "Logout successful" });
+  } catch (err) {
+    console.error("logout error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
