@@ -496,4 +496,21 @@ router.get("/today-shift", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+// ============================================================
+// GET /api/stock/added-today?shop_id=BSS001
+// Count of stock batches added today (shop-wide)
+// ============================================================
+router.get("/added-today", async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS cnt FROM stock_entries WHERE shop_id = ? AND entry_date = CURDATE()`,
+      [shopId]
+    );
+    res.json({ count: rows[0].cnt });
+  } catch (err) {
+    console.error("added-today error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
