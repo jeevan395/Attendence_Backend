@@ -782,12 +782,15 @@
         document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
         document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.notLoggedIn;
         document.getElementById('statExpiring').textContent = data.batchesExpiring;
+        document.getElementById('plRevenue').textContent = '₹' + data.plRevenue.toLocaleString('en-IN');
+        document.getElementById('plCogs').textContent = '₹' + data.plCogs.toLocaleString('en-IN');
+        document.getElementById('plNet').textContent = '₹' + data.plNet.toLocaleString('en-IN');
       })
       .catch(err => console.error('Failed to load owner home summary:', err));
   }
 
   loadOwnerHome();
-  setInterval(loadOwnerHome, 5000);  // refresh every 5 seconds
+  setInterval(loadOwnerHome, 5000);
 </script>
   </body>
 
