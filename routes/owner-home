@@ -81,14 +81,14 @@ WHERE shop_id = ?
     );
     const batchesExpiring = Number(expiringRows[0].count);
 
-    const [plRows] = await pool.query(
+        const [plRows] = await pool.query(
       `SELECT 
          COALESCE(SUM(total_amount), 0) AS revenue,
          COALESCE(SUM(purchase_price * quantity), 0) AS cogs
        FROM sales
        WHERE shop_id = ?
          AND status = 'Completed'
-         AND sale_date BETWEEN ? AND ?`,
+         AND CONVERT_TZ(sale_date, '+00:00', '+05:30') BETWEEN ? AND ?`,
       [shopId, start, end]
     );
     const plRevenue = Number(plRows[0].revenue);
