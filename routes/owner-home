@@ -17,7 +17,11 @@ function getISTTodayBounds() {
 
 router.get('/', async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    // ---- shop_id is now required, no silent default ----
+    if (!req.query.shop_id || !req.query.shop_id.trim()) {
+      return res.status(400).json({ error: 'shop_id is required.' });
+    }
+    const shopId = req.query.shop_id.trim().toUpperCase();
 
     const [shopRows] = await pool.query(
       'SELECT status FROM shop_info WHERE shop_id = ? LIMIT 1',
@@ -53,8 +57,7 @@ router.get('/', async (req, res) => {
     );
     const totalStaff = Number(staffRows[0].totalStaff);
 
-    // ---- Logged-in staff: EMP only, owner (OWR%) excluded ----
-    // FIX: now reads from employees.status instead of sessions table
+    // ---- Logged-in staff: from employees.status, EMP only, owner excluded ----
     const [activeRows] = await pool.query(
       `SELECT COUNT(*) AS activeCount
        FROM employees
