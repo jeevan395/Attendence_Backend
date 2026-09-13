@@ -174,9 +174,14 @@
   #reader > div:not(.scan-target) { border: none !important; box-shadow: none !important; }
 
   .cam-controls { display:flex; gap:8px; margin-top:10px; }
-  .cam-btn { flex:1; padding:10px; border-radius:10px; border:none; font-weight:700; font-size:12.5px; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:6px; }
-  .cam-btn.flash { background:var(--green-soft); color:var(--green-dark); }
-  .cam-btn.switch { background:var(--blue-bg); color:var(--blue-ink); }
+  .cam-btn { flex:1; padding:11px; border-radius:12px; border:none; font-weight:700; font-size:12.5px; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:7px; transition:background .15s, box-shadow .15s, color .15s; }
+  .cam-btn svg { flex-shrink:0; }
+  .cam-btn.flash { background:var(--green); color:#fff; }
+  .cam-btn.flash:active { background:var(--green-dark); }
+  .cam-btn.flash.torch-on { background:var(--green-dark); box-shadow:0 0 0 3px var(--green-soft) inset; }
+  .cam-btn.switch { background:#fff; color:var(--blue-ink); border:1.5px solid var(--blue-ink); }
+  .cam-btn.switch:active { background:var(--blue-bg); }
+  .cam-btn:disabled { opacity:0.5; cursor:not-allowed; }
 
   .scan-status { text-align:center; font-size:12.5px; color:var(--ink-soft); margin-top:10px; }
 
@@ -325,8 +330,14 @@
       <div class="scan-target"></div>
     </div>
         <div class="cam-controls">
-      <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()">🔦 Flash</button>
-      <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">🔄 Switch camera</button>
+      <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        <span id="flashBtnLabel">Flash</span>
+      </button>
+      <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Switch camera
+      </button>
       </div>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
     </div>
@@ -495,7 +506,7 @@
   }
 
   // ---------------- Camera scan ----------------
-    let lastScannedCode = null;
+  let lastScannedCode = null;
   let lastScanTime = 0;
   let usingFacingMode = 'environment';
   let flashOn = false;
@@ -521,18 +532,23 @@
     ]
   };
 
-  function chooseCamera(devices, facing){
+  // Fallback device picker — only used if facingMode constraints aren't supported
+  // by the browser/device (rare, mostly older desktop browsers).
+  function chooseCameraDeviceId(devices, facing){
     if (!devices || !devices.length) return null;
     const list = devices.filter(d => d && (d.kind === 'videoinput' || !d.kind));
     if (!list.length) return null;
     if (facing === 'environment') {
       const back = list.find(d => /back|rear|environment|world/i.test(d.label || ''));
       if (back) return back.deviceId || back.id;
+      // Generic labels (no permission-derived names): on most phones the
+      // last enumerated camera is the primary rear camera.
+      return list[list.length - 1].deviceId || list[list.length - 1].id;
     } else {
       const front = list.find(d => /front|user|facetime/i.test(d.label || ''));
       if (front) return front.deviceId || front.id;
+      return list[0].deviceId || list[0].id;
     }
-    return (list[0].deviceId || list[0].id);
   }
 
   async function getRealCameraList(){
@@ -561,6 +577,27 @@
     startCameraByFacing(usingFacingMode);
   }
 
+  async function tryStartWithConstraint(constraint){
+    html5QrCode = new Html5Qrcode('reader');
+    await html5QrCode.start(
+      constraint,
+      scanConfig,
+      (decodedText) => {
+        const code = String(decodedText || '').trim();
+        if (!code) return;
+        const now = Date.now();
+        if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
+        lastScannedCode = code;
+        lastScanTime = now;
+        document.getElementById('barcodeInput').value = code;
+        document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
+        if (navigator.vibrate) navigator.vibrate(80);
+        addByBarcode(code);
+      },
+      () => {}
+    );
+  }
+
   async function startCameraByFacing(facing){
     if (cameraStarting) return;
     cameraStarting = true;
@@ -572,37 +609,44 @@
         html5QrCode = null;
       }
 
-      document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+      document.getElementById('scanStatus').textContent = 'Starting camera...';
       document.getElementById('flashBtn').style.display = 'none';
+      flashOn = false;
+      updateFlashButton();
 
-      let devices = cameraList;
-      if (!devices || !devices.length) {
-        devices = await getRealCameraList();
+      let started = false;
+
+      // 1) Preferred: exact facingMode. This is the reliable, standard way
+      //    to get the REAR camera on phones — no label-guessing needed.
+      try {
+        await tryStartWithConstraint({ facingMode: { exact: facing } });
+        started = true;
+      } catch (e1) {
+        console.warn('exact facingMode failed, trying loose match:', e1);
       }
 
-      const deviceId = chooseCamera(devices, facing);
-      if (!deviceId) throw new Error('No camera found');
+      // 2) Loose facingMode (browser picks closest match if exact isn't available).
+      if (!started) {
+        try {
+          await tryStartWithConstraint({ facingMode: facing });
+          started = true;
+        } catch (e2) {
+          console.warn('facingMode failed, falling back to device list:', e2);
+        }
+      }
 
-      document.getElementById('scanStatus').textContent = 'Starting camera...';
-      html5QrCode = new Html5Qrcode('reader');
-
-      await html5QrCode.start(
-        { deviceId: { exact: deviceId } },
-        scanConfig,
-        (decodedText) => {
-          const code = String(decodedText || '').trim();
-          if (!code) return;
-          const now = Date.now();
-          if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
-          lastScannedCode = code;
-          lastScanTime = now;
-          document.getElementById('barcodeInput').value = code;
-          document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
-          if (navigator.vibrate) navigator.vibrate(80);
-          addByBarcode(code);
-        },
-        () => {}
-      );
+      // 3) Last resort: enumerate devices and pick by deviceId (covers
+      //    desktops/laptops or older browsers without facingMode support).
+      if (!started) {
+        let devices = cameraList;
+        if (!devices || !devices.length) {
+          devices = await getRealCameraList();
+        }
+        const deviceId = chooseCameraDeviceId(devices, facing);
+        if (!deviceId) throw new Error('No camera found');
+        await tryStartWithConstraint({ deviceId: { exact: deviceId } });
+        started = true;
+      }
 
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
       const target = document.querySelector('#reader-wrap .scan-target');
@@ -636,11 +680,26 @@
     await startCameraByFacing(usingFacingMode);
   }
 
+  function updateFlashButton(){
+    const btn = document.getElementById('flashBtn');
+    const label = document.getElementById('flashBtnLabel');
+    if (!btn || !label) return;
+    btn.classList.toggle('torch-on', flashOn);
+    label.textContent = flashOn ? 'Flash on' : 'Flash';
+  }
+
   function toggleFlash(){
     if (!html5QrCode) return;
-    flashOn = !flashOn;
-    html5QrCode.applyVideoConstraints({ advanced: [{ torch: flashOn }] }).catch(() => {});
-    document.getElementById('flashBtn').textContent = flashOn ? '🔦 Flash on' : '🔦 Flash';
+    const nextState = !flashOn;
+    html5QrCode.applyVideoConstraints({ advanced: [{ torch: nextState }] })
+      .then(() => {
+        flashOn = nextState;
+        updateFlashButton();
+      })
+      .catch((e) => {
+        console.error('Torch toggle failed:', e);
+        document.getElementById('scanStatus').textContent = 'Flash not supported on this camera.';
+      });
   }
 
   (function makeDraggable(){
@@ -674,8 +733,9 @@
     document.addEventListener('touchend', end);
   })();
 
-    function closeCamera(){
+  function closeCamera(){
     flashOn = false;
+    updateFlashButton();
     if (window._domDebugInterval) { clearInterval(window._domDebugInterval); window._domDebugInterval = null; }
     if (html5QrCode){
       html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{ html5QrCode = null; });
