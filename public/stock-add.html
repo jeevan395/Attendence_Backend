@@ -6,6 +6,7 @@
 <title>Stock Entries — Devi Paper Plates</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="html5-qrcode.min.js"></script>
 <style>
   :root{
     --ink:#173B35; --ink-soft:#3C5D57; --bg:#F6F4EF; --surface:#FFFFFF;
@@ -13,6 +14,7 @@
     --green:#2E7D4F; --green-bg:#E7F3EA; --red:#B23A34; --red-bg:#FBEAE9;
     --grey:#8A8478; --grey-bg:#F0EEE8;
     --mono:'IBM Plex Mono', monospace; --sans:'IBM Plex Sans', sans-serif;
+    --blue-ink:#3b6fd9;
   }
   *{box-sizing:border-box;}
   html,body{max-width:100%;overflow-x:hidden;}
@@ -41,10 +43,11 @@
   .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
   .panel-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:12px;}
   .panel-title{font-weight:600;font-size:15.5px;}
-  .toolbar{display:flex;gap:10px;flex-wrap:wrap;}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
   .search{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--sans);font-size:13.5px;background:var(--bg);min-width:180px;}
   .filter-chip{position:relative;border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:13px;background:var(--surface);cursor:pointer;color:var(--ink-soft);}
   .filter-chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .toolbar-scan-btn{width:36px;height:36px;border-radius:8px;background:var(--ink);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
 
   /* -------- Chip count badges -------- */
   .chip-badge{
@@ -140,6 +143,7 @@
   .barcode-row{display:flex;gap:8px;}
   .barcode-row input{flex:1;}
   .scan-btn{width:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:16px;color:var(--ink-soft);flex-shrink:0;}
+  .cam-icon-btn{width:42px;border:none;border-radius:8px;background:var(--ink);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
 
   .lookup-card{border-radius:10px;padding:14px;margin-bottom:18px;display:none;}
   .lookup-card.found{background:var(--green-bg);border:1px solid #CDE7D5;display:flex;gap:12px;}
@@ -176,6 +180,36 @@
   .modal-btn{flex:1;padding:11px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);}
   .modal-btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);}
   .modal-btn.danger{background:var(--red);color:#fff;border-color:var(--red);}
+
+  /* -------- Camera scan modal (copied from sales.html) -------- */
+  .cam-overlay{display:none;position:fixed;inset:0;background:transparent;z-index:300;pointer-events:none;}
+  .cam-overlay.show{display:flex;}
+  .cam-sheet{background:var(--surface);width:380px;max-width:94vw;border-radius:18px;padding:14px;position:absolute;cursor:move;pointer-events:auto;box-shadow:0 10px 34px rgba(0,0,0,0.28);border:1px solid var(--line);}
+  .cam-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .cam-head h3{margin:0;font-size:14.5px;font-weight:700;cursor:move;color:var(--ink);}
+  .cam-close{background:var(--bg);border:none;width:30px;height:30px;border-radius:9px;font-size:15px;cursor:pointer;flex-shrink:0;}
+  #reader-wrap{width:100%;height:230px;border-radius:12px;overflow:hidden;margin:0 auto;position:relative;background:#111;}
+  #reader{width:100%;height:230px;margin:0;position:relative;background:#111;}
+  #reader video{object-fit:cover;position:relative !important;z-index:1 !important;display:block !important;width:100% !important;height:100% !important;}
+  #reader-wrap .scan-target{position:absolute !important;left:6px !important;right:6px !important;top:50% !important;transform:translateY(-50%) !important;width:auto !important;height:180px !important;border:2px solid #ffffff !important;border-radius:10px !important;pointer-events:none !important;z-index:20 !important;box-sizing:border-box !important;}
+  #reader-wrap .scan-target::after{content:"" !important;position:absolute !important;left:0 !important;right:0 !important;top:50% !important;height:2px !important;background:#ff3b30 !important;box-shadow:0 0 6px rgba(255,59,48,.8) !important;z-index:100000 !important;}
+  #reader__scan_region{border:none !important;}
+  #reader__scan_region img{display:none !important;}
+  #reader__dashboard_section_csr, #reader__dashboard{display:none !important;}
+  #qr-shaded-region{display:none !important;}
+  #reader > div:not(.scan-target){border:none !important;box-shadow:none !important;}
+  .cam-controls{display:flex;gap:8px;margin-top:10px;}
+  .cam-btn{flex:1;padding:11px;border-radius:12px;border:none;font-weight:700;font-size:12.5px;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;justify-content:center;gap:7px;}
+  .cam-btn.flash{background:var(--green);color:#fff;}
+  .cam-btn.flash.torch-on{background:#1f5c3b;box-shadow:0 0 0 3px var(--green-bg) inset;}
+  .cam-btn.switch{background:#fff;color:var(--blue-ink);border:1.5px solid var(--blue-ink);}
+  .scan-status{text-align:center;font-size:12.5px;color:var(--ink-soft);margin-top:10px;}
+  @media (max-width:480px){
+    .cam-sheet{width:300px;padding:10px;border-radius:16px;}
+    #reader-wrap, #reader{height:170px;}
+    #reader-wrap .scan-target{height:120px;}
+    .cam-btn{padding:9px;font-size:11.5px;gap:5px;}
+  }
 </style>
 </head>
 <body>
@@ -206,6 +240,9 @@
       <div class="panel-title">All Stock Entries</div>
       <div class="toolbar">
         <input class="search" id="searchInput" placeholder="Search barcode or product…" oninput="renderAll()">
+        <button class="toolbar-scan-btn" onclick="openCamera('searchInput')" aria-label="Scan barcode">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
+        </button>
         <div class="filter-chip active" data-filter="All" onclick="setFilter(this)">All<span class="chip-badge badge-all" id="badgeAll">0</span></div>
         <div class="filter-chip" data-filter="Active" onclick="setFilter(this)">Active<span class="chip-badge badge-active" id="badgeActive">0</span></div>
         <div class="filter-chip" data-filter="Expiring" onclick="setFilter(this)">Expiring<span class="chip-badge badge-expiring" id="badgeExpiring">0</span></div>
@@ -248,6 +285,9 @@
           <label>Barcode</label>
           <div class="barcode-row">
             <input id="barcodeInput" placeholder="Scan or type barcode, then press Enter" onkeyup="if(event.key==='Enter') lookupBarcode()">
+            <button class="cam-icon-btn" title="Scan with camera" onclick="openCamera('barcodeInput')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
+            </button>
             <button class="scan-btn" title="Look up" onclick="lookupBarcode()">🔍</button>
           </div>
         </div>
@@ -335,6 +375,31 @@
       <button class="modal-btn" onclick="closeRemoveModal()">Cancel</button>
       <button class="modal-btn danger" onclick="confirmRemove()">Remove</button>
     </div>
+  </div>
+</div>
+
+<!-- Camera scan modal (copied from sales.html) -->
+<div class="cam-overlay" id="cameraModal">
+  <div class="cam-sheet">
+    <div class="cam-head">
+      <h3 id="modalDragHandle">✥ Scan barcode</h3>
+      <button class="cam-close" onclick="closeCamera()" aria-label="Close">✕</button>
+    </div>
+    <div id="reader-wrap">
+      <div id="reader"></div>
+      <div class="scan-target"></div>
+    </div>
+    <div class="cam-controls">
+      <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()" style="display:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        <span id="flashBtnLabel">Flash</span>
+      </button>
+      <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Switch camera
+      </button>
+    </div>
+    <p class="scan-status" id="scanStatus">Point at a barcode</p>
   </div>
 </div>
 
@@ -851,7 +916,221 @@ function recalcSplit(){
   document.body.appendChild(scrollBtn);
   window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
   scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-    </script>
+
+  // ---------------- Camera scan (copied from sales.html, same logic) ----------------
+  let html5QrCode = null;
+  let lastScannedCode = null;
+  let lastScanTime = 0;
+  let usingFacingMode = 'environment';
+  let flashOn = false;
+  let cameraList = [];
+  let cameraStarting = false;
+  let scanTargetId = 'searchInput';
+
+  const scanConfig = {
+    fps: 10,
+    qrbox: { width: 320, height: 180 },
+    disableFlip: false,
+    useBarCodeDetectorIfSupported: false,
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.CODE_93,
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.ITF,
+      Html5QrcodeSupportedFormats.CODABAR,
+      Html5QrcodeSupportedFormats.QR_CODE
+    ]
+  };
+
+  function chooseCameraDeviceId(devices, facing){
+    if (!devices || !devices.length) return null;
+    const list = devices.filter(d => d && (d.kind === 'videoinput' || !d.kind));
+    if (!list.length) return null;
+    if (facing === 'environment') {
+      const back = list.find(d => /back|rear|environment|world/i.test(d.label || ''));
+      if (back) return back.deviceId || back.id;
+      return list[list.length - 1].deviceId || list[list.length - 1].id;
+    } else {
+      const front = list.find(d => /front|user|facetime/i.test(d.label || ''));
+      if (front) return front.deviceId || front.id;
+      return list[0].deviceId || list[0].id;
+    }
+  }
+
+  async function getRealCameraList(){
+    let warmStream = null;
+    try {
+      warmStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } catch (e) {
+      throw e;
+    }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      cameraList = devices.filter(d => d.kind === 'videoinput');
+      return cameraList;
+    } finally {
+      if (warmStream) warmStream.getTracks().forEach(t => t.stop());
+    }
+  }
+
+  function openCamera(targetId){
+    scanTargetId = targetId || 'searchInput';
+    document.getElementById('cameraModal').classList.add('show');
+    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+    usingFacingMode = 'environment';
+    startCameraByFacing(usingFacingMode);
+  }
+
+  async function tryStartWithConstraint(constraint){
+    html5QrCode = new Html5Qrcode('reader');
+    await html5QrCode.start(
+      constraint,
+      scanConfig,
+      (decodedText) => {
+        const code = String(decodedText || '').trim();
+        if (!code) return;
+        const now = Date.now();
+        if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
+        lastScannedCode = code;
+        lastScanTime = now;
+        document.getElementById(scanTargetId).value = code;
+        if (scanTargetId === 'searchInput') renderAll();
+        if (scanTargetId === 'barcodeInput') lookupBarcode();
+        document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
+        if (navigator.vibrate) navigator.vibrate(80);
+        closeCamera();
+      },
+      () => {}
+    );
+  }
+
+  async function startCameraByFacing(facing){
+    if (cameraStarting) return;
+    cameraStarting = true;
+    try {
+      if (html5QrCode) {
+        try { await html5QrCode.stop(); } catch (e) {}
+        try { html5QrCode.clear(); } catch (e) {}
+        html5QrCode = null;
+      }
+      document.getElementById('scanStatus').textContent = 'Starting camera...';
+      document.getElementById('flashBtn').style.display = 'none';
+      flashOn = false;
+      updateFlashButton();
+
+      let started = false;
+      try {
+        await tryStartWithConstraint({ facingMode: { exact: facing } });
+        started = true;
+      } catch (e1) { console.warn('exact facingMode failed:', e1); }
+
+      if (!started) {
+        try {
+          await tryStartWithConstraint({ facingMode: facing });
+          started = true;
+        } catch (e2) { console.warn('facingMode failed:', e2); }
+      }
+
+      if (!started) {
+        let devices = cameraList;
+        if (!devices || !devices.length) devices = await getRealCameraList();
+        const deviceId = chooseCameraDeviceId(devices, facing);
+        if (!deviceId) throw new Error('No camera found');
+        await tryStartWithConstraint({ deviceId: { exact: deviceId } });
+        started = true;
+      }
+
+      document.getElementById('scanStatus').textContent = 'Point at a barcode';
+      const target = document.querySelector('#reader-wrap .scan-target');
+      if (target) target.style.display = 'block';
+
+      try {
+        const caps = html5QrCode.getRunningTrackCapabilities();
+        if (caps && caps.focusMode) {
+          html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
+        document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
+      } catch (e) {}
+
+      try {
+        cameraList = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+      } catch (e) {}
+
+    } catch (err) {
+      console.error('Barcode camera start failed:', err);
+      document.getElementById('scanStatus').textContent = 'Camera could not start. Check camera permission and try again.';
+    } finally {
+      cameraStarting = false;
+    }
+  }
+
+  async function switchCamera(){
+    usingFacingMode = usingFacingMode === 'environment' ? 'user' : 'environment';
+    await startCameraByFacing(usingFacingMode);
+  }
+
+  function updateFlashButton(){
+    const btn = document.getElementById('flashBtn');
+    const label = document.getElementById('flashBtnLabel');
+    if (!btn || !label) return;
+    btn.classList.toggle('torch-on', flashOn);
+    label.textContent = flashOn ? 'Flash on' : 'Flash';
+  }
+
+  function toggleFlash(){
+    if (!html5QrCode) return;
+    const nextState = !flashOn;
+    html5QrCode.applyVideoConstraints({ advanced: [{ torch: nextState }] })
+      .then(() => { flashOn = nextState; updateFlashButton(); })
+      .catch((e) => {
+        console.error('Torch toggle failed:', e);
+        document.getElementById('scanStatus').textContent = 'Flash not supported on this camera.';
+      });
+  }
+
+  (function makeDraggable(){
+    const sheet = document.querySelector('.cam-sheet');
+    const handle = document.getElementById('modalDragHandle');
+    let isDown = false, offsetX = 0, offsetY = 0;
+    sheet.style.left = '50%';
+    sheet.style.top = '50%';
+    sheet.style.transform = 'translate(-50%, -50%)';
+
+    function start(x, y){
+      isDown = true;
+      const rect = sheet.getBoundingClientRect();
+      offsetX = x - rect.left;
+      offsetY = y - rect.top;
+      sheet.style.transform = 'none';
+    }
+    function move(x, y){
+      if (!isDown) return;
+      sheet.style.left = (x - offsetX) + 'px';
+      sheet.style.top = (y - offsetY) + 'px';
+    }
+    function end(){ isDown = false; }
+
+    handle.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
+    document.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+    document.addEventListener('mouseup', end);
+    handle.addEventListener('touchstart', (e) => { const t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchmove', (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchend', end);
+  })();
+
+  function closeCamera(){
+    flashOn = false;
+    updateFlashButton();
+    if (html5QrCode){
+      html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{ html5QrCode = null; });
+    }
+    document.getElementById('cameraModal').classList.remove('show');
+  }
+</script>
 
 </body>
 </html>
