@@ -99,58 +99,139 @@ window.addEventListener('pageshow', function(e){
   .msel-opt:hover{background:var(--bg);}
   .msel-opt input{width:16px;height:16px;}
 
-  /* ---- Shop ID gate (new) ---- */
-  #shopGate{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
-  #shopGate .gate-card{ width:100%; max-width:370px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:34px 30px; box-shadow:0 1px 3px rgba(20,24,31,0.04); }
-  #shopGate h1{ font-size:20px; font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
-  #shopGate p{ color:var(--ink-soft); font-size:13.5px; line-height:1.55; margin:0 0 24px; }
-  #shopGate label{ font-size:12.5px; color:var(--ink-soft); margin-bottom:7px; display:block; font-weight:500; }
-  #shopGate input{ width:100%; background:#fff; border:1.5px solid var(--border); color:var(--ink); font-size:15px; padding:11px 13px; border-radius:8px; font-family:inherit; }
-  #shopGate input:focus{ outline:none; border-color:var(--ink); }
+  /* ---- Shop ID gate (redesigned, attractive) ---- */
+  #shopGate{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(47,111,237,0.16), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(31,157,110,0.16), transparent 45%),
+      linear-gradient(160deg, #12151c 0%, #1A1D24 55%, #12151c 100%);
+    position:relative; overflow:hidden;
+  }
+  #shopGate::before{
+    content:''; position:absolute; inset:0;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.045) 1px, transparent 1px);
+    background-size: 26px 26px; pointer-events:none;
+  }
+  #shopGate .gate-card{
+    position:relative; width:100%; max-width:380px; background:#fff; border-radius:20px;
+    padding:38px 32px 32px; box-shadow:0 20px 60px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.08);
+    animation: gateIn .45s cubic-bezier(.2,.9,.25,1);
+  }
+  @keyframes gateIn{ from{opacity:0; transform:translateY(14px) scale(.98);} to{opacity:1; transform:translateY(0) scale(1);} }
+  #shopGate .gate-badge{
+    width:46px;height:46px;border-radius:13px;
+    background:linear-gradient(135deg,#2F6FED,#1F9D6E);
+    display:flex;align-items:center;justify-content:center;margin-bottom:18px;
+    box-shadow:0 8px 18px rgba(47,111,237,0.28);
+  }
+  #shopGate .gate-badge svg{width:22px;height:22px;}
+  #shopGate .step-dots{display:flex;gap:6px;margin-bottom:16px;}
+  #shopGate .step-dots span{height:5px;flex:1;border-radius:99px;background:#E4E7EC;transition:background .25s;}
+  #shopGate .step-dots span.done{background:linear-gradient(90deg,#2F6FED,#1F9D6E);}
+  #shopGate h1{ font-family:'Manrope',sans-serif; font-size:21px; font-weight:800; margin:0 0 6px; letter-spacing:-0.01em; }
+  #shopGate p.sub{ color:var(--ink-soft); font-size:13.5px; line-height:1.55; margin:0 0 22px; }
+  #shopGate label{ font-size:12.5px; color:var(--ink-soft); margin-bottom:7px; display:block; font-weight:600; }
+  #shopGate .field-wrap{ margin-bottom:14px; position:relative; }
+  #shopGate input{
+    width:100%; background:#F9FAFB; border:1.5px solid var(--border); color:var(--ink); font-size:15px;
+    padding:12px 14px; border-radius:10px; font-family:inherit; transition:border-color .15s, background .15s;
+  }
+  #shopGate input:focus{ outline:none; border-color:#2F6FED; background:#fff; box-shadow:0 0 0 4px rgba(47,111,237,0.1); }
   #shopGate input.err{ border-color:#D9642F; }
-  #shopGate .gate-error{ display:none; align-items:center; gap:7px; color:#D9642F; font-size:12.5px; margin-top:9px; }
+  #shopGate input[type="password"]{ padding-right:44px; }
+  .pw-toggle{
+    position:absolute; right:6px; top:35px; width:32px; height:32px; border:none; background:none;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ink-faint); border-radius:8px;
+  }
+  .pw-toggle:hover{ color:var(--ink-soft); background:#F1F2F4; }
+  #shopGate .gate-error{ display:none; align-items:center; gap:7px; color:#D9642F; font-size:12.5px; margin-top:4px; }
   #shopGate .gate-error.show{ display:flex; }
-  #shopGate button{ width:100%; margin-top:18px; background:var(--ink); color:#fff; border:none; font-family:inherit; font-weight:600; font-size:14px; padding:11px; border-radius:8px; cursor:pointer; }
-  #shopGate button:disabled{ opacity:0.6; cursor:not-allowed; }
-  #shopGate .hint{ margin-top:16px; font-size:11.5px; color:var(--ink-faint); text-align:center; }
+  #shopGate .btn-row{ display:flex; gap:8px; margin-top:20px; }
+  #shopGate button.primary{
+    flex:1; background:linear-gradient(135deg,#2F6FED,#1B5FE0); color:#fff; border:none; font-family:inherit;
+    font-weight:700; font-size:14.5px; padding:13px; border-radius:10px; cursor:pointer;
+    box-shadow:0 8px 16px rgba(47,111,237,0.25); transition:transform .1s, box-shadow .15s;
+  }
+  #shopGate button.primary:hover{ box-shadow:0 10px 20px rgba(47,111,237,0.32); transform:translateY(-1px); }
+  #shopGate button.primary:active{ transform:translateY(0); }
+  #shopGate button.primary:disabled{ opacity:0.6; cursor:not-allowed; transform:none; box-shadow:none; }
+  #shopGate button.back{
+    width:46px; flex-shrink:0; background:#F1F2F4; color:var(--ink-soft); border:none; border-radius:10px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px;
+    transition:background .15s;
+  }
+  #shopGate button.back:hover{ background:#E4E7EC; color:var(--ink); }
+  #shopGate .hint{ margin-top:18px; font-size:11.5px; color:var(--ink-faint); text-align:center; }
+  #shopGate .gate-name{
+    display:inline-flex; align-items:center; gap:8px; background:var(--active-bg); color:var(--active-text);
+    font-weight:700; font-size:13px; padding:6px 12px; border-radius:99px; margin-bottom:14px;
+  }
   #dashboardRoot{ display:none; }
 </style>
 </head>
 <body>
 
-<!-- ============ SHOP ID GATE (new) ============ -->
+<!-- ============ SHOP ID GATE (redesigned) ============ -->
 <div id="shopGate">
   <div class="gate-card" id="step1Card">
-    <h1>Login</h1>
-    <p>Enter your mobile number to continue.</p>
-    <label for="mobileInput">Mobile Number</label>
-    <input id="mobileInput" type="text" placeholder="10-digit number" autocomplete="off" maxlength="10">
-    <div class="gate-error" id="err1"><span id="err1Text"></span></div>
-    <button id="btnMobile">Next</button>
+    <div class="gate-badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+    <div class="step-dots"><span class="done"></span><span></span><span></span></div>
+    <h1>Welcome back</h1>
+    <p class="sub">Enter your mobile number to continue.</p>
+    <div class="field-wrap">
+      <label for="mobileInput">Mobile Number</label>
+      <input id="mobileInput" type="text" placeholder="10-digit number" autocomplete="off" maxlength="10" inputmode="numeric">
+      <div class="gate-error" id="err1"><span id="err1Text"></span></div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="btnMobile">Next</button>
+    </div>
   </div>
 
   <div class="gate-card" id="step2Card" style="display:none;">
-    <h1 id="nameDisplay">—</h1>
-    <p>Enter your EMP ID and password.</p>
-    <label for="empIdInput">EMP ID</label>
-    <input id="empIdInput" type="text" autocomplete="off">
-    <label for="passInput" style="margin-top:10px;">Password</label>
-    <input id="passInput" type="password" autocomplete="off">
-    <div class="gate-error" id="err2"><span id="err2Text"></span></div>
-    <button id="btnPassword">Login</button>
+    <div class="step-dots"><span class="done"></span><span class="done"></span><span></span></div>
+    <div class="gate-name" id="nameDisplay">—</div>
+    <h1>Sign in</h1>
+    <p class="sub">Enter your EMP ID and password.</p>
+    <div class="field-wrap">
+      <label for="empIdInput">EMP ID</label>
+      <input id="empIdInput" type="text" autocomplete="off">
+    </div>
+    <div class="field-wrap">
+      <label for="passInput">Password</label>
+      <input id="passInput" type="password" autocomplete="off">
+      <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">
+        <svg id="eyeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <div class="gate-error" id="err2"><span id="err2Text"></span></div>
+    </div>
+    <div class="btn-row">
+      <button class="back" id="backToStep1" type="button" aria-label="Back">←</button>
+      <button class="primary" id="btnPassword">Login</button>
+    </div>
   </div>
 
   <div class="gate-card" id="step3Card" style="display:none;">
-    <h1 id="businessDisplay">—</h1>
-    <p>Select your location.</p>
-    <label for="locInput">Location</label>
-    <select id="locInput">
-      <option value="">Select</option>
-      <option value="J1">J1</option>
-      <option value="J2">J2</option>
-    </select>
-    <div class="gate-error" id="err3"><span id="err3Text"></span></div>
-    <button id="btnLocation">Continue</button>
+    <div class="step-dots"><span class="done"></span><span class="done"></span><span class="done"></span></div>
+    <div class="gate-name" id="businessDisplay">—</div>
+    <h1>Almost there</h1>
+    <p class="sub">Select your location.</p>
+    <div class="field-wrap">
+      <label for="locInput">Location</label>
+      <select id="locInput">
+        <option value="">Select</option>
+        <option value="J1">J1</option>
+        <option value="J2">J2</option>
+      </select>
+      <div class="gate-error" id="err3"><span id="err3Text"></span></div>
+    </div>
+    <div class="btn-row">
+      <button class="back" id="backToStep2" type="button" aria-label="Back">←</button>
+      <button class="primary" id="btnLocation">Continue</button>
+    </div>
   </div>
 </div>
 
@@ -218,6 +299,8 @@ document.getElementById('btnMobile').onclick = async () => {
     document.getElementById('nameDisplay').textContent = data.emp_name;
     document.getElementById('step1Card').style.display = 'none';
     document.getElementById('step2Card').style.display = 'block';
+    // ---- auto-focus EMP ID field as soon as step 2 shows ----
+    setTimeout(() => document.getElementById('empIdInput').focus(), 50);
   } catch (e) {
     document.getElementById('err1Text').textContent = 'Server error';
     document.getElementById('err1').classList.add('show');
@@ -271,6 +354,33 @@ document.getElementById('btnLocation').onclick = async () => {
     document.getElementById('err3Text').textContent = 'Server error';
     document.getElementById('err3').classList.add('show');
   }
+};
+
+// ---- Back buttons ----
+document.getElementById('backToStep1').onclick = () => {
+  document.getElementById('err2').classList.remove('show');
+  document.getElementById('step2Card').style.display = 'none';
+  document.getElementById('step1Card').style.display = 'block';
+  setTimeout(() => document.getElementById('mobileInput').focus(), 50);
+};
+document.getElementById('backToStep2').onclick = () => {
+  document.getElementById('err3').classList.remove('show');
+  document.getElementById('step3Card').style.display = 'none';
+  document.getElementById('step2Card').style.display = 'block';
+  setTimeout(() => document.getElementById('empIdInput').focus(), 50);
+};
+
+// ---- Show / hide password ----
+document.getElementById('pwToggle').onclick = () => {
+  const pw = document.getElementById('passInput');
+  const eye = document.getElementById('eyeIcon');
+  const toggle = document.getElementById('pwToggle');
+  const isHidden = pw.type === 'password';
+  pw.type = isHidden ? 'text' : 'password';
+  toggle.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+  eye.innerHTML = isHidden
+    ? '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.6 21.6 0 0 1 5.06-6.06M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.6 21.6 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/>';
 };
 
 // ---- Enter key support for all 3 login steps ----
