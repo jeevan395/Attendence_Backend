@@ -445,11 +445,18 @@
   }
 
   // ---------------- Camera scan ----------------
-  let lastScannedCode = null;
+    let lastScannedCode = null;
   let lastScanTime = 0;
   let usingFacingMode = 'environment';
   let flashOn = false;
+  let cameraList = null;
 
+  function getCameraIdByFacing(facing){
+    if (!cameraList) return null;
+    const keyword = facing === 'environment' ? 'back' : 'front';
+    const match = cameraList.find(c => c.label.toLowerCase().includes(keyword));
+    return match ? match.id : null;
+  }
     const scanConfig = {
     fps: 15,
     qrbox: { width: 320, height: 180 },
@@ -459,19 +466,30 @@
     }
   };
 
-  function openCamera(){
+    function openCamera(){
     document.getElementById('cameraModal').classList.add('open');
     document.getElementById('scanStatus').textContent = 'Requesting camera access...';
     usingFacingMode = 'environment';
-    startCameraByFacing(usingFacingMode);
+    if (cameraList) {
+      startCameraByFacing(usingFacingMode);
+    } else {
+      Html5Qrcode.getCameras().then(devices => {
+        cameraList = devices;
+        startCameraByFacing(usingFacingMode);
+      }).catch(() => {
+        startCameraByFacing(usingFacingMode);
+      });
+    }
   }
 
   function startCameraByFacing(facing){
     html5QrCode = new Html5Qrcode("reader");
     flashOn = false;
     document.getElementById('flashBtn').textContent = '🔦 Flash';
+    const deviceId = getCameraIdByFacing(facing);
+    const cameraConfig = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: facing };
     html5QrCode.start(
-      { facingMode: facing },
+      cameraConfig,
       scanConfig,
       (decodedText) => {
         const now = Date.now();
