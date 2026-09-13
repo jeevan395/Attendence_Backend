@@ -44,17 +44,22 @@ router.get('/', async (req, res) => {
       [shopId, start, end]
     );
 
+    // ---- Total staff: EMP only, owner (OWR%) excluded ----
     const [staffRows] = await pool.query(
-      `SELECT COUNT(*) AS totalStaff FROM employees WHERE shop_id = ? AND is_deleted = 0`,
+      `SELECT COUNT(*) AS totalStaff
+       FROM employees
+       WHERE shop_id = ? AND is_deleted = 0 AND emp_id LIKE 'EMP%'`,
       [shopId]
     );
     const totalStaff = Number(staffRows[0].totalStaff);
 
+    // ---- Logged-in staff: EMP only, owner (OWR%) excluded ----
     const [activeRows] = await pool.query(
       `SELECT COUNT(DISTINCT emp_id) AS activeCount
        FROM sessions
        WHERE shop_id = ?
          AND login_date = CURDATE()
+         AND emp_id LIKE 'EMP%'
          AND (logout_time IS NULL OR logout_time = '0000-00-00 00:00:00')`,
       [shopId]
     );
