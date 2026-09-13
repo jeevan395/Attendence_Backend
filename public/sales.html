@@ -545,6 +545,7 @@
     document.getElementById('custNameRow').style.display = 'none';
     document.getElementById('custEmailRow').style.display = 'none';
     document.getElementById('saveCustomerBtn').style.display = 'none';
+    document.getElementById('custEmail').value = '';
     selectedCustomer = null;
     statusEl.innerHTML = '';
     if (!phone) return;
@@ -557,17 +558,47 @@
       .then(result => {
         const c = result.data;
         selectedCustomer = { customer_name: c.customer_name, whatsapp_no: c.whatsapp_no, gmail: c.gmail };
-        statusEl.innerHTML = `<div class="found-customer-note">✓ ${c.customer_name}${c.due_amount > 0 ? ' · Due ₹' + c.due_amount : ''}</div>`;
         document.getElementById('customerHint').textContent = c.customer_name;
+        statusEl.innerHTML = `<div class="found-customer-note">✓ ${c.customer_name}${c.due_amount > 0 ? ' · Due ₹' + c.due_amount : ''}</div>`;
+        document.getElementById('custEmailRow').style.display = 'block';
+        document.getElementById('custEmailRow').querySelector('label').textContent = 'Email';
+        document.getElementById('custEmail').value = c.gmail || '';
+        document.getElementById('saveCustomerBtn').style.display = 'block';
+        document.getElementById('saveCustomerBtn').textContent = 'Save email';
+        document.getElementById('saveCustomerBtn').onclick = () => addEmailToExisting(c.whatsapp_no);
       })
       .catch((err) => {
         if (err && err.notFound) {
           statusEl.innerHTML = `<div class="new-customer-note">New number — add customer details below</div>`;
           document.getElementById('custNameRow').style.display = 'block';
           document.getElementById('custEmailRow').style.display = 'block';
+          document.getElementById('custEmailRow').querySelector('label').textContent = 'Email (optional)';
           document.getElementById('saveCustomerBtn').style.display = 'block';
+          document.getElementById('saveCustomerBtn').textContent = 'Save customer';
+          document.getElementById('saveCustomerBtn').onclick = saveNewCustomer;
         }
       });
+  }
+
+  function addEmailToExisting(phone){
+    const email = document.getElementById('custEmail').value.trim();
+    if (!email) { showBanner('✕ Enter an email first', 'fail'); return; }
+
+    fetch(`${API_BASE}/api/customers/${phone}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gmail: email, shop_id: SHOP_ID })
+    })
+      .then(res => res.json())
+      .then(result => {
+        if (result.error) { showBanner('✕ ' + result.error, 'fail'); return; }
+        if (selectedCustomer) selectedCustomer.gmail = email;
+        document.getElementById('customerStatus').innerHTML = `<div class="found-customer-note">✓ ${selectedCustomer.customer_name} · ${email}</div>`;
+        document.getElementById('custEmailRow').style.display = 'none';
+        document.getElementById('saveCustomerBtn').style.display = 'none';
+        showBanner('✓ Email saved', 'success');
+      })
+      .catch(() => showBanner('✕ Failed to save email', 'fail'));
   }
 
   function saveNewCustomer(){
