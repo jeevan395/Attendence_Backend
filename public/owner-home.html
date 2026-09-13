@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="html5-qrcode.min.js"></script>
     <style>
     :root {
       --green: #16a34a;
@@ -23,7 +24,6 @@
       --line: #eceeec;
       --radius: 14px;
 
-      /* light stat-card palette */
       --blue-bg: #eef4ff;
       --blue-ink: #3b6fd9;
       --orange-bg: #fff6ec;
@@ -33,557 +33,234 @@
       --red-bg: #fdefef;
       --red-ink: #d9605f;
 
-      /* page-width breakpoints, used in JS-free media queries below */
       --content-max: 1180px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); }
+    a { text-decoration: none; color: inherit; }
 
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-    }
+    .app { display: flex; min-height: 100vh; }
 
-    body {
-      background: var(--bg);
-      font-family: 'Inter', sans-serif;
-      color: var(--ink);
-    }
-
-    a {
-      text-decoration: none;
-      color: inherit;
-    }
-
-    /* ============ APP SHELL ============ */
-    .app {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    /* ---- Sidebar (tablet landscape / laptop / desktop) ---- */
     .sidebar {
-      display: none;
-      flex-direction: column;
-      width: 220px;
-      flex-shrink: 0;
-      background: var(--card);
-      border-right: 1px solid var(--line);
-      padding: 22px 14px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
+      display: none; flex-direction: column; width: 220px; flex-shrink: 0;
+      background: var(--card); border-right: 1px solid var(--line); padding: 22px 14px;
+      position: sticky; top: 0; height: 100vh;
     }
-
-    .sidebar .brand {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 800;
-      font-size: 16px;
-      padding: 0 10px 20px;
-    }
-
+    .sidebar .brand { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; padding: 0 10px 20px; }
     .sidebar .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 11px 12px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      margin-bottom: 2px;
+      display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 2px;
     }
+    .sidebar .nav-item.active { background: var(--green-soft); color: var(--green-dark); }
+    .sidebar .nav-item svg { flex-shrink: 0; }
 
-    .sidebar .nav-item.active {
-      background: var(--green-soft);
-      color: var(--green-dark);
-    }
+    .main { flex: 1; min-width: 0; padding-bottom: 82px; }
+    .content { max-width: var(--content-max); margin: 0 auto; padding: 0 0 24px; }
 
-    .sidebar .nav-item svg {
-      flex-shrink: 0;
-    }
-
-    /* ---- Main column ---- */
-    .main {
-      flex: 1;
-      min-width: 0;
-      padding-bottom: 82px;
-      /* room for mobile bottom nav */
-    }
-
-    .content {
-      max-width: var(--content-max);
-      margin: 0 auto;
-      padding: 0 0 24px;
-    }
-
-    /* ============ HEADER ============ */
-    .header {
-      background: var(--card);
-      padding: 18px 18px 14px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .header-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .greeting-label {
-      font-size: 12.5px;
-      color: var(--ink-soft);
-      margin: 0 0 2px;
-    }
-
-    .biz-name {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 800;
-      font-size: 19px;
-      margin: 0;
-      line-height: 1.25;
-    }
-
-    .owner-line {
-      font-size: 12.5px;
-      color: var(--ink-soft);
-      margin-top: 3px;
-    }
-
+    .header { background: var(--card); padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .greeting-label { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 2px; }
+    .biz-name { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 19px; margin: 0; line-height: 1.25; }
+    .owner-line { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
     .shop-badge {
-      background: var(--green-soft);
-      color: var(--green-dark);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 8px;
-      white-space: nowrap;
-      height: fit-content;
+      background: var(--green-soft); color: var(--green-dark); font-size: 12px; font-weight: 700;
+      padding: 6px 10px; border-radius: 8px; white-space: nowrap; height: fit-content;
     }
 
-    .search-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
+    .search-row { display: flex; gap: 8px; margin-top: 14px; position: relative; }
     .search-box {
-      flex: 1;
-      max-width: 520px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 11px 12px;
+      flex: 1; max-width: 520px; display: flex; align-items: center; gap: 8px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
     }
-
-    .search-box input {
-      border: none;
-      background: none;
-      outline: none;
-      font-family: 'Inter', sans-serif;
-      font-size: 14px;
-      width: 100%;
-      color: var(--ink);
-    }
-
-    .search-box svg {
-      flex-shrink: 0;
-      color: var(--ink-soft);
-    }
-
+    .search-box input { border: none; background: none; outline: none; font-family: 'Inter', sans-serif; font-size: 14px; width: 100%; color: var(--ink); }
+    .search-box svg { flex-shrink: 0; color: var(--ink-soft); }
     .scan-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: var(--green);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      border: none;
-      cursor: pointer;
+      width: 42px; height: 42px; border-radius: 12px; background: var(--green);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: none; cursor: pointer;
     }
 
-    /* ============ SECTIONS ============ */
-    .section {
-      padding: 16px 18px 0;
-    }
-
+    .section { padding: 16px 18px 0; }
     .section-title {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 700;
-      font-size: 14.5px;
-      margin: 0 0 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14.5px; margin: 0 0 10px;
+      display: flex; justify-content: space-between; align-items: center;
     }
+    .section-title .sub { font-family: 'Inter', sans-serif; font-weight: 500; font-size: 11.5px; color: var(--ink-soft); }
 
-    .section-title .sub {
-      font-family: 'Inter', sans-serif;
-      font-weight: 500;
-      font-size: 11.5px;
-      color: var(--ink-soft);
-    }
-
-    /* ---- Stat cards (lighter colors) ---- */
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 9px;
-    }
-
-    .stat-box {
-      border-radius: 13px;
-      padding: 11px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .stat-box { border-radius: 13px; padding: 11px 12px; display: flex; flex-direction: column; gap: 7px; }
     .stat-icon {
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
       background: rgba(255, 255, 255, 0.65);
     }
+    .stat-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+    .stat-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; line-height: 1; white-space: nowrap; }
+    .stat-label { font-size: 10.5px; font-weight: 600; opacity: 0.85; line-height: 1.25; }
 
-    .stat-value {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 800;
-      font-size: 18px;
-      line-height: 1;
-    }
+    .stat-blue { background: var(--blue-bg); }
+    .stat-blue .stat-value, .stat-blue .stat-label { color: var(--blue-ink); }
+    .stat-orange { background: var(--orange-bg); }
+    .stat-orange .stat-value, .stat-orange .stat-label { color: var(--orange-ink); }
+    .stat-purple { background: var(--purple-bg); }
+    .stat-purple .stat-value, .stat-purple .stat-label { color: var(--purple-ink); }
+    .stat-red { background: var(--red-bg); }
+    .stat-red .stat-value, .stat-red .stat-label { color: var(--red-ink); }
 
-    .stat-label {
-      font-size: 10.5px;
-      font-weight: 600;
-      opacity: 0.85;
-      line-height: 1.25;
-    }
-
-    .stat-blue {
-      background: var(--blue-bg);
-    }
-
-    .stat-blue .stat-value,
-    .stat-blue .stat-label {
-      color: var(--blue-ink);
-    }
-
-    .stat-orange {
-      background: var(--orange-bg);
-    }
-
-    .stat-orange .stat-value,
-    .stat-orange .stat-label {
-      color: var(--orange-ink);
-    }
-
-    .stat-purple {
-      background: var(--purple-bg);
-    }
-
-    .stat-purple .stat-value,
-    .stat-purple .stat-label {
-      color: var(--purple-ink);
-    }
-
-    .stat-red {
-      background: var(--red-bg);
-    }
-
-    .stat-red .stat-value,
-    .stat-red .stat-label {
-      color: var(--red-ink);
-    }
-
-    /* ---- Profit & Loss ---- */
-
-    .pl-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-
-    .pl-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-    }
-
-    .pl-row .lbl {
-      color: var(--ink-soft);
-    }
-
-    .pl-row .val {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .pl-divider {
-      height: 1px;
-      background: var(--line);
-      margin: 2px 0;
-    }
-
-    .pl-net {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .pl-net .lbl {
-      font-weight: 700;
-      font-size: 13.5px;
-      color: var(--ink);
-    }
-
-    .pl-net .val {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 800;
-      font-size: 20px;
-      color: var(--green-dark);
-    }
-    .pl-net-value {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 800;
-      font-size: 17px;
-      color: var(--green-dark);
-    }
-
-    .pl-stacked-wrap {
-      margin-top: 14px;
-    }
-
-    .pl-stacked-bar {
-      display: flex;
-      width: 100%;
-      height: 14px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: #f2f2f2;
-      box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
-    }
-
-    .seg-cogs {
-      background: linear-gradient(90deg, #f7b26b, #f0955b);
-    }
-
-    .seg-net {
-      background: linear-gradient(90deg, #6fce8a, #3fae63);
-    }
-
-    .pl-legend {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 8px;
-      font-size: 11px;
-      color: #444;
-    }
-
-    .pl-legend .item {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .pl-legend .dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-
-    .pl-legend .pct {
-      color: #666;
-      margin-left: 3px;
-    }
-
+    .pl-rows { display: flex; flex-direction: column; gap: 11px; }
+    .pl-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .pl-row .lbl { color: var(--ink-soft); }
+    .pl-row .val { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14px; }
+    .pl-divider { height: 1px; background: var(--line); margin: 2px 0; }
+    .pl-net { display: flex; justify-content: space-between; align-items: center; }
+    .pl-net .lbl { font-weight: 700; font-size: 13.5px; color: var(--ink); }
+    .pl-net-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 17px; color: var(--green-dark); }
+    .pl-stacked-wrap { margin-top: 14px; }
+    .pl-stacked-bar { display: flex; width: 100%; height: 14px; border-radius: 999px; overflow: hidden; background: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,0.04); }
+    .seg-cogs { background: linear-gradient(90deg, #f7b26b, #f0955b); }
+    .seg-net { background: linear-gradient(90deg, #6fce8a, #3fae63); }
+    .pl-legend { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #444; }
+    .pl-legend .item { display: flex; align-items: center; gap: 5px; }
+    .pl-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+    .pl-legend .pct { color: #666; margin-left: 3px; }
     .pl-note {
-      margin-top: 12px;
-      background: linear-gradient(135deg, #eafaf0, #f2fbf5);
-      color: #3a8a56;
-      font-size: 11px;
-      padding: 9px 11px;
-      border-radius: 10px;
-      line-height: 1.4;
-      border: 1px solid #dcf3e3;
-    }
-    /* ---- Quick actions ---- */
-    .action-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      margin-top: 12px; background: linear-gradient(135deg, #eafaf0, #f2fbf5); color: #3a8a56;
+      font-size: 11px; padding: 9px 11px; border-radius: 10px; line-height: 1.4; border: 1px solid #dcf3e3;
     }
 
+    .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .action-tile {
-      border-radius: 14px;
-      padding: 14px 6px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      text-align: center;
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
+      border-radius: 14px; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center;
+      gap: 8px; text-align: center; border: none; cursor: pointer; font-family: inherit;
     }
+    .action-icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.65); }
+    .action-label { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+    .act-green { background: var(--green-soft); }
+    .act-green .action-label { color: var(--green-dark); }
+    .act-blue { background: var(--blue-bg); }
+    .act-blue .action-label { color: var(--blue-ink); }
+    .act-orange { background: var(--orange-bg); }
+    .act-orange .action-label { color: var(--orange-ink); }
+    .act-purple { background: var(--purple-bg); }
+    .act-purple .action-label { color: var(--purple-ink); }
+    .act-teal { background: #e6f7f5; }
+    .act-teal .action-label { color: #12897d; }
+    .act-red { background: var(--red-bg); }
+    .act-red .action-label { color: var(--red-ink); }
 
-    .action-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.65);
-    }
-
-    .action-label {
-      font-size: 11.5px;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    .act-green {
-      background: var(--green-soft);
-    }
-
-    .act-green .action-label {
-      color: var(--green-dark);
-    }
-
-    .act-blue {
-      background: var(--blue-bg);
-    }
-
-    .act-blue .action-label {
-      color: var(--blue-ink);
-    }
-
-    .act-orange {
-      background: var(--orange-bg);
-    }
-
-    .act-orange .action-label {
-      color: var(--orange-ink);
-    }
-
-    .act-purple {
-      background: var(--purple-bg);
-    }
-
-    .act-purple .action-label {
-      color: var(--purple-ink);
-    }
-
-    .act-teal {
-      background: #e6f7f5;
-    }
-
-    .act-teal .action-label {
-      color: #12897d;
-    }
-
-    .act-red {
-      background: var(--red-bg);
-    }
-
-    .act-red .action-label {
-      color: var(--red-ink);
-    }
-
-    /* ============ MOBILE BOTTOM NAV ============ */
     .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--card);
-      border-top: 1px solid var(--line);
-      display: flex;
-      justify-content: space-around;
-      padding: 9px 4px 10px;
-      z-index: 50;
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--line);
+      display: flex; justify-content: space-around; padding: 9px 4px 10px; z-index: 50;
     }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 10.5px; font-weight: 600; }
+    .nav-item.active { color: var(--green); }
 
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      color: var(--ink-soft);
-      font-size: 10.5px;
-      font-weight: 600;
-    }
-
-    .nav-item.active {
-      color: var(--green);
-    }
-
-    /* ======================================================
-     RESPONSIVE BREAKPOINTS
-     Mobile  : < 640px   -> stacked, bottom nav (default above)
-     Tablet  : 640–1023px -> 4-across stat cards, bottom nav stays
-     Laptop+ : >= 1024px  -> sidebar nav, bottom nav hidden, wider grids
-  ====================================================== */
-
-    /* Tablet and up: stat cards go 4-across, actions get more room */
     @media (min-width:640px) {
-      .stat-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-
-      .action-grid {
-        grid-template-columns: repeat(6, 1fr);
-      }
-
-      .content {
-        padding-bottom: 0;
-      }
+      .stat-grid { grid-template-columns: repeat(4, 1fr); }
+      .action-grid { grid-template-columns: repeat(6, 1fr); }
+      .content { padding-bottom: 0; }
     }
-
-    /* Laptop / desktop: sidebar replaces bottom nav, content gets side padding */
     @media (min-width:1024px) {
-      .sidebar {
-        display: flex;
-      }
-
-      .main {
-        padding-bottom: 0;
-      }
-
-      .bottom-nav {
-        display: none;
-      }
-
-      .header {
-        padding: 22px 32px 18px;
-        border-radius: 0;
-      }
-
-      .section {
-        padding: 20px 32px 0;
-      }
-
-      .search-box {
-        max-width: 420px;
-      }
+      .sidebar { display: flex; }
+      .main { padding-bottom: 0; }
+      .bottom-nav { display: none; }
+      .header { padding: 22px 32px 18px; border-radius: 0; }
+      .section { padding: 20px 32px 0; }
+      .search-box { max-width: 420px; }
     }
+
+    /* -------- Product detail search result panel -------- */
+    .result-panel { display: none; margin-top: 14px; }
+    .result-panel.show { display: block; }
+    .result-not-found {
+      background: var(--orange-bg); color: var(--orange-ink); font-size: 13px; padding: 12px 14px;
+      border-radius: 10px; margin-top: 14px; display: none;
+    }
+    .result-not-found.show { display: block; }
+    .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .result-head { display: flex; gap: 14px; align-items: center; padding: 16px 18px; background: var(--bg); }
+    .result-thumb {
+      width: 60px; height: 60px; border-radius: 12px; background-size: cover; background-position: center;
+      background-color: var(--line); flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .result-info { flex: 1; min-width: 0; }
+    .result-name { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 15.5px; margin: 0; }
+    .result-barcode { font-size: 12px; color: var(--ink-soft); margin: 3px 0 0; font-family: monospace; }
+    .result-tags { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+    .result-tag { font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+    .result-tag.expiring { background: var(--red-bg); color: var(--red-ink); }
+    .result-tag.fast { background: var(--blue-bg); color: var(--blue-ink); }
+    .result-body { padding: 16px 18px; }
+    .result-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .result-stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+    .result-stat .rs-label { font-size: 11px; color: var(--ink-soft); margin: 0; }
+    .result-stat .rs-value { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 16px; margin: 3px 0 0; }
+    .insight-box {
+      margin-top: 14px; background: var(--blue-bg); border-radius: 10px; padding: 10px 12px;
+      display: flex; gap: 10px; align-items: flex-start; font-size: 12px;
+    }
+    .insight-box .it { font-weight: 700; color: var(--blue-ink); margin: 0; font-size: 12.5px; }
+    .insight-box .id { color: var(--ink-soft); margin: 3px 0 0; font-size: 11.5px; }
+    .batch-list { margin-top: 14px; }
+    .batch-list .bl-title { font-size: 12px; color: var(--ink-soft); margin: 0 0 6px; font-weight: 600; }
+    .batch-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
+      background: var(--bg); border-radius: 8px; margin-bottom: 6px; font-size: 12.5px;
+    }
+    .batch-row .b-code { font-family: monospace; }
+    .batch-row .b-days.warn { color: var(--orange-ink); }
+    .batch-row .b-days.ok { color: var(--green-dark); }
+    .batch-row .b-days.bad { color: var(--red-ink); }
+
+    .chart-section { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .chart-head p { font-size: 13px; color: var(--ink-soft); margin: 0; }
+    .range-input-row { display: flex; align-items: center; gap: 6px; }
+    .range-input-row input {
+      width: 70px; font-size: 12px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px;
+      font-family: 'Inter', sans-serif; background: var(--bg);
+    }
+    .range-input-row button {
+      font-size: 11.5px; padding: 7px 12px; border-radius: 8px; border: none; background: var(--ink);
+      color: #fff; font-weight: 600; cursor: pointer;
+    }
+    #chartLabels { display: flex; justify-content: space-between; margin-top: 6px; }
+    #chartLabels span { font-size: 10px; color: var(--ink-soft); }
+    .range-caption { font-size: 11px; color: var(--ink-soft); margin: 6px 0 14px; }
+
+    .totals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .totals-grid .t-box { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+    .totals-grid .t-box .t-label { font-size: 11px; color: var(--ink-soft); margin: 0; }
+    .totals-grid .t-box .t-value { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 15px; margin: 3px 0 0; }
+    .totals-grid .t-box.profit .t-value { color: var(--green-dark); }
+
+    .result-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 16px; }
+    .result-actions button {
+      font-size: 13px; font-weight: 700; padding: 11px; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--card); cursor: pointer; color: var(--ink);
+    }
+    .result-actions button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    /* -------- Camera scan modal (same as stock-add.html) -------- */
+    .cam-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 300; align-items: center; justify-content: center; }
+    .cam-overlay.show { display: flex; }
+    .cam-sheet { background: var(--card); width: 380px; max-width: 94vw; border-radius: 18px; padding: 14px; box-shadow: 0 10px 34px rgba(0,0,0,0.28); border: 1px solid var(--line); }
+    .cam-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cam-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+    .cam-close { background: var(--bg); border: none; width: 30px; height: 30px; border-radius: 9px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
+    #reader-wrap { width: 100%; height: 230px; border-radius: 12px; overflow: hidden; margin: 0 auto; position: relative; background: #111; }
+    #reader { width: 100%; height: 230px; margin: 0; position: relative; background: #111; }
+    #reader video { object-fit: cover; position: relative !important; z-index: 1 !important; display: block !important; width: 100% !important; height: 100% !important; }
+    #reader-wrap .scan-target { position: absolute !important; left: 6px !important; right: 6px !important; top: 50% !important; transform: translateY(-50%) !important; width: auto !important; height: 180px !important; border: 2px solid #ffffff !important; border-radius: 10px !important; pointer-events: none !important; z-index: 20 !important; box-sizing: border-box !important; }
+    #reader__scan_region { border: none !important; }
+    #reader__scan_region img { display: none !important; }
+    #reader__dashboard_section_csr, #reader__dashboard { display: none !important; }
+    #qr-shaded-region { display: none !important; }
+    .cam-controls { display: flex; gap: 8px; margin-top: 10px; }
+    .cam-btn { flex: 1; padding: 11px; border-radius: 12px; border: none; font-weight: 700; font-size: 12.5px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .cam-btn.flash { background: var(--green); color: #fff; }
+    .cam-btn.switch { background: #fff; color: var(--blue-ink); border: 1.5px solid var(--blue-ink); }
+    .scan-status { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 10px; }
 
     </style>
   </head>
@@ -591,43 +268,26 @@
   <body>
     <div class="app">
 
-      <!-- Sidebar: shown from 1024px up -->
       <nav class="sidebar">
         <p class="brand">Devi Paper Plates</p>
         <a class="nav-item active" href="#">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-            <path d="M3 11l9-8 9 8" />
-            <path d="M5 10v10h14V10" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
           Home
         </a>
-        <a class="nav-item" href="#">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="7" width="18" height="13" rx="2" />
-            <path d="M16 3v4M8 3v4M3 11h18" />
-          </svg>
+        <a class="nav-item" href="stock-add.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg>
           Stock
         </a>
         <a class="nav-item" href="#">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 3v18h18" />
-            <path d="M7 15l3-3 3 3 5-6" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 15l3-3 3 3 5-6" /></svg>
           Reports
         </a>
         <a class="nav-item" href="#">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
           Staff
         </a>
         <a class="nav-item" href="#">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="1" />
-            <circle cx="19" cy="12" r="1" />
-            <circle cx="5" cy="12" r="1" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
           More
         </a>
       </nav>
@@ -640,88 +300,135 @@
               <div>
                 <p class="greeting-label">Good afternoon,</p>
                 <p class="biz-name">Devi Paper Plates Mfg. Pvt. Ltd.</p>
-                <p class="owner-line">Jeevan Derangula · Owner</p>
+                <p class="owner-line" id="ownerLine">Owner</p>
               </div>
-              <div class="shop-badge">BSS001</div>
-            <button onclick="doLogout()" style="margin-left:8px;background:#fdefef;color:#d9605f;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Logout</button>
+              <div>
+                <span class="shop-badge" id="shopIdBadge">—</span>
+                <button onclick="doLogout()" style="margin-left:8px;background:#fdefef;color:#d9605f;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Logout</button>
+              </div>
             </div>
             <div class="search-row">
               <div class="search-box">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="11" cy="11" r="7" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <input type="text" placeholder="Search product or scan barcode">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                <input type="text" id="productSearchInput" placeholder="Search product or scan barcode" onkeyup="if(event.key==='Enter') searchProduct()">
               </div>
-              <button class="scan-btn" aria-label="Scan barcode">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                  <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" />
-                </svg>
+              <button class="scan-btn" aria-label="Scan barcode" onclick="openCamera()">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
               </button>
+            </div>
+
+            <div class="result-not-found" id="notFoundBox">No product found for that search. Try the full barcode or exact product name.</div>
+
+            <div class="result-panel" id="resultPanel">
+              <div class="result-card">
+                <div class="result-head">
+                  <div class="result-thumb" id="rThumb"></div>
+                  <div class="result-info">
+                    <p class="result-name" id="rName">—</p>
+                    <p class="result-barcode" id="rBarcode">—</p>
+                    <div class="result-tags" id="rTags"></div>
+                  </div>
+                </div>
+                <div class="result-body">
+                  <div class="result-stats">
+                    <div class="result-stat"><p class="rs-label">Stock left</p><p class="rs-value" id="rStock">—</p></div>
+                    <div class="result-stat"><p class="rs-label">Sold today</p><p class="rs-value" id="rSoldToday">—</p></div>
+                    <div class="result-stat"><p class="rs-label">Purchase / Sell</p><p class="rs-value" id="rPrices" style="font-size:13.5px;">—</p></div>
+                    <div class="result-stat"><p class="rs-label">J1 / J2 split</p><p class="rs-value" id="rSplit" style="font-size:13.5px;">—</p></div>
+                  </div>
+
+                  <div class="insight-box" id="insightBox" style="display:none;">
+                    <div>
+                      <p class="it" id="insightTitle">—</p>
+                      <p class="id" id="insightDesc">—</p>
+                    </div>
+                  </div>
+
+                  <div class="batch-list" id="batchList" style="display:none;">
+                    <p class="bl-title">Batches</p>
+                    <div id="batchRows"></div>
+                  </div>
+
+                  <div class="chart-section">
+                    <div class="chart-head">
+                      <p>Units sold</p>
+                      <div class="range-input-row">
+                        <input type="number" id="rangeDaysInput" min="1" placeholder="Days">
+                        <button onclick="loadSalesChart()">Go</button>
+                      </div>
+                    </div>
+                    <svg id="salesChart" viewBox="0 0 320 140" style="width:100%;height:140px;" role="img" aria-label="Units sold over selected range">
+                      <polyline id="salesLine" fill="none" stroke="#3b6fd9" stroke-width="2"></polyline>
+                      <g id="salesDots"></g>
+                      <g id="salesValueLabels"></g>
+                    </svg>
+                    <div id="chartLabels"></div>
+                    <p class="range-caption" id="rangeCaption">Showing last 7 days</p>
+
+                    <div class="totals-grid">
+                      <div class="t-box"><p class="t-label">Total units sold</p><p class="t-value" id="tUnits">—</p></div>
+                      <div class="t-box"><p class="t-label">Revenue generated</p><p class="t-value" id="tRevenue">—</p></div>
+                      <div class="t-box"><p class="t-label">Cost of units sold</p><p class="t-value" id="tCost">—</p></div>
+                      <div class="t-box profit"><p class="t-label">Profit earned</p><p class="t-value" id="tProfit">—</p></div>
+                    </div>
+                  </div>
+
+                  <div class="result-actions">
+                    <button class="primary" onclick="goToStockAdd()">Add stock</button>
+                    <button onclick="goToStockAdd()">Edit product</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Today's activity: 4 light-colored cards -->
           <div class="section">
             <p class="section-title">Today's activity <span class="sub">Sample data</span></p>
             <div class="stat-grid">
 
               <div class="stat-box stat-blue">
                 <div class="stat-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                    <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" />
-                    <path d="M4 6v12a2 2 0 0 0 2 2h14v-4" />
-                  </svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" /><path d="M4 6v12a2 2 0 0 0 2 2h14v-4" /></svg>
                 </div>
-                <div>
-                  <p class="stat-value" id="statProductsSold">128</p>
+                <div class="stat-row">
                   <p class="stat-label">Products sold today</p>
+                  <p class="stat-value" id="statProductsSold">0</p>
                 </div>
               </div>
 
               <div class="stat-box stat-orange">
                 <div class="stat-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M22 11l-2 2-1-1" />
-                  </svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 11l-2 2-1-1" /></svg>
                 </div>
-                <div>
-                  <p class="stat-value" id="statStaffAttendance">3 / 1</p>
-                  <p class="stat-label">Staff login / logout</p>
+                <div class="stat-row">
+                  <p class="stat-label">Staff logged in / total staff</p>
+                  <p class="stat-value" id="statStaffAttendance">0 / 0</p>
                 </div>
               </div>
 
               <div class="stat-box stat-purple">
                 <div class="stat-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 21v-1a8 8 0 0 1 16 0v1" />
-                  </svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg>
                 </div>
-                <div>
-                  <p class="stat-value" id="statUniqueCustomers">7</p>
+                <div class="stat-row">
                   <p class="stat-label">Unique customers today</p>
+                  <p class="stat-value" id="statUniqueCustomers">0</p>
                 </div>
               </div>
 
               <div class="stat-box stat-red">
                 <div class="stat-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                    <path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" />
-                  </svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" /></svg>
                 </div>
-                <div>
-                  <p class="stat-value" id="statExpiring">5</p>
+                <div class="stat-row">
                   <p class="stat-label">Batches expiring in 10 days</p>
+                  <p class="stat-value" id="statExpiring">0</p>
                 </div>
               </div>
 
             </div>
           </div>
 
-                    <!-- Profit & Loss -->
           <div class="section">
             <p class="section-title">Profit &amp; Loss <span class="sub">Today</span></p>
             <div class="pl-card">
@@ -749,53 +456,37 @@
             </div>
           </div>
 
-          <!-- Quick actions -->
           <div class="section" style="padding-bottom:20px;">
             <p class="section-title">Quick actions</p>
             <div class="action-grid">
 
               <button class="action-tile act-green" onclick="location.href='product-add.html'">
-                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f7c39" stroke-width="2">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg></div>
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f7c39" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></div>
                 <p class="action-label">Add Product</p>
               </button>
 
               <button class="action-tile act-blue" onclick="location.href='stock-add.html'">
-                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2">
-                    <rect x="3" y="7" width="18" height="13" rx="2" />
-                    <path d="M16 3v4M8 3v4M3 11h18" />
-                  </svg></div>
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg></div>
                 <p class="action-label">Add Stock</p>
               </button>
 
               <button class="action-tile act-orange" onclick="location.href='stock-new.html'">
-                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2">
-                    <path d="M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                  </svg></div>
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2"><path d="M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>
                 <p class="action-label">New Stock</p>
               </button>
 
               <button class="action-tile act-purple" onclick="location.href='customers.html'">
-                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a5fd6" stroke-width="2">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                  </svg></div>
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a5fd6" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg></div>
                 <p class="action-label">Customers</p>
               </button>
 
               <button class="action-tile act-teal" onclick="location.href='reports.html'">
-                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#12897d" stroke-width="2">
-                    <path d="M3 3v18h18" />
-                    <path d="M7 15l3-3 3 3 5-6" />
-                  </svg></div>
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#12897d" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 15l3-3 3 3 5-6" /></svg></div>
                 <p class="action-label">Reports</p>
               </button>
 
               <button class="action-tile act-red" onclick="location.href='expiry.html'">
-                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d9605f" stroke-width="2">
-                    <path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" />
-                  </svg></div>
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d9605f" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" /></svg></div>
                 <p class="action-label">Expiry Alerts</p>
               </button>
 
@@ -805,55 +496,79 @@
         </div>
       </div>
 
-      <!-- Mobile / tablet-portrait bottom nav (hidden at >=1024px) -->
       <div class="bottom-nav">
         <div class="nav-item active">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-            <path d="M3 11l9-8 9 8" />
-            <path d="M5 10v10h14V10" />
-          </svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
           Home
         </div>
-        <div class="nav-item">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="7" width="18" height="13" rx="2" />
-            <path d="M16 3v4M8 3v4M3 11h18" />
-          </svg>
+        <div class="nav-item" onclick="location.href='stock-add.html'">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg>
           Stock
         </div>
         <div class="nav-item">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 3v18h18" />
-            <path d="M7 15l3-3 3 3 5-6" />
-          </svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 15l3-3 3 3 5-6" /></svg>
           Reports
         </div>
         <div class="nav-item">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
           Staff
         </div>
         <div class="nav-item">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="1" />
-            <circle cx="19" cy="12" r="1" />
-            <circle cx="5" cy="12" r="1" />
-          </svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
           More
         </div>
       </div>
 
     </div>
+
+    <!-- Camera scan modal -->
+    <div class="cam-overlay" id="cameraModal">
+      <div class="cam-sheet">
+        <div class="cam-head">
+          <h3>Scan barcode</h3>
+          <button class="cam-close" onclick="closeCamera()" aria-label="Close">✕</button>
+        </div>
+        <div id="reader-wrap">
+          <div id="reader"></div>
+          <div class="scan-target"></div>
+        </div>
+        <div class="cam-controls">
+          <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+            <span id="flashBtnLabel">Flash</span>
+          </button>
+          <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">Switch camera</button>
+        </div>
+        <p class="scan-status" id="scanStatus">Point at a barcode</p>
+      </div>
+    </div>
+
 <script>
+  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+
+  // ---- Dynamic shop_id from login data, never hardcoded ----
+  function getLoginData(){
+    try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
+    catch(e){ return {}; }
+  }
+  const loginData = getLoginData();
+  const SHOP_ID = (loginData.shop_id || 'BSS001').toUpperCase();
+
+  document.getElementById('shopIdBadge').textContent = SHOP_ID;
+  document.getElementById('ownerLine').textContent =
+    (loginData.emp_name || 'Owner') + ' · ' + (loginData.role || 'Owner');
+
+  let currentProduct = null; // holds looked-up product+stock data
+
+  document.addEventListener('DOMContentLoaded', loadOwnerHome);
+
   function loadOwnerHome() {
-    fetch('/api/owner-home-summary?shop_id=BSS001')
+    fetch(`${API_BASE}/owner-home-summary?shop_id=${SHOP_ID}`)
       .then(r => r.json())
       .then(data => {
         document.getElementById('statProductsSold').textContent = data.productsSoldToday;
         document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
-        document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.notLoggedIn;
+        document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.totalStaff;
         document.getElementById('statExpiring').textContent = data.batchesExpiring;
 
         document.getElementById('plRevenue').textContent = '₹' + data.plRevenue.toLocaleString('en-IN');
@@ -871,23 +586,497 @@
       })
       .catch(err => console.error('Failed to load owner home summary:', err));
   }
-async function doLogout(){
-  const data = JSON.parse(localStorage.getItem('loginData') || '{}');
-  if(data.role === 'Employee'){
-    try{
-      await fetch('https://attendence-backend-c50y.onrender.com/api/stock/logout', {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ emp_id: data.emp_id })
-      });
-    }catch(e){ console.error('Logout call failed', e); }
+
+  async function doLogout(){
+    if(loginData.role === 'Employee'){
+      try{
+        await fetch(`${API_BASE}/stock/logout`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ emp_id: loginData.emp_id })
+        });
+      }catch(e){ console.error('Logout call failed', e); }
+    }
+    localStorage.removeItem('loginData');
+    window.location.href = 'index.html';
   }
-  localStorage.removeItem('loginData');
-  window.location.href = 'index.html';
-}
+
+  // ================= Product search / detail panel =================
+
+  function daysLeft(expireDate){
+    if(!expireDate) return null;
+    const d = new Date(expireDate);
+    const now = new Date();
+    return Math.floor((d - now) / (1000*60*60*24));
+  }
+
+  async function searchProduct(){
+    const term = document.getElementById('productSearchInput').value.trim();
+    document.getElementById('notFoundBox').classList.remove('show');
+    document.getElementById('resultPanel').classList.remove('show');
+    if(!term) return;
+
+    try {
+      // Step 1: try direct barcode lookup first (products API keyed by exact barcode)
+      let productInfo = null;
+      let barcode = term;
+
+      const prodRes = await fetch(`${API_BASE}/products/${encodeURIComponent(term)}?shop_id=${SHOP_ID}`);
+      if(prodRes.ok){
+        const prodData = await prodRes.json();
+        if(prodData.found){ productInfo = prodData.product; barcode = prodData.product.barcode; }
+      }
+
+      // Step 2: if not found by barcode, search stock entries by product name to find the barcode
+      let stockRows = [];
+      const stockRes = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(term)}`);
+      if(stockRes.ok){
+        stockRows = await stockRes.json();
+        if(!Array.isArray(stockRows)) stockRows = [];
+      }
+
+      if(!productInfo && stockRows.length === 0){
+        document.getElementById('notFoundBox').classList.add('show');
+        return;
+      }
+
+      if(!productInfo && stockRows.length > 0){
+        barcode = stockRows[0].barcode;
+        // fetch product info for this real barcode too, for accurate image/prices
+        const prodRes2 = await fetch(`${API_BASE}/products/${encodeURIComponent(barcode)}?shop_id=${SHOP_ID}`);
+        if(prodRes2.ok){
+          const prodData2 = await prodRes2.json();
+          if(prodData2.found) productInfo = prodData2.product;
+        }
+      }
+
+      // if productInfo found but no stock rows yet, fetch stock filtered by its barcode
+      if(stockRows.length === 0 && barcode){
+        const stockRes2 = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(barcode)}`);
+        if(stockRes2.ok){
+          const rows2 = await stockRes2.json();
+          if(Array.isArray(rows2)) stockRows = rows2.filter(r => r.barcode === barcode);
+        }
+      } else {
+        stockRows = stockRows.filter(r => r.barcode === barcode);
+      }
+
+      renderResult(barcode, productInfo, stockRows);
+      await loadSalesChart();
+
+    } catch(err){
+      console.error('Product search failed', err);
+      document.getElementById('notFoundBox').classList.add('show');
+      document.getElementById('notFoundBox').textContent = 'Could not reach the server. Check your connection.';
+    }
+  }
+
+  function renderResult(barcode, productInfo, stockRows){
+    const name = productInfo ? productInfo.product_name : (stockRows[0] ? stockRows[0].product_name : 'Unknown product');
+    const image = productInfo ? productInfo.product_image : (stockRows[0] ? stockRows[0].Product_Image : '');
+    const sellPrice = productInfo ? Number(productInfo.selling_price) : (stockRows[0] ? Number(stockRows[0].selling_price) : 0);
+    const purchasePrice = productInfo ? Number(productInfo.purchasing_price) : (stockRows[0] ? Number(stockRows[0].purchasing_price) : 0);
+
+    const totalAvailable = stockRows.reduce((s,r)=> s + (Number(r.available_qty)||0), 0);
+    const totalJ1 = stockRows.reduce((s,r)=> s + (Number(r.j1)||0), 0);
+    const totalJ2 = stockRows.reduce((s,r)=> s + (Number(r.j2)||0), 0);
+
+    currentProduct = { barcode, name, sellPrice, purchasePrice };
+
+    document.getElementById('rThumb').style.backgroundImage = image ? `url('${image}')` : '';
+    document.getElementById('rName').textContent = name;
+    document.getElementById('rBarcode').textContent = barcode;
+    document.getElementById('rStock').textContent = totalAvailable + ' units';
+    document.getElementById('rPrices').textContent = `₹${purchasePrice.toFixed(2)} / ₹${sellPrice.toFixed(2)}`;
+    document.getElementById('rSplit').textContent = `${totalJ1} / ${totalJ2}`;
+    document.getElementById('rSoldToday').textContent = '—'; // filled by loadSalesChart
+
+    // tags: expiring soon if any active batch expiring within 7 days
+    const tagsEl = document.getElementById('rTags');
+    tagsEl.innerHTML = '';
+    const expiringSoon = stockRows.some(r => {
+      const dl = daysLeft(r.expire_date);
+      return dl !== null && dl >= 0 && dl <= 7 && r.batch_status !== 'REMOVED';
+    });
+    if(expiringSoon){
+      tagsEl.innerHTML += '<span class="result-tag expiring">Expiring soon</span>';
+    }
+
+    // batch list
+    const batchListEl = document.getElementById('batchList');
+    const batchRowsEl = document.getElementById('batchRows');
+    if(stockRows.length > 0){
+      batchListEl.style.display = 'block';
+      batchRowsEl.innerHTML = stockRows.map(r => {
+        const dl = daysLeft(r.expire_date);
+        let cls = 'ok', txt = dl !== null ? dl + 'd left' : '—';
+        if(dl !== null && dl < 0){ cls = 'bad'; txt = 'Expired'; }
+        else if(dl !== null && dl <= 7){ cls = 'warn'; }
+        return `<div class="batch-row">
+          <span class="b-code">${r.batch_no}</span>
+          <span>${Number(r.available_qty)||0} left</span>
+          <span class="b-days ${cls}">${txt}</span>
+        </div>`;
+      }).join('');
+    } else {
+      batchListEl.style.display = 'none';
+    }
+
+    document.getElementById('resultPanel').classList.add('show');
+  }
+
+  function goToStockAdd(){
+    if(currentProduct && currentProduct.barcode){
+      window.location.href = `stock-add.html?barcode=${encodeURIComponent(currentProduct.barcode)}`;
+    } else {
+      window.location.href = 'stock-add.html';
+    }
+  }
+
+  // ================= Sales chart: real data from /api/sales =================
+
+  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function fmtDate(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+
+  async function loadSalesChart(){
+    if(!currentProduct) return;
+    let n = parseInt(document.getElementById('rangeDaysInput').value, 10);
+    if(!n || n < 1) n = 7;
+
+    const today = new Date();
+    const fromDate = new Date(today);
+    fromDate.setDate(fromDate.getDate() - (n - 1));
+
+    try {
+      const res = await fetch(`${API_BASE}/sales?shop_id=${SHOP_ID}&product=${encodeURIComponent(currentProduct.name)}&from=${fmtDate(fromDate)}&to=${fmtDate(today)}`);
+      const json = await res.json();
+      const rows = Array.isArray(json.data) ? json.data : [];
+
+      // bucket rows into groups depending on n (days / months / years)
+      let mode, buckets, labels;
+      if(n <= 7){
+        mode = 'days';
+        buckets = []; labels = [];
+        for(let i=n-1;i>=0;i--){
+          const d = new Date(today); d.setDate(d.getDate()-i);
+          buckets.push({ key: fmtDate(d), qty: 0, revenue: 0, cost: 0 });
+          labels.push(dayNames[d.getDay()]);
+        }
+        rows.forEach(r => {
+          const key = fmtDate(new Date(r.dateTime));
+          const b = buckets.find(x => x.key === key);
+          if(b){ b.qty += r.quantity; b.revenue += r.totalAmount; b.cost += (currentProduct.purchasePrice * r.quantity); }
+        });
+      } else if(n <= 365){
+        mode = 'months';
+        const months = Math.max(2, Math.round(n/30));
+        buckets = []; labels = [];
+        for(let j=months-1;j>=0;j--){
+          const d = new Date(today); d.setMonth(d.getMonth()-j);
+          buckets.push({ key: d.getFullYear()+'-'+d.getMonth(), qty: 0, revenue: 0, cost: 0 });
+          labels.push(monthNames[d.getMonth()]);
+        }
+        rows.forEach(r => {
+          const d = new Date(r.dateTime);
+          const key = d.getFullYear()+'-'+d.getMonth();
+          const b = buckets.find(x => x.key === key);
+          if(b){ b.qty += r.quantity; b.revenue += r.totalAmount; b.cost += (currentProduct.purchasePrice * r.quantity); }
+        });
+      } else {
+        mode = 'years';
+        const years = Math.max(2, Math.round(n/365));
+        buckets = []; labels = [];
+        for(let k=years-1;k>=0;k--){
+          const d = new Date(today); d.setFullYear(d.getFullYear()-k);
+          buckets.push({ key: String(d.getFullYear()), qty: 0, revenue: 0, cost: 0 });
+          labels.push(String(d.getFullYear()));
+        }
+        rows.forEach(r => {
+          const key = String(new Date(r.dateTime).getFullYear());
+          const b = buckets.find(x => x.key === key);
+          if(b){ b.qty += r.quantity; b.revenue += r.totalAmount; b.cost += (currentProduct.purchasePrice * r.quantity); }
+        });
+      }
+
+      renderChart(buckets, labels, n);
+
+      // "sold today" from raw rows
+      const todayStr = fmtDate(today);
+      const soldToday = rows.filter(r => fmtDate(new Date(r.dateTime)) === todayStr)
+                             .reduce((s,r)=> s + r.quantity, 0);
+      document.getElementById('rSoldToday').textContent = soldToday + ' units';
+
+    } catch(err){
+      console.error('Sales chart load failed', err);
+    }
+  }
+
+  function renderChart(buckets, labels, n){
+    const line = document.getElementById('salesLine');
+    const dotsG = document.getElementById('salesDots');
+    const valLabelsG = document.getElementById('salesValueLabels');
+    const chartLabelsEl = document.getElementById('chartLabels');
+    const captionEl = document.getElementById('rangeCaption');
+
+    const data = buckets.map(b => b.qty);
+    const w = 320, h = 140, pad = 8, topPad = 22;
+    const max = Math.max.apply(null, data.concat([1]));
+    const min = Math.min.apply(null, data.concat([0]));
+    const range = (max - min) || 1;
+    const step = (w - pad*2) / (Math.max(data.length - 1, 1));
+
+    const pts = data.map((v,i) => {
+      const x = pad + i*step;
+      const y = topPad + (h - topPad - pad) - ((v - min)/range)*(h - topPad - pad*2);
+      return { x, y, v };
+    });
+
+    line.setAttribute('points', pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '));
+    dotsG.innerHTML = '';
+    valLabelsG.innerHTML = '';
+
+    const showEvery = data.length <= 14 ? 1 : Math.ceil(data.length / 10);
+    pts.forEach((p,i) => {
+      if(i % showEvery !== 0 && i !== pts.length-1) return;
+      const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('cx', p.x.toFixed(1));
+      c.setAttribute('cy', p.y.toFixed(1));
+      c.setAttribute('r', 2.5);
+      c.setAttribute('fill', '#3b6fd9');
+      dotsG.appendChild(c);
+
+      const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x', p.x.toFixed(1));
+      t.setAttribute('y', (p.y - 7).toFixed(1));
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', '9');
+      t.setAttribute('fill', '#3b6fd9');
+      t.textContent = p.v;
+      valLabelsG.appendChild(t);
+    });
+
+    chartLabelsEl.innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+
+    let modeText;
+    if(n <= 7) modeText = `Showing last ${n} days`;
+    else if(n <= 365) modeText = `Showing by month over ${n} days`;
+    else modeText = `Showing by year over ${n} days`;
+    captionEl.textContent = modeText;
+
+    const totalUnits = buckets.reduce((s,b)=> s + b.qty, 0);
+    const totalRevenue = buckets.reduce((s,b)=> s + b.revenue, 0);
+    const totalCost = buckets.reduce((s,b)=> s + b.cost, 0);
+    const totalProfit = totalRevenue - totalCost;
+
+    document.getElementById('tUnits').textContent = totalUnits + ' units';
+    document.getElementById('tRevenue').textContent = '₹' + Math.round(totalRevenue).toLocaleString('en-IN');
+    document.getElementById('tCost').textContent = '₹' + Math.round(totalCost).toLocaleString('en-IN');
+    document.getElementById('tProfit').textContent = '₹' + Math.round(totalProfit).toLocaleString('en-IN');
+
+    // insight box: compare first half vs second half of range
+    const insightBox = document.getElementById('insightBox');
+    if(data.length >= 4){
+      const mid = Math.floor(data.length/2);
+      const firstHalf = data.slice(0, mid).reduce((a,b)=>a+b,0);
+      const secondHalf = data.slice(mid).reduce((a,b)=>a+b,0);
+      if(firstHalf > 0){
+        const pctChange = Math.round(((secondHalf - firstHalf) / firstHalf) * 100);
+        if(Math.abs(pctChange) >= 10){
+          insightBox.style.display = 'flex';
+          document.getElementById('insightTitle').textContent = pctChange > 0 ? 'Sells faster than usual' : 'Sales slowing down';
+          document.getElementById('insightDesc').textContent =
+            `Selling ${Math.abs(pctChange)}% ${pctChange > 0 ? 'faster' : 'slower'} in the recent half of this period compared to the earlier half.`;
+        } else {
+          insightBox.style.display = 'none';
+        }
+      } else {
+        insightBox.style.display = 'none';
+      }
+    } else {
+      insightBox.style.display = 'none';
+    }
+  }
+
+  // ================= Camera scan (same logic as stock-add.html) =================
+  let html5QrCode = null;
+  let lastScannedCode = null;
+  let lastScanTime = 0;
+  let usingFacingMode = 'environment';
+  let flashOn = false;
+  let cameraList = [];
+  let cameraStarting = false;
+
+  const scanConfig = {
+    fps: 10,
+    qrbox: { width: 320, height: 180 },
+    disableFlip: false,
+    useBarCodeDetectorIfSupported: false,
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.CODE_93,
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.ITF,
+      Html5QrcodeSupportedFormats.CODABAR,
+      Html5QrcodeSupportedFormats.QR_CODE
+    ]
+  };
+
+  function chooseCameraDeviceId(devices, facing){
+    if (!devices || !devices.length) return null;
+    const list = devices.filter(d => d && (d.kind === 'videoinput' || !d.kind));
+    if (!list.length) return null;
+    if (facing === 'environment') {
+      const back = list.find(d => /back|rear|environment|world/i.test(d.label || ''));
+      if (back) return back.deviceId || back.id;
+      return list[list.length - 1].deviceId || list[list.length - 1].id;
+    } else {
+      const front = list.find(d => /front|user|facetime/i.test(d.label || ''));
+      if (front) return front.deviceId || front.id;
+      return list[0].deviceId || list[0].id;
+    }
+  }
+
+  async function getRealCameraList(){
+    let warmStream = null;
+    try { warmStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+    catch (e) { throw e; }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      cameraList = devices.filter(d => d.kind === 'videoinput');
+      return cameraList;
+    } finally {
+      if (warmStream) warmStream.getTracks().forEach(t => t.stop());
+    }
+  }
+
+  function openCamera(){
+    document.getElementById('cameraModal').classList.add('show');
+    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+    usingFacingMode = 'environment';
+    startCameraByFacing(usingFacingMode);
+  }
+
+  async function tryStartWithConstraint(constraint){
+    html5QrCode = new Html5Qrcode('reader');
+    await html5QrCode.start(
+      constraint,
+      scanConfig,
+      (decodedText) => {
+        const code = String(decodedText || '').trim();
+        if (!code) return;
+        const now = Date.now();
+        if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
+        lastScannedCode = code;
+        lastScanTime = now;
+        document.getElementById('productSearchInput').value = code;
+        if (navigator.vibrate) navigator.vibrate(80);
+        closeCamera();
+        searchProduct();
+      },
+      () => {}
+    );
+  }
+
+  async function startCameraByFacing(facing){
+    if (cameraStarting) return;
+    cameraStarting = true;
+    try {
+      if (html5QrCode) {
+        try { await html5QrCode.stop(); } catch (e) {}
+        try { html5QrCode.clear(); } catch (e) {}
+        html5QrCode = null;
+      }
+      document.getElementById('scanStatus').textContent = 'Starting camera...';
+      document.getElementById('flashBtn').style.display = 'none';
+      flashOn = false;
+      updateFlashButton();
+
+      let started = false;
+      try { await tryStartWithConstraint({ facingMode: { exact: facing } }); started = true; }
+      catch (e1) { console.warn('exact facingMode failed:', e1); }
+
+      if (!started) {
+        try { await tryStartWithConstraint({ facingMode: facing }); started = true; }
+        catch (e2) { console.warn('facingMode failed:', e2); }
+      }
+
+      if (!started) {
+        let devices = cameraList;
+        if (!devices || !devices.length) devices = await getRealCameraList();
+        const deviceId = chooseCameraDeviceId(devices, facing);
+        if (!deviceId) throw new Error('No camera found');
+        await tryStartWithConstraint({ deviceId: { exact: deviceId } });
+        started = true;
+      }
+
+      document.getElementById('scanStatus').textContent = 'Point at a barcode';
+
+      try {
+        const caps = html5QrCode.getRunningTrackCapabilities();
+        if (caps && caps.focusMode) {
+          html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
+        document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
+      } catch (e) {}
+
+      try { cameraList = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); }
+      catch (e) {}
+
+    } catch (err) {
+      console.error('Barcode camera start failed:', err);
+      document.getElementById('scanStatus').textContent = 'Camera could not start. Check camera permission and try again.';
+    } finally {
+      cameraStarting = false;
+    }
+  }
+
+  async function switchCamera(){
+    usingFacingMode = usingFacingMode === 'environment' ? 'user' : 'environment';
+    await startCameraByFacing(usingFacingMode);
+  }
+
+  function updateFlashButton(){
+    const btn = document.getElementById('flashBtn');
+    const label = document.getElementById('flashBtnLabel');
+    if (!btn || !label) return;
+    label.textContent = flashOn ? 'Flash on' : 'Flash';
+  }
+
+  function toggleFlash(){
+    if (!html5QrCode) return;
+    const nextState = !flashOn;
+    html5QrCode.applyVideoConstraints({ advanced: [{ torch: nextState }] })
+      .then(() => { flashOn = nextState; updateFlashButton(); })
+      .catch((e) => {
+        console.error('Torch toggle failed:', e);
+        document.getElementById('scanStatus').textContent = 'Flash not supported on this camera.';
+      });
+  }
+
+  function closeCamera(){
+    flashOn = false;
+    updateFlashButton();
+    if (html5QrCode){
+      html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{ html5QrCode = null; });
+    }
+    document.getElementById('cameraModal').classList.remove('show');
+  }
+
   loadOwnerHome();
   setInterval(loadOwnerHome, 5000);
-    const scrollBtn = document.createElement('button');
+
+  const scrollBtn = document.createElement('button');
   scrollBtn.innerHTML = '↑';
   scrollBtn.style.cssText = 'display:none; position:fixed; bottom:30px; right:25px; z-index:999; width:45px; height:45px; border-radius:50%; border:none; background:#16a34a; color:white; font-size:20px; cursor:pointer;';
   document.body.appendChild(scrollBtn);
