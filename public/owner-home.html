@@ -310,22 +310,18 @@
             <div class="search-row">
               <div class="search-box">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-                <input type="text" id="productSearchInput" placeholder="Search product or scan barcode" onkeyup="if(event.key==='Enter') searchProduct()">
-              </div>
-              <button class="scan-btn" aria-label="Scan barcode" onclick="openCamera()">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
-              </button>
-            </div>
-                        <div class="search-row">
-              <div class="search-box">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-                <input type="text" id="productSearchInput" placeholder="Search product or scan barcode" onkeyup="if(event.key==='Enter') searchProduct()">
+                <input type="text" id="productSearchInput" placeholder="Search product or scan barcode" onkeyup="if(event.key==='Enter'){ document.getElementById('suggestBox').style.display='none'; searchProduct(); }">
               </div>
               <div id="suggestBox" style="display:none; position:absolute; top:100%; left:0; background:#fff; border:1px solid #eceeec; border-radius:10px; margin-top:4px; width:100%; max-width:520px; z-index:50; box-shadow:0 4px 12px rgba(0,0,0,0.08); max-height:220px; overflow-y:auto;"></div>
               <button class="scan-btn" aria-label="Scan barcode" onclick="openCamera()">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
               </button>
             </div>
+
+            <div class="result-not-found" id="notFoundBox">Product not found. Try a different search term or barcode.</div>
+
+            <div class="result-panel" id="resultPanel">
+              <div class="result-card">
                 <div class="result-head">
                   <div class="result-thumb" id="rThumb"></div>
                   <div class="result-info">
@@ -566,44 +562,55 @@
   let currentProduct = null; // holds looked-up product+stock data
 
   document.addEventListener('DOMContentLoaded', loadOwnerHome);
-let suggestTimer = null;
 
-document.getElementById('productSearchInput').addEventListener('input', function(){
-  clearTimeout(suggestTimer);
-  const text = this.value.trim();
-  const box = document.getElementById('suggestBox');
+  let suggestTimer = null;
 
-  if(text.length < 2){
-    box.style.display = 'none';
-    return;
+  document.getElementById('productSearchInput').addEventListener('input', function(){
+    clearTimeout(suggestTimer);
+    const text = this.value.trim();
+    const box = document.getElementById('suggestBox');
+
+    if(text.length < 2){
+      box.style.display = 'none';
+      return;
+    }
+
+    suggestTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(text)}`);
+        const rows = await res.json();
+        if(!Array.isArray(rows) || rows.length === 0){
+          box.style.display = 'none';
+          return;
+        }
+
+        const uniqueNames = [...new Set(rows.map(r => r.product_name))];
+
+        box.innerHTML = uniqueNames.map(name =>
+          `<div style="padding:10px 14px; cursor:pointer; font-size:13.5px;" onclick="pickSuggestion('${name.replace(/'/g,"\\'")}')">${name}</div>`
+        ).join('');
+        box.style.display = 'block';
+      } catch(err){
+        console.error('Suggestion fetch failed', err);
+      }
+    }, 300);
+  });
+
+  // Hide suggestions once user clicks anywhere outside the search row
+  document.addEventListener('click', function(e){
+    const box = document.getElementById('suggestBox');
+    const row = document.querySelector('.search-row');
+    if(box.style.display === 'block' && row && !row.contains(e.target)){
+      box.style.display = 'none';
+    }
+  });
+
+  function pickSuggestion(name){
+    document.getElementById('productSearchInput').value = name;
+    document.getElementById('suggestBox').style.display = 'none';
+    searchProduct();
   }
 
-  suggestTimer = setTimeout(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(text)}`);
-      const rows = await res.json();
-      if(!Array.isArray(rows) || rows.length === 0){
-        box.style.display = 'none';
-        return;
-      }
-
-      const uniqueNames = [...new Set(rows.map(r => r.product_name))];
-
-      box.innerHTML = uniqueNames.map(name =>
-        `<div style="padding:10px 14px; cursor:pointer; font-size:13.5px;" onclick="pickSuggestion('${name.replace(/'/g,"\\'")}')">${name}</div>`
-      ).join('');
-      box.style.display = 'block';
-    } catch(err){
-      console.error('Suggestion fetch failed', err);
-    }
-  }, 300);
-});
-
-function pickSuggestion(name){
-  document.getElementById('productSearchInput').value = name;
-  document.getElementById('suggestBox').style.display = 'none';
-  searchProduct();
-}
   function loadOwnerHome() {
     fetch(`${API_BASE}/owner-home-summary?shop_id=${SHOP_ID}`)
       .then(r => r.json())
@@ -652,8 +659,46 @@ function pickSuggestion(name){
     return Math.floor((d - now) / (1000*60*60*24));
   }
 
+  // Human-friendly countdown: 1 Yr 2 M 4 D  /  3 M 5 D  /  4 D 10 Hrs  /  10 Hrs
+  function humanizeTimeLeft(expireDate){
+    if(!expireDate) return '—';
+    const end = new Date(expireDate);
+    const now = new Date();
+    if(end - now <= 0) return 'Expired';
+
+    let years = end.getFullYear() - now.getFullYear();
+    let months = end.getMonth() - now.getMonth();
+    let days = end.getDate() - now.getDate();
+    let hours = end.getHours() - now.getHours();
+
+    if(hours < 0){
+      hours += 24;
+      days -= 1;
+    }
+    if(days < 0){
+      const prevMonthLastDay = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+      days += prevMonthLastDay;
+      months -= 1;
+    }
+    if(months < 0){
+      months += 12;
+      years -= 1;
+    }
+
+    if(years >= 1){
+      return `${years} Yr ${months} M ${days} D`;
+    } else if(months >= 1){
+      return `${months} M ${days} D`;
+    } else if(days >= 1){
+      return `${days} D ${hours} Hrs`;
+    } else {
+      return `${hours} Hrs`;
+    }
+  }
+
   async function searchProduct(){
     const term = document.getElementById('productSearchInput').value.trim();
+    document.getElementById('suggestBox').style.display = 'none';
     document.getElementById('notFoundBox').classList.remove('show');
     document.getElementById('resultPanel').classList.remove('show');
     if(!term) return;
@@ -751,7 +796,7 @@ function pickSuggestion(name){
       batchListEl.style.display = 'block';
       batchRowsEl.innerHTML = stockRows.map(r => {
         const dl = daysLeft(r.expire_date);
-        let cls = 'ok', txt = dl !== null ? dl + 'd left' : '—';
+        let cls = 'ok', txt = humanizeTimeLeft(r.expire_date);
         if(dl !== null && dl < 0){ cls = 'bad'; txt = 'Expired'; }
         else if(dl !== null && dl <= 7){ cls = 'warn'; }
         return `<div class="batch-row">
@@ -1105,6 +1150,38 @@ function pickSuggestion(name){
         document.getElementById('scanStatus').textContent = 'Flash not supported on this camera.';
       });
   }
+
+  // Draggable camera popup (same pattern as stock-add.html) — this was missing before,
+  // which is why the popup couldn't be moved and covered the header/background.
+  (function makeDraggable(){
+    const sheet = document.querySelector('.cam-sheet');
+    const handle = document.getElementById('modalDragHandle');
+    let isDown = false, offsetX = 0, offsetY = 0;
+    sheet.style.left = '50%';
+    sheet.style.top = '50%';
+    sheet.style.transform = 'translate(-50%, -50%)';
+
+    function start(x, y){
+      isDown = true;
+      const rect = sheet.getBoundingClientRect();
+      offsetX = x - rect.left;
+      offsetY = y - rect.top;
+      sheet.style.transform = 'none';
+    }
+    function move(x, y){
+      if (!isDown) return;
+      sheet.style.left = (x - offsetX) + 'px';
+      sheet.style.top = (y - offsetY) + 'px';
+    }
+    function end(){ isDown = false; }
+
+    handle.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
+    document.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+    document.addEventListener('mouseup', end);
+    handle.addEventListener('touchstart', (e) => { const t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchmove', (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchend', end);
+  })();
 
   function closeCamera(){
     flashOn = false;
