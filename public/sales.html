@@ -109,9 +109,9 @@
   .complete-btn:disabled { background:#c7ccc7; cursor:not-allowed; }
 
   /* ---- Camera modal ---- */
-  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100; }
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100; pointer-events:none; }
   .modal-overlay.open { display:flex; }
-    .modal-sheet { background:var(--card); width:320px; border-radius:16px; padding:8px; position:absolute; cursor:move; max-width:94vw; }
+    .modal-sheet { background:var(--card); width:320px; border-radius:16px; padding:8px; position:absolute; cursor:move; max-width:94vw; pointer-events:auto; }
   .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
   .modal-head h3 { margin:0; font-size:14px; }
   .close-btn { background:var(--bg); border:none; width:30px; height:30px; border-radius:9px; font-size:15px; cursor:pointer; }
@@ -262,7 +262,8 @@
       <h3 id="modalDragHandle" style="cursor:move;">✥ Scan barcode</h3>
       <button class="close-btn" onclick="closeCamera()">✕</button>
     </div>
-    <div id="reader"></div>
+        <div id="reader"></div>
+    <button id="flashBtn" onclick="toggleFlash()" style="display:none; margin-top:8px; width:100%; padding:8px; border-radius:8px; border:none; background:var(--green-soft); color:var(--green-dark); font-weight:700; font-size:12.5px; cursor:pointer;">🔦 Turn on flash</button>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
   </div>
 </div>
@@ -464,8 +465,9 @@
         const back = cameras.find(c => /back|rear/i.test(c.label));
         if (back) chosen = back;
       }
-      html5QrCode = new Html5Qrcode("reader");
+            html5QrCode = new Html5Qrcode("reader");
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
+      flashOn = false;
       html5QrCode.start(
         chosen.id,
         config,
@@ -479,12 +481,29 @@
           if (navigator.vibrate) navigator.vibrate(80);
         },
         () => {}
-      ).catch((err) => {
+            ).then(() => {
+        setTimeout(() => {
+          try {
+            const capabilities = html5QrCode.getRunningTrackCapabilities();
+            if (capabilities && capabilities.torch) {
+              document.getElementById('flashBtn').style.display = 'block';
+            }
+          } catch (e) {}
+        }, 400);
+      }).catch((err) => {
         document.getElementById('scanStatus').textContent = 'Camera error: ' + err;
       });
     }).catch((err) => {
       document.getElementById('scanStatus').textContent = 'Camera access denied or unavailable. Please allow camera permission in your browser settings.';
     });
+  }
+
+  let flashOn = false;
+  function toggleFlash(){
+    if (!html5QrCode) return;
+    flashOn = !flashOn;
+    html5QrCode.applyVideoConstraints({ advanced: [{ torch: flashOn }] }).catch(() => {});
+    document.getElementById('flashBtn').textContent = flashOn ? '🔦 Turn off flash' : '🔦 Turn on flash';
   }
 
   (function makeDraggable(){
@@ -518,7 +537,9 @@
     document.addEventListener('touchend', end);
   })();
 
-  function closeCamera(){
+    function closeCamera(){
+    flashOn = false;
+    document.getElementById('flashBtn').style.display = 'none';
     if (html5QrCode){
       html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{});
     }
