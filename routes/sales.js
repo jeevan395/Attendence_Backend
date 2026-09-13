@@ -4,7 +4,11 @@ const pool = require('../db/pool');
 
 router.get('/products', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT DISTINCT product_name FROM sales ORDER BY product_name');
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    const [rows] = await pool.query(
+      'SELECT DISTINCT product_name FROM sales WHERE shop_id = ? ORDER BY product_name',
+      [shopId]
+    );
     res.json({ data: rows.map(r => r.product_name) });
   } catch (err) {
     console.error('Error in /api/sales/products:', err);
@@ -15,14 +19,15 @@ router.get('/products', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const { emp_id, product, from, to, location } = req.query;
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
     let query = `
       SELECT s.product_name, s.quantity, s.total_amount, s.payment_mode, s.batch_no,
              s.sold_by, s.created_at, s.split_side, sls.Product_Image
       FROM sales s
-      LEFT JOIN stock_live_status sls ON s.batch_no = sls.batch_info
-      WHERE 1=1
+      LEFT JOIN stock_live_status sls ON s.batch_no = sls.batch_info AND s.shop_id = sls.shop_id
+      WHERE s.shop_id = ?
     `;
-    const params = [];
+    const params = [shopId];
     if (emp_id) {
       const ids = emp_id.split(',').map(s => s.trim()).filter(Boolean);
       query += ` AND s.sold_by IN (${ids.map(()=>'?').join(',')})`;
