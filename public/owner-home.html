@@ -242,9 +242,9 @@
     .result-actions button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
 
     /* -------- Camera scan modal (same as stock-add.html) -------- */
-    .cam-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 300; align-items: center; justify-content: center; }
+    .cam-overlay { display: none; position: fixed; inset: 0; background: transparent; z-index: 300; pointer-events: none; }
     .cam-overlay.show { display: flex; }
-    .cam-sheet { background: var(--card); width: 380px; max-width: 94vw; border-radius: 18px; padding: 14px; box-shadow: 0 10px 34px rgba(0,0,0,0.28); border: 1px solid var(--line); }
+    .cam-sheet { background: var(--card); width: 380px; max-width: 94vw; border-radius: 18px; padding: 14px; position: absolute; cursor: move; pointer-events: auto; box-shadow: 0 10px 34px rgba(0,0,0,0.28); border: 1px solid var(--line); }
     .cam-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .cam-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
     .cam-close { background: var(--bg); border: none; width: 30px; height: 30px; border-radius: 9px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
@@ -316,12 +316,16 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
               </button>
             </div>
-            <div id="suggestBox" style="display:none; position:absolute; top:100%; left:0; background:#fff; border:1px solid #eceeec; border-radius:10px; margin-top:4px; width:100%; max-width:520px; z-index:50; box-shadow:0 4px 12px rgba(0,0,0,0.08); max-height:220px; overflow-y:auto;"></div>
-
-            <div class="result-not-found" id="notFoundBox">No product found for that search. Try the full barcode or exact product name.</div>
-
-            <div class="result-panel" id="resultPanel">
-              <div class="result-card">
+                        <div class="search-row">
+              <div class="search-box">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                <input type="text" id="productSearchInput" placeholder="Search product or scan barcode" onkeyup="if(event.key==='Enter') searchProduct()">
+              </div>
+              <div id="suggestBox" style="display:none; position:absolute; top:100%; left:0; background:#fff; border:1px solid #eceeec; border-radius:10px; margin-top:4px; width:100%; max-width:520px; z-index:50; box-shadow:0 4px 12px rgba(0,0,0,0.08); max-height:220px; overflow-y:auto;"></div>
+              <button class="scan-btn" aria-label="Scan barcode" onclick="openCamera()">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
+              </button>
+            </div>
                 <div class="result-head">
                   <div class="result-thumb" id="rThumb"></div>
                   <div class="result-info">
@@ -526,7 +530,7 @@
     <div class="cam-overlay" id="cameraModal">
       <div class="cam-sheet">
         <div class="cam-head">
-          <h3>Scan barcode</h3>
+          <h3 id="modalDragHandle" style="cursor:move;">✥ Scan barcode</h3>
           <button class="cam-close" onclick="closeCamera()" aria-label="Close">✕</button>
         </div>
         <div id="reader-wrap">
