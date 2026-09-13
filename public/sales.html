@@ -109,13 +109,13 @@
   .complete-btn:disabled { background:#c7ccc7; cursor:not-allowed; }
 
   /* ---- Camera modal ---- */
-  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100; align-items:center; justify-content:center; }
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100; }
   .modal-overlay.open { display:flex; }
-  .modal-sheet { background:var(--card); width:300px; border-radius:18px; padding:14px; }
+    .modal-sheet { background:var(--card); width:320px; border-radius:16px; padding:8px; position:absolute; cursor:move; max-width:94vw; }
   .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
   .modal-head h3 { margin:0; font-size:14px; }
   .close-btn { background:var(--bg); border:none; width:30px; height:30px; border-radius:9px; font-size:15px; cursor:pointer; }
-  #reader { width:260px; height:260px; border-radius:12px; overflow:hidden; margin:0 auto; }
+  #reader { width:100%; height:110px; border-radius:10px; overflow:hidden; margin:0 auto; }
   .scan-status { text-align:center; font-size:12px; color:var(--ink-soft); margin-top:8px; }
 
   /* ---- Invoice screen ---- */
@@ -259,7 +259,7 @@
 <div class="modal-overlay" id="cameraModal">
   <div class="modal-sheet">
     <div class="modal-head">
-      <h3>Scan barcode</h3>
+      <h3 id="modalDragHandle" style="cursor:move;">✥ Scan barcode</h3>
       <button class="close-btn" onclick="closeCamera()">✕</button>
     </div>
     <div id="reader"></div>
@@ -432,12 +432,27 @@
   }
 
   // ---------------- Camera scan ----------------
+    let lastScannedCode = null;
+  let lastScanTime = 0;
+
   function openCamera(){
     document.getElementById('cameraModal').classList.add('open');
     document.getElementById('scanStatus').textContent = 'Requesting camera access...';
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const config = { fps: 10, qrbox: { width: 220, height: 120 } };
+    const config = {
+      fps: 10,
+      qrbox: { width: 280, height: 95 },
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ]
+    };
 
     Html5Qrcode.getCameras().then(cameras => {
       if (!cameras || cameras.length === 0) {
@@ -455,6 +470,10 @@
         chosen.id,
         config,
         (decodedText) => {
+          const now = Date.now();
+          if (decodedText === lastScannedCode && (now - lastScanTime) < 2500) return;
+          lastScannedCode = decodedText;
+          lastScanTime = now;
           addByBarcode(decodedText.trim());
           document.getElementById('scanStatus').textContent = 'Scanned: ' + decodedText;
           if (navigator.vibrate) navigator.vibrate(80);
@@ -467,6 +486,38 @@
       document.getElementById('scanStatus').textContent = 'Camera access denied or unavailable. Please allow camera permission in your browser settings.';
     });
   }
+
+  (function makeDraggable(){
+    const sheet = document.querySelector('.modal-sheet');
+    const handle = document.getElementById('modalDragHandle');
+    let isDown = false, offsetX = 0, offsetY = 0;
+    sheet.style.left = '50%';
+    sheet.style.top = '50%';
+    sheet.style.transform = 'translate(-50%, -50%)';
+
+    function start(x, y){
+      isDown = true;
+      const rect = sheet.getBoundingClientRect();
+      offsetX = x - rect.left;
+      offsetY = y - rect.top;
+      sheet.style.transform = 'none';
+    }
+    function move(x, y){
+      if (!isDown) return;
+      sheet.style.left = (x - offsetX) + 'px';
+      sheet.style.top = (y - offsetY) + 'px';
+    }
+    function end(){ isDown = false; }
+
+    handle.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
+    document.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+    document.addEventListener('mouseup', end);
+
+        handle.addEventListener('touchstart', (e) => { const t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchmove', (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchend', end);
+  })();
+
   function closeCamera(){
     if (html5QrCode){
       html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{});
