@@ -373,6 +373,24 @@
     </div>
 
     <script>
+      // ---- Heartbeat: tell server we're still active, every 1 min ----
+(function heartbeat() {
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+  if (!data.emp_id) return;
+
+  function sendPing() {
+    if (document.visibilityState !== 'visible') return;
+    fetch('https://attendence-backend-c50y.onrender.com/api/heartbeat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emp_id: data.emp_id })
+    }).catch(() => {});
+  }
+
+  sendPing();
+  setInterval(sendPing, 60 * 1000);
+})();
       // Guard: no login data -> back to login page
       (function () {
         let data = {};
