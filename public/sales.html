@@ -434,20 +434,37 @@
   // ---------------- Camera scan ----------------
   function openCamera(){
     document.getElementById('cameraModal').classList.add('open');
-    document.getElementById('scanStatus').textContent = 'Point at a barcode';
-    html5QrCode = new Html5Qrcode("reader");
+    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const config = { fps: 10, qrbox: { width: 220, height: 120 } };
-    html5QrCode.start(
-      { facingMode: "environment" },
-      config,
-      (decodedText) => {
-        addByBarcode(decodedText.trim());
-        document.getElementById('scanStatus').textContent = 'Scanned: ' + decodedText;
-        if (navigator.vibrate) navigator.vibrate(80);
-      },
-      () => {}
-    ).catch((err) => {
-      document.getElementById('scanStatus').textContent = 'Camera error: ' + err;
+
+    Html5Qrcode.getCameras().then(cameras => {
+      if (!cameras || cameras.length === 0) {
+        document.getElementById('scanStatus').textContent = 'No camera found on this device.';
+        return;
+      }
+      let chosen = cameras[0];
+      if (isMobile) {
+        const back = cameras.find(c => /back|rear/i.test(c.label));
+        if (back) chosen = back;
+      }
+      html5QrCode = new Html5Qrcode("reader");
+      document.getElementById('scanStatus').textContent = 'Point at a barcode';
+      html5QrCode.start(
+        chosen.id,
+        config,
+        (decodedText) => {
+          addByBarcode(decodedText.trim());
+          document.getElementById('scanStatus').textContent = 'Scanned: ' + decodedText;
+          if (navigator.vibrate) navigator.vibrate(80);
+        },
+        () => {}
+      ).catch((err) => {
+        document.getElementById('scanStatus').textContent = 'Camera error: ' + err;
+      });
+    }).catch((err) => {
+      document.getElementById('scanStatus').textContent = 'Camera access denied or unavailable. Please allow camera permission in your browser settings.';
     });
   }
   function closeCamera(){
