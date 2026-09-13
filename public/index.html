@@ -3,930 +3,760 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard</title>
-  <script>
-window.addEventListener('pageshow', function(e){
-  if (e.persisted) window.location.reload();
-});
-</script>
+<title>Sales</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.0.11/html5-qrcode.min.js"></script>
 <style>
-  :root{
-    --bg:#F4F5F7; --card:#FFFFFF; --ink:#1A1D24; --ink-soft:#667085; --ink-faint:#98A2B3;
-    --border:#E4E7EC; --active-bg:#E7F8EF; --active-text:#0F7A47;
-    --offline-bg:#F1F2F4; --offline-text:#667085; --radius:14px;
+  :root {
+    --green: #16a34a;
+    --green-dark: #0f7c39;
+    --green-soft: #e8f7ee;
+    --bg: #f5f6f5;
+    --card: #ffffff;
+    --ink: #14161a;
+    --ink-soft: #6b7280;
+    --line: #eceeec;
+    --red-bg: #fdefef;
+    --red-ink: #d9605f;
+    --orange-bg: #fff6ec;
+    --orange-ink: #d98a3d;
+    --blue-bg: #eef4ff;
+    --blue-ink: #3b6fd9;
   }
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
-  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 60px;}
-  header.app{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;}
-  header.app h1{font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;margin:0;letter-spacing:-0.01em;}
-  .conn{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-soft);}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-faint);}
-  .dot.on{background:#1F9D6E;} .dot.off{background:#D9642F;}
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); padding-bottom: 84px; }
 
-  .main-tabs{display:flex;gap:8px;margin-bottom:12px;}
-  .main-tab{flex:1;text-align:center;padding:12px 10px;border-radius:12px;font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;border:1px solid var(--border);background:var(--card);}
-  .main-tab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .header { background: var(--card); padding: 16px 18px; border-bottom: 1px solid var(--line); display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:30; }
+  .back-btn { width:36px; height:36px; border-radius:10px; background:var(--green-soft); color:var(--green-dark); border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+  .header h1 { font-family:'Manrope', sans-serif; font-weight:800; font-size:16px; margin:0; }
+  .header .sub { font-size:11.5px; color:var(--ink-soft); margin-top:1px; }
+  .loc-badge { margin-left:auto; background:var(--green-soft); color:var(--green-dark); font-size:11.5px; font-weight:700; padding:6px 10px; border-radius:8px; white-space:nowrap; }
 
-  .tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:16px;gap:4px;}
-  .tab{flex:1;text-align:center;padding:10px 12px;border-radius:9px;font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;border:none;background:none;}
-  .tab.active{background:var(--ink);color:#fff;}
+  .layout { max-width: 1100px; margin: 0 auto; padding: 14px 14px 0; display:flex; flex-direction:column; gap:14px; }
 
-  .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;}
-  .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;font-weight:500;}
-  select,input[type=date],input[type=time],input[type=text]{
-    width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:#fff;
-    font-family:'Inter',sans-serif;font-size:13.5px;color:var(--ink);
+  /* ---- Search / scan row ---- */
+  .search-wrap { position:relative; }
+  .scan-row { display:flex; gap:8px; }
+  .scan-box { flex:1; display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .scan-box input { border:none; outline:none; font-size:15px; width:100%; background:none; font-family:inherit; }
+  .scan-btn { width:46px; height:46px; border-radius:14px; background:var(--green); border:none; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; }
+  .suggest-list { position:absolute; top:56px; left:0; right:54px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,0.08); z-index:20; max-height:240px; overflow-y:auto; display:none; }
+  .suggest-list.open { display:block; }
+  .suggest-item { padding:11px 14px; font-size:13px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+  .suggest-item:last-child { border-bottom:none; }
+  .suggest-item:active { background:var(--green-soft); }
+  .suggest-item b { font-weight:700; }
+  .suggest-item .price { color:var(--ink-soft); font-size:12px; white-space:nowrap; }
+
+  .confirm-banner { position:fixed; top:14px; left:14px; right:14px; z-index:200; padding:13px 16px; border-radius:12px; font-size:13.5px; font-weight:700; text-align:center; display:none; align-items:center; justify-content:center; gap:8px; max-width:500px; margin:0 auto; }
+  .confirm-banner.show { display:flex; animation: slideDown .2s ease; }
+  .confirm-banner.success { background:var(--green-soft); color:var(--green-dark); }
+  .confirm-banner.fail { background:var(--red-bg); color:var(--red-ink); }
+  @keyframes slideDown { from{ transform:translateY(-14px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+
+  /* ---- Customer section ---- */
+  .customer-card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .customer-toggle { padding:13px 16px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+  .customer-toggle .label { font-size:13.5px; font-weight:700; font-family:'Manrope', sans-serif; }
+  .customer-toggle .hint { font-size:11.5px; color:var(--ink-soft); font-weight:500; margin-top:2px; }
+  .customer-body { display:none; padding:0 16px 16px; }
+  .customer-body.open { display:block; }
+  .field-row { margin-bottom:10px; }
+  .field-row label { display:block; font-size:11.5px; color:var(--ink-soft); font-weight:600; margin-bottom:5px; }
+  .field-row input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); font-family:inherit; font-size:13.5px; }
+  .field-row input:focus { outline:none; border-color:var(--green); }
+  .new-customer-note { background:var(--orange-bg); color:var(--orange-ink); font-size:11.5px; font-weight:600; padding:8px 12px; border-radius:8px; margin-bottom:10px; }
+  .found-customer-note { background:var(--green-soft); color:var(--green-dark); font-size:11.5px; font-weight:600; padding:8px 12px; border-radius:8px; margin-bottom:10px; }
+
+  /* ---- Cart ---- */
+  .cart-section h2 { font-family:'Manrope', sans-serif; font-weight:700; font-size:14px; margin:0 0 10px; }
+  .cart-list { display:flex; flex-direction:column; gap:8px; }
+  .cart-item { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .cart-item-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .cart-name { font-weight:700; font-size:13.5px; margin:0; font-family:'Manrope', sans-serif; }
+  .cart-sub { font-size:11px; color:var(--ink-soft); margin:3px 0 0; }
+  .cart-remove { background:none; border:none; color:var(--red-ink); font-size:17px; cursor:pointer; line-height:1; padding:2px; }
+  .cart-item-controls { display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .qty-stepper { display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .qty-stepper button { width:30px; height:30px; border:none; background:var(--green-soft); color:var(--green-dark); font-size:15px; font-weight:700; cursor:pointer; }
+  .qty-stepper span { width:34px; text-align:center; font-size:13px; font-weight:700; }
+  .discount-input-wrap { display:flex; align-items:center; gap:5px; }
+  .discount-input-wrap label { font-size:11px; color:var(--ink-soft); }
+  .discount-input-wrap input { width:64px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); font-size:12.5px; font-family:inherit; }
+  .cart-amt { margin-left:auto; font-weight:800; color:var(--green-dark); font-size:14.5px; font-family:'Manrope', sans-serif; }
+  .empty-cart { text-align:center; color:var(--ink-soft); font-size:13px; padding:30px 20px; background:var(--card); border-radius:14px; border:1px dashed var(--line); }
+
+  /* ---- Payment ---- */
+  .payment-section h2 { font-family:'Manrope', sans-serif; font-weight:700; font-size:14px; margin:0 0 10px; }
+  .payment-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; }
+  .pay-btn { padding:12px; border-radius:12px; border:1.5px solid var(--line); background:var(--card); font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; color:var(--ink-soft); }
+  .pay-btn.active { border-color:var(--green); background:var(--green-soft); color:var(--green-dark); }
+
+  /* ---- Totals + complete bar ---- */
+  .totals-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .totals-row { display:flex; justify-content:space-between; font-size:13px; color:var(--ink-soft); margin-bottom:6px; }
+  .totals-row.grand { font-size:16px; font-weight:800; color:var(--ink); margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); font-family:'Manrope', sans-serif; }
+
+  .complete-bar { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); padding:12px 16px; z-index:40; display:flex; align-items:center; gap:12px; }
+  .complete-bar .cb-total { flex-shrink:0; }
+  .complete-bar .cb-total p:first-child { font-size:10.5px; color:var(--ink-soft); margin:0; }
+  .complete-bar .cb-total p:last-child { font-size:17px; font-weight:800; margin:1px 0 0; font-family:'Manrope', sans-serif; }
+  .complete-btn { flex:1; background:var(--green); color:#fff; border:none; padding:14px; border-radius:12px; font-size:14.5px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .complete-btn:disabled { background:#c7ccc7; cursor:not-allowed; }
+
+  /* ---- Camera modal ---- */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal-sheet { background:var(--card); width:300px; border-radius:18px; padding:14px; }
+  .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .modal-head h3 { margin:0; font-size:14px; }
+  .close-btn { background:var(--bg); border:none; width:30px; height:30px; border-radius:9px; font-size:15px; cursor:pointer; }
+  #reader { width:260px; height:260px; border-radius:12px; overflow:hidden; margin:0 auto; }
+  .scan-status { text-align:center; font-size:12px; color:var(--ink-soft); margin-top:8px; }
+
+  /* ---- Invoice screen ---- */
+  .invoice-overlay { display:none; position:fixed; inset:0; background:var(--bg); z-index:150; overflow-y:auto; }
+  .invoice-overlay.open { display:block; }
+  .invoice-wrap { max-width:420px; margin:0 auto; padding:24px 16px 40px; }
+  .invoice-card { background:var(--card); border-radius:20px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,0.06); }
+  .invoice-head { background:var(--green-soft); padding:18px 20px; display:flex; align-items:center; gap:12px; }
+  .invoice-icon { width:40px; height:40px; border-radius:10px; background:var(--green-dark); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .invoice-head h3 { margin:0; font-size:15px; font-weight:800; color:var(--green-dark); font-family:'Manrope', sans-serif; }
+  .invoice-head p { margin:2px 0 0; font-size:11.5px; color:var(--green-dark); opacity:0.85; }
+  .invoice-body { padding:16px 20px; }
+  .invoice-cust { display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; margin-bottom:12px; border-bottom:1px dashed var(--line); }
+  .invoice-cust p:first-child { font-weight:700; font-size:13.5px; margin:0; }
+  .invoice-cust p:last-child { font-size:11.5px; color:var(--ink-soft); margin:2px 0 0; }
+  .invoice-payment-badge { background:var(--green-soft); color:var(--green-dark); font-size:11px; font-weight:700; padding:5px 10px; border-radius:8px; height:fit-content; }
+  .invoice-item-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+  .invoice-item-row .icon-tile { width:34px; height:34px; border-radius:9px; background:var(--blue-bg); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:800; font-size:13px; color:var(--blue-ink); font-family:'Manrope', sans-serif; }
+  .invoice-item-row .item-info { flex:1; min-width:0; }
+  .invoice-item-row .item-info p:first-child { margin:0; font-size:13px; font-weight:700; }
+  .invoice-item-row .item-info p:last-child { margin:2px 0 0; font-size:11px; color:var(--ink-soft); }
+  .invoice-item-row .item-amt { text-align:right; font-size:13.5px; font-weight:700; white-space:nowrap; }
+  .invoice-item-row .off-tag { color:var(--green-dark); font-size:10.5px; font-weight:700; }
+  .grand-band { background: #0f2e1c; color:#fff; border-radius:14px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+  .grand-band .gb-sub { font-size:11px; opacity:0.75; }
+  .grand-band .gb-amt { font-size:19px; font-weight:800; font-family:'Manrope', sans-serif; }
+  .invoice-footer { text-align:center; padding:16px 0 4px; font-size:13px; }
+  .invoice-actions { display:flex; gap:10px; margin-top:16px; }
+  .invoice-actions button { flex:1; padding:12px; border-radius:12px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; border:none; }
+  .btn-email { background:var(--blue-bg); color:var(--blue-ink); }
+  .btn-whatsapp { background:var(--green-soft); color:var(--green-dark); }
+  .btn-newsale { display:block; width:100%; margin-top:10px; padding:14px; border-radius:12px; background:var(--green); color:#fff; border:none; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; }
+
+  /* ---- Responsive ---- */
+  @media (min-width: 640px) {
+    .payment-grid { grid-template-columns: repeat(4, 1fr); }
   }
-  select:focus,input:focus{outline:2px solid #2F6FED33;border-color:#2F6FED;}
-
-  .scope-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
-  .scope-row h2{font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;margin:0;}
-  .count-pill{font-size:12px;color:var(--ink-soft);background:var(--offline-bg);padding:4px 10px;border-radius:99px;font-weight:500;}
-
-  .cards{display:grid;grid-template-columns:1fr;gap:12px;}
-  .emp-card{background:var(--card);border:1px solid var(--border);border-left-width:4px;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;}
-  .emp-top{display:flex;align-items:center;gap:10px;}
-  .avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;font-family:'Manrope',sans-serif;flex-shrink:0;}
-  .emp-name{font-weight:600;font-size:14.5px;margin:0;}
-  .emp-id{font-size:12px;color:var(--ink-soft);margin:0;}
-  .pill{margin-left:auto;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap;}
-  .pill.active{background:var(--active-bg);color:var(--active-text);}
-  .pill.offline{background:var(--offline-bg);color:var(--offline-text);}
-  .emp-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;border-top:1px solid var(--border);padding-top:10px;}
-  .stat-label{font-size:10.5px;color:var(--ink-soft);margin:0 0 3px;}
-  .stat-val{font-size:12.5px;font-weight:600;margin:0;}
-
-  .stock-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;}
-  .stock-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
-  .split-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .split-box{border-radius:10px;padding:8px 10px;}
-  .split-j1{background:#E7F0FE;}
-  .split-j1 .stat-label,.split-j1 .stat-val{color:#1450A3;}
-  .split-j2{background:var(--active-bg);}
-  .split-j2 .stat-label,.split-j2 .stat-val{color:var(--active-text);}
-
-  table{width:100%;border-collapse:collapse;font-size:13.5px;}
-  thead th{text-align:left;font-size:11.5px;color:var(--ink-soft);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border);}
-  tbody td{padding:10px;border-bottom:1px solid var(--border);}
-  tbody tr:last-child td{border-bottom:none;}
-  .name-cell{display:flex;align-items:center;gap:10px;}
-
-  .empty{text-align:center;padding:36px 16px;color:var(--ink-soft);font-size:13.5px;}
-  .empty .big{font-size:26px;margin-bottom:6px;}
-
-  .desktop-only{display:none;}
-  .mobile-only{display:block;}
-  @media(min-width:760px){
-    .desktop-only{display:block;}
-    .mobile-only{display:none;}
-    .filters{grid-template-columns:1fr 1fr 1fr 1fr;}
+  @media (min-width: 900px) {
+    .layout { flex-direction:row; align-items:flex-start; padding: 18px 24px 0; }
+    .col-left { flex:1.3; display:flex; flex-direction:column; gap:14px; }
+    .col-right { flex:1; display:flex; flex-direction:column; gap:14px; position:sticky; top:70px; }
   }
-
-  .msel{position:relative;}
-  .msel-btn{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:#fff;font-family:'Inter',sans-serif;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer;}
-  .msel-panel{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:9px;margin-top:4px;max-height:220px;overflow-y:auto;z-index:30;box-shadow:0 4px 12px rgba(0,0,0,0.08);display:none;}
-  .msel-panel.open{display:block;}
-  .msel-opt{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13.5px;cursor:pointer;}
-  .msel-opt:hover{background:var(--bg);}
-  .msel-opt input{width:16px;height:16px;}
-
-  /* ---- Shop ID gate (new) ---- */
-  #shopGate{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
-  #shopGate .gate-card{ width:100%; max-width:370px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:34px 30px; box-shadow:0 1px 3px rgba(20,24,31,0.04); }
-  #shopGate h1{ font-size:20px; font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
-  #shopGate p{ color:var(--ink-soft); font-size:13.5px; line-height:1.55; margin:0 0 24px; }
-  #shopGate label{ font-size:12.5px; color:var(--ink-soft); margin-bottom:7px; display:block; font-weight:500; }
-  #shopGate input{ width:100%; background:#fff; border:1.5px solid var(--border); color:var(--ink); font-size:15px; padding:11px 13px; border-radius:8px; font-family:inherit; }
-  #shopGate input:focus{ outline:none; border-color:var(--ink); }
-  #shopGate input.err{ border-color:#D9642F; }
-  #shopGate .gate-error{ display:none; align-items:center; gap:7px; color:#D9642F; font-size:12.5px; margin-top:9px; }
-  #shopGate .gate-error.show{ display:flex; }
-  #shopGate button{ width:100%; margin-top:18px; background:var(--ink); color:#fff; border:none; font-family:inherit; font-weight:600; font-size:14px; padding:11px; border-radius:8px; cursor:pointer; }
-  #shopGate button:disabled{ opacity:0.6; cursor:not-allowed; }
-  #shopGate .hint{ margin-top:16px; font-size:11.5px; color:var(--ink-faint); text-align:center; }
-  #dashboardRoot{ display:none; }
 </style>
 </head>
 <body>
 
-<!-- ============ SHOP ID GATE (new) ============ -->
-<div id="shopGate">
-  <div class="gate-card" id="step1Card">
-    <h1>Login</h1>
-    <p>Enter your mobile number to continue.</p>
-    <label for="mobileInput">Mobile Number</label>
-    <input id="mobileInput" type="text" placeholder="10-digit number" autocomplete="off" maxlength="10">
-    <div class="gate-error" id="err1"><span id="err1Text"></span></div>
-    <button id="btnMobile">Next</button>
+<div class="confirm-banner" id="confirmBanner"></div>
+
+<div class="header">
+  <button class="back-btn" onclick="location.href='employee-home.html'" aria-label="Back">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div>
+    <h1>Bill a customer</h1>
+    <p class="sub" id="empLine">-</p>
+  </div>
+  <div class="loc-badge" id="locBadge">Location: -</div>
+</div>
+
+<div class="layout" id="mainLayout">
+  <div class="col-left">
+
+    <!-- Scan / search -->
+    <div class="search-wrap">
+      <div class="scan-row">
+        <div class="scan-box">
+          <input type="text" id="barcodeInput" placeholder="Scan barcode or type product name" autocomplete="off">
+        </div>
+        <button class="scan-btn" onclick="openCamera()" aria-label="Scan with camera">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
+        </button>
+      </div>
+      <div class="suggest-list" id="suggestList"></div>
+    </div>
+
+    <!-- Customer -->
+    <div class="customer-card">
+      <div class="customer-toggle" onclick="toggleCustomer()">
+        <div>
+          <p class="label">Customer details</p>
+          <p class="hint" id="customerHint">Optional — tap to add</p>
+        </div>
+        <svg id="customerChevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform .15s;"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="customer-body" id="customerBody">
+        <div class="field-row">
+          <label>WhatsApp number</label>
+          <input type="tel" id="custPhone" placeholder="10-digit number" maxlength="15">
+        </div>
+        <div id="customerStatus"></div>
+        <div class="field-row" id="custNameRow" style="display:none;">
+          <label>Name</label>
+          <input type="text" id="custName" placeholder="Customer name">
+        </div>
+        <div class="field-row" id="custEmailRow" style="display:none;">
+          <label>Email (optional)</label>
+          <input type="email" id="custEmail" placeholder="name@email.com">
+        </div>
+        <button id="saveCustomerBtn" style="display:none; width:100%; padding:10px; border-radius:10px; background:var(--green); color:#fff; border:none; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit;" onclick="saveNewCustomer()">Save customer</button>
+      </div>
+    </div>
+
+    <!-- Cart -->
+    <div class="cart-section">
+      <h2>Cart</h2>
+      <div class="cart-list" id="cartList">
+        <div class="empty-cart">Scan, or type a barcode/product name to start.</div>
+      </div>
+    </div>
+
   </div>
 
-  <div class="gate-card" id="step2Card" style="display:none;">
-    <h1 id="nameDisplay">—</h1>
-    <p>Enter your EMP ID and password.</p>
-    <label for="empIdInput">EMP ID</label>
-    <input id="empIdInput" type="text" autocomplete="off">
-    <label for="passInput" style="margin-top:10px;">Password</label>
-    <input id="passInput" type="password" autocomplete="off">
-    <div class="gate-error" id="err2"><span id="err2Text"></span></div>
-    <button id="btnPassword">Login</button>
-  </div>
+  <div class="col-right">
+    <div class="payment-section">
+      <h2>Payment mode</h2>
+      <div class="payment-grid" id="paymentGrid">
+        <button class="pay-btn active" data-mode="Cash">Cash</button>
+        <button class="pay-btn" data-mode="UPI">UPI</button>
+        <button class="pay-btn" data-mode="Card">Card</button>
+        <button class="pay-btn" data-mode="Due">Due / Credit</button>
+      </div>
+    </div>
 
-  <div class="gate-card" id="step3Card" style="display:none;">
-    <h1 id="businessDisplay">—</h1>
-    <p>Select your location.</p>
-    <label for="locInput">Location</label>
-    <select id="locInput">
-      <option value="">Select</option>
-      <option value="J1">J1</option>
-      <option value="J2">J2</option>
-    </select>
-    <div class="gate-error" id="err3"><span id="err3Text"></span></div>
-    <button id="btnLocation">Continue</button>
+    <div class="totals-card">
+      <div class="totals-row"><span>Subtotal</span><span id="totalSubtotal">₹0</span></div>
+      <div class="totals-row"><span>Discount</span><span id="totalDiscount">₹0</span></div>
+      <div class="totals-row grand"><span>Grand total</span><span id="totalGrand">₹0</span></div>
+    </div>
   </div>
 </div>
 
-<!-- ============ YOUR EXISTING DASHBOARD (unchanged, just wrapped and hidden until verified) ============ -->
-<div id="dashboardRoot">
-  <div class="wrap">
-    <header class="app">
-      <h1>Dashboard</h1>
-      <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
-    </header>
+<div class="complete-bar">
+  <div class="cb-total">
+    <p>Grand total</p>
+    <p id="barGrandTotal">₹0</p>
+  </div>
+  <button class="complete-btn" id="completeBtn" onclick="completeSale()" disabled>Complete Sale</button>
+</div>
 
-    <div class="main-tabs">
-      <div class="main-tab active" id="mainAttendance">Attendance</div>
-      <div class="main-tab" id="mainSales">Sales</div>
-      <div class="main-tab" id="mainStock">Live stock</div>
+<!-- Camera modal -->
+<div class="modal-overlay" id="cameraModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>Scan barcode</h3>
+      <button class="close-btn" onclick="closeCamera()">✕</button>
     </div>
+    <div id="reader"></div>
+    <p class="scan-status" id="scanStatus">Point at a barcode</p>
+  </div>
+</div>
 
-    <div class="tabs" id="subTabsWrap"></div>
-
-    <div class="panel" id="filtersPanel">
-      <div class="filters" id="filtersGrid"></div>
-    </div>
-
-    <div class="panel">
-      <div class="scope-row">
-        <h2 id="viewTitle">Daily summary</h2>
-        <span class="count-pill" id="countPill">0 records</span>
+<!-- Invoice screen -->
+<div class="invoice-overlay" id="invoiceOverlay">
+  <div class="invoice-wrap">
+    <div class="invoice-card">
+      <div class="invoice-head">
+        <div class="invoice-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div>
+          <h3>Devi Paper Plates</h3>
+          <p id="invNoDate">Invoice #— · —</p>
+        </div>
       </div>
-      <div id="content"></div>
+      <div class="invoice-body">
+        <div class="invoice-cust">
+          <div>
+            <p id="invCustName">Walk-in customer</p>
+            <p id="invCustPhone">-</p>
+          </div>
+          <div class="invoice-payment-badge" id="invPaymentBadge">Cash</div>
+        </div>
+        <div id="invItemsList"></div>
+        <div class="grand-band">
+          <div>
+            <p class="gb-sub" id="invSubDiscount">Subtotal ₹0</p>
+            <p style="margin:2px 0 0; font-size:12px; font-weight:700;">Grand total</p>
+          </div>
+          <p class="gb-amt" id="invGrandTotal">₹0</p>
+        </div>
+        <div class="invoice-footer">
+          😊 Thank you for shopping with us!<br>
+          <span style="font-size:12px; color:var(--ink-soft);">✨ Visit again ✨</span>
+        </div>
+        <div class="invoice-actions">
+          <button class="btn-email" onclick="alert('Email sending will be set up later.')">Email</button>
+          <button class="btn-whatsapp" onclick="alert('WhatsApp share will be set up later.')">WhatsApp</button>
+        </div>
+      </div>
     </div>
+    <button class="btn-newsale" onclick="startNewSale()">Start new sale</button>
   </div>
 </div>
 
 <script>
-//* ============ LOGIN LOGIC ============ */
-const GATE_API_BASE = "https://attendence-backend-c50y.onrender.com";
-const dashboardRoot = document.getElementById('dashboardRoot');
-const shopGate = document.getElementById('shopGate');
-let mobileNumber = "", loginData = {};
+  // ---------------- Setup / employee context ----------------
+  const API_BASE = 'https://attendence-backend-c50y.onrender.com';
+  let loginData = {};
+  try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+  if (!loginData.emp_id) { window.location.href = 'index.html'; }
 
-window.onload = function () {
-  const saved = localStorage.getItem("loginData");
-  if (saved) {
-    loginData = JSON.parse(saved);
-    if (loginData.role === 'Owner') {
-      window.location.href = 'owner-home.html';
-    } else {
-      window.location.href = 'employee-home.html';
-    }
+  const SHOP_ID = loginData.shop_id || 'BSS001';
+  const LOCATION = (loginData.location || 'J1').toUpperCase();
+  document.getElementById('empLine').textContent = loginData.emp_name + ' · ' + loginData.emp_id;
+  document.getElementById('locBadge').textContent = 'Location: ' + LOCATION;
+
+  // ---------------- State ----------------
+  let cart = []; // { barcode, product_name, quantity, selling_price, discount, total_available, units }
+  let productCatalog = []; // for name search: { barcode, product_name, selling_price, available }
+  let paymentMode = 'Cash';
+  let selectedCustomer = null; // { customer_name, whatsapp_no, gmail } or null
+  let html5QrCode = null;
+  let lastInvoice = null;
+
+  function showBanner(msg, type){
+    const b = document.getElementById('confirmBanner');
+    b.textContent = msg;
+    b.className = 'confirm-banner show ' + type;
+    setTimeout(() => { b.className = 'confirm-banner ' + type; }, 1800);
   }
-};
 
-document.getElementById('btnMobile').onclick = async () => {
-  const mobile = document.getElementById('mobileInput').value.trim();
-  document.getElementById('err1').classList.remove('show');
-  if (!mobile) { document.getElementById('err1Text').textContent = 'Enter mobile number'; document.getElementById('err1').classList.add('show'); return; }
-  try {
-    const res = await fetch(`${GATE_API_BASE}/api/stock/check-mobile`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contact_no: mobile })
-    });
-    const data = await res.json();
-    if (!res.ok) { document.getElementById('err1Text').textContent = data.error; document.getElementById('err1').classList.add('show'); return; }
-    mobileNumber = mobile;
-    document.getElementById('nameDisplay').textContent = data.emp_name;
-    document.getElementById('step1Card').style.display = 'none';
-    document.getElementById('step2Card').style.display = 'block';
-  } catch (e) {
-    document.getElementById('err1Text').textContent = 'Server error';
-    document.getElementById('err1').classList.add('show');
+  // ---------------- Load product catalog for name search ----------------
+  function loadCatalog(){
+    const availField = LOCATION === 'J2' ? 'j2_available' : 'j1_available';
+    fetch(`${API_BASE}/api/stock?shop_id=${SHOP_ID}`)
+      .then(res => res.json())
+      .then(rows => {
+        const map = {};
+        (rows || []).forEach(r => {
+          const avail = LOCATION === 'J2' ? Number(r.j2_available) : Number(r.j1_available);
+          if (avail <= 0) return;
+          // keep the row with lowest price per barcode for a simple catalog display
+          if (!map[r.barcode] || Number(r.selling_price) < map[r.barcode].selling_price) {
+            map[r.barcode] = {
+              barcode: r.barcode,
+              product_name: r.product_name,
+              selling_price: Number(r.selling_price),
+              available: avail
+            };
+          } else {
+            map[r.barcode].available += avail;
+          }
+        });
+        productCatalog = Object.values(map);
+      })
+      .catch(() => { productCatalog = []; });
   }
-};
+  loadCatalog();
 
-document.getElementById('btnPassword').onclick = async () => {
-  const empid = document.getElementById('empIdInput').value.trim();
-  const password = document.getElementById('passInput').value;
-  document.getElementById('err2').classList.remove('show');
-  if (!empid || !password) { document.getElementById('err2Text').textContent = 'Enter EMP ID and Password'; document.getElementById('err2').classList.add('show'); return; }
-  try {
-    const res = await fetch(`${GATE_API_BASE}/api/stock/verify-password`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contact_no: mobileNumber, emp_id: empid, password })
-    });
-    const data = await res.json();
-    if (!res.ok) { document.getElementById('err2Text').textContent = data.error; document.getElementById('err2').classList.add('show'); return; }
-    loginData = data;
-        if (data.role === 'Owner') {
-      loginData.login_time = new Date().toISOString();
-      localStorage.setItem('loginData', JSON.stringify(loginData));
-      window.location.href = 'owner-home.html';
-    } else {
-      document.getElementById('businessDisplay').textContent = data.shop_name;
-      document.getElementById('step2Card').style.display = 'none';
-      document.getElementById('step3Card').style.display = 'block';
-    }
-  } catch (e) {
-    document.getElementById('err2Text').textContent = 'Server error';
-    document.getElementById('err2').classList.add('show');
-  }
-};
+  // ---------------- Barcode / name input ----------------
+  const input = document.getElementById('barcodeInput');
+  const suggestList = document.getElementById('suggestList');
 
-document.getElementById('btnLocation').onclick = async () => {
-  const location = document.getElementById('locInput').value;
-  document.getElementById('err3').classList.remove('show');
-  if (!location) { document.getElementById('err3Text').textContent = 'Select a location'; document.getElementById('err3').classList.add('show'); return; }
-  try {
-    const res = await fetch(`${GATE_API_BASE}/api/stock/verify-location`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ emp_id: loginData.emp_id, shop_id: loginData.shop_id, location_code: location })
-    });
-    const data = await res.json();
-    if (!res.ok) { document.getElementById('err3Text').textContent = data.error; document.getElementById('err3').classList.add('show'); return; }
-        loginData.location = location;
-    loginData.login_time = new Date().toISOString();
-    localStorage.setItem('loginData', JSON.stringify(loginData));
-    window.location.href = 'employee-home.html';
-  } catch (e) {
-    document.getElementById('err3Text').textContent = 'Server error';
-    document.getElementById('err3').classList.add('show');
-  }
-};
-
-// ---- Enter key support for all 3 login steps ----
-document.getElementById('mobileInput').addEventListener('keyup', e => {
-  if (e.key === 'Enter') document.getElementById('btnMobile').click();
-});
-document.getElementById('passInput').addEventListener('keyup', e => {
-  if (e.key === 'Enter') document.getElementById('btnPassword').click();
-});
-document.getElementById('empIdInput').addEventListener('keyup', e => {
-  if (e.key === 'Enter') document.getElementById('btnPassword').click();
-});
-document.getElementById('locInput').addEventListener('keyup', e => {
-  if (e.key === 'Enter') document.getElementById('btnLocation').click();
-});
-
-  const API_BASE = "https://attendence-backend-c50y.onrender.com";
-const ACCENTS = ["#2F6FED","#D9642F","#1F9D6E","#8B5CF6","#B8860B","#0EA5A5"];
-
-function accentFor(id){
-  let h = 0;
-  for(let i=0;i<(id||"").length;i++) h = (h*31 + id.charCodeAt(i)) >>> 0;
-  return ACCENTS[h % ACCENTS.length];
-}
-function tint(hex){
-  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
-  return `rgba(${r},${g},${b},0.14)`;
-}
-function initials(name){
-  if(!name) return "?";
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0][0]||"") + (parts[1] ? parts[1][0] : "")).toUpperCase();
-}
-function fmtTime(iso){
-  if(!iso) return "—";
-  const d = new Date(iso);
-  if(isNaN(d)) return "—";
-  return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
-}
-function fmtDate(iso){
-  if(!iso) return "—";
-  const d = new Date(iso);
-  if(isNaN(d)) return "—";
-  return d.toLocaleDateString([], {day:"2-digit",month:"short"});
-}
-function fmtDateTime(iso){
-  if(!iso) return "—";
-  const d = new Date(iso);
-  if(isNaN(d)) return "—";
-  return d.toLocaleDateString([], {day:"2-digit",month:"short", timeZone:"Asia/Kolkata"}) + ", " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit", timeZone:"Asia/Kolkata"});
-}
-function fmtDuration(sec){
-  if(sec===null || sec===undefined) return "—";
-  sec = Math.max(0, Math.round(sec));
-  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60);
-  if(h>0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-function fmtMoney(n){
-  if(n===null||n===undefined||isNaN(n)) return "—";
-  return "₹" + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2});
-}
-
-function buildMultiSelect(id, options, selected, placeholder){
-  const label = selected.length===0 ? placeholder :
-    (selected.length===1 ? (options.find(o=>o.value===selected[0])||{}).label || selected[0] : `${selected.length} selected`);
-  return `<div class="msel" id="${id}">
-    <button type="button" class="msel-btn" data-role="toggle">${label} ▾</button>
-    <div class="msel-panel" data-role="panel">
-      <label class="msel-opt" style="font-weight:600;border-bottom:1px solid var(--border)">
-        <input type="checkbox" data-role="clear-all" ${selected.length===0?"checked":""}> ${placeholder}
-      </label>
-      ${options.map(o=>`<label class="msel-opt"><input type="checkbox" value="${o.value}" ${selected.includes(o.value)?"checked":""}> ${o.label}</label>`).join("")}
-    </div>
-  </div>`;
-}
-function wireMultiSelect(id, onChange){
-  const root = document.getElementById(id);
-  const btn = root.querySelector('[data-role="toggle"]');
-  const panel = root.querySelector('[data-role="panel"]');
-  btn.onclick = (e) => {
-    e.stopPropagation();
-    document.querySelectorAll('.msel-panel.open').forEach(p=>{ if(p!==panel) p.classList.remove('open'); });
-    panel.classList.toggle('open');
-  };
-  const clearAllCb = panel.querySelector('[data-role="clear-all"]');
-  const itemCbs = Array.from(panel.querySelectorAll('input[type=checkbox]:not([data-role="clear-all"])'));
-
-  clearAllCb.onchange = () => {
-    if(clearAllCb.checked){
-      itemCbs.forEach(cb => cb.checked = false);
-      onChange([]);
-    } else {
-      clearAllCb.checked = true;
-    }
-  };
-
-  itemCbs.forEach(cb=>{
-    cb.onchange = () => {
-      if(cb.checked) clearAllCb.checked = false;
-      const values = itemCbs.filter(c=>c.checked).map(c=>c.value);
-      if(values.length===0) clearAllCb.checked = true;
-      onChange(values);
-    };
-  });
-}
-document.addEventListener('click', (e)=>{
-  document.querySelectorAll('.msel-panel.open').forEach(p=>{
-    if(!p.closest('.msel').contains(e.target)) p.classList.remove('open');
-  });
-});
-
-let state = {
-  main: "attendance",
-  view: "summary",
-  scope: "all",
-  empFilter: [],
-  dateFilter: "",
-  fromTime: "",
-  toTime: "",
-  fromDate: "",
-  toDate: "",
-  employees: [],
-  salesEmp: [],
-  salesProduct: "",
-  salesFrom: "",
-  salesTo: "",
-  productList: [],
-  stockProductList: [],
-  stockSearch: "",
-  stockMinQty: "",
-  stockMaxQty: "",
-  stockSource: []
-};
-
-const mainAttendance = document.getElementById("mainAttendance");
-const mainSales = document.getElementById("mainSales");
-const mainStock = document.getElementById("mainStock");
-const subTabsWrap = document.getElementById("subTabsWrap");
-const viewTitle = document.getElementById("viewTitle");
-const countPill = document.getElementById("countPill");
-const content = document.getElementById("content");
-const filtersGrid = document.getElementById("filtersGrid");
-const connDot = document.getElementById("connDot");
-const connText = document.getElementById("connText");
-
-mainAttendance.onclick = () => { state.main="attendance"; state.view="summary"; render(); loadData(); };
-mainSales.onclick = () => { state.main="sales"; render(); loadData(); };
-mainStock.onclick = () => { state.main="stock"; render(); loadData(); };
-
-function renderMainTabs(){
-  mainAttendance.classList.toggle("active", state.main==="attendance");
-  mainSales.classList.toggle("active", state.main==="sales");
-  mainStock.classList.toggle("active", state.main==="stock");
-}
-
-function renderSubTabs(){
-  subTabsWrap.innerHTML = "";
-  if(state.main !== "attendance"){ subTabsWrap.style.display="none"; return; }
-  subTabsWrap.style.display="flex";
-  const tSummary = document.createElement("button");
-  tSummary.className = "tab" + (state.view==="summary" ? " active" : "");
-  tSummary.textContent = "Daily summary";
-  tSummary.onclick = () => { state.view="summary"; render(); loadData(); };
-  const tLive = document.createElement("button");
-  tLive.className = "tab" + (state.view==="live" ? " active" : "");
-  tLive.textContent = "Live activity";
-  tLive.onclick = () => { state.view="live"; render(); loadData(); };
-  subTabsWrap.appendChild(tSummary);
-  subTabsWrap.appendChild(tLive);
-}
-
-function renderFilters(){
-  filtersGrid.innerHTML = "";
-
-  if(state.main === "attendance"){
-    const empField = document.createElement("div");
-    empField.className = "field";
-    empField.innerHTML = `<label>Employee</label>` +
-      buildMultiSelect("fEmp", state.employees.map(e=>({value:e.empId,label:e.empName})), state.empFilter, "All employees");
-    filtersGrid.appendChild(empField);
-
-    if(state.view==="summary"){
-      const scopeField = document.createElement("div");
-      scopeField.className = "field";
-      scopeField.innerHTML = `<label>Range</label>
-        <select id="fScope">
-          <option value="today" ${state.scope==="today"?"selected":""}>Today</option>
-          <option value="all" ${state.scope==="all"?"selected":""}>Overall / all history</option>
-        </select>`;
-      filtersGrid.appendChild(scopeField);
-
-      if(state.scope==="all"){
-        const dateField = document.createElement("div");
-        dateField.className = "field";
-        dateField.innerHTML = `<label>Date</label><input type="date" id="fDate" value="${state.dateFilter}">`;
-        filtersGrid.appendChild(dateField);
+  input.addEventListener('keyup', (e) => {
+    const val = input.value.trim();
+    if (e.key === 'Enter') {
+      suggestList.classList.remove('open');
+      if (/^\d+$/.test(val) && val.length > 0) {
+        addByBarcode(val);
+        input.value = '';
+        return;
       }
-    } else {
-      const fromField = document.createElement("div");
-      fromField.className = "field";
-      fromField.innerHTML = `<label>From time</label><input type="time" id="fFrom" value="${state.fromTime}">`;
-      filtersGrid.appendChild(fromField);
-
-      const toField = document.createElement("div");
-      toField.className = "field";
-      toField.innerHTML = `<label>To time</label><input type="time" id="fTo" value="${state.toTime}">`;
-      filtersGrid.appendChild(toField);
-      const fromDateField = document.createElement("div");
-      fromDateField.className = "field";
-      fromDateField.innerHTML = `<label>From date</label><input type="date" id="fFromDate" value="${state.fromDate}">`;
-      filtersGrid.appendChild(fromDateField);
-
-      const toDateField = document.createElement("div");
-      toDateField.className = "field";
-      toDateField.innerHTML = `<label>To date</label><input type="date" id="fToDate" value="${state.toDate}">`;
-      filtersGrid.appendChild(toDateField);
+      const matches = productCatalog.filter(p => p.product_name.toLowerCase().includes(val.toLowerCase()));
+      if (matches.length === 1) { addByBarcode(matches[0].barcode); input.value = ''; }
+      return;
     }
-
-    wireMultiSelect("fEmp", values => { state.empFilter = values; loadData(); });
-    const fScope = document.getElementById("fScope");
-    if(fScope) fScope.onchange = e => { state.scope = e.target.value; render(); loadData(); };
-    const fDate = document.getElementById("fDate");
-    if(fDate) fDate.onchange = e => { state.dateFilter = e.target.value; loadData(); };
-    const fFrom = document.getElementById("fFrom");
-    if(fFrom) fFrom.onchange = e => { state.fromTime = e.target.value; loadData(); };
-    const fTo = document.getElementById("fTo");
-    if(fTo) fTo.onchange = e => { state.toTime = e.target.value; loadData(); };
-    const fFromDate = document.getElementById("fFromDate");
-    if(fFromDate) fFromDate.onchange = e => { state.fromDate = e.target.value; loadData(); };
-    const fToDate = document.getElementById("fToDate");
-    if(fToDate) fToDate.onchange = e => { state.toDate = e.target.value; loadData(); };
-
-  } else if(state.main === "sales") {
-    const empField = document.createElement("div");
-    empField.className = "field";
-    empField.innerHTML = `<label>Source</label>` +
-      buildMultiSelect("sEmp", [{value:"J1",label:"J1"},{value:"J2",label:"J2"}], state.salesEmp, "All sources");
-    filtersGrid.appendChild(empField);
-
-    const prodField = document.createElement("div");
-    prodField.className = "field";
-    prodField.innerHTML = `<label>Product</label><input type="text" id="sProduct" list="productList" placeholder="Search product" value="${state.salesProduct}"><datalist id="productList">${state.productList.map(p=>`<option value="${p}">`).join("")}</datalist>`;
-    filtersGrid.appendChild(prodField);
-
-    const fromField = document.createElement("div");
-    fromField.className = "field";
-    fromField.innerHTML = `<label>From date</label><input type="date" id="sFrom" value="${state.salesFrom}">`;
-    filtersGrid.appendChild(fromField);
-
-    const toField = document.createElement("div");
-    toField.className = "field";
-    toField.innerHTML = `<label>To date</label><input type="date" id="sTo" value="${state.salesTo}">`;
-    filtersGrid.appendChild(toField);
-
-    wireMultiSelect("sEmp", values => { state.salesEmp = values; loadData(); });
-    document.getElementById("sProduct").oninput = e => { state.salesProduct = e.target.value; loadData(); };
-    document.getElementById("sFrom").onchange = e => { state.salesFrom = e.target.value; loadData(); };
-    document.getElementById("sTo").onchange = e => { state.salesTo = e.target.value; loadData(); };
-
-  } else {
-    const searchField = document.createElement("div");
-    searchField.className = "field";
-    searchField.innerHTML = `<label>Search product</label><input type="text" id="stkSearch" list="stkProductList" placeholder="Product name" value="${state.stockSearch}"><datalist id="stkProductList">${state.stockProductList.map(p=>`<option value="${p}">`).join("")}</datalist>`;
-    filtersGrid.appendChild(searchField);
-
-    const minField = document.createElement("div");
-    minField.className = "field";
-    minField.innerHTML = `<label>Min qty</label><input type="text" id="stkMin" placeholder="e.g. 10" value="${state.stockMinQty}">`;
-    filtersGrid.appendChild(minField);
-
-    const maxField = document.createElement("div");
-    maxField.className = "field";
-    maxField.innerHTML = `<label>Max qty</label><input type="text" id="stkMax" placeholder="e.g. 100" value="${state.stockMaxQty}">`;
-    filtersGrid.appendChild(maxField);
-
-    const srcField = document.createElement("div");
-    srcField.className = "field";
-    srcField.innerHTML = `<label>Source</label>` +
-      buildMultiSelect("stkSource", [{value:"J1",label:"J1"},{value:"J2",label:"J2"}], state.stockSource, "All sources");
-    filtersGrid.appendChild(srcField);
-
-    document.getElementById("stkSearch").oninput = e => { state.stockSearch = e.target.value; loadData(); };
-    document.getElementById("stkMin").oninput = e => { state.stockMinQty = e.target.value; loadData(); };
-    document.getElementById("stkMax").oninput = e => { state.stockMaxQty = e.target.value; loadData(); };
-    wireMultiSelect("stkSource", values => { state.stockSource = values; loadData(); });
-  }
-}
-
-function render(){
-  renderMainTabs();
-  renderSubTabs();
-  renderFilters();
-  if(state.main === "attendance"){
-    viewTitle.textContent = state.view==="summary" ? "Daily summary" : "Live activity";
-  } else if(state.main === "sales"){
-    viewTitle.textContent = "Sales";
-  } else {
-    viewTitle.textContent = "Live stock";
-  }
-}
-
-function emptyState(msg){
-  return `<div class="empty"><div class="big">—</div><div>${msg}</div></div>`;
-}
-
-function renderSummary(rows){
-  rows.sort((a,b)=>{
-    if(a.active !== b.active) return a.active ? -1 : 1;
-    return new Date(b.date) - new Date(a.date) || new Date(b.firstLogin) - new Date(a.firstLogin);
+    if (!val || /^\d+$/.test(val)) { suggestList.classList.remove('open'); return; }
+    const matches = productCatalog.filter(p => p.product_name.toLowerCase().includes(val.toLowerCase())).slice(0, 8);
+    if (matches.length === 0) { suggestList.classList.remove('open'); return; }
+    suggestList.innerHTML = matches.map(p => `
+      <div class="suggest-item" onclick="selectSuggestion('${p.barcode}')"><b>${p.product_name}</b><span class="price">₹${p.selling_price} · ${p.available} left</span></div>
+    `).join('');
+    suggestList.classList.add('open');
   });
 
-  countPill.textContent = `${rows.length} record${rows.length===1?"":"s"}`;
-  if(rows.length===0){
-    content.innerHTML = emptyState(state.scope==="today" ? "No logins recorded today yet." : "No records for this filter.");
-    return;
+  function selectSuggestion(barcode){
+    addByBarcode(barcode);
+    input.value = '';
+    suggestList.classList.remove('open');
   }
-  const mobile = `<div class="cards mobile-only">${rows.map(r=>{
-    const c = accentFor(r.empId);
-    return `<div class="emp-card" style="border-left-color:${c}">
-      <div class="emp-top">
-        <div class="avatar" style="background:${tint(c)};color:${c}">${initials(r.empName)}</div>
-        <div><p class="emp-name">${r.empName}</p><p class="emp-id">${r.empId} · ${fmtDate(r.date)}</p></div>
-        <span class="pill ${r.active?"active":"offline"}">${r.active?"Active":"Offline"}</span>
-      </div>
-      <div class="emp-stats">
-        <div><p class="stat-label">First login</p><p class="stat-val">${fmtTime(r.firstLogin)}</p></div>
-        <div><p class="stat-label">Last logout</p><p class="stat-val">${fmtTime(r.lastLogout)}</p></div>
-        <div><p class="stat-label">Total time</p><p class="stat-val">${fmtDuration(r.totalSeconds)}</p></div>
-      </div>
-    </div>`;
-  }).join("")}</div>`;
 
-  const desktop = `<div class="desktop-only"><table>
-    <thead><tr><th>Employee</th><th>Date</th><th>First login</th><th>Last logout</th><th>Total time</th><th>Status</th></tr></thead>
-    <tbody>${rows.map(r=>{
-      const c = accentFor(r.empId);
-      return `<tr>
-        <td><div class="name-cell"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:${tint(c)};color:${c}">${initials(r.empName)}</div>
-        <div><div style="font-weight:600">${r.empName}</div><div style="font-size:11.5px;color:var(--ink-soft)">${r.empId}</div></div></div></td>
-        <td>${fmtDate(r.date)}</td>
-        <td>${fmtTime(r.firstLogin)}</td>
-        <td>${fmtTime(r.lastLogout)}</td>
-        <td>${fmtDuration(r.totalSeconds)}</td>
-        <td><span class="pill ${r.active?"active":"offline"}">${r.active?"Active":"Offline"}</span></td>
-      </tr>`;
-    }).join("")}</tbody>
-  </table></div>`;
-
-  content.innerHTML = mobile + desktop;
-}
-
-function mergeLiveEvents(rows){
-  const merged = [];
-  const used = new Set();
-  for(let i=0;i<rows.length;i++){
-    if(used.has(i)) continue;
-    const r = rows[i];
-    if(r.type === "logout"){
-      let loginIdx = -1;
-      for(let j=i+1;j<rows.length;j++){
-        if(used.has(j)) continue;
-        if(rows[j].type==="login" && rows[j].empId===r.empId && rows[j].sourceFile===r.sourceFile){
-          loginIdx = j; break;
+  function addByBarcode(barcode){
+    fetch(`${API_BASE}/api/sales/product/${barcode}?shop_id=${SHOP_ID}&location=${LOCATION}`)
+      .then(res => {
+        if (!res.ok) throw new Error('not found');
+        return res.json();
+      })
+      .then(result => {
+        const p = result.data;
+        const existing = cart.find(c => c.barcode === p.barcode);
+        if (existing) {
+          if (existing.quantity + 1 > p.total_available) {
+            showBanner('✕ Only ' + p.total_available + ' left of ' + p.product_name, 'fail');
+            return;
+          }
+          existing.quantity += 1;
+        } else {
+          cart.push({
+            barcode: p.barcode,
+            product_name: p.product_name,
+            units: p.kgs_ltr || '',
+            quantity: 1,
+            selling_price: p.selling_price,
+            discount: 0,
+            total_available: p.total_available
+          });
         }
+        renderCart();
+        showBanner('✓ ' + p.product_name + ' added', 'success');
+      })
+      .catch(() => {
+        showBanner('✕ Barcode not found: ' + barcode, 'fail');
+      });
+  }
+
+  // ---------------- Camera scan ----------------
+  function openCamera(){
+    document.getElementById('cameraModal').classList.add('open');
+    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const config = { fps: 10, qrbox: { width: 220, height: 120 } };
+
+    Html5Qrcode.getCameras().then(cameras => {
+      if (!cameras || cameras.length === 0) {
+        document.getElementById('scanStatus').textContent = 'No camera found on this device.';
+        return;
       }
-      const loginRow = loginIdx>=0 ? rows[loginIdx] : null;
-      if(loginIdx>=0) used.add(loginIdx);
-      merged.push({
-        empId:r.empId, empName:r.empName,
-        sourceFile: r.sourceFile || (loginRow ? loginRow.sourceFile : null),
-        loginTime: loginRow ? loginRow.time : null,
-        logoutTime: r.time,
-        durationSeconds: r.durationSeconds,
-        active:false
+      // On mobile, prefer the back/rear camera. On PC/laptop, use the front (only) camera.
+      let chosen = cameras[0];
+      if (isMobile) {
+        const back = cameras.find(c => /back|rear/i.test(c.label));
+        if (back) chosen = back;
+      }
+      html5QrCode = new Html5Qrcode("reader");
+      document.getElementById('scanStatus').textContent = 'Point at a barcode';
+      html5QrCode.start(
+        chosen.id,
+        config,
+        (decodedText) => {
+          addByBarcode(decodedText.trim());
+          document.getElementById('scanStatus').textContent = 'Scanned: ' + decodedText;
+          if (navigator.vibrate) navigator.vibrate(80);
+        },
+        () => {}
+      ).catch((err) => {
+        document.getElementById('scanStatus').textContent = 'Camera error: ' + err;
       });
-    } else {
-      merged.push({
-        empId:r.empId, empName:r.empName, sourceFile:r.sourceFile,
-        loginTime:r.time, logoutTime:null, durationSeconds:null, active:true
+    }).catch((err) => {
+      document.getElementById('scanStatus').textContent = 'Camera access denied or unavailable. Please allow camera permission in your browser settings.';
+    });
+  }
+  function closeCamera(){
+    if (html5QrCode){
+      html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{});
+    }
+    document.getElementById('cameraModal').classList.remove('open');
+  }
+
+  // ---------------- Cart rendering ----------------
+  function renderCart(){
+    const list = document.getElementById('cartList');
+    if (cart.length === 0){
+      list.innerHTML = '<div class="empty-cart">Scan, or type a barcode/product name to start.</div>';
+      updateTotals();
+      return;
+    }
+    list.innerHTML = cart.map((item, idx) => {
+      const lineTotal = (item.selling_price * item.quantity) - item.discount;
+      return `
+        <div class="cart-item">
+          <div class="cart-item-top">
+            <div>
+              <p class="cart-name">${item.product_name}</p>
+              <p class="cart-sub">₹${item.selling_price} each · ${item.total_available} available</p>
+            </div>
+            <button class="cart-remove" onclick="removeItem(${idx})" aria-label="Remove">✕</button>
+          </div>
+          <div class="cart-item-controls">
+            <div class="qty-stepper">
+              <button onclick="changeQty(${idx}, -1)">−</button>
+              <span>${item.quantity}</span>
+              <button onclick="changeQty(${idx}, 1)">+</button>
+            </div>
+            <div class="discount-input-wrap">
+              <label>Disc ₹</label>
+              <input type="number" min="0" value="${item.discount}" onchange="changeDiscount(${idx}, this.value)">
+            </div>
+            <div class="cart-amt">₹${lineTotal.toFixed(0)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    updateTotals();
+  }
+
+  function changeQty(idx, delta){
+    const item = cart[idx];
+    const newQty = item.quantity + delta;
+    if (newQty <= 0) { removeItem(idx); return; }
+    if (newQty > item.total_available) {
+      showBanner('✕ Only ' + item.total_available + ' left of ' + item.product_name, 'fail');
+      return;
+    }
+    item.quantity = newQty;
+    renderCart();
+  }
+
+  function changeDiscount(idx, value){
+    const v = Math.max(0, Number(value) || 0);
+    cart[idx].discount = v;
+    renderCart();
+  }
+
+  function removeItem(idx){
+    cart.splice(idx, 1);
+    renderCart();
+  }
+
+  function updateTotals(){
+    const subtotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
+    const discount = cart.reduce((s, i) => s + i.discount, 0);
+    const grand = subtotal - discount;
+    document.getElementById('totalSubtotal').textContent = '₹' + subtotal.toFixed(0);
+    document.getElementById('totalDiscount').textContent = '₹' + discount.toFixed(0);
+    document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(0);
+    document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(0);
+    document.getElementById('completeBtn').disabled = cart.length === 0;
+  }
+
+  // ---------------- Customer ----------------
+  function toggleCustomer(){
+    const body = document.getElementById('customerBody');
+    const chevron = document.getElementById('customerChevron');
+    const isOpen = body.classList.toggle('open');
+    chevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0)';
+  }
+
+  document.getElementById('custPhone').addEventListener('blur', lookupCustomer);
+  document.getElementById('custPhone').addEventListener('keyup', (e) => { if (e.key === 'Enter') lookupCustomer(); });
+
+  function lookupCustomer(){
+    const phone = document.getElementById('custPhone').value.trim();
+    const statusEl = document.getElementById('customerStatus');
+    document.getElementById('custNameRow').style.display = 'none';
+    document.getElementById('custEmailRow').style.display = 'none';
+    document.getElementById('saveCustomerBtn').style.display = 'none';
+    document.getElementById('custEmail').value = '';
+    selectedCustomer = null;
+    statusEl.innerHTML = '';
+    if (!phone) return;
+
+    fetch(`${API_BASE}/api/customers/${phone}?shop_id=${SHOP_ID}`)
+      .then(res => {
+        if (res.status === 404) throw { notFound: true };
+        return res.json();
+      })
+      .then(result => {
+        const c = result.data;
+        selectedCustomer = { customer_name: c.customer_name, whatsapp_no: c.whatsapp_no, gmail: c.gmail };
+        document.getElementById('customerHint').textContent = c.customer_name;
+        statusEl.innerHTML = `<div class="found-customer-note">✓ ${c.customer_name}${c.due_amount > 0 ? ' · Due ₹' + c.due_amount : ''}</div>`;
+        document.getElementById('custEmailRow').style.display = 'block';
+        document.getElementById('custEmailRow').querySelector('label').textContent = 'Email';
+        document.getElementById('custEmail').value = c.gmail || '';
+        document.getElementById('saveCustomerBtn').style.display = 'block';
+        document.getElementById('saveCustomerBtn').textContent = 'Save email';
+        document.getElementById('saveCustomerBtn').onclick = () => addEmailToExisting(c.whatsapp_no);
+      })
+      .catch((err) => {
+        if (err && err.notFound) {
+          statusEl.innerHTML = `<div class="new-customer-note">New number — add customer details below</div>`;
+          document.getElementById('custNameRow').style.display = 'block';
+          document.getElementById('custEmailRow').style.display = 'block';
+          document.getElementById('custEmailRow').querySelector('label').textContent = 'Email (optional)';
+          document.getElementById('saveCustomerBtn').style.display = 'block';
+          document.getElementById('saveCustomerBtn').textContent = 'Save customer';
+          document.getElementById('saveCustomerBtn').onclick = saveNewCustomer;
+        }
       });
-    }
-    used.add(i);
   }
-  return merged;
-}
 
-function renderLive(rows){
-  const norm = rows.map(r=>({
-    empId: r.empId || r.emp_id,
-    empName: r.empName || r.emp_name,
-    type: r.type || (r.logoutTime || r.logout_time ? "logout" : "login"),
-    time: r.time || r.loginTime || r.login_time || r.logoutTime || r.logout_time,
-    durationSeconds: r.durationSeconds !== undefined ? r.durationSeconds : r.duration_seconds,
-    sourceFile: r.sourceFile || r.source_file || null
-  }));
-  const sessions = mergeLiveEvents(norm);
-  sessions.sort((a,b)=>{
-    if(a.active !== b.active) return a.active ? -1 : 1;
-    if(a.active) return new Date(b.loginTime) - new Date(a.loginTime);
-    return new Date(b.logoutTime) - new Date(a.logoutTime);
+  function addEmailToExisting(phone){
+    const email = document.getElementById('custEmail').value.trim();
+    if (!email) { showBanner('✕ Enter an email first', 'fail'); return; }
+
+    fetch(`${API_BASE}/api/customers/${phone}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gmail: email, shop_id: SHOP_ID })
+    })
+      .then(res => res.json())
+      .then(result => {
+        if (result.error) { showBanner('✕ ' + result.error, 'fail'); return; }
+        if (selectedCustomer) selectedCustomer.gmail = email;
+        document.getElementById('customerStatus').innerHTML = `<div class="found-customer-note">✓ ${selectedCustomer.customer_name} · ${email}</div>`;
+        document.getElementById('custEmailRow').style.display = 'none';
+        document.getElementById('saveCustomerBtn').style.display = 'none';
+        showBanner('✓ Email saved', 'success');
+      })
+      .catch(() => showBanner('✕ Failed to save email', 'fail'));
+  }
+
+  function saveNewCustomer(){
+    const phone = document.getElementById('custPhone').value.trim();
+    const name = document.getElementById('custName').value.trim();
+    const email = document.getElementById('custEmail').value.trim();
+    if (!phone || !name) { showBanner('✕ Name and phone are required', 'fail'); return; }
+
+    fetch(`${API_BASE}/api/customers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ customer_name: name, whatsapp_no: phone, gmail: email || null, shop_id: SHOP_ID })
+    })
+      .then(res => res.json())
+      .then(result => {
+        if (result.error) { showBanner('✕ ' + result.error, 'fail'); return; }
+        selectedCustomer = { customer_name: name, whatsapp_no: phone, gmail: email };
+        document.getElementById('customerStatus').innerHTML = `<div class="found-customer-note">✓ ${name} saved</div>`;
+        document.getElementById('customerHint').textContent = name;
+        document.getElementById('custNameRow').style.display = 'none';
+        document.getElementById('custEmailRow').style.display = 'none';
+        document.getElementById('saveCustomerBtn').style.display = 'none';
+        showBanner('✓ Customer saved', 'success');
+      })
+      .catch(() => showBanner('✕ Failed to save customer', 'fail'));
+  }
+
+  // ---------------- Payment mode ----------------
+  document.getElementById('paymentGrid').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pay-btn');
+    if (!btn) return;
+    document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    paymentMode = btn.dataset.mode;
   });
 
-  countPill.textContent = `${sessions.length} session${sessions.length===1?"":"s"}`;
-  if(sessions.length===0){
-    content.innerHTML = emptyState("No login or logout activity today yet.");
-    return;
+  // ---------------- Complete sale ----------------
+  function completeSale(){
+    if (cart.length === 0) return;
+    const btn = document.getElementById('completeBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const payload = {
+      shop_id: SHOP_ID,
+      location: LOCATION,
+      sold_by: loginData.emp_id,
+      payment_mode: paymentMode,
+      customer_mobile: selectedCustomer ? selectedCustomer.whatsapp_no : null,
+      items: cart.map(i => ({
+        barcode: i.barcode,
+        product_name: i.product_name,
+        quantity: i.quantity,
+        selling_price: i.selling_price,
+        discount: i.discount
+      }))
+    };
+
+    fetch(`${API_BASE}/api/sales/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(res => res.json())
+      .then(result => {
+        if (result.error) {
+          showBanner('✕ ' + result.error, 'fail');
+          btn.disabled = false;
+          btn.textContent = 'Complete Sale';
+          return;
+        }
+        lastInvoice = result;
+        showInvoice(result);
+      })
+      .catch(() => {
+        showBanner('✕ Failed to save sale', 'fail');
+        btn.disabled = false;
+        btn.textContent = 'Complete Sale';
+      });
   }
 
-  const mobile = `<div class="cards mobile-only">${sessions.map(r=>{
-    const c = accentFor(r.empId||"");
-    return `<div class="emp-card" style="border-left-color:${c}">
-      <div class="emp-top">
-        <div class="avatar" style="background:${tint(c)};color:${c}">${initials(r.empName)}</div>
-        <div><p class="emp-name">${r.empName||"Unknown"}</p><p class="emp-id">${r.empId||""}</p></div>
-        <span class="pill ${r.active?"active":"offline"}">${r.active?"Active":"Ended"}</span>
-      </div>
-      <div class="emp-stats">
-        <div><p class="stat-label">Login</p><p class="stat-val">${fmtTime(r.loginTime)}</p></div>
-        <div><p class="stat-label">Logout</p><p class="stat-val">${fmtTime(r.logoutTime)}</p></div>
-        <div><p class="stat-label">Duration</p><p class="stat-val">${r.durationSeconds!=null?fmtDuration(r.durationSeconds):"—"}</p></div>
-      </div>
-    </div>`;
-  }).join("")}</div>`;
+  function showInvoice(result){
+    document.getElementById('invNoDate').textContent = result.invoice_no + ' · ' + new Date().toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+    document.getElementById('invCustName').textContent = selectedCustomer ? selectedCustomer.customer_name : 'Walk-in customer';
+    document.getElementById('invCustPhone').textContent = selectedCustomer ? selectedCustomer.whatsapp_no : '-';
+    document.getElementById('invPaymentBadge').textContent = paymentMode;
 
-  const desktop = `<div class="desktop-only"><table>
-    <thead><tr><th>Employee</th><th>Login</th><th>Logout</th><th>Duration</th><th>Source</th></tr></thead>
-    <tbody>${sessions.map(r=>{
-      const c = accentFor(r.empId||"");
-      return `<tr>
-        <td><div class="name-cell"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:${tint(c)};color:${c}">${initials(r.empName)}</div>
-        <div><div style="font-weight:600">${r.empName||"Unknown"}</div><div style="font-size:11.5px;color:var(--ink-soft)">${r.empId||""}</div></div></div></td>
-        <td>${fmtTime(r.loginTime)}</td>
-        <td>${fmtTime(r.logoutTime)}</td>
-        <td>${r.durationSeconds!=null?fmtDuration(r.durationSeconds):"—"}</td>
-        <td>${r.sourceFile||"—"}</td>
-      </tr>`;
-    }).join("")}</tbody>
-  </table></div>`;
+    const subtotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
+    const discount = cart.reduce((s, i) => s + i.discount, 0);
+    const grand = result.grand_total;
 
-  content.innerHTML = mobile + desktop;
-}
-
-function renderSales(rows){
-  countPill.textContent = `${rows.length} sale${rows.length===1?"":"s"}`;
-  if(rows.length===0){
-    content.innerHTML = emptyState("No sales found for this filter.");
-    return;
-  }
-  const mobile = `<div class="cards mobile-only">${rows.map(r=>{
-    return `<div class="emp-card">
-      <p class="emp-name" style="margin-bottom:2px">${r.product}</p>
-      <div style="display:flex;gap:14px;font-size:12px;color:var(--ink-soft);flex-wrap:wrap">
-        <span>Qty ${r.quantity}</span><span>${fmtMoney(r.totalAmount)}</span><span>${fmtDateTime(r.dateTime)}</span>
-      </div>
-      <div style="font-size:12.5px;color:var(--ink-soft);border-top:1px solid var(--border);padding-top:8px;margin-top:2px">
-        Source: ${r.source}
-      </div>
-    </div>`;
-  }).join("")}</div>`;
-
-  const desktop = `<div class="desktop-only"><table>
-    <thead><tr><th>Product</th><th>Quantity</th><th>Amount</th><th>Source</th><th>Date & time</th></tr></thead>
-    <tbody>${rows.map(r=>{
-      return `<tr>
-        <td>${r.product}</td>
-        <td>${r.quantity}</td>
-        <td>${fmtMoney(r.totalAmount)}</td>
-        <td>${r.source}</td>
-        <td>${fmtDateTime(r.dateTime)}</td>
-      </tr>`;
-    }).join("")}</tbody>
-  </table></div>`;
-
-  content.innerHTML = mobile + desktop;
-}
-
-function renderStock(rows){
-  countPill.textContent = `${rows.length} product${rows.length===1?"":"s"}`;
-  if(rows.length===0){
-    content.innerHTML = emptyState("No stock matches this filter.");
-    return;
-  }
-  content.innerHTML = `<div class="cards">${rows.map(r=>{
-    return `<div class="stock-card">
-      <div class="stock-top">
-        <div>
-          <p class="emp-name" style="margin-bottom:2px">${r.product_name}</p>
-          <p class="emp-id">Batch ${r.batch_info} · ${r.shop_id}</p>
+    document.getElementById('invItemsList').innerHTML = cart.map(item => {
+      const letter = item.product_name.trim().charAt(0).toUpperCase();
+      const lineTotal = (item.selling_price * item.quantity) - item.discount;
+      return `
+        <div class="invoice-item-row">
+          <div class="icon-tile">${letter}</div>
+          <div class="item-info">
+            <p>${item.product_name}</p>
+            <p>${item.quantity} unit${item.quantity > 1 ? 's' : ''} · ₹${item.selling_price} each</p>
+          </div>
+          <div class="item-amt">
+            ₹${lineTotal.toFixed(0)}
+            ${item.discount > 0 ? `<div class="off-tag">₹${item.discount} off</div>` : ''}
+          </div>
         </div>
-        <span style="font-weight:600;font-size:13px">${fmtMoney(r.selling_price)}</span>
-      </div>
-      <div class="split-grid">
-        <div class="split-box split-j1">
-          <p class="stat-label">J1 alloc / avail</p>
-          <p class="stat-val">${r.J1_Qty} / ${r.j1_available}</p>
-        </div>
-        <div class="split-box split-j2">
-          <p class="stat-label">J2 alloc / avail</p>
-          <p class="stat-val">${r.J2_Qty} / ${r.j2_available}</p>
-        </div>
-      </div>
-      <p class="emp-id" style="margin-top:8px;display:flex;justify-content:space-between"><span>Expires ${fmtDate(r.expire_date)}</span><span>${r.split_mode || "—"}</span></p>
-    </div>`;
-  }).join("")}</div>`;
-}
+      `;
+    }).join('');
 
-let lastSummaryRows = [];
-let lastLiveRows = [];
-let lastSalesRows = [];
-let lastStockRows = [];
+    document.getElementById('invSubDiscount').textContent = `Subtotal ₹${subtotal.toFixed(0)}${discount > 0 ? ' · Discount ₹' + discount.toFixed(0) : ''}`;
+    document.getElementById('invGrandTotal').textContent = '₹' + grand.toFixed(0);
 
-async function loadStockProductList(){
-  try{
-    const res = await fetch(`${API_BASE}/api/stock`);
-    const json = await res.json();
-    const rows = Array.isArray(json) ? json : (json.data || []);
-    const names = [...new Set(rows.map(r=>r.product_name))].sort();
-    state.stockProductList = names;
-  }catch(e){}
-}
-async function loadProductList(){
-  try{
-    const res = await fetch(`${API_BASE}/api/sales/products`);
-    const json = await res.json();
-    state.productList = json.data || [];
-  }catch(e){}
-}
-async function loadEmployeeList(){
-  try{
-    const res = await fetch(`${API_BASE}/api/summary?scope=all`);
-    const json = await res.json();
-    const seen = {};
-    (json.data||[]).forEach(r=>{ seen[r.empId] = r.empName; });
-    state.employees = Object.keys(seen).map(id=>({empId:id, empName:seen[id]})).sort((a,b)=>a.empName.localeCompare(b.empName));
-  }catch(e){}
-}
-
-let loadRequestId = 0;
-async function loadData(){
-  const requestId = ++loadRequestId;
-  const isFirstLoad = content.innerHTML === "";
-  if(isFirstLoad) content.innerHTML = `<div class="empty">Loading…</div>`;
-  try{
-    if(state.main === "attendance" && state.view === "summary"){
-      let url = `${API_BASE}/api/summary?scope=${state.scope}`;
-      if(state.empFilter.length) url += `&emp_id=${encodeURIComponent(state.empFilter.join(','))}`;
-      if(state.scope==="all" && state.dateFilter) url += `&from=${state.dateFilter}&to=${state.dateFilter}`;
-      const res = await fetch(url);
-      const json = await res.json();
-      lastSummaryRows = json.data || [];
-      if(requestId !== loadRequestId) return;
-      renderSummary(lastSummaryRows);
-    } else if(state.main === "attendance" && state.view === "live"){
-      let url = `${API_BASE}/api/live`;
-      const params = [];
-      if(state.empFilter.length) params.push(`emp_id=${encodeURIComponent(state.empFilter.join(','))}`);
-      if(state.fromTime) params.push(`from_time=${state.fromTime}`);
-      if(state.toTime) params.push(`to_time=${state.toTime}`);
-      if(state.fromDate) params.push(`from=${state.fromDate}`);
-      if(state.toDate) params.push(`to=${state.toDate}`);
-      if(params.length) url += "?" + params.join("&");
-      const res = await fetch(url);
-      const json = await res.json();
-      lastLiveRows = json.data || [];
-      if(requestId !== loadRequestId) return;
-      renderLive(lastLiveRows);
-    } else if(state.main === "sales") {
-      let url = `${API_BASE}/api/sales`;
-      const params = [];
-      if(state.salesEmp.length) params.push(`emp_id=${encodeURIComponent(state.salesEmp.join(','))}`);
-      if(state.salesProduct) params.push(`product=${encodeURIComponent(state.salesProduct)}`);
-      if(state.salesFrom) params.push(`from=${state.salesFrom}`);
-      if(state.salesTo) params.push(`to=${state.salesTo}`);
-      if(params.length) url += "?" + params.join("&");
-      const res = await fetch(url);
-      const json = await res.json();
-      lastSalesRows = json.data || [];
-      if(requestId !== loadRequestId) return;
-      renderSales(lastSalesRows);
-    } else {
-      let url = `${API_BASE}/api/stock`;
-      const params = [];
-      if(state.stockSearch) params.push(`search=${encodeURIComponent(state.stockSearch)}`);
-      if(state.stockMinQty) params.push(`minQty=${encodeURIComponent(state.stockMinQty)}`);
-      if(state.stockMaxQty) params.push(`maxQty=${encodeURIComponent(state.stockMaxQty)}`);
-      if(state.stockSource.length) params.push(`source=${encodeURIComponent(state.stockSource.join(','))}`);
-      if(params.length) url += "?" + params.join("&");
-      const res = await fetch(url);
-      const json = await res.json();
-      lastStockRows = Array.isArray(json) ? json : (json.data || []);
-      if(requestId !== loadRequestId) return;
-      renderStock(lastStockRows);
-    }
-  }catch(e){
-    if(requestId !== loadRequestId) return;
-    content.innerHTML = emptyState("Couldn't reach the server. Check your connection and try again.");
+    document.getElementById('invoiceOverlay').classList.add('open');
   }
-}
 
-let dashboardStarted = false;
-function initDashboard(){
-  if(dashboardStarted) return; // only start once, even if gate somehow runs twice
-  dashboardStarted = true;
+  function startNewSale(){
+    cart = [];
+    selectedCustomer = null;
+    paymentMode = 'Cash';
+    document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.pay-btn[data-mode="Cash"]').classList.add('active');
+    document.getElementById('custPhone').value = '';
+    document.getElementById('custName').value = '';
+    document.getElementById('custEmail').value = '';
+    document.getElementById('customerStatus').innerHTML = '';
+    document.getElementById('customerHint').textContent = 'Optional — tap to add';
+    document.getElementById('customerBody').classList.remove('open');
+    document.getElementById('customerChevron').style.transform = 'rotate(0)';
+    renderCart();
+    loadCatalog();
+    document.getElementById('invoiceOverlay').classList.remove('open');
+    const btn = document.getElementById('completeBtn');
+    btn.textContent = 'Complete Sale';
+    input.focus();
+  }
 
-  const socket = io(API_BASE, { transports: ["websocket","polling"] });
-  socket.on("connect", ()=>{
-    connDot.className="dot on";
-    connText.textContent="Live";
-    loadData();
-  });
-  socket.on("disconnect", ()=>{ connDot.className="dot off"; connText.textContent="Disconnected"; });
-  socket.on("connect_error", ()=>{ connDot.className="dot off"; connText.textContent="Connecting…"; });
-
-  socket.on("session:login", (evt)=>{
-    if(state.main==="attendance" && state.view==="live"){
-      lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"login", time:evt.time}, ...lastLiveRows];
-      renderLive(lastLiveRows);
-    } else if(state.main==="attendance"){
-      loadData();
-    }
-  });
-  socket.on("session:logout", (evt)=>{
-    if(state.main==="attendance" && state.view==="live"){
-      lastLiveRows = [{empId:evt.empId, empName:evt.empName, type:"logout", time:evt.time, durationSeconds:evt.durationSeconds}, ...lastLiveRows];
-      renderLive(lastLiveRows);
-    } else if(state.main==="attendance"){
-      loadData();
-    }
-  });
-  socket.on("sale:new", (row)=>{
-    if(state.main==="sales"){
-      const newRow = {
-        product: row.product_name,
-        quantity: Number(row.quantity),
-        totalAmount: row.total_amount,
-        source: row.sold_by,
-        dateTime: row.sale_date
-      };
-      lastSalesRows = [newRow, ...lastSalesRows];
-      renderSales(lastSalesRows);
-    }
-  });
-
-  (async function init(){
-    await loadEmployeeList();
-    await loadProductList();
-    await loadStockProductList();
-    render();
-            await loadData();
-    setInterval(async () => {
-      if (document.hidden) return;
-      loadData();
-    }, 5000);
-  })();
-}
+  // Initial render + focus
+  renderCart();
+  input.focus();
 </script>
+
 </body>
 </html>
