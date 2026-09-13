@@ -454,7 +454,7 @@
         document.getElementById('scanStatus').textContent = 'No camera found on this device.';
         return;
       }
-            let chosen = cameras[0];
+                  let chosen = cameras[0];
       if (isMobile) {
         const back = cameras.find(c => /back|rear|environment/i.test(c.label));
         const front = cameras.find(c => /front|user|face/i.test(c.label));
