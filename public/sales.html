@@ -507,7 +507,8 @@
     });
   }
 
-    function listCameras(){
+   function listCameras(){
+    if (window._domDebugInterval) { clearInterval(window._domDebugInterval); window._domDebugInterval = null; }
     const debugEl = document.getElementById('domDebug');
     debugEl.textContent = 'Loading camera list...';
     Html5Qrcode.getCameras().then(devices => {
