@@ -939,14 +939,17 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
   }
 
   function renderChart(buckets, labels, n){
-    const line = document.getElementById('salesLine');
     const dotsG = document.getElementById('salesDots');
     const valLabelsG = document.getElementById('salesValueLabels');
     const chartLabelsEl = document.getElementById('chartLabels');
     const captionEl = document.getElementById('rangeCaption');
 
     const data = buckets.map(b => b.qty);
-    const w = 320, h = 140, pad = 8, topPad = 22;
+const svgEl = document.getElementById('salesChart');
+const w = svgEl.clientWidth || 320;
+const h = 140, pad = 8, topPad = 22;
+svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+const line = document.getElementById('salesLine');
     const max = Math.max.apply(null, data.concat([1]));
     const min = Math.min.apply(null, data.concat([0]));
     const range = (max - min) || 1;
