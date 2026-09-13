@@ -222,7 +222,7 @@
       <div class="brand-mark">DP</div>
       <div>
         <div class="brand-name">Stock Entries</div>
-        <div class="brand-sub">Shop ID: <span id="shopIdLabel">BSS001</span></div>
+        <div class="brand-sub">Shop ID: <span id="shopIdLabel">—</span></div>
       </div>
     </div>
     <button class="add-btn" onclick="openDrawer()">+ New Stock Entry</button>
@@ -405,7 +405,16 @@
 
 <script>
   const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
-  const SHOP_ID = 'BSS001';
+
+  // ---- Dynamic shop_id from login data (was hardcoded to 'BSS001' before) ----
+  function getLoginData(){
+    try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
+    catch(e){ return {}; }
+  }
+  const loginData = getLoginData();
+  const SHOP_ID = (loginData.shop_id || 'BSS001').toUpperCase();
+  document.getElementById('shopIdLabel').textContent = SHOP_ID;
+
   let stockData = [];
   let currentFilter = 'All';
   let editingSno = null; // null = add mode, otherwise editing this sno
