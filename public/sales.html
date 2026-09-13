@@ -499,19 +499,11 @@
   let lastScanTime = 0;
   let usingFacingMode = 'environment';
   let flashOn = false;
-  let cameraList = null;
+  let cameraList = [];
+  let cameraStarting = false;
 
-  function getCameraIdByFacing(facing){
-    if (!cameraList) return null;
-    const keyword = facing === 'environment' ? 'back' : 'front';
-    const match = cameraList.find(c => c.label.toLowerCase().includes(keyword));
-    return match ? match.id : null;
-  }
-  // Scanner-only configuration. Do not pass videoConstraints here:
-  // html5-qrcode gives those constraints priority over the cameraConfig
-  // passed to start(), which can make the browser open the wrong camera.
   const scanConfig = {
-    fps: 12,
+    fps: 10,
     qrbox: { width: 320, height: 180 },
     disableFlip: false,
     useBarCodeDetectorIfSupported: false,
@@ -529,125 +521,119 @@
     ]
   };
 
-    function openCamera(){
-    document.getElementById('cameraModal').classList.add('open');
-    document.getElementById('scanStatus').textContent = 'Starting camera...';
-    usingFacingMode = 'environment';
-
-    // IMPORTANT: Do not wait for enumerateDevices()/getCameras() before
-    // requesting the camera. On some Chrome systems enumerateDevices() can
-    // remain pending until camera permission is granted, leaving the scanner
-    // stuck on "Requesting camera access..." forever. Start the camera first.
-    startCameraByFacing(usingFacingMode);
-
-    // Populate the camera list in the background for camera switching.
-    Html5Qrcode.getCameras().then(devices => {
-      cameraList = devices || [];
-    }).catch(() => {
-      cameraList = null;
-    });
+  function chooseCamera(devices, facing){
+    if (!devices || !devices.length) return null;
+    const list = devices.filter(d => d && (d.kind === 'videoinput' || !d.kind));
+    if (!list.length) return null;
+    if (facing === 'environment') {
+      const back = list.find(d => /back|rear|environment|world/i.test(d.label || ''));
+      if (back) return back.deviceId || back.id;
+    } else {
+      const front = list.find(d => /front|user|facetime/i.test(d.label || ''));
+      if (front) return front.deviceId || front.id;
+    }
+    return (list[0].deviceId || list[0].id);
   }
 
-  function startCameraByFacing(facing){
-    if (html5QrCode) {
-      try { html5QrCode.clear(); } catch (e) {}
+  async function getRealCameraList(){
+    // First request camera permission directly. This avoids the Chrome
+    // enumerateDevices/getCameras permission race that was leaving the
+    // scanner stuck on "Starting camera...".
+    let warmStream = null;
+    try {
+      warmStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } catch (e) {
+      throw e;
     }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      cameraList = devices.filter(d => d.kind === 'videoinput');
+      return cameraList;
+    } finally {
+      if (warmStream) warmStream.getTracks().forEach(t => t.stop());
+    }
+  }
 
-    html5QrCode = new Html5Qrcode("reader");
-    flashOn = false;
-    document.getElementById('flashBtn').textContent = '🔦 Flash';
-    document.getElementById('flashBtn').style.display = 'none';
+  function openCamera(){
+    document.getElementById('cameraModal').classList.add('open');
+    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+    usingFacingMode = 'environment';
+    startCameraByFacing(usingFacingMode);
+  }
 
-    const deviceId = getCameraIdByFacing(facing);
-    // Prefer the detected physical camera when available; otherwise use the
-    // browser's facingMode constraint. This is now actually honored because
-    // scanConfig no longer contains its own videoConstraints.
-    const cameraConfig = deviceId
-      ? { deviceId: { exact: deviceId } }
-      : { facingMode: { ideal: facing } };
+  async function startCameraByFacing(facing){
+    if (cameraStarting) return;
+    cameraStarting = true;
 
-    html5QrCode.start(
-      cameraConfig,
-      scanConfig,
-      (decodedText) => {
-        const code = String(decodedText || '').trim();
-        if (!code) return;
+    try {
+      if (html5QrCode) {
+        try { await html5QrCode.stop(); } catch (e) {}
+        try { html5QrCode.clear(); } catch (e) {}
+        html5QrCode = null;
+      }
 
-        const now = Date.now();
-        if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
-        lastScannedCode = code;
-        lastScanTime = now;
+      document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+      document.getElementById('flashBtn').style.display = 'none';
 
-        document.getElementById('barcodeInput').value = code;
-        document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
+      let devices = cameraList;
+      if (!devices || !devices.length) {
+        devices = await getRealCameraList();
+      }
 
-        if (navigator.vibrate) navigator.vibrate(80);
-        addByBarcode(code);
-      },
-      () => {}
-    ).then(() => {
+      const deviceId = chooseCamera(devices, facing);
+      if (!deviceId) throw new Error('No camera found');
+
+      document.getElementById('scanStatus').textContent = 'Starting camera...';
+      html5QrCode = new Html5Qrcode('reader');
+
+      await html5QrCode.start(
+        { deviceId: { exact: deviceId } },
+        scanConfig,
+        (decodedText) => {
+          const code = String(decodedText || '').trim();
+          if (!code) return;
+          const now = Date.now();
+          if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
+          lastScannedCode = code;
+          lastScanTime = now;
+          document.getElementById('barcodeInput').value = code;
+          document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
+          if (navigator.vibrate) navigator.vibrate(80);
+          addByBarcode(code);
+        },
+        () => {}
+      );
+
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
       const target = document.querySelector('#reader-wrap .scan-target');
       if (target) target.style.display = 'block';
 
-      // Ask for continuous autofocus after the camera is running, when the
-      // browser exposes that capability. Failure is harmless.
       try {
         const caps = html5QrCode.getRunningTrackCapabilities();
         if (caps && caps.focusMode) {
-          html5QrCode.applyVideoConstraints({
-            advanced: [{ focusMode: 'continuous' }]
-          }).catch(() => {});
+          html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
         }
-        const torchSupported = !!(caps && caps.torch);
-        document.getElementById('flashBtn').style.display = torchSupported ? 'flex' : 'none';
-      } catch (e) {
-        document.getElementById('flashBtn').style.display = 'none';
-      }
-    }).catch((err) => {
+        document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
+      } catch (e) {}
+
+      // Refresh the list only after the camera is successfully running.
+      try {
+        cameraList = (await navigator.mediaDevices.enumerateDevices())
+          .filter(d => d.kind === 'videoinput');
+      } catch (e) {}
+
+    } catch (err) {
       console.error('Barcode camera start failed:', err);
       document.getElementById('scanStatus').textContent =
-        'Camera error — tap Switch camera to try the other camera.';
-    });
-  }
-
-     function tryCameraId(id){
-    if (html5QrCode) {
-      html5QrCode.stop().then(() => { html5QrCode.clear(); startWithId(id); }).catch(() => startWithId(id));
-    } else {
-      startWithId(id);
+        'Camera could not start. Check Chrome camera permission and try again.';
+    } finally {
+      cameraStarting = false;
     }
   }
 
-  function startWithId(id){
-    html5QrCode = new Html5Qrcode("reader");
-    html5QrCode.start({ deviceId: { exact: id } }, scanConfig, () => {}, () => {})
-      .then(() => { document.getElementById('scanStatus').textContent = 'Testing camera...'; })
-      .catch((err) => { document.getElementById('scanStatus').textContent = 'Failed: ' + err; });
-  }
-
-  function listCameras(){
-    if (window._domDebugInterval) { clearInterval(window._domDebugInterval); window._domDebugInterval = null; }
-    const debugEl = document.getElementById('domDebug');
-    debugEl.textContent = 'Loading camera list...';
-    Html5Qrcode.getCameras().then(devices => {
-      debugEl.textContent = JSON.stringify(devices, null, 2);
-    }).catch(err => {
-      debugEl.textContent = 'Error listing cameras: ' + err;
-    });
-  }
-
-  function switchCamera(){
-    if (!html5QrCode) return;
+  async function switchCamera(){
     usingFacingMode = usingFacingMode === 'environment' ? 'user' : 'environment';
-    html5QrCode.stop().then(() => {
-      html5QrCode.clear();
-      html5QrCode = null;
-      startCameraByFacing(usingFacingMode);
-    }).catch(() => {
-      html5QrCode = null;
-      startCameraByFacing(usingFacingMode);
-    });
+    await startCameraByFacing(usingFacingMode);
   }
 
   function toggleFlash(){
