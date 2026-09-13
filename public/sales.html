@@ -271,9 +271,10 @@
         <div id="reader">
       <div class="scan-target"></div>
     </div>
-    <div class="cam-controls">
+        <div class="cam-controls">
       <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()">🔦 Flash</button>
       <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">🔄 Switch camera</button>
+      <button id="listCamBtn" class="cam-btn switch" onclick="listCameras()">📋 List cameras</button>
     </div>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
     <pre id="domDebug" style="margin-top:8px; max-height:160px; overflow:auto; background:#111; color:#0f0; font-size:9px; padding:8px; border-radius:8px; white-space:pre-wrap; word-break:break-all;"></pre>
@@ -503,6 +504,16 @@
       }, 1000);
     }).catch((err) => {
       document.getElementById('scanStatus').textContent = 'Camera error — tap Switch camera to try the other one.';
+    });
+  }
+
+    function listCameras(){
+    const debugEl = document.getElementById('domDebug');
+    debugEl.textContent = 'Loading camera list...';
+    Html5Qrcode.getCameras().then(devices => {
+      debugEl.textContent = JSON.stringify(devices, null, 2);
+    }).catch(err => {
+      debugEl.textContent = 'Error listing cameras: ' + err;
     });
   }
 
