@@ -553,8 +553,11 @@
     catch(e){ return {}; }
   }
   const loginData = getLoginData();
-  const SHOP_ID = (loginData.shop_id || 'BSS001').toUpperCase();
-
+if (!loginData.shop_id) {
+  alert('Session expired. Please log in again.');
+  window.location.href = 'index.html';
+}
+const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
   document.getElementById('shopIdBadge').textContent = SHOP_ID;
   document.getElementById('ownerLine').textContent =
     (loginData.emp_name || 'Owner') + ' · ' + (loginData.role || 'Owner');
