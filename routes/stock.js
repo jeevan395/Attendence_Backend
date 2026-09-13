@@ -452,6 +452,9 @@ router.post("/verify-password", async (req, res) => {
     if (rows.length === 0) return res.status(401).json({ error: "Invalid EMP ID or password" });
 
     const emp = rows[0];
+    if (emp.is_logged_in === 1) {
+  return res.status(403).json({ error: "This employee is already logged in elsewhere" });
+}
     const [shopRows] = await pool.query(
       `SELECT shop_id, shop_name FROM shop_info WHERE shop_id = ?`,
       [emp.shop_id]
