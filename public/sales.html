@@ -531,18 +531,21 @@
 
     function openCamera(){
     document.getElementById('cameraModal').classList.add('open');
-    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+    document.getElementById('scanStatus').textContent = 'Starting camera...';
     usingFacingMode = 'environment';
-    if (cameraList) {
-      startCameraByFacing(usingFacingMode);
-    } else {
-      Html5Qrcode.getCameras().then(devices => {
-        cameraList = devices;
-        startCameraByFacing(usingFacingMode);
-      }).catch(() => {
-        startCameraByFacing(usingFacingMode);
-      });
-    }
+
+    // IMPORTANT: Do not wait for enumerateDevices()/getCameras() before
+    // requesting the camera. On some Chrome systems enumerateDevices() can
+    // remain pending until camera permission is granted, leaving the scanner
+    // stuck on "Requesting camera access..." forever. Start the camera first.
+    startCameraByFacing(usingFacingMode);
+
+    // Populate the camera list in the background for camera switching.
+    Html5Qrcode.getCameras().then(devices => {
+      cameraList = devices || [];
+    }).catch(() => {
+      cameraList = null;
+    });
   }
 
   function startCameraByFacing(facing){
