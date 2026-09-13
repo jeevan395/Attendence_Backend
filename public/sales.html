@@ -104,9 +104,11 @@
   .complete-btn:disabled { background:#c7ccc7; cursor:not-allowed; }
 
   /* ---- Camera modal ---- */
-  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:100; pointer-events:none; }
+  .modal-overlay { display:none; position:fixed; inset:0; background:transparent; z-index:100; pointer-events:none; }
   .modal-overlay.open { display:flex; }
-  .modal-sheet { background:var(--card); width:380px; max-width:94vw; border-radius:18px; padding:14px; position:absolute; cursor:move; pointer-events:auto; box-shadow:0 10px 30px rgba(0,0,0,0.18); }
+  /* No dark backdrop: the page behind stays fully visible, scrollable and
+     tappable. Only the floating camera card itself intercepts touches. */
+  .modal-sheet { background:var(--card); width:380px; max-width:94vw; border-radius:18px; padding:14px; position:absolute; cursor:move; pointer-events:auto; box-shadow:0 10px 34px rgba(0,0,0,0.28); border:1px solid var(--line); }
   .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
   .modal-head h3 { margin:0; font-size:14.5px; font-weight:700; cursor:move; }
   .close-btn { background:var(--bg); border:none; width:30px; height:30px; border-radius:9px; font-size:15px; cursor:pointer; flex-shrink:0; }
