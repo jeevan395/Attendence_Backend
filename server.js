@@ -15,7 +15,7 @@ const app = express();
 app.use(express.static('public'));
 app.use(cors());
 app.use(express.json());
-
+app.use('/api/customers', require('./routes/customers'));
 app.use('/api/summary', summaryRoutes);
 app.use('/api/live', liveRoutes);
 app.use('/api/test', testRoutes);
