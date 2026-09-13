@@ -441,9 +441,10 @@
     document.getElementById('scanStatus').textContent = 'Requesting camera access...';
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-            const config = {
-      fps: 10,
-      qrbox: { width: 260, height: 80 }
+                const config = {
+      fps: 15,
+      qrbox: { width: 250, height: 150 },
+      disableFlip: false
     };
     Html5Qrcode.getCameras().then(cameras => {
       if (!cameras || cameras.length === 0) {
@@ -455,11 +456,14 @@
         const back = cameras.find(c => /back|rear/i.test(c.label));
         if (back) chosen = back;
       }
-            html5QrCode = new Html5Qrcode("reader");
+                  html5QrCode = new Html5Qrcode("reader");
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
       flashOn = false;
       html5QrCode.start(
-        chosen.id,
+        {
+          deviceId: { exact: chosen.id },
+          advanced: [{ focusMode: "continuous" }]
+        },
         config,
         (decodedText) => {
           const now = Date.now();
