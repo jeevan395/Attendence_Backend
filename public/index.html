@@ -272,18 +272,6 @@ const dashboardRoot = document.getElementById('dashboardRoot');
 const shopGate = document.getElementById('shopGate');
 let mobileNumber = "", loginData = {};
 
-window.onload = function () {
-  const saved = localStorage.getItem("loginData");
-  if (saved) {
-    loginData = JSON.parse(saved);
-    if (loginData.role === 'Owner') {
-      window.location.href = 'owner-home.html';
-    } else {
-      window.location.href = 'employee-home.html';
-    }
-  }
-};
-
 document.getElementById('btnMobile').onclick = async () => {
   const mobile = document.getElementById('mobileInput').value.trim();
   document.getElementById('err1').classList.remove('show');
