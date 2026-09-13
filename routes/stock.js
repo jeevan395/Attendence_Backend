@@ -22,7 +22,7 @@ router.get("/", async (req, res) => {
     `;
     const params = [shopId];
     if (search) {
-      query += " AND (se.product_name LIKE ? OR se.barcode LIKE ?)";
+      query += " AND (LOWER(se.product_name) LIKE LOWER(?) OR se.barcode LIKE ?)";
       params.push(`%${search}%`, `%${search}%`);
     }
     if (minQty) { query += " AND sls.available_qty >= ?"; params.push(Number(minQty)); }
