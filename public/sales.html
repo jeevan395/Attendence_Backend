@@ -120,7 +120,29 @@
   #reader__dashboard_section_csr, #reader__dashboard { display:none !important; }
   #qr-shaded-region { display: none !important; }
   #reader > div:not(.scan-target) { border: none !important; box-shadow: none !important; }
-  .scan-target { position:absolute; left:6px; right:6px; top:50%; transform:translateY(-50%); height:180px; border:2px solid rgba(255,255,255,0.85); border-radius:10px; pointer-events:none; box-shadow: 0 0 0 2000px rgba(0,0,0,0.15); }
+  .scan-target {
+  position:absolute;
+  left:6px;
+  right:6px;
+  top:50%;
+  transform:translateY(-50%);
+  height:180px;
+  border:2px solid rgba(255,255,255,0.85);
+  border-radius:10px;
+  pointer-events:none;
+  box-shadow:0 0 0 2000px rgba(0,0,0,0.15);
+}
+
+.scan-target::after {
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  height:2px;
+  background:#ff3b30;
+  box-shadow:0 0 6px rgba(255,59,48,.8);
+}
 
   .cam-controls { display:flex; gap:8px; margin-top:10px; }
   .cam-btn { flex:1; padding:10px; border-radius:10px; border:none; font-weight:700; font-size:12.5px; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:6px; }
@@ -275,13 +297,9 @@
         <div class="cam-controls">
       <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()">🔦 Flash</button>
       <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">🔄 Switch camera</button>
-            <button id="listCamBtn" class="cam-btn switch" onclick="listCameras()">📋 List cameras</button>
-      <button class="cam-btn switch" onclick="tryCameraId('4f121d7d08c42f5c5e7d600a5aed401775ba69f3c9a43ae0dd0ec127783e37e4')">Try Cam 1</button>
-      <button class="cam-btn switch" onclick="tryCameraId('db33578da816abb3ce0a514c962df023865a9cd85f9ba4b7cb61419da9192c29')">Try Cam 2</button>
-    </div>
+      </div>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
-    <pre id="domDebug" style="margin-top:8px; max-height:160px; overflow:auto; background:#111; color:#0f0; font-size:9px; padding:8px; border-radius:8px; white-space:pre-wrap; word-break:break-all;"></pre>
-  </div>
+    </div>
 </div>
 
 <!-- Invoice screen -->
@@ -498,9 +516,14 @@
         if (decodedText === lastScannedCode && (now - lastScanTime) < 2500) return;
         lastScannedCode = decodedText;
         lastScanTime = now;
-        addByBarcode(decodedText.trim());
-        document.getElementById('scanStatus').textContent = 'Scanned: ' + decodedText;
-        if (navigator.vibrate) navigator.vibrate(80);
+        const code = decodedText.trim();
+
+document.getElementById('barcodeInput').value = code;
+document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
+
+if (navigator.vibrate) navigator.vibrate(80);
+
+addByBarcode(code);
       },
       () => {}
         ).then(() => {
