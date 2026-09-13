@@ -316,6 +316,7 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
               </button>
             </div>
+            <div id="suggestBox" style="display:none; position:absolute; top:100%; left:0; background:#fff; border:1px solid #eceeec; border-radius:10px; margin-top:4px; width:100%; max-width:520px; z-index:50; box-shadow:0 4px 12px rgba(0,0,0,0.08); max-height:220px; overflow-y:auto;"></div>
 
             <div class="result-not-found" id="notFoundBox">No product found for that search. Try the full barcode or exact product name.</div>
 
@@ -561,7 +562,44 @@
   let currentProduct = null; // holds looked-up product+stock data
 
   document.addEventListener('DOMContentLoaded', loadOwnerHome);
+let suggestTimer = null;
 
+document.getElementById('productSearchInput').addEventListener('input', function(){
+  clearTimeout(suggestTimer);
+  const text = this.value.trim();
+  const box = document.getElementById('suggestBox');
+
+  if(text.length < 2){
+    box.style.display = 'none';
+    return;
+  }
+
+  suggestTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(text)}`);
+      const rows = await res.json();
+      if(!Array.isArray(rows) || rows.length === 0){
+        box.style.display = 'none';
+        return;
+      }
+
+      const uniqueNames = [...new Set(rows.map(r => r.product_name))];
+
+      box.innerHTML = uniqueNames.map(name =>
+        `<div style="padding:10px 14px; cursor:pointer; font-size:13.5px;" onclick="pickSuggestion('${name.replace(/'/g,"\\'")}')">${name}</div>`
+      ).join('');
+      box.style.display = 'block';
+    } catch(err){
+      console.error('Suggestion fetch failed', err);
+    }
+  }, 300);
+});
+
+function pickSuggestion(name){
+  document.getElementById('productSearchInput').value = name;
+  document.getElementById('suggestBox').style.display = 'none';
+  searchProduct();
+}
   function loadOwnerHome() {
     fetch(`${API_BASE}/owner-home-summary?shop_id=${SHOP_ID}`)
       .then(r => r.json())
