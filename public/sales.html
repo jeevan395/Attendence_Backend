@@ -185,6 +185,20 @@
 
   .scan-status { text-align:center; font-size:12.5px; color:var(--ink-soft); margin-top:10px; }
 
+  /* ---- Smaller camera modal on phones ---- */
+  @media (max-width: 480px) {
+    .modal-sheet { width:300px; padding:10px; border-radius:16px; }
+    .modal-head { margin-bottom:8px; }
+    .modal-head h3 { font-size:13px; }
+    .close-btn { width:26px; height:26px; border-radius:8px; font-size:13px; }
+    #reader-wrap, #reader { height:170px; }
+    #reader-wrap .scan-target { height:120px; }
+    .cam-controls { gap:6px; margin-top:8px; }
+    .cam-btn { padding:9px; font-size:11.5px; gap:5px; }
+    .cam-btn svg { width:14px; height:14px; }
+    .scan-status { font-size:11px; margin-top:8px; }
+  }
+
   /* ---- Invoice screen ---- */
   .invoice-overlay { display:none; position:fixed; inset:0; background:var(--bg); z-index:150; overflow-y:auto; }
   .invoice-overlay.open { display:block; }
