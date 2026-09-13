@@ -38,7 +38,6 @@
 
   .layout { max-width: 1100px; margin: 0 auto; padding: 14px 14px 0; display:flex; flex-direction:column; gap:14px; }
 
-  /* ---- Search / scan row ---- */
   .search-wrap { position:relative; }
   .scan-row { display:flex; gap:8px; }
   .scan-box { flex:1; display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
@@ -58,7 +57,6 @@
   .confirm-banner.fail { background:var(--red-bg); color:var(--red-ink); }
   @keyframes slideDown { from{ transform:translateY(-14px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
 
-  /* ---- Customer section ---- */
   .customer-card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
   .customer-toggle { padding:13px 16px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
   .customer-toggle .label { font-size:13.5px; font-weight:700; font-family:'Manrope', sans-serif; }
@@ -72,7 +70,6 @@
   .new-customer-note { background:var(--orange-bg); color:var(--orange-ink); font-size:11.5px; font-weight:600; padding:8px 12px; border-radius:8px; margin-bottom:10px; }
   .found-customer-note { background:var(--green-soft); color:var(--green-dark); font-size:11.5px; font-weight:600; padding:8px 12px; border-radius:8px; margin-bottom:10px; }
 
-  /* ---- Cart ---- */
   .cart-section h2 { font-family:'Manrope', sans-serif; font-weight:700; font-size:14px; margin:0 0 10px; }
   .cart-list { display:flex; flex-direction:column; gap:8px; }
   .cart-item { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
@@ -90,13 +87,11 @@
   .cart-amt { margin-left:auto; font-weight:800; color:var(--green-dark); font-size:14.5px; font-family:'Manrope', sans-serif; }
   .empty-cart { text-align:center; color:var(--ink-soft); font-size:13px; padding:30px 20px; background:var(--card); border-radius:14px; border:1px dashed var(--line); }
 
-  /* ---- Payment ---- */
   .payment-section h2 { font-family:'Manrope', sans-serif; font-weight:700; font-size:14px; margin:0 0 10px; }
   .payment-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; }
   .pay-btn { padding:12px; border-radius:12px; border:1.5px solid var(--line); background:var(--card); font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; color:var(--ink-soft); }
   .pay-btn.active { border-color:var(--green); background:var(--green-soft); color:var(--green-dark); }
 
-  /* ---- Totals + complete bar ---- */
   .totals-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
   .totals-row { display:flex; justify-content:space-between; font-size:13px; color:var(--ink-soft); margin-bottom:6px; }
   .totals-row.grand { font-size:16px; font-weight:800; color:var(--ink); margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); font-family:'Manrope', sans-serif; }
@@ -109,14 +104,28 @@
   .complete-btn:disabled { background:#c7ccc7; cursor:not-allowed; }
 
   /* ---- Camera modal ---- */
-  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100; pointer-events:none; }
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:100; pointer-events:none; }
   .modal-overlay.open { display:flex; }
-    .modal-sheet { background:var(--card); width:320px; border-radius:16px; padding:8px; position:absolute; cursor:move; max-width:94vw; pointer-events:auto; }
-  .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-  .modal-head h3 { margin:0; font-size:14px; }
-  .close-btn { background:var(--bg); border:none; width:30px; height:30px; border-radius:9px; font-size:15px; cursor:pointer; }
-  #reader { width:100%; height:170px; border-radius:10px; overflow:hidden; margin:0 auto; }
-  .scan-status { text-align:center; font-size:12px; color:var(--ink-soft); margin-top:8px; }
+  .modal-sheet { background:var(--card); width:380px; max-width:94vw; border-radius:18px; padding:14px; position:absolute; cursor:move; pointer-events:auto; box-shadow:0 10px 30px rgba(0,0,0,0.18); }
+  .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .modal-head h3 { margin:0; font-size:14.5px; font-weight:700; cursor:move; }
+  .close-btn { background:var(--bg); border:none; width:30px; height:30px; border-radius:9px; font-size:15px; cursor:pointer; flex-shrink:0; }
+
+  #reader { width:100%; height:170px; border-radius:12px; overflow:hidden; margin:0 auto; position:relative; background:#111; }
+  #reader video { object-fit:cover; }
+  /* hide the library's default thick scan-region border/corners */
+  #reader__scan_region { border: none !important; }
+  #reader__scan_region img { display:none !important; }
+  #reader__dashboard_section_csr, #reader__dashboard { display:none !important; }
+
+  .scan-target { position:absolute; left:8px; right:8px; top:50%; transform:translateY(-50%); height:110px; border:2px solid rgba(255,255,255,0.85); border-radius:10px; pointer-events:none; box-shadow: 0 0 0 2000px rgba(0,0,0,0.15); }
+
+  .cam-controls { display:flex; gap:8px; margin-top:10px; }
+  .cam-btn { flex:1; padding:10px; border-radius:10px; border:none; font-weight:700; font-size:12.5px; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .cam-btn.flash { background:var(--green-soft); color:var(--green-dark); }
+  .cam-btn.switch { background:var(--blue-bg); color:var(--blue-ink); }
+
+  .scan-status { text-align:center; font-size:12.5px; color:var(--ink-soft); margin-top:10px; }
 
   /* ---- Invoice screen ---- */
   .invoice-overlay { display:none; position:fixed; inset:0; background:var(--bg); z-index:150; overflow-y:auto; }
@@ -149,7 +158,6 @@
   .btn-whatsapp { background:var(--green-soft); color:var(--green-dark); }
   .btn-newsale { display:block; width:100%; margin-top:10px; padding:14px; border-radius:12px; background:var(--green); color:#fff; border:none; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; }
 
-  /* ---- Responsive ---- */
   @media (min-width: 640px) {
     .payment-grid { grid-template-columns: repeat(4, 1fr); }
   }
@@ -178,7 +186,6 @@
 <div class="layout" id="mainLayout">
   <div class="col-left">
 
-    <!-- Scan / search -->
     <div class="search-wrap">
       <div class="scan-row">
         <div class="scan-box">
@@ -191,7 +198,6 @@
       <div class="suggest-list" id="suggestList"></div>
     </div>
 
-    <!-- Customer -->
     <div class="customer-card">
       <div class="customer-toggle" onclick="toggleCustomer()">
         <div>
@@ -218,7 +224,6 @@
       </div>
     </div>
 
-    <!-- Cart -->
     <div class="cart-section">
       <h2>Cart</h2>
       <div class="cart-list" id="cartList">
@@ -259,13 +264,15 @@
 <div class="modal-overlay" id="cameraModal">
   <div class="modal-sheet">
     <div class="modal-head">
-      <h3 id="modalDragHandle" style="cursor:move;">✥ Scan barcode</h3>
-      <button class="close-btn" onclick="closeCamera()">✕</button>
+      <h3 id="modalDragHandle">✥ Scan barcode</h3>
+      <button class="close-btn" onclick="closeCamera()" aria-label="Close">✕</button>
     </div>
-            <div id="reader"></div>
-    <div style="display:flex; gap:8px; margin-top:8px;">
-      <button id="flashBtn" onclick="toggleFlash()" style="display:none; flex:1; padding:8px; border-radius:8px; border:none; background:var(--green-soft); color:var(--green-dark); font-weight:700; font-size:12.5px; cursor:pointer;">🔦 Turn on flash</button>
-      <button id="switchCamBtn" onclick="switchCamera()" style="display:none; flex:1; padding:8px; border-radius:8px; border:none; background:var(--blue-bg); color:var(--blue-ink); font-weight:700; font-size:12.5px; cursor:pointer;">🔄 Switch camera</button>
+    <div id="reader">
+      <div class="scan-target"></div>
+    </div>
+    <div class="cam-controls">
+      <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()">🔦 Flash</button>
+      <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">🔄 Switch camera</button>
     </div>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
   </div>
@@ -327,10 +334,10 @@
   document.getElementById('locBadge').textContent = 'Location: ' + LOCATION;
 
   // ---------------- State ----------------
-  let cart = []; // { barcode, product_name, quantity, selling_price, discount, total_available, units }
-  let productCatalog = []; // for name search: { barcode, product_name, selling_price, available }
+  let cart = [];
+  let productCatalog = [];
   let paymentMode = 'Cash';
-  let selectedCustomer = null; // { customer_name, whatsapp_no, gmail } or null
+  let selectedCustomer = null;
   let html5QrCode = null;
   let lastInvoice = null;
 
@@ -343,7 +350,6 @@
 
   // ---------------- Load product catalog for name search ----------------
   function loadCatalog(){
-    const availField = LOCATION === 'J2' ? 'j2_available' : 'j1_available';
     fetch(`${API_BASE}/api/stock?shop_id=${SHOP_ID}`)
       .then(res => res.json())
       .then(rows => {
@@ -351,7 +357,6 @@
         (rows || []).forEach(r => {
           const avail = LOCATION === 'J2' ? Number(r.j2_available) : Number(r.j1_available);
           if (avail <= 0) return;
-          // keep the row with lowest price per barcode for a simple catalog display
           if (!map[r.barcode] || Number(r.selling_price) < map[r.barcode].selling_price) {
             map[r.barcode] = {
               barcode: r.barcode,
@@ -435,15 +440,15 @@
       });
   }
 
-    // ---------------- Camera scan ----------------
+  // ---------------- Camera scan ----------------
   let lastScannedCode = null;
   let lastScanTime = 0;
-  let cameraList = [];
-  let currentCamIndex = 0;
+  let usingFacingMode = 'environment';
+  let flashOn = false;
 
-  const config = {
+  const scanConfig = {
     fps: 15,
-    qrbox: { width: 250, height: 150 },
+    qrbox: { width: 320, height: 110 },
     disableFlip: false,
     videoConstraints: {
       advanced: [{ focusMode: "continuous" }]
@@ -453,34 +458,17 @@
   function openCamera(){
     document.getElementById('cameraModal').classList.add('open');
     document.getElementById('scanStatus').textContent = 'Requesting camera access...';
-
-    Html5Qrcode.getCameras().then(cameras => {
-      if (!cameras || cameras.length === 0) {
-        document.getElementById('scanStatus').textContent = 'No camera found on this device.';
-        return;
-      }
-      cameraList = cameras;
-      const saved = localStorage.getItem('preferredCamIndex');
-      currentCamIndex = (saved !== null && cameras[saved]) ? Number(saved) : (cameras.length > 1 ? cameras.length - 1 : 0);
-
-      if (cameras.length > 1) {
-        document.getElementById('switchCamBtn').style.display = 'block';
-      }
-
-      startCameraByIndex(currentCamIndex);
-    }).catch((err) => {
-      document.getElementById('scanStatus').textContent = 'Camera access denied or unavailable. Please allow camera permission in your browser settings.';
-    });
+    usingFacingMode = 'environment';
+    startCameraByFacing(usingFacingMode);
   }
 
-  function startCameraByIndex(idx){
-    const chosen = cameraList[idx];
+  function startCameraByFacing(facing){
     html5QrCode = new Html5Qrcode("reader");
-    document.getElementById('scanStatus').textContent = 'Point at a barcode';
     flashOn = false;
+    document.getElementById('flashBtn').textContent = '🔦 Flash';
     html5QrCode.start(
-      chosen.id,
-      config,
+      { facingMode: facing },
+      scanConfig,
       (decodedText) => {
         const now = Date.now();
         if (decodedText === lastScannedCode && (now - lastScanTime) < 2500) return;
@@ -492,36 +480,40 @@
       },
       () => {}
     ).then(() => {
-      localStorage.setItem('preferredCamIndex', idx);
+      document.getElementById('scanStatus').textContent = 'Point at a barcode';
+      const target = document.querySelector('.scan-target');
+      if (target) target.style.display = 'block';
       setTimeout(() => {
         try {
           const capabilities = html5QrCode.getRunningTrackCapabilities();
-          if (capabilities && capabilities.torch) {
-            document.getElementById('flashBtn').style.display = 'block';
-          }
-        } catch (e) {}
+          document.getElementById('flashBtn').style.display = (capabilities && capabilities.torch) ? 'flex' : 'none';
+        } catch (e) {
+          document.getElementById('flashBtn').style.display = 'none';
+        }
       }, 400);
     }).catch((err) => {
-      document.getElementById('scanStatus').textContent = 'Camera error: ' + err;
+      document.getElementById('scanStatus').textContent = 'Camera error — tap Switch camera to try the other one.';
     });
   }
 
-    function switchCamera(){
-    if (cameraList.length < 2 || !html5QrCode) return;
-    currentCamIndex = (currentCamIndex + 1) % cameraList.length;
+  function switchCamera(){
+    if (!html5QrCode) return;
+    usingFacingMode = usingFacingMode === 'environment' ? 'user' : 'environment';
     html5QrCode.stop().then(() => {
       html5QrCode.clear();
       html5QrCode = null;
-      startCameraByIndex(currentCamIndex);
-    }).catch(() => {});
+      startCameraByFacing(usingFacingMode);
+    }).catch(() => {
+      html5QrCode = null;
+      startCameraByFacing(usingFacingMode);
+    });
   }
 
-  let flashOn = false;
   function toggleFlash(){
     if (!html5QrCode) return;
     flashOn = !flashOn;
     html5QrCode.applyVideoConstraints({ advanced: [{ torch: flashOn }] }).catch(() => {});
-    document.getElementById('flashBtn').textContent = flashOn ? '🔦 Turn off flash' : '🔦 Turn on flash';
+    document.getElementById('flashBtn').textContent = flashOn ? '🔦 Flash on' : '🔦 Flash';
   }
 
   (function makeDraggable(){
@@ -550,17 +542,15 @@
     document.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
     document.addEventListener('mouseup', end);
 
-        handle.addEventListener('touchstart', (e) => { const t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
+    handle.addEventListener('touchstart', (e) => { const t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
     document.addEventListener('touchmove', (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
     document.addEventListener('touchend', end);
   })();
 
-        function closeCamera(){
+  function closeCamera(){
     flashOn = false;
-    document.getElementById('flashBtn').style.display = 'none';
-    document.getElementById('switchCamBtn').style.display = 'none';
     if (html5QrCode){
-      html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{});
+      html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{ html5QrCode = null; });
     }
     document.getElementById('cameraModal').classList.remove('open');
   }
