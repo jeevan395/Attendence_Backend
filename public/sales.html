@@ -465,8 +465,8 @@
       html5QrCode = new Html5Qrcode("reader");
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
       flashOn = false;
-      html5QrCode.start(
-        isMobile ? { facingMode: "environment" } : chosen.id,
+            html5QrCode.start(
+        isMobile ? { facingMode: { exact: "environment" } } : chosen.id,
         config,
         (decodedText) => {
           const now = Date.now();
