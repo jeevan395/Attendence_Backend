@@ -753,7 +753,7 @@
 
               if (isMyTurn) {
                 tile.classList.add('pulsing');
-                const mine = (status.queue || []).find(q => String(q.id) === String(data.emp_id));
+                const mine = (status.queue || []).find(q => String(q.emp_id) === String(data.emp_id));
                 const pending = mine ? mine.pending : 0;
                 sub.textContent = pending + ' to send';
                 if (!wasMyTurn) {
