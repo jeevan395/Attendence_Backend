@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Invoices</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+    <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #0f7c39;
+      --green-soft: #e8f7ee;
+      --bg: #f5f6f5;
+      --card: #ffffff;
+      --ink: #14161a;
+      --ink-soft: #6b7280;
+      --ink-muted: #9ca3af;
+      --line: #eceeec;
+
+      --blue-bg: #eef4ff;
+      --blue-ink: #3b6fd9;
+      --blue-dark: #1e3f8f;
+      --orange-bg: #fff6ec;
+      --orange-ink: #d98a3d;
+      --red-bg: #fdefef;
+      --red-ink: #d9605f;
+
+      --content-max: 620px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); }
+
+    .content { max-width: var(--content-max); margin: 0 auto; padding: 0 0 40px; }
+
+    /* Header */
+    .header { background: var(--card); padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+    .back-btn {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--green-soft); color: var(--green-dark);
+      border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .header-title { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 17px; margin: 0; }
+    .header-sub { font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 0; }
+
+    /* Toggle row */
+    .toggle-row {
+      display: flex; gap: 10px; padding: 14px 18px 4px;
+    }
+    .toggle-card {
+      flex: 1; background: var(--card); border-radius: 14px; border: 1px solid var(--line);
+      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .toggle-label { font-size: 12.5px; font-weight: 700; margin: 0; font-family: 'Manrope', sans-serif; }
+    .toggle-sub { font-size: 10px; color: var(--ink-soft); margin: 2px 0 0; }
+    .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background: #d3d1c7; border-radius: 24px; transition: 0.2s;
+    }
+    .slider::before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: white; border-radius: 50%; transition: 0.2s;
+    }
+    input:checked + .slider { background: var(--green); }
+    input:checked + .slider::before { transform: translateX(18px); }
+    .switch.emergency input:checked + .slider { background: var(--red-ink); }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease; z-index: 300; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Invoice list */
+    .invoice-list { display: flex; flex-direction: column; gap: 16px; padding: 16px 18px 0; }
+    .empty-note { font-size: 13px; color: var(--ink-soft); text-align: center; padding: 40px 20px; }
+
+    .invoice-card {
+      background: var(--card); border-radius: 12px; border: 1.5px solid var(--blue-dark); overflow: hidden;
+    }
+    .invoice-head {
+      background: var(--blue-bg); padding: 14px 16px; border-bottom: 2px solid var(--blue-ink); text-align: center;
+    }
+    .invoice-shop { font-size: 15px; font-weight: 700; color: var(--blue-dark); font-family: 'Manrope', sans-serif; margin: 0; }
+    .invoice-meta { font-size: 11px; color: var(--blue-ink); margin: 2px 0 0; }
+
+    .invoice-body { padding: 12px 16px 16px; }
+    .cust-row {
+      display: flex; justify-content: space-between; font-size: 13px; padding: 8px 0;
+      border-bottom: 0.5px solid var(--line);
+    }
+    .cust-row .label { color: var(--ink-soft); }
+    .cust-row .value { text-align: right; }
+    .cust-mobile { font-size: 11px; color: var(--ink-muted); display: block; }
+
+    .order-heading {
+      font-size: 11px; font-weight: 700; color: var(--ink-soft); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+
+    .item-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--line);
+    }
+    .item-thumb {
+      width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--blue-bg);
+    }
+    .item-thumb-fallback {
+      width: 34px; height: 34px; border-radius: 8px; background: var(--orange-bg); color: var(--orange-ink);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px;
+    }
+    .item-info { flex: 1; min-width: 0; }
+    .item-name { font-size: 12.5px; font-weight: 600; margin: 0; }
+    .item-qty { font-size: 10.5px; color: var(--ink-muted); margin: 1px 0 0; }
+    .item-amt { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+    .disc-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 9px 0; color: var(--ink-soft); }
+
+    .total-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 4px; padding-top: 10px; border-top: 1.5px solid var(--blue-dark);
+    }
+    .total-label { font-size: 13px; color: var(--ink-soft); }
+    .total-amt-wrap { display: flex; align-items: center; gap: 6px; }
+    .total-amt { font-size: 18px; font-weight: 700; color: var(--blue-dark); font-family: 'Manrope', sans-serif; }
+    .pay-badge {
+      background: #fff; border: 1px solid var(--blue-ink); color: var(--blue-ink); padding: 2px 8px;
+      border-radius: 20px; font-size: 10px; font-weight: 700;
+    }
+
+    .thanks-note { text-align: center; margin-top: 14px; padding-top: 10px; border-top: 0.5px dashed var(--line); }
+    .thanks-note p { font-size: 11px; color: var(--ink-soft); margin: 0; }
+
+    /* Status pills + action buttons (outside card) */
+    .status-row { display: flex; gap: 6px; padding: 10px 16px 0; flex-wrap: wrap; }
+    .pill { font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+    .pill-pending { background: var(--orange-bg); color: var(--orange-ink); }
+    .pill-sent { background: var(--blue-bg); color: var(--blue-ink); }
+    .pill-delivered { background: var(--green-soft); color: var(--green-dark); }
+    .pill-failed { background: var(--red-bg); color: var(--red-ink); }
+
+    .action-row { display: flex; gap: 8px; padding: 10px 16px 16px; }
+    .action-btn {
+      flex: 1; border: none; border-radius: 10px; padding: 10px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; font-family: inherit; color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-whatsapp { background: var(--green); }
+    .btn-email { background: var(--blue-ink); }
+    .btn-deliver { background: var(--green-dark); }
+    .action-btn:disabled { opacity: 0.55; cursor: default; }
+    </style>
+  </head>
+
+  <body>
+    <div class="toast" id="toast"></div>
+
+    <div class="content">
+
+      <div class="header">
+        <button class="back-btn" onclick="location.href='employee-home.html'" aria-label="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <div>
+          <p class="header-title">Send Invoices</p>
+          <p class="header-sub" id="headerSub">Loading...</p>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-card">
+          <div>
+            <p class="toggle-label">Skip Me</p>
+            <p class="toggle-sub">Skip my turn in rotation</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="skipMeToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-card">
+          <div>
+            <p class="toggle-label">Emergency</p>
+            <p class="toggle-sub" id="emergencySub">Request priority turn</p>
+          </div>
+          <label class="switch emergency">
+            <input type="checkbox" id="emergencyToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="invoice-list" id="invoiceList">
+        <p class="empty-note">Loading your invoices...</p>
+      </div>
+
+    </div>
+
+    <script>
+      const API_BASE = 'https://attendence-backend-c50y.onrender.com';
+      let loginData = {};
+      try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+
+      if (!loginData.emp_id) {
+        window.location.href = 'index.html';
+      }
+
+      const toastEl = document.getElementById('toast');
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 3000);
+      }
+
+      // ---------- Load invoices ----------
+      function loadInvoices() {
+        fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
+          .then(res => res.json())
+          .then(invoices => renderInvoices(invoices || []))
+          .catch(() => {
+            document.getElementById('invoiceList').innerHTML =
+              '<p class="empty-note">Failed to load invoices.</p>';
+          });
+      }
+
+      function pillClass(status) {
+        if (status === 'delivered') return 'pill-delivered';
+        if (status === 'sent') return 'pill-sent';
+        if (status === 'failed') return 'pill-failed';
+        return 'pill-pending';
+      }
+
+      function renderInvoices(invoices) {
+        const list = document.getElementById('invoiceList');
+        document.getElementById('headerSub').textContent = invoices.length + ' pending';
+
+        if (invoices.length === 0) {
+          list.innerHTML = '<p class="empty-note">No pending invoices. You\'re all caught up.</p>';
+          return;
+        }
+
+        list.innerHTML = invoices.map(inv => {
+          const date = inv.sale_date ? new Date(inv.sale_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+          const custName = inv.customer_name || 'Customer';
+          const itemsHtml = (inv.items || []).map(item => {
+            const thumb = item.product_image
+              ? `<img src="${item.product_image}" class="item-thumb" alt="${item.product_name}" onerror="this.outerHTML='<div class=\\'item-thumb-fallback\\'><i class=\\'ti ti-shopping-bag\\'></i></div>'" />`
+              : `<div class="item-thumb-fallback"><i class="ti ti-shopping-bag"></i></div>`;
+            return `
+              <div class="item-row">
+                ${thumb}
+                <div class="item-info">
+                  <p class="item-name">${item.product_name}</p>
+                  <p class="item-qty">Qty ${item.quantity} × ₹${item.selling_price}</p>
+                </div>
+                <div class="item-amt">₹${item.total_amount}</div>
+              </div>
+            `;
+          }).join('');
+
+          const waStatus = inv.whatsapp_status;
+          const emStatus = inv.email_status;
+
+          return `
+            <div class="invoice-card" data-invoice="${inv.invoice_no}">
+              <div class="invoice-head">
+                <p class="invoice-shop">${loginData.shop_name || 'Your Shop'}</p>
+                <p class="invoice-meta">Invoice #${inv.invoice_no} &middot; ${date}</p>
+              </div>
+              <div class="invoice-body">
+                <div class="cust-row">
+                  <span class="label">Customer</span>
+                  <span class="value">${custName}<span class="cust-mobile">${inv.customer_mobile || '-'}</span></span>
+                </div>
+
+                <p class="order-heading">Order details</p>
+                ${itemsHtml}
+
+                <div class="disc-row">
+                  <span>Discount</span><span>-₹${inv.discount || 0}</span>
+                </div>
+
+                <div class="total-row">
+                  <span class="total-label">Grand total</span>
+                  <div class="total-amt-wrap">
+                    <span class="total-amt">₹${inv.total_amount}</span>
+                    <span class="pay-badge">${inv.payment_mode || '-'}</span>
+                  </div>
+                </div>
+
+                <div class="thanks-note"><p>Thanks for shopping with us!</p></div>
+              </div>
+
+              <div class="status-row">
+                <span class="pill ${pillClass(waStatus)}">WhatsApp: ${waStatus}</span>
+                <span class="pill ${pillClass(emStatus)}">Email: ${emStatus}</span>
+              </div>
+
+              <div class="action-row">
+                ${renderWhatsappButton(inv)}
+                ${renderEmailButton(inv)}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        attachActionHandlers();
+      }
+
+      function renderWhatsappButton(inv) {
+        if (inv.whatsapp_status === 'delivered') {
+          return `<button class="action-btn btn-deliver" disabled><i class="ti ti-check"></i> Delivered</button>`;
+        }
+        if (inv.whatsapp_status === 'sent') {
+          return `<button class="action-btn btn-deliver" data-action="deliver" data-invoice="${inv.invoice_no}"><i class="ti ti-check"></i> Mark Delivered</button>`;
+        }
+        return `<button class="action-btn btn-whatsapp" data-action="whatsapp" data-invoice="${inv.invoice_no}" data-mobile="${inv.customer_mobile || ''}"><i class="ti ti-brand-whatsapp"></i> WhatsApp</button>`;
+      }
+
+      function renderEmailButton(inv) {
+        if (inv.email_status === 'sent') {
+          return `<button class="action-btn btn-email" disabled><i class="ti ti-check"></i> Sent</button>`;
+        }
+        if (inv.email_status === 'failed') {
+          return `<button class="action-btn btn-email" data-action="email" data-invoice="${inv.invoice_no}"><i class="ti ti-refresh"></i> Retry email</button>`;
+        }
+        return `<button class="action-btn btn-email" data-action="email" data-invoice="${inv.invoice_no}"><i class="ti ti-mail"></i> Email</button>`;
+      }
+
+      function attachActionHandlers() {
+        document.querySelectorAll('[data-action="whatsapp"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const invoiceNo = btn.dataset.invoice;
+            const mobile = (btn.dataset.mobile || '').replace(/\D/g, '');
+            const waUrl = mobile
+              ? `https://wa.me/91${mobile}?text=${encodeURIComponent('Your invoice #' + invoiceNo + ' from ' + (loginData.shop_name || 'our store'))}`
+              : `https://wa.me/?text=${encodeURIComponent('Your invoice #' + invoiceNo)}`;
+            window.open(waUrl, '_blank');
+
+            fetch(`${API_BASE}/api/queue/send-whatsapp`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ invoice_no: invoiceNo })
+            }).then(loadInvoices).catch(() => {});
+          });
+        });
+
+        document.querySelectorAll('[data-action="deliver"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const invoiceNo = btn.dataset.invoice;
+            fetch(`${API_BASE}/api/queue/mark-delivered`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ invoice_no: invoiceNo })
+            }).then(loadInvoices).catch(() => {});
+          });
+        });
+
+        document.querySelectorAll('[data-action="email"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const invoiceNo = btn.dataset.invoice;
+            btn.disabled = true;
+            fetch(`${API_BASE}/api/queue/send-email`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ invoice_no: invoiceNo })
+            }).then(loadInvoices).catch(() => { btn.disabled = false; });
+          });
+        });
+      }
+
+      loadInvoices();
+      setInterval(loadInvoices, 15000);
+
+      // ---------- Skip Me toggle ----------
+      const skipMeToggle = document.getElementById('skipMeToggle');
+      let skipMeOn = false;
+      let skipReminderTimer = null;
+
+      skipMeToggle.addEventListener('change', () => {
+        const turningOn = skipMeToggle.checked;
+
+        if (turningOn) {
+          fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
+            .then(res => res.json())
+            .then(invoices => {
+              const pending = (invoices || []).length;
+              if (pending > 0) {
+                const ok = confirm(`You have ${pending} pending invoices. Turn on Skip Me anyway?`);
+                if (!ok) {
+                  skipMeToggle.checked = false;
+                  return;
+                }
+              }
+              setSkipMe(true);
+            });
+        } else {
+          setSkipMe(false);
+        }
+      });
+
+      function setSkipMe(value) {
+        fetch(`${API_BASE}/api/queue/skip-me`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emp_id: loginData.emp_id, shop_id: loginData.shop_id, value })
+        }).then(() => {
+          skipMeOn = value;
+          skipMeToggle.checked = value;
+          showToast(value ? 'Skip Me turned on' : 'Skip Me turned off');
+
+          if (value) {
+            skipReminderTimer = setInterval(skipReminderCheck, 10 * 60 * 1000);
+          } else if (skipReminderTimer) {
+            clearInterval(skipReminderTimer);
+            skipReminderTimer = null;
+          }
+        }).catch(() => {
+          skipMeToggle.checked = !value;
+        });
+      }
+
+      function skipReminderCheck() {
+        if (!skipMeOn) return;
+        fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
+          .then(res => res.json())
+          .then(invoices => {
+            const list = invoices || [];
+            if (list.length === 0) return;
+            const emailPending = list.filter(i => i.email_status === 'pending').length;
+            const waPending = list.filter(i => i.whatsapp_status === 'pending').length;
+            showToast(`Skip Me still on — Pending: Email ${emailPending}, WhatsApp ${waPending}`);
+          }).catch(() => {});
+      }
+
+      // ---------- Emergency toggle ----------
+      const emergencyToggle = document.getElementById('emergencyToggle');
+      const emergencySub = document.getElementById('emergencySub');
+
+      emergencyToggle.addEventListener('change', () => {
+        const turningOn = emergencyToggle.checked;
+
+        fetch(`${API_BASE}/api/queue/emergency`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emp_id: loginData.emp_id, shop_id: loginData.shop_id, value: turningOn })
+        }).then(res => res.json()).then(result => {
+          if (turningOn) {
+            if (result.success === false) {
+              emergencyToggle.checked = false;
+              showToast(result.message || 'No pending invoices');
+              return;
+            }
+            emergencySub.textContent = 'Waiting for owner approval...';
+          } else {
+            emergencySub.textContent = 'Request priority turn';
+          }
+        }).catch(() => {
+          emergencyToggle.checked = !turningOn;
+        });
+      });
+
+      // Poll queue status to track emergency approval/rejection/timeout for this employee
+      let wasEmergencyPending = false;
+      function pollEmergencyStatus() {
+        fetch(`${API_BASE}/api/queue/status/${loginData.shop_id}`)
+          .then(res => res.json())
+          .then(status => {
+            const isPendingForMe = String(status.emergency_pending_for) === String(loginData.emp_id);
+
+            if (isPendingForMe) {
+              emergencyToggle.checked = true;
+              emergencySub.textContent = 'Waiting for owner approval...';
+              wasEmergencyPending = true;
+            } else if (wasEmergencyPending) {
+              // was pending, now resolved (approved / rejected / timed out)
+              wasEmergencyPending = false;
+              emergencyToggle.checked = false;
+              emergencySub.textContent = 'Request priority turn';
+              showToast('Emergency request resolved');
+              loadInvoices();
+            }
+          }).catch(() => {});
+      }
+      setInterval(pollEmergencyStatus, 5000);
+    </script>
+  </body>
+
+</html>
