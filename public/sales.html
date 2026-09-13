@@ -507,13 +507,26 @@
     const match = cameraList.find(c => c.label.toLowerCase().includes(keyword));
     return match ? match.id : null;
   }
-    const scanConfig = {
-    fps: 15,
+  // Scanner-only configuration. Do not pass videoConstraints here:
+  // html5-qrcode gives those constraints priority over the cameraConfig
+  // passed to start(), which can make the browser open the wrong camera.
+  const scanConfig = {
+    fps: 12,
     qrbox: { width: 320, height: 180 },
     disableFlip: false,
-    videoConstraints: {
-      advanced: [{ focusMode: "continuous" }]
-    }
+    useBarCodeDetectorIfSupported: false,
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.CODE_93,
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.ITF,
+      Html5QrcodeSupportedFormats.CODABAR,
+      Html5QrcodeSupportedFormats.QR_CODE
+    ]
   };
 
     function openCamera(){
@@ -533,51 +546,65 @@
   }
 
   function startCameraByFacing(facing){
+    if (html5QrCode) {
+      try { html5QrCode.clear(); } catch (e) {}
+    }
+
     html5QrCode = new Html5Qrcode("reader");
     flashOn = false;
     document.getElementById('flashBtn').textContent = '🔦 Flash';
+    document.getElementById('flashBtn').style.display = 'none';
+
     const deviceId = getCameraIdByFacing(facing);
-    const cameraConfig = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: facing };
+    // Prefer the detected physical camera when available; otherwise use the
+    // browser's facingMode constraint. This is now actually honored because
+    // scanConfig no longer contains its own videoConstraints.
+    const cameraConfig = deviceId
+      ? { deviceId: { exact: deviceId } }
+      : { facingMode: { ideal: facing } };
+
     html5QrCode.start(
       cameraConfig,
       scanConfig,
       (decodedText) => {
+        const code = String(decodedText || '').trim();
+        if (!code) return;
+
         const now = Date.now();
-        if (decodedText === lastScannedCode && (now - lastScanTime) < 2500) return;
-        lastScannedCode = decodedText;
+        if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
+        lastScannedCode = code;
         lastScanTime = now;
-        const code = decodedText.trim();
 
-document.getElementById('barcodeInput').value = code;
-document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
+        document.getElementById('barcodeInput').value = code;
+        document.getElementById('scanStatus').textContent = 'Scanned: ' + code;
 
-if (navigator.vibrate) navigator.vibrate(80);
-
-addByBarcode(code);
+        if (navigator.vibrate) navigator.vibrate(80);
+        addByBarcode(code);
       },
       () => {}
-        ).then(() => {
+    ).then(() => {
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
-      const target = document.querySelector('.scan-target');
+      const target = document.querySelector('#reader-wrap .scan-target');
       if (target) target.style.display = 'block';
-      setTimeout(() => {
-        try {
-          const capabilities = html5QrCode.getRunningTrackCapabilities();
-          document.getElementById('flashBtn').style.display = (capabilities && capabilities.torch) ? 'flex' : 'none';
-        } catch (e) {
-          document.getElementById('flashBtn').style.display = 'none';
+
+      // Ask for continuous autofocus after the camera is running, when the
+      // browser exposes that capability. Failure is harmless.
+      try {
+        const caps = html5QrCode.getRunningTrackCapabilities();
+        if (caps && caps.focusMode) {
+          html5QrCode.applyVideoConstraints({
+            advanced: [{ focusMode: 'continuous' }]
+          }).catch(() => {});
         }
-      }, 400);
-      if (window._domDebugInterval) clearInterval(window._domDebugInterval);
-      window._domDebugInterval = setInterval(() => {
-        const readerEl = document.getElementById('reader');
-        const debugEl = document.getElementById('domDebug');
-        if (readerEl && debugEl) {
-          debugEl.textContent = readerEl.innerHTML.replace(/></g, '>\n<').slice(0, 3000);
-        }
-      }, 1000);
+        const torchSupported = !!(caps && caps.torch);
+        document.getElementById('flashBtn').style.display = torchSupported ? 'flex' : 'none';
+      } catch (e) {
+        document.getElementById('flashBtn').style.display = 'none';
+      }
     }).catch((err) => {
-      document.getElementById('scanStatus').textContent = 'Camera error — tap Switch camera to try the other one.';
+      console.error('Barcode camera start failed:', err);
+      document.getElementById('scanStatus').textContent =
+        'Camera error — tap Switch camera to try the other camera.';
     });
   }
 
