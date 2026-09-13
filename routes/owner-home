@@ -54,13 +54,14 @@ router.get('/', async (req, res) => {
     const totalStaff = Number(staffRows[0].totalStaff);
 
     // ---- Logged-in staff: EMP only, owner (OWR%) excluded ----
+    // FIX: now reads from employees.status instead of sessions table
     const [activeRows] = await pool.query(
-      `SELECT COUNT(DISTINCT emp_id) AS activeCount
-       FROM sessions
+      `SELECT COUNT(*) AS activeCount
+       FROM employees
        WHERE shop_id = ?
-         AND login_date = CURDATE()
+         AND is_deleted = 0
          AND emp_id LIKE 'EMP%'
-         AND (logout_time IS NULL OR logout_time = '0000-00-00 00:00:00')`,
+         AND status = 'LOGIN'`,
       [shopId]
     );
     const loggedIn = Number(activeRows[0].activeCount);
