@@ -42,9 +42,9 @@ router.get('/', async (req, res) => {
          COALESCE(SUM(quantity), 0) AS productsSoldToday,
          COUNT(DISTINCT NULLIF(customer_mobile, '')) AS uniqueCustomersToday
        FROM sales
-       WHERE shop_id = ?
-         AND status = 'Completed'
-         AND sale_date BETWEEN ? AND ?`,
+WHERE shop_id = ?
+  AND status = 'Completed'
+  AND CONVERT_TZ(sale_date, '+00:00', '+05:30') BETWEEN ? AND ?`,
       [shopId, start, end]
     );
 
