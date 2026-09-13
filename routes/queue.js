@@ -36,7 +36,7 @@ function getShopState(shop_id) {
 async function pendingCount(employee_id) {
   const [rows] = await db.query(
     `SELECT COUNT(*) as cnt FROM sales
-     WHERE employee_id = ? AND (whatsapp_status = 'pending' OR email_status = 'pending')`,
+     WHERE sold_by = ? AND (whatsapp_status = 'pending' OR email_status = 'pending')`,
     [employee_id]
   );
   return rows[0].cnt;
@@ -45,8 +45,8 @@ async function pendingCount(employee_id) {
 // Get all employees for a shop, in a stable order (by id)
 async function getShopEmployees(shop_id) {
   const [rows] = await db.query(
-    `SELECT id, name, is_logged_in, skip_me, emergency_status, status
-     FROM employees WHERE shop_id = ? ORDER BY id ASC`,
+    `SELECT emp_id, emp_name, is_logged_in, skip_me, emergency_status, status
+     FROM employees WHERE shop_id = ? ORDER BY emp_id ASC`,
     [shop_id]
   );
   return rows;
@@ -60,7 +60,7 @@ function calcTurnSeconds(pending) {
 async function shouldSkip(emp) {
   if (!emp.is_logged_in) return true;
   if (emp.skip_me) return true;
-  const pending = await pendingCount(emp.id);
+  const pending = await pendingCount(emp.emp_id);
   if (pending === 0) return true;
   return false;
 }
@@ -81,7 +81,7 @@ async function advanceTurn(shop_id) {
   // find current index (or start from beginning)
   let startIdx = 0;
   if (state.currentEmployeeId) {
-    const idx = employees.findIndex(e => e.id === state.currentEmployeeId);
+    const idx = employees.findIndex(e => e.emp_id === state.currentEmployeeId);
     startIdx = idx >= 0 ? idx : 0;
   }
 
@@ -91,7 +91,7 @@ async function advanceTurn(shop_id) {
       `UPDATE employees
        SET is_current_turn = FALSE, turn_start_time = NULL, turn_end_time = NULL,
            emergency_status = CASE WHEN emergency_status = 'approved' THEN 'none' ELSE emergency_status END
-       WHERE id = ?`,
+       WHERE emp_id = ?`,
       [state.currentEmployeeId]
     );
   }
@@ -124,17 +124,17 @@ async function advanceTurn(shop_id) {
 // Start a turn for a specific employee (normal rotation or emergency)
 async function startTurnFor(shop_id, emp) {
   const state = getShopState(shop_id);
-  const pending = await pendingCount(emp.id);
+  const pending = await pendingCount(emp.emp_id);
   const seconds = calcTurnSeconds(pending);
   const now = new Date();
   const endsAt = new Date(now.getTime() + seconds * 1000);
 
-  state.currentEmployeeId = emp.id;
+  state.currentEmployeeId = emp.emp_id;
   state.turnEndsAt = endsAt;
 
   await db.query(
-    `UPDATE employees SET is_current_turn = TRUE, turn_start_time = ?, turn_end_time = ? WHERE id = ?`,
-    [now, endsAt, emp.id]
+    `UPDATE employees SET is_current_turn = TRUE, turn_start_time = ?, turn_end_time = ? WHERE emp_id = ?`,
+    [now, endsAt, emp.emp_id]
   );
 
   // Frontend polls /queue/status and shows the toast itself
@@ -148,12 +148,12 @@ async function forceTurnTo(shop_id, employee_id) {
   // end whoever's turn is active right now
   if (state.currentEmployeeId) {
     await db.query(
-      `UPDATE employees SET is_current_turn = FALSE, turn_start_time = NULL, turn_end_time = NULL WHERE id = ?`,
+      `UPDATE employees SET is_current_turn = FALSE, turn_start_time = NULL, turn_end_time = NULL WHERE emp_id = ?`,
       [state.currentEmployeeId]
     );
   }
 
-  const [rows] = await db.query(`SELECT * FROM employees WHERE id = ?`, [employee_id]);
+  const [rows] = await db.query(`SELECT * FROM employees WHERE emp_id = ?`, [employee_id]);
   const emp = rows[0];
   if (!emp) return;
 
@@ -179,7 +179,7 @@ async function tickShop(shop_id) {
   if (state.emergencyPendingEmpId && state.emergencyExpiresAt) {
     if (new Date() >= state.emergencyExpiresAt) {
       await db.query(
-        `UPDATE employees SET emergency_status = 'none' WHERE id = ?`,
+        `UPDATE employees SET emergency_status = 'none' WHERE emp_id = ?`,
         [state.emergencyPendingEmpId]
       );
       state.emergencyPendingEmpId = null;
@@ -230,10 +230,10 @@ router.get('/status/:shop_id', async (req, res) => {
   const queueOrder = [];
   for (const e of employees) {
     queueOrder.push({
-      id: e.id,
-      name: e.name,
-      is_current_turn: e.id === state.currentEmployeeId,
-      pending: await pendingCount(e.id),
+      id: e.emp_id,
+      name: e.emp_name,
+      is_current_turn: e.emp_id === state.currentEmployeeId,
+      pending: await pendingCount(e.emp_id),
     });
   }
 
@@ -250,10 +250,10 @@ router.get('/status/:shop_id', async (req, res) => {
 router.get('/my-invoices/:employee_id', async (req, res) => {
   const { employee_id } = req.params;
   const [rows] = await db.query(
-    `SELECT id, customer_name, bill_number, amount, whatsapp_status, email_status
-     FROM sales WHERE employee_id = ?
+    `SELECT sale_id, invoice_no, customer_mobile, total_amount, whatsapp_status, email_status
+     FROM sales WHERE sold_by = ?
      AND (whatsapp_status != 'delivered' OR email_status IN ('pending','sent'))
-     ORDER BY id ASC`,
+     ORDER BY sale_id ASC`,
     [employee_id]
   );
   res.json(rows);
@@ -262,12 +262,12 @@ router.get('/my-invoices/:employee_id', async (req, res) => {
 // POST toggle "Skip Me"
 router.post('/skip-me', async (req, res) => {
   const { employee_id, shop_id, value } = req.body; // value: true/false
-  await db.query(`UPDATE employees SET skip_me = ? WHERE id = ?`, [value, employee_id]);
+  await db.query(`UPDATE employees SET skip_me = ? WHERE emp_id = ?`, [value, employee_id]);
 
   const state = getShopState(shop_id);
 
   // BUG FIX: if turning ON and this employee's turn is currently active -> end it now
-  if (value === true && state.currentEmployeeId === parseInt(employee_id)) {
+  if (value === true && state.currentEmployeeId === String(employee_id)) {
     await advanceTurn(shop_id);
   }
 
@@ -280,8 +280,8 @@ router.post('/emergency', async (req, res) => {
   const state = getShopState(shop_id);
 
   if (value === false) {
-    await db.query(`UPDATE employees SET emergency_status = 'none' WHERE id = ?`, [employee_id]);
-    if (state.emergencyPendingEmpId === parseInt(employee_id)) {
+    await db.query(`UPDATE employees SET emergency_status = 'none' WHERE emp_id = ?`, [employee_id]);
+    if (state.emergencyPendingEmpId === String(employee_id)) {
       state.emergencyPendingEmpId = null;
       state.emergencyExpiresAt = null;
     }
@@ -295,11 +295,11 @@ router.post('/emergency', async (req, res) => {
   }
 
   await db.query(
-    `UPDATE employees SET emergency_status = 'requesting', emergency_requested_at = NOW() WHERE id = ?`,
+    `UPDATE employees SET emergency_status = 'requesting', emergency_requested_at = NOW() WHERE emp_id = ?`,
     [employee_id]
   );
 
-  state.emergencyPendingEmpId = parseInt(employee_id);
+  state.emergencyPendingEmpId = String(employee_id);
   state.emergencyExpiresAt = new Date(Date.now() + EMERGENCY_TIMEOUT_SECONDS * 1000);
 
   res.json({ success: true, expires_at: state.emergencyExpiresAt });
@@ -310,7 +310,7 @@ router.get('/emergency-request/:shop_id', async (req, res) => {
   const state = getShopState(req.params.shop_id);
   if (!state.emergencyPendingEmpId) return res.json({ pending: false });
 
-  const [rows] = await db.query(`SELECT id, name FROM employees WHERE id = ?`, [state.emergencyPendingEmpId]);
+  const [rows] = await db.query(`SELECT emp_id, emp_name FROM employees WHERE emp_id = ?`, [state.emergencyPendingEmpId]);
   res.json({
     pending: true,
     employee: rows[0] || null,
@@ -323,7 +323,7 @@ router.post('/emergency-respond', async (req, res) => {
   const { shop_id, employee_id, approved } = req.body;
   const state = getShopState(shop_id);
 
-  if (state.emergencyPendingEmpId !== parseInt(employee_id)) {
+  if (state.emergencyPendingEmpId !== String(employee_id)) {
     return res.status(400).json({ success: false, message: 'No matching pending request' });
   }
 
@@ -331,12 +331,12 @@ router.post('/emergency-respond', async (req, res) => {
   state.emergencyExpiresAt = null;
 
   if (approved) {
-    await db.query(`UPDATE employees SET emergency_status = 'approved' WHERE id = ?`, [employee_id]);
+    await db.query(`UPDATE employees SET emergency_status = 'approved' WHERE emp_id = ?`, [employee_id]);
     await forceTurnTo(shop_id, employee_id);
     // toggle auto-turns-off once that turn completes — handled in tickShop/advanceTurn
     // (we reset emergency_status to 'none' when their turn ends, see below)
   } else {
-    await db.query(`UPDATE employees SET emergency_status = 'none' WHERE id = ?`, [employee_id]);
+    await db.query(`UPDATE employees SET emergency_status = 'none' WHERE emp_id = ?`, [employee_id]);
     await advanceTurn(shop_id); // resume normal rotation
   }
 
@@ -346,14 +346,14 @@ router.post('/emergency-respond', async (req, res) => {
 // POST mark a WhatsApp invoice as sent (after employee clicks wa.me link)
 router.post('/send-whatsapp', async (req, res) => {
   const { sale_id } = req.body;
-  await db.query(`UPDATE sales SET whatsapp_status = 'sent' WHERE id = ?`, [sale_id]);
+  await db.query(`UPDATE sales SET whatsapp_status = 'sent' WHERE sale_id = ?`, [sale_id]);
   res.json({ success: true });
 });
 
 // POST mark WhatsApp as delivered (manual employee confirmation)
 router.post('/mark-delivered', async (req, res) => {
   const { sale_id } = req.body;
-  await db.query(`UPDATE sales SET whatsapp_status = 'delivered' WHERE id = ?`, [sale_id]);
+  await db.query(`UPDATE sales SET whatsapp_status = 'delivered' WHERE sale_id = ?`, [sale_id]);
   res.json({ success: true });
 });
 
@@ -363,10 +363,10 @@ router.post('/send-email', async (req, res) => {
   try {
     // TODO: plug in real Gmail send logic here (Feature 2, not built yet)
     // const result = await sendInvoiceEmail(sale_id);
-    await db.query(`UPDATE sales SET email_status = 'sent' WHERE id = ?`, [sale_id]);
+    await db.query(`UPDATE sales SET email_status = 'sent' WHERE sale_id = ?`, [sale_id]);
     res.json({ success: true, status: 'sent' });
   } catch (err) {
-    await db.query(`UPDATE sales SET email_status = 'failed' WHERE id = ?`, [sale_id]);
+    await db.query(`UPDATE sales SET email_status = 'failed' WHERE sale_id = ?`, [sale_id]);
     res.json({ success: true, status: 'failed' });
   }
 });
