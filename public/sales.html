@@ -275,7 +275,9 @@
         <div class="cam-controls">
       <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()">🔦 Flash</button>
       <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">🔄 Switch camera</button>
-      <button id="listCamBtn" class="cam-btn switch" onclick="listCameras()">📋 List cameras</button>
+            <button id="listCamBtn" class="cam-btn switch" onclick="listCameras()">📋 List cameras</button>
+      <button class="cam-btn switch" onclick="tryCameraId('4f121d7d08c42f5c5e7d600a5aed401775ba69f3c9a43ae0dd0ec127783e37e4')">Try Cam 1</button>
+      <button class="cam-btn switch" onclick="tryCameraId('db33578da816abb3ce0a514c962df023865a9cd85f9ba4b7cb61419da9192c29')">Try Cam 2</button>
     </div>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
     <pre id="domDebug" style="margin-top:8px; max-height:160px; overflow:auto; background:#111; color:#0f0; font-size:9px; padding:8px; border-radius:8px; white-space:pre-wrap; word-break:break-all;"></pre>
@@ -526,7 +528,22 @@
     });
   }
 
-   function listCameras(){
+     function tryCameraId(id){
+    if (html5QrCode) {
+      html5QrCode.stop().then(() => { html5QrCode.clear(); startWithId(id); }).catch(() => startWithId(id));
+    } else {
+      startWithId(id);
+    }
+  }
+
+  function startWithId(id){
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start({ deviceId: { exact: id } }, scanConfig, () => {}, () => {})
+      .then(() => { document.getElementById('scanStatus').textContent = 'Testing camera...'; })
+      .catch((err) => { document.getElementById('scanStatus').textContent = 'Failed: ' + err; });
+  }
+
+  function listCameras(){
     if (window._domDebugInterval) { clearInterval(window._domDebugInterval); window._domDebugInterval = null; }
     const debugEl = document.getElementById('domDebug');
     debugEl.textContent = 'Loading camera list...';
