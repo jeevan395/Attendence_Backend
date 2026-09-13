@@ -454,16 +454,19 @@
         document.getElementById('scanStatus').textContent = 'No camera found on this device.';
         return;
       }
-      let chosen = cameras[0];
+            let chosen = cameras[0];
       if (isMobile) {
-        const back = cameras.find(c => /back|rear/i.test(c.label));
+        const back = cameras.find(c => /back|rear|environment/i.test(c.label));
+        const front = cameras.find(c => /front|user|face/i.test(c.label));
         if (back) chosen = back;
+        else if (front && cameras.length > 1) chosen = cameras.find(c => c.id !== front.id) || cameras[cameras.length - 1];
+        else chosen = cameras[cameras.length - 1];
       }
-                  html5QrCode = new Html5Qrcode("reader");
+      html5QrCode = new Html5Qrcode("reader");
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
       flashOn = false;
-            html5QrCode.start(
-        chosen.id,
+      html5QrCode.start(
+        isMobile ? { facingMode: "environment" } : chosen.id,
         config,
         (decodedText) => {
           const now = Date.now();
