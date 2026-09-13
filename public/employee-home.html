@@ -679,6 +679,29 @@
       document.body.appendChild(scrollBtn);
       window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
       scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      // ================= Auto-logout after 5 min inactivity =================
+(function () {
+  const INACTIVITY_LIMIT_MS = 5 * 60 * 1000; // 5 minutes
+  let lastActivity = Date.now();
+  let loggedOutAlready = false;
+
+  function resetTimer() {
+    lastActivity = Date.now();
+  }
+
+  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click']
+    .forEach(evt => document.addEventListener(evt, resetTimer, { passive: true }));
+
+  setInterval(() => {
+    if (loggedOutAlready) return;
+
+    const idleTime = Date.now() - lastActivity;
+    if (idleTime >= INACTIVITY_LIMIT_MS) {
+      loggedOutAlready = true;
+      doLogout();
+    }
+  }, 10000); // check every 10 seconds
+})();
     </script>
   </body>
 
