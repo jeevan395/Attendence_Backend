@@ -543,7 +543,21 @@
         <p class="scan-status" id="scanStatus">Point at a barcode</p>
       </div>
     </div>
-
+    <!-- Emergency approval modal -->
+    <div class="cam-overlay" id="emergencyModal">
+      <div class="cam-sheet" style="cursor:default; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);">
+        <div class="cam-head">
+          <h3 style="cursor:default;">Emergency request</h3>
+        </div>
+        <p style="font-size:13.5px; color:var(--ink); margin:0 0 16px;">
+          <span id="emgEmpName">Employee</span> needs to leave urgently. Approve priority turn?
+        </p>
+        <div class="cam-controls">
+          <button class="cam-btn flash" onclick="respondEmergency(true)">Approve</button>
+          <button class="cam-btn switch" onclick="respondEmergency(false)">Reject</button>
+        </div>
+      </div>
+    </div>
 <script>
   const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
 
@@ -1194,7 +1208,38 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
     }
     document.getElementById('cameraModal').classList.remove('show');
   }
+    // ================= Emergency approval polling =================
+  let emergencyModalShown = false;
 
+  function pollEmergencyRequest(){
+    fetch(`${API_BASE}/queue/emergency-request/${SHOP_ID}`)
+      .then(r => r.json())
+      .then(data => {
+        if(data.pending && !emergencyModalShown){
+          emergencyModalShown = true;
+          document.getElementById('emgEmpName').textContent = data.employee ? data.employee.emp_name : 'Employee';
+          document.getElementById('emergencyModal').classList.add('show');
+          window.__emgEmpId = data.employee ? data.employee.emp_id : null;
+        } else if(!data.pending && emergencyModalShown){
+          emergencyModalShown = false;
+          document.getElementById('emergencyModal').classList.remove('show');
+        }
+      })
+      .catch(()=>{});
+  }
+
+  function respondEmergency(approved){
+    fetch(`${API_BASE}/queue/emergency-respond`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ shop_id: SHOP_ID, emp_id: window.__emgEmpId, approved })
+    }).finally(() => {
+      emergencyModalShown = false;
+      document.getElementById('emergencyModal').classList.remove('show');
+    });
+  }
+
+  setInterval(pollEmergencyRequest, 5000);
   loadOwnerHome();
   setInterval(loadOwnerHome, 5000);
 
