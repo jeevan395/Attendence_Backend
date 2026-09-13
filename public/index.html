@@ -102,7 +102,6 @@ window.addEventListener('pageshow', function(e){
   /* ---- Shop ID gate (new) ---- */
   #shopGate{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
   #shopGate .gate-card{ width:100%; max-width:370px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:34px 30px; box-shadow:0 1px 3px rgba(20,24,31,0.04); }
-  #shopGate .gate-mark{ width:38px; height:38px; border-radius:9px; background:var(--ink); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; color:#fff; margin-bottom:20px; }
   #shopGate h1{ font-size:20px; font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
   #shopGate p{ color:var(--ink-soft); font-size:13.5px; line-height:1.55; margin:0 0 24px; }
   #shopGate label{ font-size:12.5px; color:var(--ink-soft); margin-bottom:7px; display:block; font-weight:500; }
@@ -273,6 +272,21 @@ document.getElementById('btnLocation').onclick = async () => {
     document.getElementById('err3').classList.add('show');
   }
 };
+
+// ---- Enter key support for all 3 login steps ----
+document.getElementById('mobileInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') document.getElementById('btnMobile').click();
+});
+document.getElementById('passInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') document.getElementById('btnPassword').click();
+});
+document.getElementById('empIdInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') document.getElementById('btnPassword').click();
+});
+document.getElementById('locInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') document.getElementById('btnLocation').click();
+});
+
   const API_BASE = "https://attendence-backend-c50y.onrender.com";
 const ACCENTS = ["#2F6FED","#D9642F","#1F9D6E","#8B5CF6","#B8860B","#0EA5A5"];
 
