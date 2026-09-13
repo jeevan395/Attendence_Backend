@@ -359,6 +359,20 @@
     </div>
 </div>
 
+<!-- No-customer confirm popup -->
+<div class="modal-overlay" id="noCustModal">
+  <div class="modal-sheet" style="cursor:default; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);">
+    <div class="modal-head">
+      <h3 style="cursor:default;">No customer selected</h3>
+    </div>
+    <p style="font-size:13.5px; color:var(--ink-soft); margin:0 0 16px;">Sell as walk-in without customer details?</p>
+    <div class="cam-controls">
+      <button class="cam-btn switch" onclick="closeNoCustModal()">Cancel</button>
+      <button class="cam-btn flash" onclick="confirmWalkInSale()">Yes, Sell</button>
+    </div>
+  </div>
+</div>
+
 <!-- Invoice screen -->
 <div class="invoice-overlay" id="invoiceOverlay">
   <div class="invoice-wrap">
@@ -938,8 +952,29 @@
   });
 
   // ---------------- Complete sale ----------------
+  // Step 1: check for customer. If missing, show Yes/Cancel popup first.
   function completeSale(){
     if (cart.length === 0) return;
+    if (!selectedCustomer) {
+      document.getElementById('noCustModal').classList.add('open');
+      return;
+    }
+    proceedSale();
+  }
+
+  // Popup "Cancel" — just closes, nothing happens, cart untouched.
+  function closeNoCustModal(){
+    document.getElementById('noCustModal').classList.remove('open');
+  }
+
+  // Popup "Yes, Sell" — close popup, continue with walk-in sale.
+  function confirmWalkInSale(){
+    closeNoCustModal();
+    proceedSale();
+  }
+
+  // Step 2: actual save-to-backend logic (same as before, just renamed).
+  function proceedSale(){
     const btn = document.getElementById('completeBtn');
     btn.disabled = true;
     btn.textContent = 'Saving...';
