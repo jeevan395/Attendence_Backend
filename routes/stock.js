@@ -21,7 +21,10 @@ router.get("/", async (req, res) => {
       WHERE se.shop_id = ?
     `;
     const params = [shopId];
-    if (search) { query += " AND se.product_name LIKE ?"; params.push(`%${search}%`); }
+    if (search) {
+      query += " AND (se.product_name LIKE ? OR se.barcode LIKE ?)";
+      params.push(`%${search}%`, `%${search}%`);
+    }
     if (minQty) { query += " AND sls.available_qty >= ?"; params.push(Number(minQty)); }
     if (maxQty) { query += " AND sls.available_qty <= ?"; params.push(Number(maxQty)); }
     if (source) {
@@ -172,11 +175,6 @@ router.post("/", async (req, res) => {
 });
 
 // ============================================================
-// PUT /api/stock/:sno  -> edit quantity, block if already sold more
-// ============================================================
-// ============================================================
-// PUT /api/stock/:sno  -> edit J1/J2 separately, block per side
-// ============================================================// ============================================================
 // PUT /api/stock/:sno  -> edit J1/J2 separately, block per side
 // ============================================================
 router.put("/:sno", async (req, res) => {
@@ -239,7 +237,7 @@ router.put("/:sno", async (req, res) => {
 
     await conn.beginTransaction();
 
-        if (newExpireDate) {
+    if (newExpireDate) {
       await conn.query(
         `UPDATE stock_entries SET quantity = ?, total_purchased_price = ?, split_mode = ?, j1 = ?, j2 = ?, expire_date = ? WHERE sno = ? AND shop_id = ?`,
         [newQuantity, newTotalPurchasedPrice, splitMode, newJ1, newJ2, newExpireDate, sno, shopId]
@@ -259,7 +257,7 @@ router.put("/:sno", async (req, res) => {
        oldEntry.sno, newQuantity, newJ1, newJ2, shopId]
     );
 
-        if (newExpireDate) {
+    if (newExpireDate) {
       await conn.query(
         `UPDATE stock_live_status
          SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?, split_mode = ?, expire_date = ?
@@ -286,6 +284,7 @@ router.put("/:sno", async (req, res) => {
     res.status(500).json({ error: "Failed to update stock entry" });
   }
 });
+
 // ============================================================
 // PUT /api/stock/:sno/extend-expiry -> extend expiry, reactivate batch
 // ============================================================
@@ -374,6 +373,7 @@ router.put("/:sno/remove", async (req, res) => {
     res.status(500).json({ error: "Failed to remove batch" });
   }
 });
+
 // ============================================================
 // DELETE /api/stock/:sno  -> delete a stock entry
 // ============================================================
@@ -413,6 +413,7 @@ router.delete("/:sno", async (req, res) => {
     res.status(500).json({ error: "Failed to delete stock entry" });
   }
 });
+
 // ============================================================
 // LOGIN: STEP 1 - check mobile number -> return name + role
 // ============================================================
@@ -483,7 +484,6 @@ router.post("/verify-password", async (req, res) => {
 // ============================================================
 // LOGIN: STEP 3 (Employee only) - verify location, finalize login
 // ============================================================
-
 router.post("/verify-location", async (req, res) => {
   try {
     const { emp_id, shop_id, location_code } = req.body;
@@ -502,7 +502,7 @@ router.post("/verify-location", async (req, res) => {
       [location_code, emp_id]
     );
 
-            await pool.query(
+    await pool.query(
       `INSERT INTO sessions (emp_id, emp_name, login_date, login_time, shop_id)
        SELECT emp_id, emp_name, DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE), NOW() + INTERVAL '5:30' HOUR_MINUTE, shop_id FROM employees WHERE emp_id = ?`,
       [emp_id]
@@ -513,6 +513,7 @@ router.post("/verify-location", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+
 // ============================================================
 // LOGOUT (Employee only)
 // ============================================================
@@ -536,7 +537,7 @@ router.post("/logout", async (req, res) => {
       [emp_id]
     );
 
-        if (openSession.length > 0) {
+    if (openSession.length > 0) {
       const session = openSession[0];
       await pool.query(
         `UPDATE sessions
@@ -547,7 +548,7 @@ router.post("/logout", async (req, res) => {
         [session.session_id]
       );
     }
-        // 2. Update employees table
+    // 2. Update employees table
     await pool.query(
       `UPDATE employees SET is_logged_in = 0, status = 'LOGOUT' WHERE emp_id = ?`,
       [emp_id]
@@ -558,6 +559,7 @@ router.post("/logout", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+
 // ============================================================
 // GET /api/stock/today-shift?emp_id=EMP001
 // Total time worked TODAY across all sessions (any location)
@@ -619,6 +621,7 @@ router.get("/today-shift", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+
 // ============================================================
 // GET /api/stock/added-today?shop_id=BSS001
 // Count of stock batches added today (shop-wide)
@@ -656,6 +659,7 @@ router.get("/added-today", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+
 // ============================================================
 // GET /api/stock/new-stock?shop_id=BSS001&location=J1
 // Location-filtered active stock list for employee view
@@ -709,4 +713,5 @@ router.get("/new-stock", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+
 module.exports = router;
