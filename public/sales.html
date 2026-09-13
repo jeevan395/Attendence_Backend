@@ -262,8 +262,11 @@
       <h3 id="modalDragHandle" style="cursor:move;">✥ Scan barcode</h3>
       <button class="close-btn" onclick="closeCamera()">✕</button>
     </div>
-        <div id="reader"></div>
-    <button id="flashBtn" onclick="toggleFlash()" style="display:none; margin-top:8px; width:100%; padding:8px; border-radius:8px; border:none; background:var(--green-soft); color:var(--green-dark); font-weight:700; font-size:12.5px; cursor:pointer;">🔦 Turn on flash</button>
+            <div id="reader"></div>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button id="flashBtn" onclick="toggleFlash()" style="display:none; flex:1; padding:8px; border-radius:8px; border:none; background:var(--green-soft); color:var(--green-dark); font-weight:700; font-size:12.5px; cursor:pointer;">🔦 Turn on flash</button>
+      <button id="switchCamBtn" onclick="switchCamera()" style="display:none; flex:1; padding:8px; border-radius:8px; border:none; background:var(--blue-bg); color:var(--blue-ink); font-weight:700; font-size:12.5px; cursor:pointer;">🔄 Switch camera</button>
+    </div>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
   </div>
 </div>
@@ -432,65 +435,85 @@
       });
   }
 
-  // ---------------- Camera scan ----------------
-    let lastScannedCode = null;
+    // ---------------- Camera scan ----------------
+  let lastScannedCode = null;
   let lastScanTime = 0;
+  let cameraList = [];
+  let currentCamIndex = 0;
+
+  const config = {
+    fps: 15,
+    qrbox: { width: 250, height: 150 },
+    disableFlip: false,
+    videoConstraints: {
+      advanced: [{ focusMode: "continuous" }]
+    }
+  };
 
   function openCamera(){
     document.getElementById('cameraModal').classList.add('open');
     document.getElementById('scanStatus').textContent = 'Requesting camera access...';
 
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-                    const config = {
-      fps: 15,
-      qrbox: { width: 250, height: 150 },
-      disableFlip: false,
-      videoConstraints: {
-        advanced: [{ focusMode: "continuous" }]
-      }
-    };
     Html5Qrcode.getCameras().then(cameras => {
       if (!cameras || cameras.length === 0) {
         document.getElementById('scanStatus').textContent = 'No camera found on this device.';
         return;
       }
-                              let chosen = cameras[0];
-      if (isMobile) {
-        const back = cameras.find(c => /back|rear|environment/i.test(c.label));
-        chosen = back || cameras[cameras.length - 1];
+      cameraList = cameras;
+      const saved = localStorage.getItem('preferredCamIndex');
+      currentCamIndex = (saved !== null && cameras[saved]) ? Number(saved) : (cameras.length > 1 ? cameras.length - 1 : 0);
+
+      if (cameras.length > 1) {
+        document.getElementById('switchCamBtn').style.display = 'block';
       }
-      html5QrCode = new Html5Qrcode("reader");
-      document.getElementById('scanStatus').textContent =
-        cameras.map((c, i) => `[${i}] ${c.label || '(no label)'}`).join(' | ') + ' → chosen: ' + chosen.label;
-      flashOn = false;
-      html5QrCode.start(
-        chosen.id,
-        config,
-        (decodedText) => {
-          const now = Date.now();
-          if (decodedText === lastScannedCode && (now - lastScanTime) < 2500) return;
-          lastScannedCode = decodedText;
-          lastScanTime = now;
-          addByBarcode(decodedText.trim());
-          document.getElementById('scanStatus').textContent = 'Scanned: ' + decodedText;
-          if (navigator.vibrate) navigator.vibrate(80);
-        },
-        () => {}
-            ).then(() => {
-        setTimeout(() => {
-          try {
-            const capabilities = html5QrCode.getRunningTrackCapabilities();
-            if (capabilities && capabilities.torch) {
-              document.getElementById('flashBtn').style.display = 'block';
-            }
-          } catch (e) {}
-        }, 400);
-      }).catch((err) => {
-        document.getElementById('scanStatus').textContent = 'Camera error: ' + err;
-      });
+
+      startCameraByIndex(currentCamIndex);
     }).catch((err) => {
       document.getElementById('scanStatus').textContent = 'Camera access denied or unavailable. Please allow camera permission in your browser settings.';
     });
+  }
+
+  function startCameraByIndex(idx){
+    const chosen = cameraList[idx];
+    html5QrCode = new Html5Qrcode("reader");
+    document.getElementById('scanStatus').textContent = 'Point at a barcode';
+    flashOn = false;
+    html5QrCode.start(
+      chosen.id,
+      config,
+      (decodedText) => {
+        const now = Date.now();
+        if (decodedText === lastScannedCode && (now - lastScanTime) < 2500) return;
+        lastScannedCode = decodedText;
+        lastScanTime = now;
+        addByBarcode(decodedText.trim());
+        document.getElementById('scanStatus').textContent = 'Scanned: ' + decodedText;
+        if (navigator.vibrate) navigator.vibrate(80);
+      },
+      () => {}
+    ).then(() => {
+      localStorage.setItem('preferredCamIndex', idx);
+      setTimeout(() => {
+        try {
+          const capabilities = html5QrCode.getRunningTrackCapabilities();
+          if (capabilities && capabilities.torch) {
+            document.getElementById('flashBtn').style.display = 'block';
+          }
+        } catch (e) {}
+      }, 400);
+    }).catch((err) => {
+      document.getElementById('scanStatus').textContent = 'Camera error: ' + err;
+    });
+  }
+
+    function switchCamera(){
+    if (cameraList.length < 2 || !html5QrCode) return;
+    currentCamIndex = (currentCamIndex + 1) % cameraList.length;
+    html5QrCode.stop().then(() => {
+      html5QrCode.clear();
+      html5QrCode = null;
+      startCameraByIndex(currentCamIndex);
+    }).catch(() => {});
   }
 
   let flashOn = false;
@@ -532,9 +555,10 @@
     document.addEventListener('touchend', end);
   })();
 
-    function closeCamera(){
+        function closeCamera(){
     flashOn = false;
     document.getElementById('flashBtn').style.display = 'none';
+    document.getElementById('switchCamBtn').style.display = 'none';
     if (html5QrCode){
       html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{});
     }
