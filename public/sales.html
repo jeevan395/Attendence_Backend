@@ -268,7 +268,7 @@
       <h3 id="modalDragHandle">✥ Scan barcode</h3>
       <button class="close-btn" onclick="closeCamera()" aria-label="Close">✕</button>
     </div>
-    <div id="reader">
+        <div id="reader">
       <div class="scan-target"></div>
     </div>
     <div class="cam-controls">
@@ -276,6 +276,7 @@
       <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">🔄 Switch camera</button>
     </div>
     <p class="scan-status" id="scanStatus">Point at a barcode</p>
+    <pre id="domDebug" style="margin-top:8px; max-height:160px; overflow:auto; background:#111; color:#0f0; font-size:9px; padding:8px; border-radius:8px; white-space:pre-wrap; word-break:break-all;"></pre>
   </div>
 </div>
 
@@ -480,7 +481,7 @@
         if (navigator.vibrate) navigator.vibrate(80);
       },
       () => {}
-    ).then(() => {
+        ).then(() => {
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
       const target = document.querySelector('.scan-target');
       if (target) target.style.display = 'block';
@@ -492,6 +493,14 @@
           document.getElementById('flashBtn').style.display = 'none';
         }
       }, 400);
+      if (window._domDebugInterval) clearInterval(window._domDebugInterval);
+      window._domDebugInterval = setInterval(() => {
+        const readerEl = document.getElementById('reader');
+        const debugEl = document.getElementById('domDebug');
+        if (readerEl && debugEl) {
+          debugEl.textContent = readerEl.innerHTML.replace(/></g, '>\n<').slice(0, 3000);
+        }
+      }, 1000);
     }).catch((err) => {
       document.getElementById('scanStatus').textContent = 'Camera error — tap Switch camera to try the other one.';
     });
@@ -548,8 +557,9 @@
     document.addEventListener('touchend', end);
   })();
 
-  function closeCamera(){
+    function closeCamera(){
     flashOn = false;
+    if (window._domDebugInterval) { clearInterval(window._domDebugInterval); window._domDebugInterval = null; }
     if (html5QrCode){
       html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{ html5QrCode = null; });
     }
