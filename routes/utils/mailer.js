@@ -1,11 +1,17 @@
 // utils/mailer.js
-// Generates a PDF invoice (approved design) and sends it via Resend
+// Generates a PDF invoice (approved design) and sends it via Gmail SMTP (Nodemailer)
 
-const { Resend } = require('resend');
+const nodemailer = require('nodemailer');
 const PDFDocument = require('pdfkit');
 const pool = require('../../db/pool');
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,
+    pass: process.env.GMAIL_APP_PASSWORD
+  }
+});
 
 const GREEN = '#639922';
 const GREEN_DARK = '#173404';
@@ -184,8 +190,8 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
 }
 
 async function sendInvoiceEmail(toEmail, invoiceData, shopId) {
-  if (!process.env.RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY is missing/empty in env vars');
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    throw new Error('GMAIL_USER or GMAIL_APP_PASSWORD is missing/empty in env vars');
   }
   if (!toEmail) {
     throw new Error('No recipient email provided');
@@ -207,27 +213,22 @@ async function sendInvoiceEmail(toEmail, invoiceData, shopId) {
   }
 
   const pdfBuffer = await buildInvoicePDF({ ...invoiceData, shopName, shopAddress });
-  const pdfBase64 = pdfBuffer.toString('base64');
 
-  const { data, error } = await resend.emails.send({
-    from: `"${shopName}" <onboarding@resend.dev>`,
+  const info = await transporter.sendMail({
+    from: `"${shopName}" <${process.env.GMAIL_USER}>`,
     to: toEmail,
     subject: `Invoice ${invoiceData.invoiceNo} - ${shopName}`,
     html: `<p><b>Invoice: ${invoiceData.invoiceNo}</b></p><p>Please find your invoice attached.</p><p>Thank you for shopping with us! Visit again!</p>`,
     attachments: [
       {
         filename: `${invoiceData.invoiceNo}.pdf`,
-        content: pdfBase64
+        content: pdfBuffer
       }
     ]
   });
 
-  if (error) {
-    throw new Error(error.message || 'Resend send failed');
-  }
-
-  console.log(`Email sent for ${invoiceData.invoiceNo} -> ${toEmail}, id: ${data.id}`);
-  return data;
+  console.log(`Email sent for ${invoiceData.invoiceNo} -> ${toEmail}, id: ${info.messageId}`);
+  return info;
 }
 
 module.exports = { sendInvoiceEmail };
