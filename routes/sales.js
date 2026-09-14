@@ -315,5 +315,20 @@ router.post('/checkout', async (req, res) => {
     res.status(500).json({ error: err.message || 'Failed to save sale' });
   }
 });
-
+// GET /api/sales/email-status/:invoice_no?shop_id=BSS001
+router.get('/email-status/:invoice_no', async (req, res) => {
+  try {
+    const { invoice_no } = req.params;
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    const [rows] = await pool.query(
+      `SELECT email_status FROM sales WHERE invoice_no = ? AND shop_id = ? LIMIT 1`,
+      [invoice_no, shopId]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Invoice not found' });
+    res.json({ email_status: rows[0].email_status || 'pending' });
+  } catch (err) {
+    console.error('Error in GET /api/sales/email-status:', err);
+    res.status(500).json({ error: 'Failed to fetch email status' });
+  }
+});
 module.exports = router;
