@@ -293,15 +293,9 @@
       const STUCK_AFTER_MS = 5 * 60 * 1000; // 5 minutes
 
       // ---------- Turn-based restriction state ----------
-      // isMyTurn is refreshed by pollTurnAndEmergencyStatus() below. Invoices
-      // ALWAYS stay visible in the list regardless of turn — only the Send
-      // action is gated by this flag.
       let isMyTurn = false;
 
       // ---------- Turn timer state ----------
-      // turnEndsAt: Date object for when the current turn ends, or null if unlimited/unknown.
-      // isUnlimitedTurn: true when only one employee is currently eligible, so
-      // there's no one to hand the turn to — shown as "Unlimited" instead of a countdown.
       let turnEndsAt = null;
       let isUnlimitedTurn = false;
 
@@ -326,12 +320,10 @@
             pill.style.display = 'none';
           }
         }
-        // Also refresh the sheet modal's timer if it's open
         const sheetTimerEl = document.getElementById('sheetTurnTimer');
         if (sheetTimerEl && document.getElementById('sheetOverlay').classList.contains('open')) {
           sheetTimerEl.textContent = formatTurnRemaining();
         }
-        // Also refresh the timer badge shown directly on every invoice card row
         document.querySelectorAll('.row-turn-timer').forEach(el => {
           el.textContent = formatTurnRemaining();
         });
@@ -370,39 +362,6 @@
         setTimeout(() => toastEl.classList.remove('show'), 3000);
       }
 
-      // ---------- 24hr auto-hide tracking (frontend only) ----------
-      function getCompletedMap() {
-        try { return JSON.parse(localStorage.getItem('invoiceCompletedAt') || '{}'); } catch (e) { return {}; }
-      }
-      function setCompletedMap(map) {
-        localStorage.setItem('invoiceCompletedAt', JSON.stringify(map));
-      }
-      function isFullyDone(inv) {
-        return inv.whatsapp_status === 'delivered' && (inv.email_status === 'sent' || inv.email_status === 'failed' || !inv.customer_mobile_has_email);
-      }
-      function shouldHideByAge(invoiceNo, inv) {
-        const map = getCompletedMap();
-        if (isFullyDone(inv)) {
-          if (!map[invoiceNo]) { map[invoiceNo] = Date.now(); setCompletedMap(map); }
-          const ageMs = Date.now() - map[invoiceNo];
-          return ageMs > 24 * 60 * 60 * 1000;
-        } else if (map[invoiceNo]) {
-          delete map[invoiceNo];
-          setCompletedMap(map);
-        }
-        return false;
-      }
-
-      // ---------- Manually-removed invoices (delete icon, frontend hide) ----------
-      function getRemovedSet() {
-        try { return new Set(JSON.parse(localStorage.getItem('invoiceRemoved') || '[]')); } catch (e) { return new Set(); }
-      }
-      function addRemoved(invoiceNo) {
-        const set = getRemovedSet();
-        set.add(invoiceNo);
-        localStorage.setItem('invoiceRemoved', JSON.stringify([...set]));
-      }
-
       // ---------- Flag a customer's email as needing correction ----------
       function flagEmailIssue(customerMobile) {
         if (!customerMobile) return;
@@ -428,8 +387,11 @@
       let currentInvoices = [];
       let flaggedForEmail = new Set();
 
+      // Backend (hidden_from_queue + status filters) is now the ONLY source
+      // of truth for what's pending. No localStorage hiding of any kind —
+      // this list always matches the home page badge exactly.
       function loadInvoices() {
-        fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
+        fetch(`${API_BASE}/api/queue/my-invoices/${loginData.shop_id}/${loginData.emp_id}`)
           .then(res => res.json())
           .then(invoices => {
             currentInvoices = invoices || [];
@@ -462,12 +424,9 @@
       }
 
       function renderList() {
-        const removedSet = getRemovedSet();
-        const visible = currentInvoices.filter(inv => {
-          if (removedSet.has(inv.invoice_no)) return false;
-          if (shouldHideByAge(inv.invoice_no, inv)) return false;
-          return true;
-        });
+        // currentInvoices already reflects backend truth exactly —
+        // no extra client-side filtering/hiding.
+        const visible = currentInvoices;
 
         document.getElementById('headerSub').textContent = visible.length + ' pending';
         const rowsEl = document.getElementById('invoiceRows');
@@ -483,9 +442,6 @@
           const time = inv.sale_date ? new Date(inv.sale_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '-';
           const grayMode = inv.whatsapp_status === 'delivered';
           const stuck = isStuck(inv);
-          // Send action is blocked when it's not the employee's turn.
-          // The invoice row itself is NEVER hidden for this reason — only
-          // the send icon is disabled, with a tooltip explaining why.
           const waDisabled = grayMode || !isMyTurn;
           const waTitle = grayMode ? 'Already delivered' : (!isMyTurn ? 'Not your turn' : 'Send on WhatsApp');
 
@@ -531,20 +487,26 @@
         }).join('');
       }
 
+      // Removing now waits for the backend confirmation before refreshing —
+      // this keeps the list, and the home page's next poll, both correct.
       function removeInvoice(invoiceNo) {
         const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
         if (inv && inv.email_status === 'failed' && inv.customer_mobile) {
           flagEmailIssue(inv.customer_mobile);
         }
-        addRemoved(invoiceNo);
-        renderList();
-        showToast('Removed from list');
 
         fetch(`${API_BASE}/api/queue/hide-invoice`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ invoice_no: invoiceNo })
-        }).catch(() => {});
+          body: JSON.stringify({ invoice_no: invoiceNo, shop_id: loginData.shop_id })
+        })
+          .then(() => {
+            showToast('Removed from list');
+            loadInvoices();
+          })
+          .catch(() => {
+            showToast('Failed to remove — try again');
+          });
       }
 
       // ---------- WhatsApp message (matches original Excel/VBA cmdWhatsappExport_Click format) ----------
@@ -552,9 +514,6 @@
         const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
         const shopName = loginData.shop_name || 'Devi Paper Plates';
 
-        // Column layout: SNo | Item Name | Q*P | Amt — wrapped in ``` for
-        // WhatsApp's fixed-width font so columns actually line up. Long
-        // names wrap to a second line rather than breaking the columns.
         const NAME_WIDTH = 16;
         function padRight(str, len) {
           str = String(str);
@@ -598,7 +557,6 @@
       }
 
       function quickWhatsapp(invoiceNo, mobile) {
-        // Safety check: block even if somehow triggered while disabled/stale.
         if (!isMyTurn) {
           showToast('Not your turn yet');
           return;
@@ -636,8 +594,6 @@
         document.getElementById('sheetTotal').textContent = '₹' + inv.total_amount;
         document.getElementById('sheetPayBadge').textContent = inv.payment_mode || '-';
 
-        // Turn timer row inside the sheet — same info as the top banner,
-        // shown again here since this is where the Send action actually lives.
         const turnRow = document.getElementById('sheetTurnRow');
         const turnText = document.getElementById('sheetTurnText');
         const turnTimer = document.getElementById('sheetTurnTimer');
@@ -675,7 +631,6 @@
         if (inv.whatsapp_status === 'delivered') {
           html += `<button class="sheet-btn done"><i class="ti ti-check"></i> WhatsApp delivered</button>`;
         } else if (!isMyTurn) {
-          // Invoice still fully visible above — only the send action is gated.
           html += `<div class="not-turn-row"><i class="ti ti-lock"></i> Not your turn yet — this invoice will unlock when it's your turn.</div>`;
         } else {
           const mobile = (inv.customer_mobile || '').replace(/\D/g, '');
@@ -725,7 +680,7 @@
         fetch(`${API_BASE}/api/queue/send-whatsapp`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ invoice_no: invoiceNo })
+          body: JSON.stringify({ invoice_no: invoiceNo, shop_id: loginData.shop_id })
         }).catch(() => {});
       }
 
@@ -736,7 +691,7 @@
         fetch(`${API_BASE}/api/queue/mark-delivered`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ invoice_no: invoiceNo })
+          body: JSON.stringify({ invoice_no: invoiceNo, shop_id: loginData.shop_id })
         }).then(() => {
           showToast('Marked as delivered');
           closeSheet();
@@ -763,7 +718,7 @@
         const turningOn = skipMeToggle.checked;
 
         if (turningOn) {
-          fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
+          fetch(`${API_BASE}/api/queue/my-invoices/${loginData.shop_id}/${loginData.emp_id}`)
             .then(res => res.json())
             .then(invoices => {
               const pending = (invoices || []).length;
@@ -804,7 +759,7 @@
 
       function skipReminderCheck() {
         if (!skipMeOn) return;
-        fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
+        fetch(`${API_BASE}/api/queue/my-invoices/${loginData.shop_id}/${loginData.emp_id}`)
           .then(res => res.json())
           .then(invoices => {
             const list = invoices || [];
@@ -843,9 +798,6 @@
       });
 
       // ---------- Turn + emergency status polling ----------
-      // Single poll drives both: (a) whose turn it is (isMyTurn, gates the
-      // Send actions), the turn countdown/unlimited state, and (b) this
-      // employee's own pending emergency request.
       let wasEmergencyPending = false;
       let wasMyTurn = false;
 
@@ -866,22 +818,18 @@
         fetch(`${API_BASE}/api/queue/status/${loginData.shop_id}`)
           .then(res => res.json())
           .then(status => {
-            // --- turn check ---
             const nowMyTurn = String(status.current_employee_id) === String(loginData.emp_id);
             isMyTurn = nowMyTurn;
 
-            // --- turn timer state ---
             isUnlimitedTurn = !!status.is_unlimited;
             turnEndsAt = status.turn_ends_at ? new Date(status.turn_ends_at) : null;
 
             updateTurnBanner();
             if (nowMyTurn !== wasMyTurn) {
-              // Turn state flipped -> re-render so Send buttons/sheet unlock or lock.
               renderList();
             }
             wasMyTurn = nowMyTurn;
 
-            // --- emergency check (unchanged logic) ---
             const isPendingForMe = String(status.emergency_pending_for) === String(loginData.emp_id);
             if (isPendingForMe) {
               emergencyToggle.checked = true;
