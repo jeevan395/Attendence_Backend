@@ -509,7 +509,7 @@
       function openSaleSheet(idx) {
         const r = todaysSalesRows[idx];
         if (!r) return;
-        const time = new Date(r.dateTime).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const time = new Date(r.dateTime || r.created_at || r.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         document.getElementById('saleSheetProduct').textContent = r.product || '-';
         document.getElementById('saleSheetQty').textContent = r.quantity;
         document.getElementById('saleSheetPayment').textContent = r.paymentMode || '-';
@@ -532,12 +532,11 @@
 
         document.getElementById('salesLocLabel').textContent = data.location;
 
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        const todayStr = `${yyyy}-${mm}-${dd}`;
-
+        const today = new Date(Date.now() + (5.5 * 60 * 60 * 1000));
+const yyyy = today.getUTCFullYear();
+const mm = String(today.getUTCMonth() + 1).padStart(2, '0');
+const dd = String(today.getUTCDate()).padStart(2, '0');
+const todayStr = `${yyyy}-${mm}-${dd}`;
         const url = `https://attendence-backend-c50y.onrender.com/api/sales?location=${data.location}&from=${todayStr}&to=${todayStr}`;
 
         fetch(url)
@@ -545,7 +544,12 @@
           .then(result => {
             const list = document.getElementById('salesList');
             // FIX: sort newest-first so the most recent sale appears at the top
-            const rows = (result.data || []).sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+            const rows = (result.data || []).sort((a, b) => {
+  const ta = new Date(a.dateTime || a.created_at || a.sale_date).getTime();
+  const tb = new Date(b.dateTime || b.created_at || b.sale_date).getTime();
+  if (!isNaN(ta) && !isNaN(tb) && ta !== tb) return tb - ta;
+  return (Number(b.sale_id) || 0) - (Number(a.sale_id) || 0);
+});
             todaysSalesRows = rows;
 
             const salesCount = rows.length;
@@ -566,7 +570,7 @@
               return { bg: '#e8f7ee', ink: '#0f7c39' };
             }
             list.innerHTML = rows.map((r, idx) => {
-              const time = new Date(r.dateTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+              const time = new Date(r.dateTime || r.created_at || r.sale_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
               const th = pickTheme(r.product);
               const letter = (r.product || '?').trim().charAt(0).toUpperCase();
               const thumb = r.image
