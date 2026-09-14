@@ -72,7 +72,7 @@ async function sendInvoiceEmail(toEmail, invoiceData) {
     from: 'onboarding@resend.dev',
     to: toEmail,
     subject: `Invoice ${invoiceData.invoiceNo} - Devi Paper Plates`,
-    html: `<p>Please find your invoice attached.</p><p>Thank you for shopping with us!</p>`,
+    html: `<p><b>Invoice: ${invoiceData.invoiceNo}</b></p><p>Please find your invoice attached.</p><p>Thank you for shopping with us! Visit again!</p>`,
     attachments: [
       {
         filename: `${invoiceData.invoiceNo}.pdf`,
