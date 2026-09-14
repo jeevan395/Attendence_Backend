@@ -179,11 +179,11 @@
        Desktop : >= 1024px  -> sidebar nav w/ logout, header logout hidden
     ====================================================== */
     @media (min-width:640px) {
-      .stat-grid { grid-template-columns: repeat(3, 1fr); }
-      .action-grid { grid-template-columns: 1fr 1fr; max-width: 480px; }
-      .content { padding-bottom: 0; }
-    }
-    @media (min-width:1024px) {
+  .stat-grid { grid-template-columns: repeat(3, 1fr); }
+  .action-grid { grid-template-columns: repeat(3, 1fr); max-width: 600px; }
+  .content { padding-bottom: 0; }
+}
+      @media (min-width:1024px) {
       .sidebar { display: flex; }
       .logout-btn-mobile { display: none; }
       .header { padding: 22px 32px 18px; }
