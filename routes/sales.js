@@ -69,13 +69,7 @@ router.get('/', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch sales data' });
   }
 });
-// ============================================================
-// GET /api/sales/product/:barcode?shop_id=BSS001&location=J1
-// Lookup a product for billing by barcode. Returns all ACTIVE
-// batches for this barcode with stock available at the employee's
-// location, sorted oldest-expiry-first (FIFO), so the Sales page
-// can show price + total available and checkout can deduct FIFO.
-// ============================================================
+
 router.get('/product/:barcode', async (req, res) => {
   try {
     const { barcode } = req.params;
@@ -108,7 +102,7 @@ router.get('/product/:barcode', async (req, res) => {
         barcode: rows[0].barcode,
         product_name: rows[0].product_name,
         kgs_ltr: rows[0].kgs_ltr,
-        selling_price: Number(rows[0].selling_price), // price shown = earliest batch's price
+        selling_price: Number(rows[0].selling_price),
         total_available: totalAvailable,
         batches: rows.map(r => ({
           batch_info: r.batch_info,
@@ -126,28 +120,30 @@ router.get('/product/:barcode', async (req, res) => {
 });
 
 // ============================================================
-// Background helper: looks up customer email and sends invoice.
-// Runs AFTER the checkout response has already been sent to the
-// frontend, so the user never waits on email/SMTP.
-// Uses its own pool connection (checkout's conn is already released).
+// Background helper: looks up customer name + email and sends
+// a PDF invoice email. Runs AFTER the checkout response has
+// already been sent, so the user never waits on it.
 // ============================================================
-async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, savedRows, grandTotal) {
+async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, savedRows, grandTotal, paymentMode) {
   if (!customerMobile) return;
   try {
     const [custRows] = await pool.query(
-      `SELECT gmail FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
+      `SELECT customer_name, gmail FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
       [customerMobile, shopId]
     );
     if (custRows.length === 0 || !custRows[0].gmail) {
       return; // no email on file, nothing to send
     }
 
-    const itemsHtml = savedRows.map(r =>
-      `<p>${r.product_name} x${r.quantity} - ₹${r.total_amount}</p>`
-    ).join('');
-
     try {
-      await sendInvoiceEmail(custRows[0].gmail, invoiceNo, itemsHtml, grandTotal);
+      await sendInvoiceEmail(custRows[0].gmail, {
+        invoiceNo,
+        customerName: custRows[0].customer_name,
+        customerPhone: customerMobile,
+        paymentMode,
+        items: savedRows,
+        grandTotal
+      });
       await pool.query(
         `UPDATE sales SET email_status = 'sent' WHERE invoice_no = ? AND shop_id = ?`,
         [invoiceNo, shopId]
@@ -165,23 +161,6 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
   }
 }
 
-// ============================================================
-// POST /api/sales/checkout
-// Saves a full cart as one sale (invoice). Inserts ONE sales row
-// per cart item PER BATCH consumed (FIFO across batches if a
-// single batch doesn't have enough stock), and deducts stock from
-// stock_live_status at the employee's location.
-//
-// Responds to the frontend IMMEDIATELY after the DB transaction
-// commits. Invoice email (Feature 2) is sent afterwards in the
-// background — checkout no longer waits on SMTP.
-//
-// Body: {
-//   shop_id, location ('J1'|'J2'), sold_by (emp_id),
-//   payment_mode, customer_mobile (optional),
-//   items: [{ barcode, product_name, quantity, selling_price, discount }]
-// }
-// ============================================================
 router.post('/checkout', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -228,7 +207,6 @@ router.post('/checkout', async (req, res) => {
         throw new Error(`Not enough stock for ${barcode}: need ${remainingQty}, have ${totalAvailable}`);
       }
 
-      // Split discount proportionally across batches used, by quantity share
       let discountLeft = itemDiscount;
       let qtyLeftForDiscount = remainingQty;
 
@@ -238,7 +216,6 @@ router.post('/checkout', async (req, res) => {
         const sellingPrice = Number(batch.selling_price);
         const purchasePrice = Number(batch.purchasing_price);
 
-        // proportional discount for this slice
         const sliceDiscount = qtyLeftForDiscount > 0
           ? Math.round((discountLeft * (takeQty / qtyLeftForDiscount)) * 100) / 100
           : 0;
@@ -248,7 +225,6 @@ router.post('/checkout', async (req, res) => {
         const totalAmount = (sellingPrice * takeQty) - sliceDiscount;
         const profit = ((sellingPrice - purchasePrice) * takeQty) - sliceDiscount;
 
-        // Insert sale row for this batch slice
         await conn.query(
           `INSERT INTO sales
             (invoice_no, sale_date, barcode, batch_no, split_side, product_name, quantity, units,
@@ -260,7 +236,6 @@ router.post('/checkout', async (req, res) => {
            payment_mode || null, sold_by, shopId, customer_mobile || null]
         );
 
-        // Deduct stock for this location + overall available_qty
         await conn.query(
           `UPDATE stock_live_status
            SET ${availCol} = ${availCol} - ?,
@@ -281,8 +256,6 @@ router.post('/checkout', async (req, res) => {
 
     const grandTotal = savedRows.reduce((sum, r) => sum + r.total_amount, 0);
 
-    // Check (read-only, quick) whether this customer even has an email on
-    // file, just so the frontend knows whether to expect an email at all.
     let hasEmail = false;
     if (customer_mobile) {
       const [custRows] = await conn.query(
@@ -295,7 +268,6 @@ router.post('/checkout', async (req, res) => {
     await conn.commit();
     conn.release();
 
-    // ---- Respond to frontend IMMEDIATELY (fast, no email wait) ----
     res.json({
       success: true,
       invoice_no: invoiceNo,
@@ -304,9 +276,8 @@ router.post('/checkout', async (req, res) => {
       has_email: hasEmail
     });
 
-    // ---- Send invoice email in the background (fire-and-forget) ----
     if (hasEmail) {
-      sendInvoiceEmailInBackground(shopId, invoiceNo, customer_mobile, savedRows, grandTotal);
+      sendInvoiceEmailInBackground(shopId, invoiceNo, customer_mobile, savedRows, grandTotal, payment_mode);
     }
   } catch (err) {
     await conn.rollback();
@@ -315,7 +286,7 @@ router.post('/checkout', async (req, res) => {
     res.status(500).json({ error: err.message || 'Failed to save sale' });
   }
 });
-// GET /api/sales/email-status/:invoice_no?shop_id=BSS001
+
 router.get('/email-status/:invoice_no', async (req, res) => {
   try {
     const { invoice_no } = req.params;
@@ -331,4 +302,5 @@ router.get('/email-status/:invoice_no', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch email status' });
   }
 });
+
 module.exports = router;
