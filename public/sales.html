@@ -442,6 +442,18 @@
     b.className = 'confirm-banner show ' + type;
     setTimeout(() => { b.className = 'confirm-banner ' + type; }, 1800);
   }
+    function showSaleSuccessPopup(result){
+    const b = document.getElementById('confirmBanner');
+    b.textContent = '✓ Sale completed and saved to database';
+    b.className = 'confirm-banner show success';
+    setTimeout(() => {
+      b.className = 'confirm-banner success';
+      if (selectedCustomer && !result.has_email) {
+        showBanner('✕ Email not found for this customer', 'fail');
+      }
+      startNewSale();
+    }, 3000);
+  }
 
   // ---------------- Load product catalog for name search ----------------
   function loadCatalog(){
@@ -1007,8 +1019,7 @@
           btn.textContent = 'Complete Sale';
           return;
         }
-        lastInvoice = result;
-        showInvoice(result);
+                showSaleSuccessPopup(result);
       })
       .catch(() => {
         showBanner('✕ Failed to save sale', 'fail');
