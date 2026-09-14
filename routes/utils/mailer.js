@@ -43,7 +43,7 @@ function drawDashedDivider(doc, x1, x2, y) {
 }
 
 async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, items, grandTotal, shopName, shopAddress }) {
-  const doc = new PDFDocument({ size: 'A4', margin: 0 });
+  const doc = new PDFDocument({ size: [595, 620], margin: 0 });
   const chunks = [];
   const donePromise = new Promise((resolve, reject) => {
     doc.on('data', (c) => chunks.push(c));
@@ -56,7 +56,7 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
   let y = 50;
 
   // Outer rounded border
-  doc.roundedRect(cardX, y, cardW, 720, 16).lineWidth(1.5).strokeColor(BORDER_STRONG).stroke();
+  doc.roundedRect(cardX, y, cardW, 560, 16).lineWidth(1.5).strokeColor(BORDER_STRONG).stroke();
 
   const innerX = cardX + 20;
   const innerW = cardW - 40;
@@ -170,13 +170,13 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
   doc.font('Helvetica').fontSize(10).fillColor(INK)
     .text('Thank you for shopping with us!', innerX, y, { width: innerW, align: 'center' });
   y += 15;
-  doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED)
+  doc.font('Helvetica').fontSize(9).fillColor(INK_SOFT)
     .text('Visit again', innerX, y, { width: innerW, align: 'center' });
   y += 18;
 
   doc.moveTo(innerX, y).lineTo(innerX + innerW, y).strokeColor(BORDER).lineWidth(1).stroke();
   y += 10;
-  doc.font('Helvetica').fontSize(8.5).fillColor(INK_MUTED)
+  doc.font('Helvetica').fontSize(8.5).fillColor(INK_SOFT)
     .text(shopAddress || '', innerX, y, { width: innerW, align: 'center' });
 
   doc.end();
