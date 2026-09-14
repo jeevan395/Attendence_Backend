@@ -23,11 +23,12 @@ async function checkStaleLogins() {
   try {
     // 1. Find all stale employees still marked logged in
     const [staleEmployees] = await db.query(
-      `SELECT emp_id FROM employees
-       WHERE is_logged_in = 1
-         AND (last_ping_at IS NULL OR last_ping_at < DATE_SUB(NOW(), INTERVAL ? MINUTE))`,
-      [STALE_MINUTES]
-    );
+  `SELECT emp_id FROM employees
+   WHERE is_logged_in = 1
+     AND last_ping_at IS NOT NULL
+     AND last_ping_at < DATE_SUB(NOW(), INTERVAL ? MINUTE)`,
+  [STALE_MINUTES]
+);
 
     for (const emp of staleEmployees) {
       // 2. Close their open session (same logic as manual logout)
