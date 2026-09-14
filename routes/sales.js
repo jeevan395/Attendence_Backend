@@ -136,14 +136,14 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
     }
 
     try {
-      await sendInvoiceEmail(custRows[0].gmail, {
+            await sendInvoiceEmail(custRows[0].gmail, {
         invoiceNo,
         customerName: custRows[0].customer_name,
         customerPhone: customerMobile,
         paymentMode,
         items: savedRows,
         grandTotal
-      });
+      }, shopId);
       await pool.query(
         `UPDATE sales SET email_status = 'sent' WHERE invoice_no = ? AND shop_id = ?`,
         [invoiceNo, shopId]
