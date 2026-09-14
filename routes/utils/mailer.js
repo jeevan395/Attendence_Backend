@@ -10,11 +10,16 @@ const gmailUser = (process.env.GMAIL_USER || '').trim();
 const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
 
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: 'smtp.gmail.com',
+  port: 587,
+  secure: false,        // STARTTLS — more reliable than port 465 on Render
   auth: {
     user: gmailUser,
     pass: gmailPass
-  }
+  },
+  connectionTimeout: 10000,  // fail fast instead of hanging
+  greetingTimeout: 10000,
+  socketTimeout: 10000
 });
 
 // Verify the connection once at startup so any auth problem shows up
