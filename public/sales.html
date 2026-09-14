@@ -83,8 +83,10 @@
   .qty-stepper span { width:34px; text-align:center; font-size:13px; font-weight:700; }
   .discount-input-wrap { display:flex; align-items:center; gap:5px; }
   .discount-input-wrap label { font-size:11px; color:var(--ink-soft); }
-  .discount-input-wrap input { width:64px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); font-size:12.5px; font-family:inherit; }
-  .cart-amt { margin-left:auto; font-weight:800; color:var(--green-dark); font-size:14.5px; font-family:'Manrope', sans-serif; }
+  .discount-input-wrap input { width:56px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); font-size:12.5px; font-family:inherit; }
+  .cart-amt-wrap { margin-left:auto; text-align:right; }
+  .cart-amt { font-weight:800; color:var(--green-dark); font-size:14.5px; font-family:'Manrope', sans-serif; }
+  .cart-off-tag { font-size:10.5px; font-weight:700; color:var(--green-dark); margin-top:2px; }
   .empty-cart { text-align:center; color:var(--ink-soft); font-size:13px; padding:30px 20px; background:var(--card); border-radius:14px; border:1px dashed var(--line); }
 
   .payment-section h2 { font-family:'Manrope', sans-serif; font-weight:700; font-size:14px; margin:0 0 10px; }
@@ -561,7 +563,7 @@ function pollEmailStatus(invoiceNo, attempt){
             units: p.kgs_ltr || '',
             quantity: 1,
             selling_price: p.selling_price,
-            discount: 0,
+            discountPct: 0,
             total_available: p.total_available
           });
         }
@@ -811,6 +813,15 @@ function pollEmailStatus(invoiceNo, attempt){
     document.getElementById('cameraModal').classList.remove('open');
   }
 
+  // ---------------- Discount helpers (percentage-based) ----------------
+  // item.discountPct is the % entered by the employee (0-100).
+  // Discount amount in rupees is always derived from it — never stored directly —
+  // so the math can't drift out of sync with the price or quantity.
+  function getDiscountAmt(item){
+    const pct = Math.max(0, Math.min(100, Number(item.discountPct) || 0));
+    return (item.selling_price * item.quantity) * (pct / 100);
+  }
+
   // ---------------- Cart rendering ----------------
   function renderCart(){
     const list = document.getElementById('cartList');
@@ -820,7 +831,8 @@ function pollEmailStatus(invoiceNo, attempt){
       return;
     }
     list.innerHTML = cart.map((item, idx) => {
-      const lineTotal = (item.selling_price * item.quantity) - item.discount;
+      const discAmt = getDiscountAmt(item);
+      const lineTotal = (item.selling_price * item.quantity) - discAmt;
       return `
         <div class="cart-item">
           <div class="cart-item-top">
@@ -837,10 +849,13 @@ function pollEmailStatus(invoiceNo, attempt){
               <button onclick="changeQty(${idx}, 1)">+</button>
             </div>
             <div class="discount-input-wrap">
-              <label>Disc ₹</label>
-              <input type="number" min="0" value="${item.discount}" onchange="changeDiscount(${idx}, this.value)">
+              <label>Disc %</label>
+              <input type="number" min="0" max="100" value="${item.discountPct}" onchange="changeDiscount(${idx}, this.value)">
             </div>
-            <div class="cart-amt">₹${lineTotal.toFixed(0)}</div>
+            <div class="cart-amt-wrap">
+              <div class="cart-amt">₹${lineTotal.toFixed(0)}</div>
+              ${discAmt > 0 ? `<div class="cart-off-tag">${item.discountPct}% off · -₹${discAmt.toFixed(2)}</div>` : ''}
+            </div>
           </div>
         </div>
       `;
@@ -861,8 +876,11 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   function changeDiscount(idx, value){
-    const v = Math.max(0, Number(value) || 0);
-    cart[idx].discount = v;
+    // Percentage input — clamp to 0-100. The rupee amount is always
+    // recomputed from this, never stored separately.
+    let v = Number(value) || 0;
+    v = Math.max(0, Math.min(100, v));
+    cart[idx].discountPct = v;
     renderCart();
   }
 
@@ -873,10 +891,10 @@ function pollEmailStatus(invoiceNo, attempt){
 
   function updateTotals(){
     const subtotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
-    const discount = cart.reduce((s, i) => s + i.discount, 0);
+    const discount = cart.reduce((s, i) => s + getDiscountAmt(i), 0);
     const grand = subtotal - discount;
     document.getElementById('totalSubtotal').textContent = '₹' + subtotal.toFixed(0);
-    document.getElementById('totalDiscount').textContent = '₹' + discount.toFixed(0);
+    document.getElementById('totalDiscount').textContent = '₹' + discount.toFixed(2);
     document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(0);
     document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(0);
     document.getElementById('completeBtn').disabled = cart.length === 0;
@@ -1023,13 +1041,17 @@ function pollEmailStatus(invoiceNo, attempt){
       sold_by: loginData.emp_id,
       payment_mode: paymentMode,
       customer_mobile: selectedCustomer ? selectedCustomer.whatsapp_no : null,
-      items: cart.map(i => ({
-        barcode: i.barcode,
-        product_name: i.product_name,
-        quantity: i.quantity,
-        selling_price: i.selling_price,
-        discount: i.discount
-      }))
+      items: cart.map(i => {
+        const discAmt = Math.round(getDiscountAmt(i) * 100) / 100; // rupee amount, 2dp
+        return {
+          barcode: i.barcode,
+          product_name: i.product_name,
+          quantity: i.quantity,
+          selling_price: i.selling_price,
+          discount: discAmt,          // rupee amount — same field the backend already expects
+          discount_percent: i.discountPct  // extra field, in case the backend wants to store the % too
+        };
+      })
     };
 
     fetch(`${API_BASE}/api/sales/checkout`, {
@@ -1061,12 +1083,13 @@ function pollEmailStatus(invoiceNo, attempt){
     document.getElementById('invPaymentBadge').textContent = paymentMode;
 
     const subtotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
-    const discount = cart.reduce((s, i) => s + i.discount, 0);
+    const discount = cart.reduce((s, i) => s + getDiscountAmt(i), 0);
     const grand = result.grand_total;
 
     document.getElementById('invItemsList').innerHTML = cart.map(item => {
       const letter = item.product_name.trim().charAt(0).toUpperCase();
-      const lineTotal = (item.selling_price * item.quantity) - item.discount;
+      const discAmt = getDiscountAmt(item);
+      const lineTotal = (item.selling_price * item.quantity) - discAmt;
       return `
         <div class="invoice-item-row">
           <div class="icon-tile">${letter}</div>
@@ -1076,13 +1099,13 @@ function pollEmailStatus(invoiceNo, attempt){
           </div>
           <div class="item-amt">
             ₹${lineTotal.toFixed(0)}
-            ${item.discount > 0 ? `<div class="off-tag">₹${item.discount} off</div>` : ''}
+            ${discAmt > 0 ? `<div class="off-tag">${item.discountPct}% off · -₹${discAmt.toFixed(2)}</div>` : ''}
           </div>
         </div>
       `;
     }).join('');
 
-    document.getElementById('invSubDiscount').textContent = `Subtotal ₹${subtotal.toFixed(0)}${discount > 0 ? ' · Discount ₹' + discount.toFixed(0) : ''}`;
+    document.getElementById('invSubDiscount').textContent = `Subtotal ₹${subtotal.toFixed(0)}${discount > 0 ? ' · Discount ₹' + discount.toFixed(2) : ''}`;
     document.getElementById('invGrandTotal').textContent = '₹' + grand.toFixed(0);
 
     document.getElementById('invoiceOverlay').classList.add('open');
