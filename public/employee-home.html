@@ -792,7 +792,7 @@
       scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
       // ================= Auto-logout after 5 min inactivity =================
 (function () {
-  const INACTIVITY_LIMIT_MS = 10 * 60 * 1000; // 10 minutes
+  const INACTIVITY_LIMIT_MS = 5 * 60 * 1000; // 5 minutes
   let lastActivity = Date.now();
   let loggedOutAlready = false;
 
