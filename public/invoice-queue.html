@@ -450,21 +450,48 @@
         }).catch(() => {});
       }
 
-      // ---------- WhatsApp message (Excel-style full invoice text) ----------
+      // ---------- WhatsApp message (matches original Excel/VBA cmdWhatsappExport_Click format) ----------
       function buildWhatsappMessage(inv) {
         const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+        const shopName = loginData.shop_name || 'Devi Paper Plates';
+
+        // Column layout: SNo | Item Name | Q*P | Amt — wrapped in ``` for
+        // WhatsApp's fixed-width font so columns actually line up. Long
+        // names wrap to a second line rather than breaking the columns.
+        const NAME_WIDTH = 16;
+        function padRight(str, len) {
+          str = String(str);
+          return str.length >= len ? str.slice(0, len) : str + ' '.repeat(len - str.length);
+        }
+        const itemLines = [];
+        (inv.items || []).forEach((item, idx) => {
+          const sno = String(idx + 1).padStart(2, ' ');
+          const qp = `${item.quantity}*${item.selling_price}`;
+          const amt = `₹${item.total_amount}`;
+          let name = item.product_name || '';
+          if (name.length <= NAME_WIDTH) {
+            itemLines.push(`${sno} ${padRight(name, NAME_WIDTH)} ${padRight(qp, 8)} ${amt}`);
+          } else {
+            itemLines.push(`${sno} ${padRight(name.slice(0, NAME_WIDTH), NAME_WIDTH)} ${padRight(qp, 8)} ${amt}`);
+            itemLines.push(`   ${name.slice(NAME_WIDTH)}`);
+          }
+        });
+
         const lines = [];
-        lines.push('==============================');
+        lines.push(`*${shopName}*`);
         lines.push('Invoice');
-        lines.push('==============================');
+        lines.push('');
         lines.push(`Customer : ${inv.customer_name || 'Walk-in customer'}`);
         lines.push(`Date       : ${date}`);
         lines.push(`Mobile    : ${inv.customer_mobile || '-'}`);
-        lines.push('');
-        (inv.items || []).forEach(item => {
-          lines.push(`${item.product_name} x${item.quantity} - ₹${item.total_amount}`);
-        });
-        lines.push('');
+        lines.push('====');
+        lines.push('```');
+        lines.push(...itemLines);
+        lines.push('```');
+        lines.push('====');
+        if (inv.discount && Number(inv.discount) > 0) {
+          lines.push(`Total Discount : ₹${Number(inv.discount).toFixed(2)}`);
+        }
         lines.push(`*Grand Total : ₹${inv.total_amount}*`);
         lines.push('');
         lines.push('Invoice PDF has been shared to your Email.');
