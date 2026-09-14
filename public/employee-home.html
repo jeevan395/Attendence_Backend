@@ -179,9 +179,9 @@
     }
 
     /* ---- Sale detail sheet modal ---- */
-    .sale-sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(20,22,26,0.4); z-index: 400; align-items: flex-end; justify-content: center; }
+    .sale-sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(20,22,26,0.4); z-index: 400; align-items: center; justify-content: center; }
     .sale-sheet-overlay.open { display: flex; }
-    .sale-sheet-card { background: var(--card); width: 100%; max-width: 460px; border-radius: 18px 18px 0 0; max-height: 80vh; overflow-y: auto; }
+    .sale-sheet-card { background: var(--card); width: 100%; max-width: 460px; border-radius: 18px; max-height: 80vh; overflow-y: auto; }
     .sale-sheet-close-row { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
     .sale-sheet-close { width: 30px; height: 30px; border-radius: 9px; background: var(--bg); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .sale-sheet-head { background: var(--blue-bg); padding: 14px 20px; text-align: center; }
@@ -394,7 +394,7 @@
     </div>
 
     <!-- Sale detail view sheet (view icon on Today's sales rows) -->
-    <div class="sale-sheet-overlay" id="saleSheetOverlay">
+    <div class="sale-sheet-overlay" id="saleSheetOverlay" onclick="if(event.target===this) closeSaleSheet()">
       <div class="sale-sheet-card">
         <div class="sale-sheet-close-row">
           <button class="sale-sheet-close" onclick="closeSaleSheet()" aria-label="Close">✕</button>
