@@ -3,28 +3,22 @@
 
 const nodemailer = require('nodemailer');
 
-// Google shows app passwords as "abcd efgh ijkl mnop" (with spaces).
-// If that was pasted as-is into the env var, Gmail auth silently fails.
-// Stripping spaces here fixes that without needing to touch Render env vars.
 const gmailUser = (process.env.GMAIL_USER || '').trim();
 const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
   port: 587,
-  secure: false,        // STARTTLS — more reliable than port 465 on Render
+  secure: false,
   auth: {
     user: gmailUser,
     pass: gmailPass
   },
-  connectionTimeout: 10000,  // fail fast instead of hanging
+  connectionTimeout: 10000,
   greetingTimeout: 10000,
   socketTimeout: 10000
 });
 
-// Verify the connection once at startup so any auth problem shows up
-// clearly in Render logs immediately, instead of only failing silently
-// during a real checkout later.
 transporter.verify((err, success) => {
   if (err) {
     console.error('❌ Gmail transporter verify FAILED:', err.message);
