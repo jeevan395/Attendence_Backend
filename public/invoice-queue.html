@@ -49,6 +49,13 @@
     .header-title { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 17px; margin: 0; }
     .header-sub { font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 0; }
 
+    .turn-banner {
+      margin: 14px 18px 0; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .turn-banner.mine { background: var(--green-soft); color: var(--green-dark); }
+    .turn-banner.notmine { background: var(--gray-soft); color: var(--ink-soft); }
+
     .toggle-row { display: flex; gap: 10px; padding: 14px 18px 4px; }
     .toggle-card {
       flex: 1; background: var(--card); border-radius: 14px; border: 1px solid var(--line);
@@ -142,6 +149,8 @@
 
     .email-flag-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--red-ink); background: var(--red-bg); padding: 8px 10px; border-radius: 8px; }
 
+    .not-turn-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-soft); background: var(--gray-soft); padding: 8px 10px; border-radius: 8px; }
+
     .sheet-btn {
       width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 13px; font-weight: 700;
       cursor: pointer; font-family: inherit; color: #fff; display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -168,6 +177,8 @@
           <p class="header-sub" id="headerSub">Loading...</p>
         </div>
       </div>
+
+      <div class="turn-banner notmine" id="turnBanner">Checking turn status...</div>
 
       <div class="toggle-row">
         <div class="toggle-card">
@@ -249,6 +260,12 @@
       // How long to wait before treating an un-delivered WhatsApp / an
       // unresolved email as "stuck" and offering the delete icon.
       const STUCK_AFTER_MS = 5 * 60 * 1000; // 5 minutes
+
+      // ---------- Turn-based restriction state ----------
+      // isMyTurn is refreshed by pollTurnStatus() below. Invoices ALWAYS
+      // stay visible in the list regardless of turn — only the Send action
+      // is gated by this flag.
+      let isMyTurn = false;
 
       const toastEl = document.getElementById('toast');
       function showToast(msg) {
@@ -370,6 +387,11 @@
           const time = inv.sale_date ? new Date(inv.sale_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '-';
           const grayMode = inv.whatsapp_status === 'delivered';
           const stuck = isStuck(inv);
+          // Send action is blocked when it's not the employee's turn.
+          // The invoice row itself is NEVER hidden for this reason — only
+          // the send icon is disabled, with a tooltip explaining why.
+          const waDisabled = grayMode || !isMyTurn;
+          const waTitle = grayMode ? 'Already delivered' : (!isMyTurn ? 'Not your turn' : 'Send on WhatsApp');
 
           let waIcon, waClass;
           if (inv.whatsapp_status === 'delivered') {
@@ -402,7 +424,7 @@
                 </div>
               </div>
               <div class="row-actions">
-                <button class="icon-btn wa" ${grayMode ? 'disabled' : ''} onclick="event.stopPropagation(); quickWhatsapp('${inv.invoice_no}', '${inv.customer_mobile || ''}')" aria-label="Send WhatsApp">
+                <button class="icon-btn wa" ${waDisabled ? 'disabled' : ''} title="${waTitle}" onclick="event.stopPropagation(); quickWhatsapp('${inv.invoice_no}', '${inv.customer_mobile || ''}')" aria-label="Send WhatsApp">
                   <i class="ti ti-brand-whatsapp"></i>
                 </button>
                 ${stuck ? `<button class="icon-btn del" onclick="event.stopPropagation(); removeInvoice('${inv.invoice_no}')" aria-label="Remove"><i class="ti ti-trash"></i></button>` : ''}
@@ -413,20 +435,21 @@
       }
 
       function removeInvoice(invoiceNo) {
-  const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
-  if (inv && inv.email_status === 'failed' && inv.customer_mobile) {
-    flagEmailIssue(inv.customer_mobile);
-  }
-  addRemoved(invoiceNo);
-  renderList();
-  showToast('Removed from list');
+        const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
+        if (inv && inv.email_status === 'failed' && inv.customer_mobile) {
+          flagEmailIssue(inv.customer_mobile);
+        }
+        addRemoved(invoiceNo);
+        renderList();
+        showToast('Removed from list');
 
-  fetch(`${API_BASE}/api/queue/hide-invoice`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ invoice_no: invoiceNo })
-  }).catch(() => {});
-}
+        fetch(`${API_BASE}/api/queue/hide-invoice`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ invoice_no: invoiceNo })
+        }).catch(() => {});
+      }
+
       // ---------- WhatsApp message (Excel-style full invoice text) ----------
       function buildWhatsappMessage(inv) {
         const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
@@ -451,6 +474,11 @@
       }
 
       function quickWhatsapp(invoiceNo, mobile) {
+        // Safety check: block even if somehow triggered while disabled/stale.
+        if (!isMyTurn) {
+          showToast('Not your turn yet');
+          return;
+        }
         const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
         const cleanMobile = (mobile || '').replace(/\D/g, '');
         const msg = inv ? buildWhatsappMessage(inv) : ('Your invoice #' + invoiceNo);
@@ -512,6 +540,9 @@
 
         if (inv.whatsapp_status === 'delivered') {
           html += `<button class="sheet-btn done"><i class="ti ti-check"></i> WhatsApp delivered</button>`;
+        } else if (!isMyTurn) {
+          // Invoice still fully visible above — only the send action is gated.
+          html += `<div class="not-turn-row"><i class="ti ti-lock"></i> Not your turn yet — this invoice will unlock when it's your turn.</div>`;
         } else {
           const mobile = (inv.customer_mobile || '').replace(/\D/g, '');
           html += `
@@ -547,6 +578,10 @@
       }
 
       function sendWhatsappFromSheet(invoiceNo, mobile) {
+        if (!isMyTurn) {
+          showToast('Not your turn yet');
+          return;
+        }
         const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
         const msg = inv ? buildWhatsappMessage(inv) : ('Your invoice #' + invoiceNo);
         const waUrl = mobile
@@ -673,13 +708,39 @@
         });
       });
 
+      // ---------- Turn + emergency status polling ----------
+      // Single poll drives both: (a) whose turn it is (isMyTurn, gates the
+      // Send actions) and (b) this employee's own pending emergency request.
       let wasEmergencyPending = false;
-      function pollEmergencyStatus() {
+      let wasMyTurn = false;
+
+      function updateTurnBanner() {
+        const banner = document.getElementById('turnBanner');
+        if (isMyTurn) {
+          banner.className = 'turn-banner mine';
+          banner.textContent = "It's your turn — you can send invoices now.";
+        } else {
+          banner.className = 'turn-banner notmine';
+          banner.textContent = "Not your turn yet — invoices are visible but Send is locked.";
+        }
+      }
+
+      function pollTurnAndEmergencyStatus() {
         fetch(`${API_BASE}/api/queue/status/${loginData.shop_id}`)
           .then(res => res.json())
           .then(status => {
-            const isPendingForMe = String(status.emergency_pending_for) === String(loginData.emp_id);
+            // --- turn check ---
+            const nowMyTurn = String(status.current_employee_id) === String(loginData.emp_id);
+            isMyTurn = nowMyTurn;
+            updateTurnBanner();
+            if (nowMyTurn !== wasMyTurn) {
+              // Turn state flipped -> re-render so Send buttons/sheet unlock or lock.
+              renderList();
+            }
+            wasMyTurn = nowMyTurn;
 
+            // --- emergency check (unchanged logic) ---
+            const isPendingForMe = String(status.emergency_pending_for) === String(loginData.emp_id);
             if (isPendingForMe) {
               emergencyToggle.checked = true;
               emergencySub.textContent = 'Waiting for owner approval...';
@@ -693,7 +754,8 @@
             }
           }).catch(() => {});
       }
-      setInterval(pollEmergencyStatus, 5000);
+      pollTurnAndEmergencyStatus();
+      setInterval(pollTurnAndEmergencyStatus, 5000);
     </script>
   </body>
 
