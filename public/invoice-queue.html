@@ -54,10 +54,14 @@
 
     .turn-banner {
       margin: 14px 18px 0; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
-      display: flex; align-items: center; gap: 7px;
+      display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap;
     }
     .turn-banner.mine { background: var(--green-soft); color: var(--green-dark); }
     .turn-banner.notmine { background: var(--gray-soft); color: var(--ink-soft); }
+    .turn-timer-pill {
+      font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+      background: rgba(255,255,255,0.6);
+    }
 
     .toggle-row { display: flex; gap: 10px; padding: 14px 18px 4px; }
     .toggle-card {
@@ -140,6 +144,12 @@
     .sheet-thanks { text-align: center; font-size: 12px; color: var(--ink-soft); padding: 14px 0 4px; }
 
     .sheet-below { padding: 14px 20px 20px; border-top: 1px solid var(--line); }
+    .sheet-turn-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; font-weight: 700; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;
+    }
+    .sheet-turn-row.mine { background: var(--green-soft); color: var(--green-dark); }
+    .sheet-turn-row.notmine { background: var(--gray-soft); color: var(--ink-soft); }
     .sheet-status-row { display: flex; gap: 8px; margin-bottom: 12px; }
     .pill { flex: 1; text-align: center; font-size: 11px; font-weight: 700; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 5px; }
     .pill-pending { background: var(--orange-bg); color: var(--orange-ink); }
@@ -186,7 +196,10 @@
         <span class="ss-label">Today <span class="ss-value" id="shiftDurationMini">0h 0m</span></span>
       </div>
 
-      <div class="turn-banner notmine" id="turnBanner">Checking turn status...</div>
+      <div class="turn-banner notmine" id="turnBanner">
+        <span id="turnBannerText">Checking turn status...</span>
+        <span class="turn-timer-pill" id="turnTimerPill" style="display:none;"></span>
+      </div>
 
       <div class="toggle-row">
         <div class="toggle-card">
@@ -247,6 +260,10 @@
           <div class="sheet-thanks">Thanks for shopping with us!</div>
         </div>
         <div class="sheet-below">
+          <div class="sheet-turn-row notmine" id="sheetTurnRow" style="display:none;">
+            <span id="sheetTurnText">-</span>
+            <span id="sheetTurnTimer">-</span>
+          </div>
           <div class="sheet-status-row">
             <span class="pill" id="sheetWaPill">-</span>
             <span class="pill" id="sheetEmPill">-</span>
@@ -270,10 +287,46 @@
       const STUCK_AFTER_MS = 5 * 60 * 1000; // 5 minutes
 
       // ---------- Turn-based restriction state ----------
-      // isMyTurn is refreshed by pollTurnStatus() below. Invoices ALWAYS
-      // stay visible in the list regardless of turn — only the Send action
-      // is gated by this flag.
+      // isMyTurn is refreshed by pollTurnAndEmergencyStatus() below. Invoices
+      // ALWAYS stay visible in the list regardless of turn — only the Send
+      // action is gated by this flag.
       let isMyTurn = false;
+
+      // ---------- Turn timer state ----------
+      // turnEndsAt: Date object for when the current turn ends, or null if unlimited/unknown.
+      // isUnlimitedTurn: true when only one employee is currently eligible, so
+      // there's no one to hand the turn to — shown as "Unlimited" instead of a countdown.
+      let turnEndsAt = null;
+      let isUnlimitedTurn = false;
+
+      function formatTurnRemaining() {
+        if (isUnlimitedTurn) return 'Unlimited';
+        if (!turnEndsAt) return '-';
+        const msLeft = turnEndsAt.getTime() - Date.now();
+        if (msLeft <= 0) return '0:00';
+        const totalSec = Math.floor(msLeft / 1000);
+        const mm = Math.floor(totalSec / 60);
+        const ss = totalSec % 60;
+        return mm + ':' + String(ss).padStart(2, '0');
+      }
+
+      function updateTurnTimerDisplays() {
+        const pill = document.getElementById('turnTimerPill');
+        if (pill) {
+          if (turnEndsAt || isUnlimitedTurn) {
+            pill.style.display = 'inline-block';
+            pill.textContent = formatTurnRemaining();
+          } else {
+            pill.style.display = 'none';
+          }
+        }
+        // Also refresh the sheet modal's timer if it's open
+        const sheetTimerEl = document.getElementById('sheetTurnTimer');
+        if (sheetTimerEl && document.getElementById('sheetOverlay').classList.contains('open')) {
+          sheetTimerEl.textContent = formatTurnRemaining();
+        }
+      }
+      setInterval(updateTurnTimerDisplays, 1000);
 
       // ---------------- Shift timer (same source as employee-home.html) ----------------
       (function shiftTimerMini(){
@@ -572,6 +625,16 @@
         document.getElementById('sheetTotal').textContent = '₹' + inv.total_amount;
         document.getElementById('sheetPayBadge').textContent = inv.payment_mode || '-';
 
+        // Turn timer row inside the sheet — same info as the top banner,
+        // shown again here since this is where the Send action actually lives.
+        const turnRow = document.getElementById('sheetTurnRow');
+        const turnText = document.getElementById('sheetTurnText');
+        const turnTimer = document.getElementById('sheetTurnTimer');
+        turnRow.style.display = 'flex';
+        turnRow.className = 'sheet-turn-row ' + (isMyTurn ? 'mine' : 'notmine');
+        turnText.textContent = isMyTurn ? "It's your turn" : 'Waiting for turn';
+        turnTimer.textContent = formatTurnRemaining();
+
         const waPill = document.getElementById('sheetWaPill');
         waPill.innerHTML = inv.whatsapp_status === 'delivered'
           ? '<i class="ti ti-circle-check"></i> WhatsApp delivered'
@@ -770,19 +833,22 @@
 
       // ---------- Turn + emergency status polling ----------
       // Single poll drives both: (a) whose turn it is (isMyTurn, gates the
-      // Send actions) and (b) this employee's own pending emergency request.
+      // Send actions), the turn countdown/unlimited state, and (b) this
+      // employee's own pending emergency request.
       let wasEmergencyPending = false;
       let wasMyTurn = false;
 
       function updateTurnBanner() {
         const banner = document.getElementById('turnBanner');
+        const textEl = document.getElementById('turnBannerText');
         if (isMyTurn) {
           banner.className = 'turn-banner mine';
-          banner.textContent = "It's your turn — you can send invoices now.";
+          textEl.textContent = "It's your turn — you can send invoices now.";
         } else {
           banner.className = 'turn-banner notmine';
-          banner.textContent = "Not your turn yet — invoices are visible but Send is locked.";
+          textEl.textContent = "Not your turn yet — invoices are visible but Send is locked.";
         }
+        updateTurnTimerDisplays();
       }
 
       function pollTurnAndEmergencyStatus() {
@@ -792,6 +858,11 @@
             // --- turn check ---
             const nowMyTurn = String(status.current_employee_id) === String(loginData.emp_id);
             isMyTurn = nowMyTurn;
+
+            // --- turn timer state ---
+            isUnlimitedTurn = !!status.is_unlimited;
+            turnEndsAt = status.turn_ends_at ? new Date(status.turn_ends_at) : null;
+
             updateTurnBanner();
             if (nowMyTurn !== wasMyTurn) {
               // Turn state flipped -> re-render so Send buttons/sheet unlock or lock.
