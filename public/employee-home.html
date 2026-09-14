@@ -332,7 +332,8 @@
                 <p class="action-sub">Bill a customer</p>
               </button>
 
-              <button class="action-tile act-orange" id="sendInvoicesTile" onclick="location.href='invoice-queue.html'">
+              <button class="action-tile act-orange" id="sendInvoicesTile" style="position:relative;" onclick="location.href='invoice-queue.html'">
+                <span id="invoiceTimerBadge" style="display:none; position:absolute; top:8px; right:8px; background:var(--orange-bg); color:var(--ink); font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px; border:1px solid rgba(0,0,0,0.08);">-</span>
                 <div class="action-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -822,7 +823,11 @@
         const tile = document.getElementById('sendInvoicesTile');
         const sub = document.getElementById('sendInvoicesSub');
         const toastEl = document.getElementById('queueToast');
+        const badge = document.getElementById('invoiceTimerBadge');
         let wasMyTurn = false;
+        let turnEndsAt = null;
+        let isUnlimitedTurn = false;
+        let isMyTurn = false;
 
         function showQueueToast(msg) {
           toastEl.textContent = msg;
@@ -830,11 +835,33 @@
           setTimeout(() => toastEl.classList.remove('show'), 3000);
         }
 
+        function formatTurnRemaining() {
+          if (isUnlimitedTurn) return 'Unlimited';
+          if (!turnEndsAt) return '-';
+          const msLeft = turnEndsAt.getTime() - Date.now();
+          if (msLeft <= 0) return '0:00';
+          const totalSec = Math.floor(msLeft / 1000);
+          const mm = Math.floor(totalSec / 60);
+          const ss = totalSec % 60;
+          return mm + ':' + String(ss).padStart(2, '0');
+        }
+
+        function paintTimerBadge() {
+          if (!isMyTurn && !isUnlimitedTurn && !turnEndsAt) {
+            badge.style.display = 'none';
+            return;
+          }
+          badge.style.display = 'inline-block';
+          badge.textContent = formatTurnRemaining();
+        }
+
         function poll() {
           fetch(`https://attendence-backend-c50y.onrender.com/api/queue/status/${data.shop_id}`)
             .then(res => res.json())
             .then(status => {
-              const isMyTurn = String(status.current_employee_id) === String(data.emp_id);
+              isMyTurn = String(status.current_employee_id) === String(data.emp_id);
+              isUnlimitedTurn = !!status.is_unlimited;
+              turnEndsAt = status.turn_ends_at ? new Date(status.turn_ends_at) : null;
 
               if (isMyTurn) {
                 tile.classList.add('pulsing');
@@ -852,12 +879,14 @@
                 }
               }
               wasMyTurn = isMyTurn;
+              paintTimerBadge();
             })
             .catch(() => {});
         }
 
         poll();
         setInterval(poll, 5000);
+        setInterval(paintTimerBadge, 1000);
       })();
     </script>
   </body>
