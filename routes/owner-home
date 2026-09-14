@@ -17,7 +17,6 @@ function getISTTodayBounds() {
 
 router.get('/', async (req, res) => {
   try {
-    // ---- shop_id is now required, no silent default ----
     if (!req.query.shop_id || !req.query.shop_id.trim()) {
       return res.status(400).json({ error: 'shop_id is required.' });
     }
@@ -42,13 +41,12 @@ router.get('/', async (req, res) => {
          COALESCE(SUM(quantity), 0) AS productsSoldToday,
          COUNT(DISTINCT NULLIF(customer_mobile, '')) AS uniqueCustomersToday
        FROM sales
-WHERE shop_id = ?
-  AND status = 'Completed'
-  AND CONVERT_TZ(sale_date, '+00:00', '+05:30') BETWEEN ? AND ?`,
+       WHERE shop_id = ?
+         AND status = 'Completed'
+         AND sale_date BETWEEN ? AND ?`,
       [shopId, start, end]
     );
 
-    // ---- Total staff: EMP only, owner (OWR%) excluded ----
     const [staffRows] = await pool.query(
       `SELECT COUNT(*) AS totalStaff
        FROM employees
@@ -57,7 +55,6 @@ WHERE shop_id = ?
     );
     const totalStaff = Number(staffRows[0].totalStaff);
 
-    // ---- Logged-in staff: from employees.status, EMP only, owner excluded ----
     const [activeRows] = await pool.query(
       `SELECT COUNT(*) AS activeCount
        FROM employees
@@ -81,14 +78,14 @@ WHERE shop_id = ?
     );
     const batchesExpiring = Number(expiringRows[0].count);
 
-        const [plRows] = await pool.query(
+    const [plRows] = await pool.query(
       `SELECT 
          COALESCE(SUM(total_amount), 0) AS revenue,
          COALESCE(SUM(purchase_price * quantity), 0) AS cogs
        FROM sales
        WHERE shop_id = ?
          AND status = 'Completed'
-         AND CONVERT_TZ(sale_date, '+00:00', '+05:30') BETWEEN ? AND ?`,
+         AND sale_date BETWEEN ? AND ?`,
       [shopId, start, end]
     );
     const plRevenue = Number(plRows[0].revenue);
