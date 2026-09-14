@@ -126,12 +126,55 @@ router.get('/product/:barcode', async (req, res) => {
 });
 
 // ============================================================
+// Background helper: looks up customer email and sends invoice.
+// Runs AFTER the checkout response has already been sent to the
+// frontend, so the user never waits on email/SMTP.
+// Uses its own pool connection (checkout's conn is already released).
+// ============================================================
+async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, savedRows, grandTotal) {
+  if (!customerMobile) return;
+  try {
+    const [custRows] = await pool.query(
+      `SELECT gmail FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
+      [customerMobile, shopId]
+    );
+    if (custRows.length === 0 || !custRows[0].gmail) {
+      return; // no email on file, nothing to send
+    }
+
+    const itemsHtml = savedRows.map(r =>
+      `<p>${r.product_name} x${r.quantity} - ₹${r.total_amount}</p>`
+    ).join('');
+
+    try {
+      await sendInvoiceEmail(custRows[0].gmail, invoiceNo, itemsHtml, grandTotal);
+      await pool.query(
+        `UPDATE sales SET email_status = 'sent' WHERE invoice_no = ? AND shop_id = ?`,
+        [invoiceNo, shopId]
+      );
+      console.log(`Invoice email sent for ${invoiceNo}`);
+    } catch (mailErr) {
+      console.error(`Email send failed for ${invoiceNo}:`, mailErr);
+      await pool.query(
+        `UPDATE sales SET email_status = 'failed' WHERE invoice_no = ? AND shop_id = ?`,
+        [invoiceNo, shopId]
+      );
+    }
+  } catch (lookupErr) {
+    console.error(`Customer email lookup failed for ${invoiceNo}:`, lookupErr);
+  }
+}
+
+// ============================================================
 // POST /api/sales/checkout
 // Saves a full cart as one sale (invoice). Inserts ONE sales row
 // per cart item PER BATCH consumed (FIFO across batches if a
 // single batch doesn't have enough stock), and deducts stock from
-// stock_live_status at the employee's location. Auto-sends an
-// invoice email if the customer has one on file (Feature 2).
+// stock_live_status at the employee's location.
+//
+// Responds to the frontend IMMEDIATELY after the DB transaction
+// commits. Invoice email (Feature 2) is sent afterwards in the
+// background — checkout no longer waits on SMTP.
 //
 // Body: {
 //   shop_id, location ('J1'|'J2'), sold_by (emp_id),
@@ -238,41 +281,33 @@ router.post('/checkout', async (req, res) => {
 
     const grandTotal = savedRows.reduce((sum, r) => sum + r.total_amount, 0);
 
-    // ---- Auto-send email if customer has one on file ----
-    let emailSent = false;
+    // Check (read-only, quick) whether this customer even has an email on
+    // file, just so the frontend knows whether to expect an email at all.
     let hasEmail = false;
     if (customer_mobile) {
       const [custRows] = await conn.query(
         `SELECT gmail FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
         [customer_mobile, shopId]
       );
-      if (custRows.length > 0 && custRows[0].gmail) {
-        hasEmail = true;
-        try {
-          const itemsHtml = savedRows.map(r =>
-            `<p>${r.product_name} x${r.quantity} - ₹${r.total_amount}</p>`
-          ).join('');
-          await sendInvoiceEmail(custRows[0].gmail, invoiceNo, itemsHtml, grandTotal);
-          await conn.query(`UPDATE sales SET email_status = 'sent' WHERE invoice_no = ?`, [invoiceNo]);
-          emailSent = true;
-        } catch (mailErr) {
-          console.error('Email send failed:', mailErr);
-          await conn.query(`UPDATE sales SET email_status = 'failed' WHERE invoice_no = ?`, [invoiceNo]);
-        }
-      }
+      hasEmail = !!(custRows.length > 0 && custRows[0].gmail);
     }
 
     await conn.commit();
     conn.release();
 
+    // ---- Respond to frontend IMMEDIATELY (fast, no email wait) ----
     res.json({
       success: true,
       invoice_no: invoiceNo,
       items: savedRows,
       grand_total: grandTotal,
-      email_sent: emailSent,
       has_email: hasEmail
     });
+
+    // ---- Send invoice email in the background (fire-and-forget) ----
+    if (hasEmail) {
+      sendInvoiceEmailInBackground(shopId, invoiceNo, customer_mobile, savedRows, grandTotal);
+    }
   } catch (err) {
     await conn.rollback();
     conn.release();
