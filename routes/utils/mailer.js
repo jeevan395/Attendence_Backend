@@ -3,7 +3,7 @@
 
 const { Resend } = require('resend');
 const PDFDocument = require('pdfkit');
-const pool = require('../db/pool');
+const pool = require('../../db/pool');
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
