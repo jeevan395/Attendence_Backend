@@ -94,10 +94,13 @@
     .row-meta { font-size: 10.5px; color: var(--ink-soft); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .row-right { text-align: right; flex-shrink: 0; }
     .row-amt { font-size: 13px; font-weight: 700; margin: 0; }
-    .row-status { font-size: 9.5px; font-weight: 700; margin: 2px 0 0; }
+    .row-status-line { display: flex; align-items: center; gap: 3px; justify-content: flex-end; margin-top: 3px; }
+    .row-status { font-size: 9.5px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 3px; }
+    .row-status i { font-size: 11px; }
     .status-wa-pending { color: var(--orange-ink); }
     .status-em-pending { color: var(--red-ink); }
     .status-sent { color: var(--green-dark); }
+    .status-failed { color: var(--red-ink); }
     .row-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .icon-btn {
       width: 32px; height: 32px; border-radius: 8px; border: none; display: flex; align-items: center; justify-content: center;
@@ -128,7 +131,7 @@
 
     .sheet-below { padding: 14px 20px 20px; border-top: 1px solid var(--line); }
     .sheet-status-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .pill { flex: 1; text-align: center; font-size: 11px; font-weight: 700; padding: 6px; border-radius: 8px; }
+    .pill { flex: 1; text-align: center; font-size: 11px; font-weight: 700; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 5px; }
     .pill-pending { background: var(--orange-bg); color: var(--orange-ink); }
     .pill-sent { background: var(--green-soft); color: var(--green-dark); }
     .pill-failed { background: var(--red-bg); color: var(--red-ink); }
@@ -137,12 +140,15 @@
     .wa-confirm-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; }
     .wa-confirm-row input { width: 17px; height: 17px; }
 
+    .email-flag-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--red-ink); background: var(--red-bg); padding: 8px 10px; border-radius: 8px; }
+
     .sheet-btn {
       width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 13px; font-weight: 700;
       cursor: pointer; font-family: inherit; color: #fff; display: flex; align-items: center; justify-content: center; gap: 7px;
     }
     .sheet-btn.wa { background: var(--green); }
     .sheet-btn.done { background: var(--gray-soft); color: var(--ink-soft); cursor: default; }
+    .sheet-btn.del { background: var(--red-ink); margin-top: 8px; }
     </style>
   </head>
 
@@ -240,6 +246,10 @@
         window.location.href = 'index.html';
       }
 
+      // How long to wait before treating an un-delivered WhatsApp / an
+      // unresolved email as "stuck" and offering the delete icon.
+      const STUCK_AFTER_MS = 5 * 60 * 1000; // 5 minutes
+
       const toastEl = document.getElementById('toast');
       function showToast(msg) {
         toastEl.textContent = msg;
@@ -258,7 +268,7 @@
         localStorage.setItem('invoiceCompletedAt', JSON.stringify(map));
       }
       function isFullyDone(inv) {
-        return inv.whatsapp_status === 'delivered' && (inv.email_status === 'sent' || inv.email_status === 'failed');
+        return inv.whatsapp_status === 'delivered' && (inv.email_status === 'sent' || inv.email_status === 'failed' || !inv.customer_mobile_has_email);
       }
       function shouldHideByAge(invoiceNo, inv) {
         const map = getCompletedMap();
@@ -283,13 +293,48 @@
         localStorage.setItem('invoiceRemoved', JSON.stringify([...set]));
       }
 
+      // ---------- Flag a customer's email as needing correction ----------
+      // Fire-and-forget: tells backend this customer's email bounced/failed
+      // so sales.html can show "email needs update" next time this mobile
+      // number is entered (Feature 4). Safe no-op if endpoint isn't wired yet.
+      function flagEmailIssue(customerMobile) {
+        if (!customerMobile) return;
+        fetch(`${API_BASE}/api/queue/flag-email-issue`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ customer_mobile: customerMobile, shop_id: loginData.shop_id })
+        }).catch(() => {});
+      }
+
+      // Age of an invoice since it was created, in ms
+      function invoiceAgeMs(inv) {
+        if (!inv.sale_date) return 0;
+        return Date.now() - new Date(inv.sale_date).getTime();
+      }
+
+      // Is this invoice "stuck" -> show delete icon
+      function isStuck(inv) {
+        if (inv.email_status === 'failed') return true;
+        if (!inv.customer_mobile) return true;
+        if (inv.whatsapp_status !== 'delivered' && invoiceAgeMs(inv) > STUCK_AFTER_MS) return true;
+        return false;
+      }
+
       let currentInvoices = [];
+      let flaggedForEmail = new Set(); // avoid flagging the same invoice twice per page load
 
       function loadInvoices() {
         fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
           .then(res => res.json())
           .then(invoices => {
             currentInvoices = invoices || [];
+            // Auto-flag any newly-failed emails once
+            currentInvoices.forEach(inv => {
+              if (inv.email_status === 'failed' && inv.customer_mobile && !flaggedForEmail.has(inv.invoice_no)) {
+                flaggedForEmail.add(inv.invoice_no);
+                flagEmailIssue(inv.customer_mobile);
+              }
+            });
             renderList();
           })
           .catch(() => {
@@ -333,16 +378,24 @@
           const theme = avatarColor(custName);
           const time = inv.sale_date ? new Date(inv.sale_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '-';
           const grayMode = inv.whatsapp_status === 'delivered';
-          const stuck = (inv.whatsapp_status === 'pending' && !inv.customer_mobile) || inv.email_status === 'failed';
+          const stuck = isStuck(inv);
 
-          let statusText, statusClass;
-          if (inv.whatsapp_status !== 'delivered') {
-            statusText = 'whatsapp pending'; statusClass = 'status-wa-pending';
-          } else if (inv.email_status !== 'sent') {
-            statusText = inv.email_status === 'failed' ? 'email failed' : 'email pending';
-            statusClass = 'status-em-pending';
+          // WhatsApp status line (icon + text)
+          let waIcon, waClass, waText;
+          if (inv.whatsapp_status === 'delivered') {
+            waIcon = 'ti-circle-check'; waClass = 'status-sent'; waText = 'WhatsApp delivered';
           } else {
-            statusText = 'done'; statusClass = 'status-sent';
+            waIcon = 'ti-brand-whatsapp'; waClass = 'status-wa-pending'; waText = 'WhatsApp pending';
+          }
+
+          // Email status line (icon + text)
+          let emIcon, emClass, emText;
+          if (inv.email_status === 'sent') {
+            emIcon = 'ti-mail-check'; emClass = 'status-sent'; emText = 'Email sent';
+          } else if (inv.email_status === 'failed') {
+            emIcon = 'ti-mail-x'; emClass = 'status-failed'; emText = 'Email failed';
+          } else {
+            emIcon = 'ti-mail'; emClass = 'status-em-pending'; emText = 'Email pending';
           }
 
           return `
@@ -354,7 +407,10 @@
               </div>
               <div class="row-right">
                 <p class="row-amt">₹${inv.total_amount}</p>
-                <p class="row-status ${statusClass}">${statusText}</p>
+                <div class="row-status-line">
+                  <span class="row-status ${waClass}"><i class="ti ${waIcon}"></i></span>
+                  <span class="row-status ${emClass}"><i class="ti ${emIcon}"></i></span>
+                </div>
               </div>
               <div class="row-actions">
                 <button class="icon-btn wa" ${grayMode ? 'disabled' : ''} onclick="event.stopPropagation(); quickWhatsapp('${inv.invoice_no}', '${inv.customer_mobile || ''}')" aria-label="Send WhatsApp">
@@ -368,6 +424,10 @@
       }
 
       function removeInvoice(invoiceNo) {
+        const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
+        if (inv && inv.email_status === 'failed' && inv.customer_mobile) {
+          flagEmailIssue(inv.customer_mobile);
+        }
         addRemoved(invoiceNo);
         renderList();
         showToast('Removed from list');
@@ -406,12 +466,22 @@
         document.getElementById('sheetPayBadge').textContent = inv.payment_mode || '-';
 
         const waPill = document.getElementById('sheetWaPill');
-        waPill.textContent = inv.whatsapp_status === 'delivered' ? 'whatsapp delivered' : (inv.whatsapp_status === 'sent' ? 'whatsapp sent' : 'whatsapp pending');
-        waPill.className = 'pill ' + (inv.whatsapp_status === 'delivered' ? 'pill-sent' : inv.whatsapp_status === 'sent' ? 'pill-pending' : 'pill-pending');
+        waPill.innerHTML = inv.whatsapp_status === 'delivered'
+          ? '<i class="ti ti-circle-check"></i> WhatsApp delivered'
+          : '<i class="ti ti-brand-whatsapp"></i> WhatsApp pending';
+        waPill.className = 'pill ' + (inv.whatsapp_status === 'delivered' ? 'pill-sent' : 'pill-pending');
 
         const emPill = document.getElementById('sheetEmPill');
-        emPill.textContent = inv.email_status === 'sent' ? 'email sent' : inv.email_status === 'failed' ? 'no email / failed' : 'email pending';
-        emPill.className = 'pill ' + (inv.email_status === 'sent' ? 'pill-sent' : inv.email_status === 'failed' ? 'pill-failed' : 'pill-pending');
+        if (inv.email_status === 'sent') {
+          emPill.innerHTML = '<i class="ti ti-mail-check"></i> Email sent';
+          emPill.className = 'pill pill-sent';
+        } else if (inv.email_status === 'failed') {
+          emPill.innerHTML = '<i class="ti ti-mail-x"></i> Email failed';
+          emPill.className = 'pill pill-failed';
+        } else {
+          emPill.innerHTML = '<i class="ti ti-mail"></i> Email pending';
+          emPill.className = 'pill pill-pending';
+        }
 
         renderSheetAction(inv);
         document.getElementById('sheetOverlay').classList.add('open');
@@ -419,21 +489,42 @@
 
       function renderSheetAction(inv) {
         const area = document.getElementById('sheetActionArea');
+        let html = '';
+
         if (inv.whatsapp_status === 'delivered') {
-          area.innerHTML = `<button class="sheet-btn done"><i class="ti ti-check"></i> WhatsApp delivered</button>`;
-          return;
+          html += `<button class="sheet-btn done"><i class="ti ti-check"></i> WhatsApp delivered</button>`;
+        } else {
+          const mobile = (inv.customer_mobile || '').replace(/\D/g, '');
+          html += `
+            <button class="sheet-btn wa" onclick="sendWhatsappFromSheet('${inv.invoice_no}', '${mobile}')"><i class="ti ti-brand-whatsapp"></i> Open WhatsApp</button>
+            <div class="wa-confirm-row">
+              <input type="checkbox" id="waConfirmCheck">
+              <label for="waConfirmCheck">I've sent this invoice on WhatsApp</label>
+            </div>
+          `;
         }
-        const mobile = (inv.customer_mobile || '').replace(/\D/g, '');
-        area.innerHTML = `
-          <button class="sheet-btn wa" onclick="sendWhatsappFromSheet('${inv.invoice_no}', '${mobile}')"><i class="ti ti-brand-whatsapp"></i> Open WhatsApp</button>
-          <div class="wa-confirm-row">
-            <input type="checkbox" id="waConfirmCheck">
-            <label for="waConfirmCheck">I've sent this invoice on WhatsApp</label>
-          </div>
-        `;
-        document.getElementById('waConfirmCheck').addEventListener('change', (e) => {
-          if (e.target.checked) markDelivered(inv.invoice_no);
-        });
+
+        if (inv.email_status === 'failed') {
+          html += `<div class="email-flag-row"><i class="ti ti-alert-triangle"></i> Email failed — customer email flagged for update</div>`;
+        }
+
+        if (isStuck(inv)) {
+          html += `<button class="sheet-btn del" onclick="removeInvoiceFromSheet('${inv.invoice_no}')"><i class="ti ti-trash"></i> Delete from list</button>`;
+        }
+
+        area.innerHTML = html;
+
+        const check = document.getElementById('waConfirmCheck');
+        if (check) {
+          check.addEventListener('change', (e) => {
+            if (e.target.checked) markDelivered(inv.invoice_no);
+          });
+        }
+      }
+
+      function removeInvoiceFromSheet(invoiceNo) {
+        removeInvoice(invoiceNo);
+        closeSheet();
       }
 
       function sendWhatsappFromSheet(invoiceNo, mobile) {
@@ -449,6 +540,11 @@
       }
 
       function markDelivered(invoiceNo) {
+        // Lock the checkbox immediately so it can't be toggled again while
+        // the request is in flight.
+        const check = document.getElementById('waConfirmCheck');
+        if (check) check.disabled = true;
+
         fetch(`${API_BASE}/api/queue/mark-delivered`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -458,6 +554,7 @@
           closeSheet();
           loadInvoices();
         }).catch(() => {
+          if (check) check.disabled = false;
           showToast('Failed to update — try again');
         });
       }
