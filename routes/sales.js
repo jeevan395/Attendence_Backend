@@ -193,15 +193,14 @@ router.post('/checkout', async (req, res) => {
       }
 
       const [batches] = await conn.query(
-        `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price,
-                ${availCol} AS available
-         FROM stock_live_status
-         WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE' AND ${availCol} > 0
-         ORDER BY expire_date ASC
-         FOR UPDATE`,
-        [barcode, shopId]
-      );
-
+  `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price, Product_Image,
+          ${availCol} AS available
+   FROM stock_live_status
+   WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE' AND ${availCol} > 0
+   ORDER BY expire_date ASC
+   FOR UPDATE`,
+  [barcode, shopId]
+);
       const totalAvailable = batches.reduce((sum, b) => sum + Number(b.available), 0);
       if (totalAvailable < remainingQty) {
         throw new Error(`Not enough stock for ${barcode}: need ${remainingQty}, have ${totalAvailable}`);
@@ -245,10 +244,10 @@ router.post('/checkout', async (req, res) => {
         );
 
         savedRows.push({
-          barcode, batch_info: batch.batch_info, product_name: batch.product_name,
-          quantity: takeQty, selling_price: sellingPrice, discount: sliceDiscount,
-          total_amount: totalAmount
-        });
+  barcode, batch_info: batch.batch_info, product_name: batch.product_name,
+  quantity: takeQty, selling_price: sellingPrice, discount: sliceDiscount,
+  total_amount: totalAmount, product_image: batch.Product_Image || null
+});
 
         remainingQty -= takeQty;
       }
