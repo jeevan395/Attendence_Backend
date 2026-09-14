@@ -23,6 +23,7 @@
       --ink-soft: #6b7280;
       --ink-muted: #9ca3af;
       --line: #eceeec;
+      --gray-soft: #f1efe8;
 
       --blue-bg: #eef4ff;
       --blue-ink: #3b6fd9;
@@ -40,7 +41,6 @@
 
     .content { max-width: var(--content-max); margin: 0 auto; padding: 0 0 40px; }
 
-    /* Header */
     .header { background: var(--card); padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
     .back-btn {
       width: 36px; height: 36px; border-radius: 10px; background: var(--green-soft); color: var(--green-dark);
@@ -49,10 +49,7 @@
     .header-title { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 17px; margin: 0; }
     .header-sub { font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 0; }
 
-    /* Toggle row */
-    .toggle-row {
-      display: flex; gap: 10px; padding: 14px 18px 4px;
-    }
+    .toggle-row { display: flex; gap: 10px; padding: 14px 18px 4px; }
     .toggle-card {
       flex: 1; background: var(--card); border-radius: 14px; border: 1px solid var(--line);
       padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -61,9 +58,7 @@
     .toggle-sub { font-size: 10px; color: var(--ink-soft); margin: 2px 0 0; }
     .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; cursor: pointer; inset: 0; background: #d3d1c7; border-radius: 24px; transition: 0.2s;
-    }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #d3d1c7; border-radius: 24px; transition: 0.2s; }
     .slider::before {
       position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
       background: white; border-radius: 50%; transition: 0.2s;
@@ -72,7 +67,6 @@
     input:checked + .slider::before { transform: translateX(18px); }
     .switch.emergency input:checked + .slider { background: var(--red-ink); }
 
-    /* Toast */
     .toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-20px);
       background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 10px;
@@ -81,81 +75,74 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Invoice list */
-    .invoice-list { display: flex; flex-direction: column; gap: 16px; padding: 16px 18px 0; }
+    /* ---- Compact list (WhatsApp/PhonePe style) ---- */
+    .list-wrap { padding: 16px 18px 0; }
     .empty-note { font-size: 13px; color: var(--ink-soft); text-align: center; padding: 40px 20px; }
+    .invoice-rows { background: var(--card); border-radius: 12px; border: 0.5px solid var(--line); overflow: hidden; }
+    .inv-row {
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+      border-bottom: 0.5px solid var(--line); cursor: pointer;
+    }
+    .inv-row:last-child { border-bottom: none; }
+    .inv-row.gray-mode { opacity: 0.55; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0; font-family: 'Manrope', sans-serif;
+    }
+    .row-mid { flex: 1; min-width: 0; }
+    .row-name { font-size: 13px; font-weight: 700; margin: 0; font-family: 'Manrope', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-meta { font-size: 10.5px; color: var(--ink-soft); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-right { text-align: right; flex-shrink: 0; }
+    .row-amt { font-size: 13px; font-weight: 700; margin: 0; }
+    .row-status { font-size: 9.5px; font-weight: 700; margin: 2px 0 0; }
+    .status-wa-pending { color: var(--orange-ink); }
+    .status-em-pending { color: var(--red-ink); }
+    .status-sent { color: var(--green-dark); }
+    .row-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 8px; border: none; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn.wa { background: var(--green-soft); color: var(--green-dark); }
+    .icon-btn.wa[disabled] { background: var(--gray-soft); color: var(--ink-muted); cursor: default; }
+    .icon-btn.del { background: var(--red-bg); color: var(--red-ink); }
 
-    .invoice-card {
-      background: var(--card); border-radius: 12px; border: 1.5px solid var(--blue-dark); overflow: hidden;
-    }
-    .invoice-head {
-      background: var(--blue-bg); padding: 14px 16px; border-bottom: 2px solid var(--blue-ink); text-align: center;
-    }
-    .invoice-shop { font-size: 15px; font-weight: 700; color: var(--blue-dark); font-family: 'Manrope', sans-serif; margin: 0; }
-    .invoice-meta { font-size: 11px; color: var(--blue-ink); margin: 2px 0 0; }
+    /* ---- Invoice sheet modal ---- */
+    .sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(20,22,26,0.4); z-index: 400; align-items: flex-end; justify-content: center; }
+    .sheet-overlay.open { display: flex; }
+    .sheet-card { background: var(--card); width: 100%; max-width: 460px; border-radius: 18px 18px 0 0; max-height: 88vh; overflow-y: auto; }
+    .sheet-close-row { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
+    .sheet-close { width: 30px; height: 30px; border-radius: 9px; background: var(--gray-soft); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .sheet-head { background: var(--blue-bg); padding: 12px 20px; text-align: center; }
+    .sheet-shop { font-size: 15px; font-weight: 700; color: var(--blue-dark); font-family: 'Manrope', sans-serif; margin: 0; }
+    .sheet-invrow { display: flex; justify-content: space-between; padding: 10px 20px; border-bottom: 0.5px dashed var(--line); font-size: 12px; color: var(--ink-soft); }
+    .sheet-cust { display: flex; justify-content: space-between; padding: 10px 20px; border-bottom: 0.5px dashed var(--line); }
+    .sheet-cust p:first-child { font-weight: 700; font-size: 13.5px; margin: 0; }
+    .sheet-cust p:last-child { font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 0; }
+    .sheet-body { padding: 12px 20px 20px; }
+    .sheet-item-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; }
+    .sheet-total-row { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; margin-top: 6px; border-top: 0.5px dashed var(--line); }
+    .sheet-total-amt { font-size: 16px; font-weight: 700; }
+    .sheet-pay-badge { background: var(--green-soft); color: var(--green-dark); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+    .sheet-thanks { text-align: center; font-size: 12px; color: var(--ink-soft); padding: 14px 0 4px; }
 
-    .invoice-body { padding: 12px 16px 16px; }
-    .cust-row {
-      display: flex; justify-content: space-between; font-size: 13px; padding: 8px 0;
-      border-bottom: 0.5px solid var(--line);
-    }
-    .cust-row .label { color: var(--ink-soft); }
-    .cust-row .value { text-align: right; }
-    .cust-mobile { font-size: 11px; color: var(--ink-muted); display: block; }
-
-    .order-heading {
-      font-size: 11px; font-weight: 700; color: var(--ink-soft); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.3px;
-    }
-
-    .item-row {
-      display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--line);
-    }
-    .item-thumb {
-      width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--blue-bg);
-    }
-    .item-thumb-fallback {
-      width: 34px; height: 34px; border-radius: 8px; background: var(--orange-bg); color: var(--orange-ink);
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px;
-    }
-    .item-info { flex: 1; min-width: 0; }
-    .item-name { font-size: 12.5px; font-weight: 600; margin: 0; }
-    .item-qty { font-size: 10.5px; color: var(--ink-muted); margin: 1px 0 0; }
-    .item-amt { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-
-    .disc-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 9px 0; color: var(--ink-soft); }
-
-    .total-row {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-top: 4px; padding-top: 10px; border-top: 1.5px solid var(--blue-dark);
-    }
-    .total-label { font-size: 13px; color: var(--ink-soft); }
-    .total-amt-wrap { display: flex; align-items: center; gap: 6px; }
-    .total-amt { font-size: 18px; font-weight: 700; color: var(--blue-dark); font-family: 'Manrope', sans-serif; }
-    .pay-badge {
-      background: #fff; border: 1px solid var(--blue-ink); color: var(--blue-ink); padding: 2px 8px;
-      border-radius: 20px; font-size: 10px; font-weight: 700;
-    }
-
-    .thanks-note { text-align: center; margin-top: 14px; padding-top: 10px; border-top: 0.5px dashed var(--line); }
-    .thanks-note p { font-size: 11px; color: var(--ink-soft); margin: 0; }
-
-    /* Status pills + action buttons (outside card) */
-    .status-row { display: flex; gap: 6px; padding: 10px 16px 0; flex-wrap: wrap; }
-    .pill { font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+    .sheet-below { padding: 14px 20px 20px; border-top: 1px solid var(--line); }
+    .sheet-status-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .pill { flex: 1; text-align: center; font-size: 11px; font-weight: 700; padding: 6px; border-radius: 8px; }
     .pill-pending { background: var(--orange-bg); color: var(--orange-ink); }
-    .pill-sent { background: var(--blue-bg); color: var(--blue-ink); }
-    .pill-delivered { background: var(--green-soft); color: var(--green-dark); }
+    .pill-sent { background: var(--green-soft); color: var(--green-dark); }
     .pill-failed { background: var(--red-bg); color: var(--red-ink); }
+    .pill-none { background: var(--gray-soft); color: var(--ink-soft); }
 
-    .action-row { display: flex; gap: 8px; padding: 10px 16px 16px; }
-    .action-btn {
-      flex: 1; border: none; border-radius: 10px; padding: 10px; font-size: 12.5px; font-weight: 700;
-      cursor: pointer; font-family: inherit; color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px;
+    .wa-confirm-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; }
+    .wa-confirm-row input { width: 17px; height: 17px; }
+
+    .sheet-btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 13px; font-weight: 700;
+      cursor: pointer; font-family: inherit; color: #fff; display: flex; align-items: center; justify-content: center; gap: 7px;
     }
-    .btn-whatsapp { background: var(--green); }
-    .btn-email { background: var(--blue-ink); }
-    .btn-deliver { background: var(--green-dark); }
-    .action-btn:disabled { opacity: 0.55; cursor: default; }
+    .sheet-btn.wa { background: var(--green); }
+    .sheet-btn.done { background: var(--gray-soft); color: var(--ink-soft); cursor: default; }
     </style>
   </head>
 
@@ -199,10 +186,49 @@
         </div>
       </div>
 
-      <div class="invoice-list" id="invoiceList">
-        <p class="empty-note">Loading your invoices...</p>
+      <div class="list-wrap">
+        <div class="invoice-rows" id="invoiceRows">
+          <p class="empty-note">Loading your invoices...</p>
+        </div>
       </div>
 
+    </div>
+
+    <!-- Invoice sheet modal -->
+    <div class="sheet-overlay" id="sheetOverlay">
+      <div class="sheet-card">
+        <div class="sheet-close-row">
+          <button class="sheet-close" onclick="closeSheet()" aria-label="Close">✕</button>
+        </div>
+        <div class="sheet-head">
+          <p class="sheet-shop" id="sheetShop">Your Shop</p>
+        </div>
+        <div class="sheet-invrow">
+          <span id="sheetInvNo">-</span>
+          <span id="sheetInvDate">-</span>
+        </div>
+        <div class="sheet-cust">
+          <div>
+            <p id="sheetCustName">-</p>
+            <p id="sheetCustPhone">-</p>
+          </div>
+        </div>
+        <div class="sheet-body">
+          <div id="sheetItems"></div>
+          <div class="sheet-total-row">
+            <span class="sheet-total-amt" id="sheetTotal">₹0</span>
+            <span class="sheet-pay-badge" id="sheetPayBadge">-</span>
+          </div>
+          <div class="sheet-thanks">Thanks for shopping with us!</div>
+        </div>
+        <div class="sheet-below">
+          <div class="sheet-status-row">
+            <span class="pill" id="sheetWaPill">-</span>
+            <span class="pill" id="sheetEmPill">-</span>
+          </div>
+          <div id="sheetActionArea"></div>
+        </div>
+      </div>
     </div>
 
     <script>
@@ -221,161 +247,223 @@
         setTimeout(() => toastEl.classList.remove('show'), 3000);
       }
 
-      // ---------- Load invoices ----------
+      // ---------- 24hr auto-hide tracking (frontend only) ----------
+      // When both whatsapp delivered AND email resolved (sent/failed) for an
+      // invoice, we stamp the time. Once 24hrs pass since that stamp, the
+      // invoice is hidden from this list (still exists in the sales table).
+      function getCompletedMap() {
+        try { return JSON.parse(localStorage.getItem('invoiceCompletedAt') || '{}'); } catch (e) { return {}; }
+      }
+      function setCompletedMap(map) {
+        localStorage.setItem('invoiceCompletedAt', JSON.stringify(map));
+      }
+      function isFullyDone(inv) {
+        return inv.whatsapp_status === 'delivered' && (inv.email_status === 'sent' || inv.email_status === 'failed');
+      }
+      function shouldHideByAge(invoiceNo, inv) {
+        const map = getCompletedMap();
+        if (isFullyDone(inv)) {
+          if (!map[invoiceNo]) { map[invoiceNo] = Date.now(); setCompletedMap(map); }
+          const ageMs = Date.now() - map[invoiceNo];
+          return ageMs > 24 * 60 * 60 * 1000;
+        } else if (map[invoiceNo]) {
+          delete map[invoiceNo];
+          setCompletedMap(map);
+        }
+        return false;
+      }
+
+      // ---------- Manually-removed invoices (delete icon, frontend hide) ----------
+      function getRemovedSet() {
+        try { return new Set(JSON.parse(localStorage.getItem('invoiceRemoved') || '[]')); } catch (e) { return new Set(); }
+      }
+      function addRemoved(invoiceNo) {
+        const set = getRemovedSet();
+        set.add(invoiceNo);
+        localStorage.setItem('invoiceRemoved', JSON.stringify([...set]));
+      }
+
+      let currentInvoices = [];
+
       function loadInvoices() {
         fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
           .then(res => res.json())
-          .then(invoices => renderInvoices(invoices || []))
+          .then(invoices => {
+            currentInvoices = invoices || [];
+            renderList();
+          })
           .catch(() => {
-            document.getElementById('invoiceList').innerHTML =
+            document.getElementById('invoiceRows').innerHTML =
               '<p class="empty-note">Failed to load invoices.</p>';
           });
       }
 
-      function pillClass(status) {
-        if (status === 'delivered') return 'pill-delivered';
-        if (status === 'sent') return 'pill-sent';
-        if (status === 'failed') return 'pill-failed';
-        return 'pill-pending';
+      function initials(name) {
+        return (name || '?').trim().charAt(0).toUpperCase();
+      }
+      function avatarColor(name) {
+        const themes = [
+          { bg: '#eef4ff', ink: '#185fa5' },
+          { bg: '#e8f7ee', ink: '#0f7c39' },
+          { bg: '#fff6ec', ink: '#854f0b' },
+          { bg: '#f7f1fd', ink: '#6b4fd8' }
+        ];
+        const idx = (name || '').charCodeAt(0) % themes.length;
+        return themes[Math.max(0, idx)];
       }
 
-      function renderInvoices(invoices) {
-        const list = document.getElementById('invoiceList');
-        document.getElementById('headerSub').textContent = invoices.length + ' pending';
+      function renderList() {
+        const removedSet = getRemovedSet();
+        const visible = currentInvoices.filter(inv => {
+          if (removedSet.has(inv.invoice_no)) return false;
+          if (shouldHideByAge(inv.invoice_no, inv)) return false;
+          return true;
+        });
 
-        if (invoices.length === 0) {
-          list.innerHTML = '<p class="empty-note">No pending invoices. You\'re all caught up.</p>';
+        document.getElementById('headerSub').textContent = visible.length + ' pending';
+        const rowsEl = document.getElementById('invoiceRows');
+
+        if (visible.length === 0) {
+          rowsEl.innerHTML = '<p class="empty-note">No pending invoices. You\'re all caught up.</p>';
           return;
         }
 
-        list.innerHTML = invoices.map(inv => {
-          const date = inv.sale_date ? new Date(inv.sale_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
-          const custName = inv.customer_name || 'Customer';
-          const itemsHtml = (inv.items || []).map(item => {
-            const thumb = item.product_image
-              ? `<img src="${item.product_image}" class="item-thumb" alt="${item.product_name}" onerror="this.outerHTML='<div class=\\'item-thumb-fallback\\'><i class=\\'ti ti-shopping-bag\\'></i></div>'" />`
-              : `<div class="item-thumb-fallback"><i class="ti ti-shopping-bag"></i></div>`;
-            return `
-              <div class="item-row">
-                ${thumb}
-                <div class="item-info">
-                  <p class="item-name">${item.product_name}</p>
-                  <p class="item-qty">Qty ${item.quantity} × ₹${item.selling_price}</p>
-                </div>
-                <div class="item-amt">₹${item.total_amount}</div>
-              </div>
-            `;
-          }).join('');
+        rowsEl.innerHTML = visible.map(inv => {
+          const custName = inv.customer_name || 'Walk-in customer';
+          const theme = avatarColor(custName);
+          const time = inv.sale_date ? new Date(inv.sale_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '-';
+          const grayMode = inv.whatsapp_status === 'delivered';
+          const stuck = (inv.whatsapp_status === 'pending' && !inv.customer_mobile) || inv.email_status === 'failed';
 
-          const waStatus = inv.whatsapp_status;
-          const emStatus = inv.email_status;
+          let statusText, statusClass;
+          if (inv.whatsapp_status !== 'delivered') {
+            statusText = 'whatsapp pending'; statusClass = 'status-wa-pending';
+          } else if (inv.email_status !== 'sent') {
+            statusText = inv.email_status === 'failed' ? 'email failed' : 'email pending';
+            statusClass = 'status-em-pending';
+          } else {
+            statusText = 'done'; statusClass = 'status-sent';
+          }
 
           return `
-            <div class="invoice-card" data-invoice="${inv.invoice_no}">
-              <div class="invoice-head">
-                <p class="invoice-shop">${loginData.shop_name || 'Your Shop'}</p>
-                <p class="invoice-meta">Invoice #${inv.invoice_no} &middot; ${date}</p>
+            <div class="inv-row ${grayMode ? 'gray-mode' : ''}" data-invoice="${inv.invoice_no}" onclick="openSheet('${inv.invoice_no}')">
+              <div class="avatar" style="background:${theme.bg}; color:${theme.ink};">${initials(custName)}</div>
+              <div class="row-mid">
+                <p class="row-name">${custName}</p>
+                <p class="row-meta">${inv.invoice_no} &middot; ${time}</p>
               </div>
-              <div class="invoice-body">
-                <div class="cust-row">
-                  <span class="label">Customer</span>
-                  <span class="value">${custName}<span class="cust-mobile">${inv.customer_mobile || '-'}</span></span>
-                </div>
-
-                <p class="order-heading">Order details</p>
-                ${itemsHtml}
-
-                <div class="disc-row">
-                  <span>Discount</span><span>-₹${inv.discount || 0}</span>
-                </div>
-
-                <div class="total-row">
-                  <span class="total-label">Grand total</span>
-                  <div class="total-amt-wrap">
-                    <span class="total-amt">₹${inv.total_amount}</span>
-                    <span class="pay-badge">${inv.payment_mode || '-'}</span>
-                  </div>
-                </div>
-
-                <div class="thanks-note"><p>Thanks for shopping with us!</p></div>
+              <div class="row-right">
+                <p class="row-amt">₹${inv.total_amount}</p>
+                <p class="row-status ${statusClass}">${statusText}</p>
               </div>
-
-              <div class="status-row">
-                <span class="pill ${pillClass(waStatus)}">WhatsApp: ${waStatus}</span>
-                <span class="pill ${pillClass(emStatus)}">Email: ${emStatus}</span>
-              </div>
-
-              <div class="action-row">
-                ${renderWhatsappButton(inv)}
-                ${renderEmailButton(inv)}
+              <div class="row-actions">
+                <button class="icon-btn wa" ${grayMode ? 'disabled' : ''} onclick="event.stopPropagation(); quickWhatsapp('${inv.invoice_no}', '${inv.customer_mobile || ''}')" aria-label="Send WhatsApp">
+                  <i class="ti ti-brand-whatsapp"></i>
+                </button>
+                ${stuck ? `<button class="icon-btn del" onclick="event.stopPropagation(); removeInvoice('${inv.invoice_no}')" aria-label="Remove"><i class="ti ti-trash"></i></button>` : ''}
               </div>
             </div>
           `;
         }).join('');
-
-        attachActionHandlers();
       }
 
-      function renderWhatsappButton(inv) {
+      function removeInvoice(invoiceNo) {
+        addRemoved(invoiceNo);
+        renderList();
+        showToast('Removed from list');
+      }
+
+      function quickWhatsapp(invoiceNo, mobile) {
+        const cleanMobile = (mobile || '').replace(/\D/g, '');
+        const waUrl = cleanMobile
+          ? `https://wa.me/91${cleanMobile}?text=${encodeURIComponent('Your invoice #' + invoiceNo + ' from ' + (loginData.shop_name || 'our store'))}`
+          : `https://wa.me/?text=${encodeURIComponent('Your invoice #' + invoiceNo)}`;
+        window.open(waUrl, '_blank');
+        openSheet(invoiceNo);
+      }
+
+      // ---------- Invoice sheet ----------
+      function openSheet(invoiceNo) {
+        const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
+        if (!inv) return;
+
+        const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
+
+        document.getElementById('sheetShop').textContent = loginData.shop_name || 'Your Shop';
+        document.getElementById('sheetInvNo').textContent = inv.invoice_no;
+        document.getElementById('sheetInvDate').textContent = date;
+        document.getElementById('sheetCustName').textContent = inv.customer_name || 'Walk-in customer';
+        document.getElementById('sheetCustPhone').textContent = inv.customer_mobile || '-';
+
+        document.getElementById('sheetItems').innerHTML = (inv.items || []).map(item => `
+          <div class="sheet-item-row">
+            <span>${item.product_name} x${item.quantity}</span>
+            <span>₹${item.total_amount}</span>
+          </div>
+        `).join('');
+
+        document.getElementById('sheetTotal').textContent = '₹' + inv.total_amount;
+        document.getElementById('sheetPayBadge').textContent = inv.payment_mode || '-';
+
+        const waPill = document.getElementById('sheetWaPill');
+        waPill.textContent = inv.whatsapp_status === 'delivered' ? 'whatsapp delivered' : (inv.whatsapp_status === 'sent' ? 'whatsapp sent' : 'whatsapp pending');
+        waPill.className = 'pill ' + (inv.whatsapp_status === 'delivered' ? 'pill-sent' : inv.whatsapp_status === 'sent' ? 'pill-pending' : 'pill-pending');
+
+        const emPill = document.getElementById('sheetEmPill');
+        emPill.textContent = inv.email_status === 'sent' ? 'email sent' : inv.email_status === 'failed' ? 'no email / failed' : 'email pending';
+        emPill.className = 'pill ' + (inv.email_status === 'sent' ? 'pill-sent' : inv.email_status === 'failed' ? 'pill-failed' : 'pill-pending');
+
+        renderSheetAction(inv);
+        document.getElementById('sheetOverlay').classList.add('open');
+      }
+
+      function renderSheetAction(inv) {
+        const area = document.getElementById('sheetActionArea');
         if (inv.whatsapp_status === 'delivered') {
-          return `<button class="action-btn btn-deliver" disabled><i class="ti ti-check"></i> Delivered</button>`;
+          area.innerHTML = `<button class="sheet-btn done"><i class="ti ti-check"></i> WhatsApp delivered</button>`;
+          return;
         }
-        if (inv.whatsapp_status === 'sent') {
-          return `<button class="action-btn btn-deliver" data-action="deliver" data-invoice="${inv.invoice_no}"><i class="ti ti-check"></i> Mark Delivered</button>`;
-        }
-        return `<button class="action-btn btn-whatsapp" data-action="whatsapp" data-invoice="${inv.invoice_no}" data-mobile="${inv.customer_mobile || ''}"><i class="ti ti-brand-whatsapp"></i> WhatsApp</button>`;
+        const mobile = (inv.customer_mobile || '').replace(/\D/g, '');
+        area.innerHTML = `
+          <button class="sheet-btn wa" onclick="sendWhatsappFromSheet('${inv.invoice_no}', '${mobile}')"><i class="ti ti-brand-whatsapp"></i> Open WhatsApp</button>
+          <div class="wa-confirm-row">
+            <input type="checkbox" id="waConfirmCheck">
+            <label for="waConfirmCheck">I've sent this invoice on WhatsApp</label>
+          </div>
+        `;
+        document.getElementById('waConfirmCheck').addEventListener('change', (e) => {
+          if (e.target.checked) markDelivered(inv.invoice_no);
+        });
       }
 
-      function renderEmailButton(inv) {
-        if (inv.email_status === 'sent') {
-          return `<button class="action-btn btn-email" disabled><i class="ti ti-check"></i> Sent</button>`;
-        }
-        if (inv.email_status === 'failed') {
-          return `<button class="action-btn btn-email" data-action="email" data-invoice="${inv.invoice_no}"><i class="ti ti-refresh"></i> Retry email</button>`;
-        }
-        return `<button class="action-btn btn-email" data-action="email" data-invoice="${inv.invoice_no}"><i class="ti ti-mail"></i> Email</button>`;
+      function sendWhatsappFromSheet(invoiceNo, mobile) {
+        const waUrl = mobile
+          ? `https://wa.me/91${mobile}?text=${encodeURIComponent('Your invoice #' + invoiceNo + ' from ' + (loginData.shop_name || 'our store'))}`
+          : `https://wa.me/?text=${encodeURIComponent('Your invoice #' + invoiceNo)}`;
+        window.open(waUrl, '_blank');
+        fetch(`${API_BASE}/api/queue/send-whatsapp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ invoice_no: invoiceNo })
+        }).catch(() => {});
       }
 
-      function attachActionHandlers() {
-        document.querySelectorAll('[data-action="whatsapp"]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const invoiceNo = btn.dataset.invoice;
-            const mobile = (btn.dataset.mobile || '').replace(/\D/g, '');
-            const waUrl = mobile
-              ? `https://wa.me/91${mobile}?text=${encodeURIComponent('Your invoice #' + invoiceNo + ' from ' + (loginData.shop_name || 'our store'))}`
-              : `https://wa.me/?text=${encodeURIComponent('Your invoice #' + invoiceNo)}`;
-            window.open(waUrl, '_blank');
-
-            fetch(`${API_BASE}/api/queue/send-whatsapp`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ invoice_no: invoiceNo })
-            }).then(loadInvoices).catch(() => {});
-          });
+      function markDelivered(invoiceNo) {
+        fetch(`${API_BASE}/api/queue/mark-delivered`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ invoice_no: invoiceNo })
+        }).then(() => {
+          showToast('Marked as delivered');
+          closeSheet();
+          loadInvoices();
+        }).catch(() => {
+          showToast('Failed to update — try again');
         });
+      }
 
-        document.querySelectorAll('[data-action="deliver"]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const invoiceNo = btn.dataset.invoice;
-            fetch(`${API_BASE}/api/queue/mark-delivered`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ invoice_no: invoiceNo })
-            }).then(loadInvoices).catch(() => {});
-          });
-        });
-
-        document.querySelectorAll('[data-action="email"]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const invoiceNo = btn.dataset.invoice;
-            btn.disabled = true;
-            fetch(`${API_BASE}/api/queue/send-email`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ invoice_no: invoiceNo })
-            }).then(loadInvoices).catch(() => { btn.disabled = false; });
-          });
-        });
+      function closeSheet() {
+        document.getElementById('sheetOverlay').classList.remove('open');
       }
 
       loadInvoices();
@@ -469,7 +557,6 @@
         });
       });
 
-      // Poll queue status to track emergency approval/rejection/timeout for this employee
       let wasEmergencyPending = false;
       function pollEmergencyStatus() {
         fetch(`${API_BASE}/api/queue/status/${loginData.shop_id}`)
@@ -482,7 +569,6 @@
               emergencySub.textContent = 'Waiting for owner approval...';
               wasEmergencyPending = true;
             } else if (wasEmergencyPending) {
-              // was pending, now resolved (approved / rejected / timed out)
               wasEmergencyPending = false;
               emergencyToggle.checked = false;
               emergencySub.textContent = 'Request priority turn';
