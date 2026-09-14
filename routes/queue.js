@@ -14,12 +14,6 @@ const PER_EXTRA_INVOICE_SECONDS = 15;  // +15s per pending invoice beyond the fi
 const EMERGENCY_REQUEST_TIMEOUT_SECONDS = 600; // 10 min for owner to respond to request
 
 // In-memory state per shop
-// shopState[shop_id] = {
-//   currentEmployeeId, turnEndsAt, isUnlimited,
-//   emergencyPendingEmpId, emergencyExpiresAt,   // awaiting owner response
-//   emergencyActiveEmpId,                        // owner approved, emergency turn running
-//   pausedEmployeeId, pausedRemainingSeconds      // normal turn paused for emergency, to resume
-// }
 const shopState = {};
 
 function getShopState(shop_id) {
@@ -40,7 +34,6 @@ function getShopState(shop_id) {
 
 // ---------- HELPERS ----------
 
-// Count pending invoices (distinct invoice_no) for one employee, scoped to shop_id.
 async function pendingCount(shop_id, emp_id) {
   const [rows] = await db.query(
     `SELECT COUNT(DISTINCT invoice_no) as cnt FROM sales
@@ -52,7 +45,6 @@ async function pendingCount(shop_id, emp_id) {
   return rows[0].cnt;
 }
 
-// Get all employees for a shop, stable table order
 async function getShopEmployees(shop_id) {
   const [rows] = await db.query(
     `SELECT emp_id, emp_name, is_logged_in, skip_me, emergency_status, status
@@ -62,13 +54,11 @@ async function getShopEmployees(shop_id) {
   return rows;
 }
 
-// Base + 15s per record after the first. 0 pending = 0 (not eligible anyway).
 function calcTurnSeconds(pending) {
   if (pending <= 0) return 0;
   return BASE_TURN_SECONDS + (pending - 1) * PER_EXTRA_INVOICE_SECONDS;
 }
 
-// Employees + their pending count + eligibility, computed together (one query pass)
 async function getEnrichedEmployees(shop_id) {
   const employees = await getShopEmployees(shop_id);
   const enriched = [];
@@ -82,9 +72,9 @@ async function getEnrichedEmployees(shop_id) {
 
 // ---------- CORE ROTATION ----------
 
-async function advanceTurn(shop_id) {
+async function advanceTurn(shop_id, enrichedIn) {
   const state = getShopState(shop_id);
-  const enriched = await getEnrichedEmployees(shop_id);
+  const enriched = enrichedIn || await getEnrichedEmployees(shop_id);
 
   if (enriched.length === 0) {
     state.currentEmployeeId = null;
@@ -123,7 +113,6 @@ async function advanceTurn(shop_id) {
   await startTurnFor(shop_id, nextEmp, enriched);
 }
 
-// Start a normal-rotation turn. isUnlimited only applies here (never during emergency).
 async function startTurnFor(shop_id, emp, enriched) {
   const state = getShopState(shop_id);
   if (!enriched) enriched = await getEnrichedEmployees(shop_id);
@@ -147,7 +136,6 @@ async function startTurnFor(shop_id, emp, enriched) {
   );
 }
 
-// Check if current (normal-rotation) turn should end early
 async function checkEarlyEnd(shop_id) {
   const state = getShopState(shop_id);
   if (!state.currentEmployeeId) return;
@@ -157,11 +145,9 @@ async function checkEarlyEnd(shop_id) {
 
 // ---------- EMERGENCY ----------
 
-// Owner approved -> pause whoever's turn it is (save remaining time), give emergency employee a real countdown turn
 async function startEmergencyTurn(shop_id, emp_id) {
   const state = getShopState(shop_id);
 
-  // Pause current normal turn (only if it's a real countdown turn, not unlimited, and not the same employee)
   if (state.currentEmployeeId && state.currentEmployeeId !== emp_id && !state.isUnlimited && state.turnEndsAt) {
     const remaining = Math.max(0, Math.round((new Date(state.turnEndsAt) - new Date()) / 1000));
     state.pausedEmployeeId = state.currentEmployeeId;
@@ -195,7 +181,6 @@ async function startEmergencyTurn(shop_id, emp_id) {
   );
 }
 
-// Emergency turn finished (time up or early finish) -> resume where paused employee left off
 async function endEmergencyAndResume(shop_id) {
   const state = getShopState(shop_id);
   const empId = state.emergencyActiveEmpId;
@@ -216,8 +201,9 @@ async function endEmergencyAndResume(shop_id) {
   state.pausedEmployeeId = null;
   state.pausedRemainingSeconds = null;
 
+  const enriched = await getEnrichedEmployees(shop_id);
+
   if (pausedId && pausedRemaining > 0) {
-    const enriched = await getEnrichedEmployees(shop_id);
     const pausedEmp = enriched.find(e => e.emp_id === pausedId);
     if (pausedEmp && pausedEmp.eligible) {
       const now = new Date();
@@ -233,8 +219,7 @@ async function endEmergencyAndResume(shop_id) {
       return;
     }
   }
-  // paused employee no longer eligible (or nothing was paused) -> normal rotation picks next
-  await advanceTurn(shop_id);
+  await advanceTurn(shop_id, enriched);
 }
 
 // ---------- TICK ----------
@@ -242,14 +227,14 @@ async function endEmergencyAndResume(shop_id) {
 async function tickShop(shop_id) {
   const state = getShopState(shop_id);
 
-  // Emergency REQUEST timeout (owner didn't respond) — queue keeps running normally meanwhile
+  // Emergency REQUEST timeout
   if (state.emergencyPendingEmpId && state.emergencyExpiresAt && new Date() >= state.emergencyExpiresAt) {
     await db.query(`UPDATE employees SET emergency_status = 'none' WHERE emp_id = ?`, [state.emergencyPendingEmpId]);
     state.emergencyPendingEmpId = null;
     state.emergencyExpiresAt = null;
   }
 
-  // Emergency ACTIVE (approved) — only manage that one employee's turn, everyone else stays paused
+  // Emergency ACTIVE
   if (state.emergencyActiveEmpId) {
     const pending = await pendingCount(shop_id, state.emergencyActiveEmpId);
     const timeUp = state.turnEndsAt && new Date() >= state.turnEndsAt;
@@ -259,25 +244,35 @@ async function tickShop(shop_id) {
     return;
   }
 
-  // Normal rotation
+  const enriched = await getEnrichedEmployees(shop_id);
+
+  // No active turn -> try to start one
   if (!state.currentEmployeeId) {
-    await advanceTurn(shop_id);
+    await advanceTurn(shop_id, enriched);
+    return;
+  }
+
+  // NEW FIX: current holder must still be eligible (logged in, not skipped,
+  // still has pending records). If they logged out / turned skip on / ran
+  // out of records without going through the normal skip-me or early-end
+  // path, the turn was getting stuck on them forever. Check every tick.
+  const currentEmp = enriched.find(e => e.emp_id === state.currentEmployeeId);
+  if (!currentEmp || !currentEmp.eligible) {
+    await advanceTurn(shop_id, enriched);
     return;
   }
 
   if (state.isUnlimited) {
-    const enriched = await getEnrichedEmployees(shop_id);
     const eligibleCount = enriched.filter(e => e.eligible).length;
     if (eligibleCount > 1) {
-      const emp = enriched.find(e => e.emp_id === state.currentEmployeeId);
-      if (emp) await startTurnFor(shop_id, emp, enriched);
+      await startTurnFor(shop_id, currentEmp, enriched);
     }
     await checkEarlyEnd(shop_id);
     return;
   }
 
   if (state.turnEndsAt && new Date() >= state.turnEndsAt) {
-    await advanceTurn(shop_id);
+    await advanceTurn(shop_id, enriched);
     return;
   }
   await checkEarlyEnd(shop_id);
@@ -298,7 +293,6 @@ setInterval(tickAll, TICK_INTERVAL_MS);
 
 // ---------- ROUTES ----------
 
-// GET current queue status for a shop — includes wait-time for every non-current employee
 router.get('/status/:shop_id', async (req, res) => {
   const shop_id = req.params.shop_id;
   const state = getShopState(shop_id);
@@ -326,7 +320,6 @@ router.get('/status/:shop_id', async (req, res) => {
         is_current_turn: false, is_unlimited: false, wait_seconds: null,
       };
     }
-    // cumulative wait: current holder's remaining + everyone eligible strictly between
     let total = remainingSeconds;
     let idx = currentIdx;
     for (let step = 0; step < enriched.length; step++) {
@@ -351,7 +344,6 @@ router.get('/status/:shop_id', async (req, res) => {
   });
 });
 
-// GET one employee's own pending invoices, grouped by invoice_no — scoped to shop_id
 router.get('/my-invoices/:shop_id/:emp_id', async (req, res) => {
   const { shop_id, emp_id } = req.params;
 
@@ -408,7 +400,6 @@ router.get('/my-invoices/:shop_id/:emp_id', async (req, res) => {
   res.json(Object.values(invoiceMap));
 });
 
-// POST hide an invoice from the queue — scoped to shop_id
 router.post('/hide-invoice', async (req, res) => {
   const { invoice_no, shop_id } = req.body;
   if (!invoice_no || !shop_id) return res.status(400).json({ success: false, message: 'invoice_no and shop_id required' });
@@ -416,7 +407,6 @@ router.post('/hide-invoice', async (req, res) => {
   res.json({ success: true });
 });
 
-// POST toggle "Skip Me"
 router.post('/skip-me', async (req, res) => {
   const { emp_id, shop_id, value } = req.body;
   await db.query(`UPDATE employees SET skip_me = ? WHERE emp_id = ? AND shop_id = ?`, [value, emp_id, shop_id]);
@@ -428,7 +418,6 @@ router.post('/skip-me', async (req, res) => {
   res.json({ success: true });
 });
 
-// POST request Emergency (does NOT pause the queue — queue keeps running until owner approves)
 router.post('/emergency', async (req, res) => {
   const { emp_id, shop_id, value } = req.body;
   const state = getShopState(shop_id);
@@ -459,7 +448,6 @@ router.post('/emergency', async (req, res) => {
   res.json({ success: true, expires_at: state.emergencyExpiresAt });
 });
 
-// GET pending emergency request for owner
 router.get('/emergency-request/:shop_id', async (req, res) => {
   const shop_id = req.params.shop_id;
   const state = getShopState(shop_id);
@@ -476,7 +464,6 @@ router.get('/emergency-request/:shop_id', async (req, res) => {
   });
 });
 
-// POST owner responds to emergency request — approval pauses everyone else and resumes them after
 router.post('/emergency-respond', async (req, res) => {
   const { shop_id, emp_id, approved } = req.body;
   const state = getShopState(shop_id);
@@ -497,31 +484,45 @@ router.post('/emergency-respond', async (req, res) => {
   res.json({ success: true });
 });
 
-// POST mark a whole invoice's WhatsApp as sent — scoped to shop_id
 router.post('/send-whatsapp', async (req, res) => {
   const { invoice_no, shop_id } = req.body;
   await db.query(`UPDATE sales SET whatsapp_status = 'sent' WHERE invoice_no = ? AND shop_id = ?`, [invoice_no, shop_id]);
   res.json({ success: true });
 });
 
-// POST mark WhatsApp as delivered — scoped to shop_id
 router.post('/mark-delivered', async (req, res) => {
   const { invoice_no, shop_id } = req.body;
   await db.query(`UPDATE sales SET whatsapp_status = 'delivered' WHERE invoice_no = ? AND shop_id = ?`, [invoice_no, shop_id]);
   res.json({ success: true });
 });
 
-// POST send email for a whole invoice — scoped to shop_id
 router.post('/send-email', async (req, res) => {
   const { invoice_no, shop_id } = req.body;
   try {
-    // TODO: plug in real email send logic here (not built yet)
     await db.query(`UPDATE sales SET email_status = 'sent' WHERE invoice_no = ? AND shop_id = ?`, [invoice_no, shop_id]);
     res.json({ success: true, status: 'sent' });
   } catch (err) {
     await db.query(`UPDATE sales SET email_status = 'failed' WHERE invoice_no = ? AND shop_id = ?`, [invoice_no, shop_id]);
     res.json({ success: true, status: 'failed' });
   }
+});
+
+// One-off manual reset — clears any stuck is_current_turn flag for a shop.
+// Not called automatically; use this once now to clear the current stuck
+// EMP001 row, then the tick fix above prevents it happening again.
+router.post('/force-reset', async (req, res) => {
+  const { shop_id } = req.body;
+  if (!shop_id) return res.status(400).json({ success: false, message: 'shop_id required' });
+  await db.query(
+    `UPDATE employees SET is_current_turn = FALSE, turn_start_time = NULL, turn_end_time = NULL WHERE shop_id = ?`,
+    [shop_id]
+  );
+  const state = getShopState(shop_id);
+  state.currentEmployeeId = null;
+  state.turnEndsAt = null;
+  state.isUnlimited = false;
+  await advanceTurn(shop_id);
+  res.json({ success: true });
 });
 
 module.exports = router;
