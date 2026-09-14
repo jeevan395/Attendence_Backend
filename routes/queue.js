@@ -38,13 +38,12 @@ async function pendingCount(emp_id) {
   const [rows] = await db.query(
     `SELECT COUNT(DISTINCT invoice_no) as cnt FROM sales
      WHERE sold_by = ?
-       AND (whatsapp_status = 'pending' OR email_status = 'pending')
+       AND (whatsapp_status != 'delivered' OR email_status IN ('pending','sent'))
        AND hidden_from_queue = FALSE`,
     [emp_id]
   );
   return rows[0].cnt;
 }
-
 // Get all employees for a shop, in a stable order (by emp_id)
 async function getShopEmployees(shop_id) {
   const [rows] = await db.query(
