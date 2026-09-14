@@ -16,9 +16,10 @@ function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, 
 
     // Header
     doc.rect(40, 40, 515, 60).fill('#e8f7ee');
-    doc.fillColor('#0f7c39').fontSize(18).text('Devi Paper Plates', 55, 58);
-    doc.fontSize(10).text(`Invoice #${invoiceNo}  ·  ${new Date().toLocaleString('en-IN')}`, 55, 82);
-
+doc.roundedRect(50, 50, 40, 40, 8).fill('#0f7c39');
+doc.fillColor('#fff').fontSize(16).text('DP', 60, 62);
+doc.fillColor('#0f7c39').fontSize(18).text('Devi Paper Plates', 100, 58);
+doc.fontSize(10).text(`Invoice #${invoiceNo}  ·  ${new Date().toLocaleString('en-IN')}`, 100, 82);
     // Customer
     doc.fillColor('#000').fontSize(11).text(`Customer: ${customerName || 'Walk-in customer'}`, 40, 120);
     doc.text(`Phone: ${customerPhone || '-'}`, 40, 136);
