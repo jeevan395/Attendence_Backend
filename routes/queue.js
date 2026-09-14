@@ -31,11 +31,15 @@ function getShopState(shop_id) {
 
 // ---------- HELPERS ----------
 
-// Count pending invoices (distinct invoice_no, not rows) for one employee
+// Count pending invoices (distinct invoice_no, not rows) for one employee.
+// Excludes invoices the employee has manually hidden (hidden_from_queue = TRUE)
+// so this count always agrees with what the Queue page actually shows.
 async function pendingCount(emp_id) {
   const [rows] = await db.query(
     `SELECT COUNT(DISTINCT invoice_no) as cnt FROM sales
-     WHERE sold_by = ? AND (whatsapp_status = 'pending' OR email_status = 'pending')`,
+     WHERE sold_by = ?
+       AND (whatsapp_status = 'pending' OR email_status = 'pending')
+       AND hidden_from_queue = FALSE`,
     [emp_id]
   );
   return rows[0].cnt;
@@ -247,6 +251,8 @@ router.get('/status/:shop_id', async (req, res) => {
 
 // GET one employee's own pending invoices, grouped by invoice_no
 // Each invoice card = all sales rows sharing the same invoice_no
+// Excludes invoices the employee has hidden (hidden_from_queue = TRUE) so
+// this list always matches pendingCount() used by the Home tile.
 router.get('/my-invoices/:emp_id', async (req, res) => {
   const { emp_id } = req.params;
 
@@ -265,6 +271,7 @@ router.get('/my-invoices/:emp_id', async (req, res) => {
        ON p.barcode = s.barcode AND p.shop_id = s.shop_id
      WHERE s.sold_by = ?
        AND (s.whatsapp_status != 'delivered' OR s.email_status IN ('pending','sent'))
+       AND s.hidden_from_queue = FALSE
      ORDER BY s.invoice_no ASC, s.sale_id ASC`,
     [emp_id]
   );
@@ -301,6 +308,16 @@ router.get('/my-invoices/:emp_id', async (req, res) => {
   }
 
   res.json(Object.values(invoiceMap));
+});
+
+// POST hide an invoice from the queue (the delete-icon action).
+// Marks every sales row for this invoice_no as hidden — real backend
+// state, not just localStorage — so Home tile and Queue page always agree.
+router.post('/hide-invoice', async (req, res) => {
+  const { invoice_no } = req.body;
+  if (!invoice_no) return res.status(400).json({ success: false, message: 'invoice_no required' });
+  await db.query(`UPDATE sales SET hidden_from_queue = TRUE WHERE invoice_no = ?`, [invoice_no]);
+  res.json({ success: true });
 });
 
 // POST toggle "Skip Me"
