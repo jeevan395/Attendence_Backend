@@ -1,5 +1,5 @@
 // utils/mailer.js
-// Generates a PDF invoice and sends it via Resend (HTTPS-based, works on Render)
+// Generates a PDF invoice (approved design) and sends it via Resend
 
 const { Resend } = require('resend');
 const PDFDocument = require('pdfkit');
@@ -7,55 +7,180 @@ const pool = require('../../db/pool');
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, items, grandTotal }) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 40 });
-    const chunks = [];
+const GREEN = '#639922';
+const GREEN_DARK = '#173404';
+const GREEN_TEXT = '#3B6D11';
+const GREEN_BG = '#EAF3DE';
+const PEACH_BG = '#FAECE7';
+const PEACH_TEXT = '#4A1B0C';
+const PEACH_TEXT_SOFT = '#993C1D';
+const BLUE_BG = '#E6F1FB';
+const BLUE_TEXT = '#0C447C';
+const INK = '#1A1D24';
+const INK_SOFT = '#667085';
+const INK_MUTED = '#98A2B3';
+const BORDER = '#ECEEEC';
+const BORDER_STRONG = '#D3D1C7';
+
+async function fetchImageBuffer(url) {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const arrBuf = await res.arrayBuffer();
+    return Buffer.from(arrBuf);
+  } catch (e) {
+    return null;
+  }
+}
+
+function drawDashedDivider(doc, x1, x2, y) {
+  doc.save();
+  doc.dash(2, { space: 2 });
+  doc.moveTo(x1, y).lineTo(x2, y).strokeColor(BORDER).lineWidth(1).stroke();
+  doc.undash();
+  doc.restore();
+}
+
+async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, items, grandTotal, shopName, shopAddress }) {
+  const doc = new PDFDocument({ size: 'A4', margin: 0 });
+  const chunks = [];
+  const donePromise = new Promise((resolve, reject) => {
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
-
-    // Header
-    doc.rect(40, 40, 515, 60).fill('#e8f7ee');
-    doc.roundedRect(50, 50, 40, 40, 8).fill('#0f7c39');
-    doc.fillColor('#fff').fontSize(16).text('DP', 60, 62);
-    doc.fillColor('#0f7c39').fontSize(18).text('Devi Paper Plates', 100, 58);
-    doc.fontSize(10).text(`Invoice #${invoiceNo}  ·  ${new Date().toLocaleString('en-IN')}`, 100, 82);
-    // Customer
-    doc.fillColor('#000').fontSize(11).text(`Customer: ${customerName || 'Walk-in customer'}`, 40, 120);
-    doc.text(`Phone: ${customerPhone || '-'}`, 40, 136);
-    doc.text(`Payment: ${paymentMode || '-'}`, 400, 120);
-
-    // Items table
-    let y = 165;
-    doc.fontSize(11).fillColor('#000');
-    doc.text('Item', 40, y).text('Qty', 300, y).text('Price', 350, y).text('Amount', 460, y);
-    y += 18;
-    doc.moveTo(40, y).lineTo(555, y).stroke();
-    y += 8;
-
-    items.forEach((item) => {
-      const lineTotal = item.total_amount;
-      doc.fontSize(10).text(item.product_name, 40, y, { width: 250 });
-      doc.text(String(item.quantity), 300, y);
-      doc.text(`Rs.${item.selling_price}`, 350, y);
-      doc.text(`Rs.${lineTotal.toFixed(0)}`, 460, y);
-      y += 20;
-    });
-
-    y += 10;
-    doc.moveTo(40, y).lineTo(555, y).stroke();
-    y += 15;
-
-    // Grand total band
-    doc.rect(40, y, 515, 40).fill('#0f2e1c');
-    doc.fillColor('#fff').fontSize(14).text(`Grand Total: Rs.${grandTotal.toFixed(0)}`, 55, y + 12);
-
-    y += 70;
-    doc.fillColor('#666').fontSize(10).text('Thank you for shopping with us! Visit again.', 40, y, { align: 'center', width: 515 });
-
-    doc.end();
   });
+
+  const pageW = 595;
+  const cardX = 60, cardW = 475;
+  let y = 50;
+
+  // Outer rounded border
+  doc.roundedRect(cardX, y, cardW, 720, 16).lineWidth(1.5).strokeColor(BORDER_STRONG).stroke();
+
+  const innerX = cardX + 20;
+  const innerW = cardW - 40;
+  y += 24;
+
+  // Shop name + meta
+  doc.font('Helvetica-Bold').fontSize(13).fillColor(INK)
+    .text(shopName || 'Shop', innerX, y, { width: innerW, align: 'center' });
+  y += 18;
+  const metaLine = `Invoice #${invoiceNo} \u00b7 ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+  doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED)
+    .text(metaLine, innerX, y, { width: innerW, align: 'center' });
+  y += 24;
+
+  // Amount paid box
+  const boxH = 110;
+  doc.roundedRect(innerX, y, innerW, boxH, 12).fillColor(BLUE_BG).fill();
+  const circleCx = innerX + innerW / 2;
+  const circleCy = y + 28;
+  doc.circle(circleCx, circleCy, 16).fillColor('#378ADD').fill();
+  doc.font('Helvetica-Bold').fontSize(13).fillColor('#ffffff')
+    .text('\u2713', circleCx - 5, circleCy - 7);
+  doc.font('Helvetica').fontSize(9).fillColor('#185FA5')
+    .text('Amount paid', innerX, y + 50, { width: innerW, align: 'center' });
+  doc.font('Helvetica-Bold').fontSize(22).fillColor('#042C53')
+    .text(`Rs.${grandTotal.toFixed(0)}`, innerX, y + 62, { width: innerW, align: 'center' });
+
+  const subtotal = items.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
+  const totalDiscount = subtotal - grandTotal;
+  if (totalDiscount > 0.5) {
+    const savedText = `You saved Rs.${totalDiscount.toFixed(0)} on this bill`;
+    const savedW = doc.font('Helvetica').fontSize(9).widthOfString(savedText) + 20;
+    const savedX = innerX + (innerW - savedW) / 2;
+    doc.roundedRect(savedX, y + 88, savedW, 16, 8).fillColor('#ffffff').fill();
+    doc.font('Helvetica').fontSize(9).fillColor(GREEN_TEXT)
+      .text(savedText, savedX, y + 92, { width: savedW, align: 'center' });
+  }
+  y += boxH + 14;
+
+  // Customer + payment row
+  const custBoxH = 42;
+  doc.roundedRect(innerX, y, innerW, custBoxH, 10).fillColor(PEACH_BG).fill();
+  doc.font('Helvetica-Bold').fontSize(11).fillColor(PEACH_TEXT)
+    .text(customerName || 'Walk-in customer', innerX + 14, y + 9);
+  doc.font('Helvetica').fontSize(9).fillColor(PEACH_TEXT_SOFT)
+    .text(customerPhone || '-', innerX + 14, y + 24);
+
+  const modeLabel = paymentMode || '-';
+  const modeW = doc.font('Helvetica').fontSize(9).widthOfString(modeLabel) + 20;
+  doc.roundedRect(innerX + innerW - modeW - 14, y + 12, modeW, 18, 9).fillColor('#ffffff').fill();
+  doc.font('Helvetica').fontSize(9).fillColor('#712B13')
+    .text(modeLabel, innerX + innerW - modeW - 14, y + 17, { width: modeW, align: 'center' });
+  y += custBoxH + 14;
+
+  // Items
+  for (const item of items) {
+    const rowTop = y;
+    const imgSize = 34;
+
+    let imgBuf = null;
+    if (item.product_image) imgBuf = await fetchImageBuffer(item.product_image);
+    if (imgBuf) {
+      try {
+        doc.save();
+        doc.roundedRect(innerX, rowTop, imgSize, imgSize, 8).clip();
+        doc.image(imgBuf, innerX, rowTop, { width: imgSize, height: imgSize, fit: [imgSize, imgSize] });
+        doc.restore();
+      } catch (e) {
+        doc.roundedRect(innerX, rowTop, imgSize, imgSize, 8).fillColor('#F1EFE8').fill();
+      }
+    } else {
+      doc.roundedRect(innerX, rowTop, imgSize, imgSize, 8).fillColor('#F1EFE8').fill();
+    }
+
+    const textX = innerX + imgSize + 12;
+    const textW = innerW - imgSize - 12 - 80;
+
+    doc.font('Helvetica').fontSize(10.5).fillColor(INK)
+      .text(item.product_name, textX, rowTop, { width: textW });
+
+    const hasDiscount = item.discount && item.discount > 0.01;
+    const unitOriginal = item.selling_price;
+    let lineY = rowTop + 14;
+
+    if (hasDiscount) {
+      const unitDiscounted = unitOriginal - (item.discount / item.quantity);
+      const origStr = `Rs.${unitOriginal.toFixed(0)}`;
+      doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED).text(origStr, textX, lineY, { continued: true });
+      const strikeW = doc.widthOfString(origStr);
+      doc.moveTo(textX, lineY + 4.5).lineTo(textX + strikeW, lineY + 4.5).strokeColor(INK_MUTED).lineWidth(0.6).stroke();
+      doc.fillColor(GREEN_TEXT).text(`  Rs.${unitDiscounted.toFixed(0)} \u00b7 ${item.quantity} units`, { continued: false });
+      lineY += 13;
+      const pct = Math.round((item.discount / (unitOriginal * item.quantity)) * 100);
+      doc.font('Helvetica').fontSize(8.5).fillColor(GREEN_TEXT)
+        .text(`${pct}% off \u00b7 -Rs.${item.discount.toFixed(0)}`, textX, lineY);
+    } else {
+      doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED)
+        .text(`Rs.${unitOriginal.toFixed(0)} \u00b7 ${item.quantity} units`, textX, lineY);
+    }
+
+    doc.font('Helvetica-Bold').fontSize(11).fillColor(INK)
+      .text(`Rs.${item.total_amount.toFixed(0)}`, innerX + innerW - 80, rowTop + 2, { width: 80, align: 'right' });
+
+    const rowH = hasDiscount ? 48 : 34;
+    y = rowTop + rowH;
+    drawDashedDivider(doc, innerX, innerX + innerW, y);
+    y += 12;
+  }
+
+  y += 4;
+  doc.font('Helvetica').fontSize(10).fillColor(INK)
+    .text('Thank you for shopping with us!', innerX, y, { width: innerW, align: 'center' });
+  y += 15;
+  doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED)
+    .text('Visit again', innerX, y, { width: innerW, align: 'center' });
+  y += 18;
+
+  doc.moveTo(innerX, y).lineTo(innerX + innerW, y).strokeColor(BORDER).lineWidth(1).stroke();
+  y += 10;
+  doc.font('Helvetica').fontSize(8.5).fillColor(INK_MUTED)
+    .text(shopAddress || '', innerX, y, { width: innerW, align: 'center' });
+
+  doc.end();
+  return donePromise;
 }
 
 async function sendInvoiceEmail(toEmail, invoiceData, shopId) {
@@ -67,19 +192,21 @@ async function sendInvoiceEmail(toEmail, invoiceData, shopId) {
   }
 
   let shopName = 'Shop';
+  let shopAddress = '';
   try {
     const [rows] = await pool.query(
-      'SELECT shop_name FROM shop_info WHERE shop_id = ? LIMIT 1',
+      'SELECT shop_name, address FROM shop_info WHERE shop_id = ? LIMIT 1',
       [shopId]
     );
-    if (rows.length > 0 && rows[0].shop_name) {
-      shopName = rows[0].shop_name;
+    if (rows.length > 0) {
+      if (rows[0].shop_name) shopName = rows[0].shop_name;
+      if (rows[0].address) shopAddress = rows[0].address;
     }
   } catch (err) {
-    console.error('Failed to fetch shop_name for email:', err);
+    console.error('Failed to fetch shop_info for email:', err);
   }
 
-  const pdfBuffer = await buildInvoicePDF(invoiceData);
+  const pdfBuffer = await buildInvoicePDF({ ...invoiceData, shopName, shopAddress });
   const pdfBase64 = pdfBuffer.toString('base64');
 
   const { data, error } = await resend.emails.send({
@@ -99,7 +226,7 @@ async function sendInvoiceEmail(toEmail, invoiceData, shopId) {
     throw new Error(error.message || 'Resend send failed');
   }
 
-  console.log(`📧 Email sent for ${invoiceData.invoiceNo} -> ${toEmail}, id: ${data.id}`);
+  console.log(`Email sent for ${invoiceData.invoiceNo} -> ${toEmail}, id: ${data.id}`);
   return data;
 }
 
