@@ -825,49 +825,62 @@
         const toastEl = document.getElementById('queueToast');
         const badge = document.getElementById('invoiceTimerBadge');
         let wasMyTurn = false;
-        let turnEndsAt = null;
-        let isUnlimitedTurn = false;
-        let isMyTurn = false;
-
+let turnEndsAt = null;
+let isUnlimitedTurn = false;
+let isMyTurn = false;
+let myWaitSeconds = null;
+let myPending = 0;
         function showQueueToast(msg) {
           toastEl.textContent = msg;
           toastEl.classList.add('show');
           setTimeout(() => toastEl.classList.remove('show'), 3000);
         }
 
-        function formatTurnRemaining() {
-          if (isUnlimitedTurn) return 'Unlimited';
-          if (!turnEndsAt) return '-';
-          const msLeft = turnEndsAt.getTime() - Date.now();
-          if (msLeft <= 0) return '0:00';
-          const totalSec = Math.floor(msLeft / 1000);
-          const mm = Math.floor(totalSec / 60);
-          const ss = totalSec % 60;
-          return mm + ':' + String(ss).padStart(2, '0');
-        }
+        function formatSeconds(totalSec) {
+  if (totalSec <= 0) return '0:00';
+  const mm = Math.floor(totalSec / 60);
+  const ss = totalSec % 60;
+  return mm + ':' + String(ss).padStart(2, '0');
+}
 
-        function paintTimerBadge() {
-          if (!isMyTurn && !isUnlimitedTurn) {
-            badge.style.display = 'none';
-            return;
-          }
-          badge.style.display = 'inline-block';
-          badge.textContent = formatTurnRemaining();
-        }
+function formatTurnRemaining() {
+  if (isMyTurn) {
+    if (isUnlimitedTurn) return 'Unlimited';
+    if (!turnEndsAt) return '-';
+    const msLeft = turnEndsAt.getTime() - Date.now();
+    return formatSeconds(Math.floor(msLeft / 1000));
+  }
+  if (myPending > 0 && myWaitSeconds !== null) {
+    myWaitSeconds = Math.max(0, myWaitSeconds - 1);
+    return 'Wait ' + formatSeconds(myWaitSeconds);
+  }
+  return '-';
+}
 
+function paintTimerBadge() {
+  if (!isMyTurn && !isUnlimitedTurn && myPending <= 0) {
+    badge.style.display = 'none';
+    return;
+  }
+  badge.style.display = 'inline-block';
+  badge.textContent = formatTurnRemaining();
+}
         function poll() {
           fetch(`https://attendence-backend-c50y.onrender.com/api/queue/status/${data.shop_id}`)
             .then(res => res.json())
             .then(status => {
               isMyTurn = String(status.current_employee_id) === String(data.emp_id);
-              isUnlimitedTurn = !!status.is_unlimited;
-              turnEndsAt = status.turn_ends_at ? new Date(status.turn_ends_at) : null;
+isUnlimitedTurn = !!status.is_unlimited;
+turnEndsAt = status.turn_ends_at ? new Date(status.turn_ends_at) : null;
 
-              if (isMyTurn) {
-                tile.classList.add('pulsing');
-                const mine = (status.queue || []).find(q => String(q.emp_id) === String(data.emp_id));
-                const pending = mine ? mine.pending : 0;
-                sub.textContent = pending + ' to send';
+const mine = (status.queue || []).find(q => String(q.emp_id) === String(data.emp_id));
+myPending = mine ? mine.pending : 0;
+myWaitSeconds = mine && mine.wait_seconds != null ? mine.wait_seconds : null;
+
+if (isMyTurn) {
+  tile.classList.add('pulsing');
+  const pending = myPending;
+  sub.textContent = pending + ' to send';
                 if (!wasMyTurn) {
                   showQueueToast(`Your turn — ${pending} invoices to send`);
                 }
