@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
+const { sendInvoiceEmail } = require('./utils/mailer');
 
 router.get('/products', async (req, res) => {
   try {
@@ -129,7 +130,8 @@ router.get('/product/:barcode', async (req, res) => {
 // Saves a full cart as one sale (invoice). Inserts ONE sales row
 // per cart item PER BATCH consumed (FIFO across batches if a
 // single batch doesn't have enough stock), and deducts stock from
-// stock_live_status at the employee's location.
+// stock_live_status at the employee's location. Auto-sends an
+// invoice email if the customer has one on file (Feature 2).
 //
 // Body: {
 //   shop_id, location ('J1'|'J2'), sold_by (emp_id),
@@ -168,7 +170,6 @@ router.post('/checkout', async (req, res) => {
         throw new Error(`Invalid item: ${JSON.stringify(item)}`);
       }
 
-      // Lock and fetch batches for this barcode, oldest expiry first (FIFO)
       const [batches] = await conn.query(
         `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price,
                 ${availCol} AS available
@@ -235,11 +236,43 @@ router.post('/checkout', async (req, res) => {
       }
     }
 
+    const grandTotal = savedRows.reduce((sum, r) => sum + r.total_amount, 0);
+
+    // ---- Auto-send email if customer has one on file ----
+    let emailSent = false;
+    let hasEmail = false;
+    if (customer_mobile) {
+      const [custRows] = await conn.query(
+        `SELECT gmail FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
+        [customer_mobile, shopId]
+      );
+      if (custRows.length > 0 && custRows[0].gmail) {
+        hasEmail = true;
+        try {
+          const itemsHtml = savedRows.map(r =>
+            `<p>${r.product_name} x${r.quantity} - ₹${r.total_amount}</p>`
+          ).join('');
+          await sendInvoiceEmail(custRows[0].gmail, invoiceNo, itemsHtml, grandTotal);
+          await conn.query(`UPDATE sales SET email_status = 'sent' WHERE invoice_no = ?`, [invoiceNo]);
+          emailSent = true;
+        } catch (mailErr) {
+          console.error('Email send failed:', mailErr);
+          await conn.query(`UPDATE sales SET email_status = 'failed' WHERE invoice_no = ?`, [invoiceNo]);
+        }
+      }
+    }
+
     await conn.commit();
     conn.release();
 
-    const grandTotal = savedRows.reduce((sum, r) => sum + r.total_amount, 0);
-    res.json({ success: true, invoice_no: invoiceNo, items: savedRows, grand_total: grandTotal });
+    res.json({
+      success: true,
+      invoice_no: invoiceNo,
+      items: savedRows,
+      grand_total: grandTotal,
+      email_sent: emailSent,
+      has_email: hasEmail
+    });
   } catch (err) {
     await conn.rollback();
     conn.release();
@@ -247,4 +280,5 @@ router.post('/checkout', async (req, res) => {
     res.status(500).json({ error: err.message || 'Failed to save sale' });
   }
 });
+
 module.exports = router;
