@@ -9,7 +9,7 @@ const db = require('../db/pool');
 
 // ---------- CONFIG ----------
 const TICK_INTERVAL_MS = 5000;         // how often server checks turns
-const BASE_TURN_SECONDS = 60;          // 1 min minimum, always
+const BASE_TURN_SECONDS = 30;          // 1 min minimum, always
 const PER_EXTRA_INVOICE_SECONDS = 15;  // +15s per pending invoice beyond the first
 const EMERGENCY_REQUEST_TIMEOUT_SECONDS = 600; // 10 min for owner to respond to request
 
@@ -56,9 +56,8 @@ async function getShopEmployees(shop_id) {
 
 function calcTurnSeconds(pending) {
   if (pending <= 0) return 0;
-  return BASE_TURN_SECONDS + (pending - 1) * PER_EXTRA_INVOICE_SECONDS;
+  return BASE_TURN_SECONDS + pending * PER_EXTRA_INVOICE_SECONDS;
 }
-
 async function getEnrichedEmployees(shop_id) {
   const employees = await getShopEmployees(shop_id);
   const enriched = [];
