@@ -590,11 +590,13 @@ router.get("/today-shift", async (req, res) => {
       [emp_id]
     );
 
-    // 3. Today's midnight (IST)
+        // 3. Today's midnight (IST) — returned as full DATETIME (not DATE) so the
+    // driver's timezone:'+05:30' setting applies to it the same way it does
+    // to login_time/logout_time. Plain DATE values skip that conversion,
+    // which was the ~5.5hr skew causing wrong shift times on a fresh day.
     const [[{ today_midnight }]] = await pool.query(
-      `SELECT DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE) AS today_midnight`
+      `SELECT DATE_FORMAT(NOW() + INTERVAL '5:30' HOUR_MINUTE, '%Y-%m-%d 00:00:00') AS today_midnight`
     );
-
     let closedSeconds = 0;
     let firstLogin = null;
 
