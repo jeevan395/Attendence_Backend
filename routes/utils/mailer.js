@@ -3,6 +3,7 @@
 
 const { Resend } = require('resend');
 const PDFDocument = require('pdfkit');
+const pool = require('../db/pool');
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -16,10 +17,10 @@ function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, 
 
     // Header
     doc.rect(40, 40, 515, 60).fill('#e8f7ee');
-doc.roundedRect(50, 50, 40, 40, 8).fill('#0f7c39');
-doc.fillColor('#fff').fontSize(16).text('DP', 60, 62);
-doc.fillColor('#0f7c39').fontSize(18).text('Devi Paper Plates', 100, 58);
-doc.fontSize(10).text(`Invoice #${invoiceNo}  ·  ${new Date().toLocaleString('en-IN')}`, 100, 82);
+    doc.roundedRect(50, 50, 40, 40, 8).fill('#0f7c39');
+    doc.fillColor('#fff').fontSize(16).text('DP', 60, 62);
+    doc.fillColor('#0f7c39').fontSize(18).text('Devi Paper Plates', 100, 58);
+    doc.fontSize(10).text(`Invoice #${invoiceNo}  ·  ${new Date().toLocaleString('en-IN')}`, 100, 82);
     // Customer
     doc.fillColor('#000').fontSize(11).text(`Customer: ${customerName || 'Walk-in customer'}`, 40, 120);
     doc.text(`Phone: ${customerPhone || '-'}`, 40, 136);
@@ -57,7 +58,7 @@ doc.fontSize(10).text(`Invoice #${invoiceNo}  ·  ${new Date().toLocaleString('e
   });
 }
 
-async function sendInvoiceEmail(toEmail, invoiceData) {
+async function sendInvoiceEmail(toEmail, invoiceData, shopId) {
   if (!process.env.RESEND_API_KEY) {
     throw new Error('RESEND_API_KEY is missing/empty in env vars');
   }
@@ -65,13 +66,26 @@ async function sendInvoiceEmail(toEmail, invoiceData) {
     throw new Error('No recipient email provided');
   }
 
+  let shopName = 'Shop';
+  try {
+    const [rows] = await pool.query(
+      'SELECT shop_name FROM shop_info WHERE shop_id = ? LIMIT 1',
+      [shopId]
+    );
+    if (rows.length > 0 && rows[0].shop_name) {
+      shopName = rows[0].shop_name;
+    }
+  } catch (err) {
+    console.error('Failed to fetch shop_name for email:', err);
+  }
+
   const pdfBuffer = await buildInvoicePDF(invoiceData);
   const pdfBase64 = pdfBuffer.toString('base64');
 
   const { data, error } = await resend.emails.send({
-    from: 'onboarding@resend.dev',
+    from: `"${shopName}" <onboarding@resend.dev>`,
     to: toEmail,
-    subject: `Invoice ${invoiceData.invoiceNo} - Devi Paper Plates`,
+    subject: `Invoice ${invoiceData.invoiceNo} - ${shopName}`,
     html: `<p><b>Invoice: ${invoiceData.invoiceNo}</b></p><p>Please find your invoice attached.</p><p>Thank you for shopping with us! Visit again!</p>`,
     attachments: [
       {
