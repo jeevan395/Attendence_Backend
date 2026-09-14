@@ -443,17 +443,39 @@
     setTimeout(() => { b.className = 'confirm-banner ' + type; }, 1800);
   }
     function showSaleSuccessPopup(result){
-    const b = document.getElementById('confirmBanner');
-    b.textContent = '✓ Sale completed and saved to database';
-    b.className = 'confirm-banner show success';
-    setTimeout(() => {
-      b.className = 'confirm-banner success';
-      if (selectedCustomer && !result.has_email) {
-        showBanner('✕ Email not found for this customer', 'fail');
-      }
+  const b = document.getElementById('confirmBanner');
+  b.textContent = '✓ Sale completed and saved to database';
+  b.className = 'confirm-banner show success';
+  setTimeout(() => {
+    b.className = 'confirm-banner success';
+    if (selectedCustomer && result.has_email) {
+      pollEmailStatus(result.invoice_no, 0);
+    } else if (selectedCustomer && !result.has_email) {
+      showBanner('✕ Email not found for this customer', 'fail');
       startNewSale();
-    }, 3000);
-  }
+    } else {
+      startNewSale();
+    }
+  }, 2000);
+}
+
+function pollEmailStatus(invoiceNo, attempt){
+  if (attempt >= 6) { startNewSale(); return; } // ~9s max wait
+  fetch(`${API_BASE}/api/sales/email-status/${invoiceNo}?shop_id=${SHOP_ID}`)
+    .then(res => res.json())
+    .then(result => {
+      if (result.email_status === 'sent') {
+        showBanner('✓ Invoice emailed to customer', 'success');
+        startNewSale();
+      } else if (result.email_status === 'failed') {
+        showBanner('✕ Email failed to send', 'fail');
+        startNewSale();
+      } else {
+        setTimeout(() => pollEmailStatus(invoiceNo, attempt + 1), 1500);
+      }
+    })
+    .catch(() => startNewSale());
+}
 
   // ---------------- Load product catalog for name search ----------------
   function loadCatalog(){
