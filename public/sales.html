@@ -35,6 +35,9 @@
   .header h1 { font-family:'Manrope', sans-serif; font-weight:800; font-size:16px; margin:0; }
   .header .sub { font-size:11.5px; color:var(--ink-soft); margin-top:1px; }
   .loc-badge { margin-left:auto; background:var(--green-soft); color:var(--green-dark); font-size:11.5px; font-weight:700; padding:6px 10px; border-radius:8px; white-space:nowrap; }
+  .shift-strip-mini { background:var(--card); border-bottom:1px solid var(--line); padding:8px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:11.5px; }
+  .shift-strip-mini .ss-label { color:var(--ink-soft); }
+  .shift-strip-mini .ss-value { font-weight:700; color:var(--ink); }
 
   .layout { max-width: 1100px; margin: 0 auto; padding: 14px 14px 0; display:flex; flex-direction:column; gap:14px; }
 
@@ -259,6 +262,11 @@
   <div class="loc-badge" id="locBadge">Location: -</div>
 </div>
 
+<div class="shift-strip-mini">
+  <span class="ss-label">On shift since <span class="ss-value" id="shiftSinceMini">-</span></span>
+  <span class="ss-label">Today <span class="ss-value" id="shiftDurationMini">0h 0m</span></span>
+</div>
+
 <div class="layout" id="mainLayout">
   <div class="col-left">
 
@@ -433,6 +441,31 @@
   const LOCATION = (loginData.location || 'J1').toUpperCase();
   document.getElementById('empLine').textContent = loginData.emp_name + ' · ' + loginData.emp_id;
   document.getElementById('locBadge').textContent = 'Location: ' + LOCATION;
+
+  // ---------------- Shift timer (same source as employee-home.html) ----------------
+  (function shiftTimerMini(){
+    fetch(`${API_BASE}/api/stock/today-shift?emp_id=${loginData.emp_id}`)
+      .then(res => res.json())
+      .then(info => {
+        if (!info.first_login) return;
+        const firstLogin = new Date(info.first_login);
+        document.getElementById('shiftSinceMini').textContent = firstLogin.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+
+        const closedSeconds = info.closed_seconds || 0;
+        const openLoginTime = info.open_login_time ? new Date(info.open_login_time) : null;
+        function nowIST(){ return new Date(Date.now() + (5.5 * 60 * 60 * 1000)); }
+
+        function update(){
+          let totalSeconds = closedSeconds;
+          if (openLoginTime) totalSeconds += Math.max(0, Math.floor((nowIST() - openLoginTime) / 1000));
+          const totalMinutes = Math.floor(totalSeconds / 60);
+          document.getElementById('shiftDurationMini').textContent = Math.floor(totalMinutes / 60) + 'h ' + (totalMinutes % 60) + 'm';
+        }
+        update();
+        setInterval(update, 1000);
+      })
+      .catch(() => {});
+  })();
 
   // ---------------- State ----------------
   let cart = [];
