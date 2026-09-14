@@ -183,11 +183,11 @@ router.post('/checkout', async (req, res) => {
 
     await conn.beginTransaction();
 
-    for (const item of items) {
-      const { barcode, quantity, discount } = item;
+        for (const item of items) {
+      const { barcode, quantity, discount, discount_percent } = item;
       let remainingQty = Number(quantity);
       const itemDiscount = Number(discount) || 0;
-
+      const itemDiscountPct = Number(discount_percent) || 0;
       if (!barcode || !remainingQty || remainingQty <= 0) {
         throw new Error(`Invalid item: ${JSON.stringify(item)}`);
       }
@@ -225,14 +225,14 @@ router.post('/checkout', async (req, res) => {
         const totalAmount = (sellingPrice * takeQty) - sliceDiscount;
         const profit = ((sellingPrice - purchasePrice) * takeQty) - sliceDiscount;
 
-        await conn.query(
+                await conn.query(
           `INSERT INTO sales
             (invoice_no, sale_date, barcode, batch_no, split_side, product_name, quantity, units,
-             selling_price, purchase_price, discount, total_amount, profit, payment_mode,
+             selling_price, purchase_price, discount, discount_percent, total_amount, profit, payment_mode,
              sold_by, created_at, status, shop_id, customer_mobile)
-           VALUES (?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), 'Completed', ?, ?)`,
+           VALUES (?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), 'Completed', ?, ?)`,
           [invoiceNo, barcode, batch.batch_info, location, batch.product_name, takeQty,
-           batch.kgs_ltr || '', sellingPrice, purchasePrice, sliceDiscount, totalAmount, profit,
+           batch.kgs_ltr || '', sellingPrice, purchasePrice, sliceDiscount, itemDiscountPct, totalAmount, profit,
            payment_mode || null, sold_by, shopId, customer_mobile || null]
         );
 
