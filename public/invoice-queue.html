@@ -258,9 +258,6 @@
       }
 
       // ---------- 24hr auto-hide tracking (frontend only) ----------
-      // When both whatsapp delivered AND email resolved (sent/failed) for an
-      // invoice, we stamp the time. Once 24hrs pass since that stamp, the
-      // invoice is hidden from this list (still exists in the sales table).
       function getCompletedMap() {
         try { return JSON.parse(localStorage.getItem('invoiceCompletedAt') || '{}'); } catch (e) { return {}; }
       }
@@ -294,9 +291,6 @@
       }
 
       // ---------- Flag a customer's email as needing correction ----------
-      // Fire-and-forget: tells backend this customer's email bounced/failed
-      // so sales.html can show "email needs update" next time this mobile
-      // number is entered (Feature 4). Safe no-op if endpoint isn't wired yet.
       function flagEmailIssue(customerMobile) {
         if (!customerMobile) return;
         fetch(`${API_BASE}/api/queue/flag-email-issue`, {
@@ -306,13 +300,11 @@
         }).catch(() => {});
       }
 
-      // Age of an invoice since it was created, in ms
       function invoiceAgeMs(inv) {
         if (!inv.sale_date) return 0;
         return Date.now() - new Date(inv.sale_date).getTime();
       }
 
-      // Is this invoice "stuck" -> show delete icon
       function isStuck(inv) {
         if (inv.email_status === 'failed') return true;
         if (!inv.customer_mobile) return true;
@@ -321,14 +313,13 @@
       }
 
       let currentInvoices = [];
-      let flaggedForEmail = new Set(); // avoid flagging the same invoice twice per page load
+      let flaggedForEmail = new Set();
 
       function loadInvoices() {
         fetch(`${API_BASE}/api/queue/my-invoices/${loginData.emp_id}`)
           .then(res => res.json())
           .then(invoices => {
             currentInvoices = invoices || [];
-            // Auto-flag any newly-failed emails once
             currentInvoices.forEach(inv => {
               if (inv.email_status === 'failed' && inv.customer_mobile && !flaggedForEmail.has(inv.invoice_no)) {
                 flaggedForEmail.add(inv.invoice_no);
@@ -380,22 +371,20 @@
           const grayMode = inv.whatsapp_status === 'delivered';
           const stuck = isStuck(inv);
 
-          // WhatsApp status line (icon + text)
-          let waIcon, waClass, waText;
+          let waIcon, waClass;
           if (inv.whatsapp_status === 'delivered') {
-            waIcon = 'ti-circle-check'; waClass = 'status-sent'; waText = 'WhatsApp delivered';
+            waIcon = 'ti-circle-check'; waClass = 'status-sent';
           } else {
-            waIcon = 'ti-brand-whatsapp'; waClass = 'status-wa-pending'; waText = 'WhatsApp pending';
+            waIcon = 'ti-brand-whatsapp'; waClass = 'status-wa-pending';
           }
 
-          // Email status line (icon + text)
-          let emIcon, emClass, emText;
+          let emIcon, emClass;
           if (inv.email_status === 'sent') {
-            emIcon = 'ti-mail-check'; emClass = 'status-sent'; emText = 'Email sent';
+            emIcon = 'ti-mail-check'; emClass = 'status-sent';
           } else if (inv.email_status === 'failed') {
-            emIcon = 'ti-mail-x'; emClass = 'status-failed'; emText = 'Email failed';
+            emIcon = 'ti-mail-x'; emClass = 'status-failed';
           } else {
-            emIcon = 'ti-mail'; emClass = 'status-em-pending'; emText = 'Email pending';
+            emIcon = 'ti-mail'; emClass = 'status-em-pending';
           }
 
           return `
@@ -433,11 +422,36 @@
         showToast('Removed from list');
       }
 
+      // ---------- WhatsApp message (Excel-style full invoice text) ----------
+      function buildWhatsappMessage(inv) {
+        const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+        const lines = [];
+        lines.push('==============================');
+        lines.push('Invoice');
+        lines.push('==============================');
+        lines.push(`Customer : ${inv.customer_name || 'Walk-in customer'}`);
+        lines.push(`Date       : ${date}`);
+        lines.push(`Mobile    : ${inv.customer_mobile || '-'}`);
+        lines.push('');
+        (inv.items || []).forEach(item => {
+          lines.push(`${item.product_name} x${item.quantity} - ₹${item.total_amount}`);
+        });
+        lines.push('');
+        lines.push(`*Grand Total : ₹${inv.total_amount}*`);
+        lines.push('');
+        lines.push('Invoice PDF has been shared to your Email.');
+        lines.push('Thank you for shopping with us.');
+        lines.push('Visit Again!');
+        return lines.join('\n');
+      }
+
       function quickWhatsapp(invoiceNo, mobile) {
+        const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
         const cleanMobile = (mobile || '').replace(/\D/g, '');
+        const msg = inv ? buildWhatsappMessage(inv) : ('Your invoice #' + invoiceNo);
         const waUrl = cleanMobile
-          ? `https://wa.me/91${cleanMobile}?text=${encodeURIComponent('Your invoice #' + invoiceNo + ' from ' + (loginData.shop_name || 'our store'))}`
-          : `https://wa.me/?text=${encodeURIComponent('Your invoice #' + invoiceNo)}`;
+          ? `https://wa.me/91${cleanMobile}?text=${encodeURIComponent(msg)}`
+          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
         window.open(waUrl, '_blank');
         openSheet(invoiceNo);
       }
@@ -528,9 +542,11 @@
       }
 
       function sendWhatsappFromSheet(invoiceNo, mobile) {
+        const inv = currentInvoices.find(i => i.invoice_no === invoiceNo);
+        const msg = inv ? buildWhatsappMessage(inv) : ('Your invoice #' + invoiceNo);
         const waUrl = mobile
-          ? `https://wa.me/91${mobile}?text=${encodeURIComponent('Your invoice #' + invoiceNo + ' from ' + (loginData.shop_name || 'our store'))}`
-          : `https://wa.me/?text=${encodeURIComponent('Your invoice #' + invoiceNo)}`;
+          ? `https://wa.me/91${mobile}?text=${encodeURIComponent(msg)}`
+          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
         window.open(waUrl, '_blank');
         fetch(`${API_BASE}/api/queue/send-whatsapp`, {
           method: 'POST',
@@ -540,8 +556,6 @@
       }
 
       function markDelivered(invoiceNo) {
-        // Lock the checkbox immediately so it can't be toggled again while
-        // the request is in flight.
         const check = document.getElementById('waConfirmCheck');
         if (check) check.disabled = true;
 
