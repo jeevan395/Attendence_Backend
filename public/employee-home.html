@@ -172,6 +172,27 @@
     }
     .stock-search-wrap input:focus { outline: none; border-color: var(--green); }
 
+    /* ---- View icon on sale rows ---- */
+    .sale-view-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: none; background: var(--blue-bg); color: var(--blue-ink);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* ---- Sale detail sheet modal ---- */
+    .sale-sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(20,22,26,0.4); z-index: 400; align-items: flex-end; justify-content: center; }
+    .sale-sheet-overlay.open { display: flex; }
+    .sale-sheet-card { background: var(--card); width: 100%; max-width: 460px; border-radius: 18px 18px 0 0; max-height: 80vh; overflow-y: auto; }
+    .sale-sheet-close-row { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
+    .sale-sheet-close { width: 30px; height: 30px; border-radius: 9px; background: var(--bg); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .sale-sheet-head { background: var(--blue-bg); padding: 14px 20px; text-align: center; }
+    .sale-sheet-shop { font-size: 15px; font-weight: 700; color: var(--blue-ink); font-family: 'Manrope', sans-serif; margin: 0; }
+    .sale-sheet-body { padding: 16px 20px 24px; }
+    .sale-sheet-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 0.5px dashed var(--line); font-size: 13px; }
+    .sale-sheet-row span:first-child { color: var(--ink-soft); }
+    .sale-sheet-row span:last-child { font-weight: 600; }
+    .sale-sheet-total { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; margin-top: 6px; }
+    .sale-sheet-total-amt { font-size: 18px; font-weight: 800; color: var(--green-dark); font-family: 'Manrope', sans-serif; }
+
     /* ======================================================
        RESPONSIVE BREAKPOINTS
        Mobile  : < 640px   -> stacked, logout button in header
@@ -372,6 +393,29 @@
       </div>
     </div>
 
+    <!-- Sale detail view sheet (view icon on Today's sales rows) -->
+    <div class="sale-sheet-overlay" id="saleSheetOverlay">
+      <div class="sale-sheet-card">
+        <div class="sale-sheet-close-row">
+          <button class="sale-sheet-close" onclick="closeSaleSheet()" aria-label="Close">✕</button>
+        </div>
+        <div class="sale-sheet-head">
+          <p class="sale-sheet-shop">Sale details</p>
+        </div>
+        <div class="sale-sheet-body">
+          <div class="sale-sheet-row"><span>Product</span><span id="saleSheetProduct">-</span></div>
+          <div class="sale-sheet-row"><span>Quantity</span><span id="saleSheetQty">-</span></div>
+          <div class="sale-sheet-row"><span>Payment mode</span><span id="saleSheetPayment">-</span></div>
+          <div class="sale-sheet-row"><span>Batch no</span><span id="saleSheetBatch">-</span></div>
+          <div class="sale-sheet-row"><span>Time</span><span id="saleSheetTime">-</span></div>
+          <div class="sale-sheet-total">
+            <span>Total</span>
+            <span class="sale-sheet-total-amt" id="saleSheetTotal">₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script>
       // ---- Heartbeat: tell server we're still active, every 1 min ----
 (function heartbeat() {
@@ -458,6 +502,25 @@
           });
       })();
 
+      // ---------- Sale detail sheet (view icon) ----------
+      let todaysSalesRows = []; // populated by loadTodaysSales, referenced by index for the view icon
+
+      function openSaleSheet(idx) {
+        const r = todaysSalesRows[idx];
+        if (!r) return;
+        const time = new Date(r.dateTime).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        document.getElementById('saleSheetProduct').textContent = r.product || '-';
+        document.getElementById('saleSheetQty').textContent = r.quantity;
+        document.getElementById('saleSheetPayment').textContent = r.paymentMode || '-';
+        document.getElementById('saleSheetBatch').textContent = r.batchNo || '-';
+        document.getElementById('saleSheetTime').textContent = time;
+        document.getElementById('saleSheetTotal').textContent = '₹' + r.totalAmount;
+        document.getElementById('saleSheetOverlay').classList.add('open');
+      }
+      function closeSaleSheet() {
+        document.getElementById('saleSheetOverlay').classList.remove('open');
+      }
+
       // Load real "Today's sales" for employee's location
       (function loadTodaysSales() {
         let data = {};
@@ -479,6 +542,7 @@
           .then(result => {
             const list = document.getElementById('salesList');
             const rows = result.data || [];
+            todaysSalesRows = rows;
 
             const salesCount = rows.length;
             const totalCollected = rows.reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
@@ -497,7 +561,7 @@
               if (n.includes('plus') || n.includes('tablet') || n.includes('syrup') || n.includes('med')) return { bg: '#fff6ec', ink: '#d98a3d' };
               return { bg: '#e8f7ee', ink: '#0f7c39' };
             }
-            list.innerHTML = rows.map(r => {
+            list.innerHTML = rows.map((r, idx) => {
               const time = new Date(r.dateTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
               const th = pickTheme(r.product);
               const letter = (r.product || '?').trim().charAt(0).toUpperCase();
@@ -514,6 +578,9 @@
                       <span style="color:var(--ink-soft); font-size:10.5px;">Batch ${r.batchNo || '-'} · ${time}</span>
                     </div>
                   </div>
+                  <button class="sale-view-btn" onclick="openSaleSheet(${idx})" aria-label="View sale">
+                    <i class="ti ti-eye"></i>
+                  </button>
                   <p style="font-size:17px; font-weight:800; margin:0; color:#0f7c39; white-space:nowrap; font-family:'Manrope',sans-serif;">₹${r.totalAmount}</p>
                 </div>
               `;
