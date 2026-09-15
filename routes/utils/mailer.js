@@ -5,10 +5,8 @@ const brevo = require('@getbrevo/brevo');
 const PDFDocument = require('pdfkit');
 const pool = require('../../db/pool');
 
-const defaultClient = brevo.ApiClient.instance;
-const apiKey = defaultClient.authentications['apiKey'];
-apiKey.apiKey = process.env.BREVO_API_KEY;
 const brevoClient = new brevo.TransactionalEmailsApi();
+brevoClient.authentications.apiKey.apiKey = process.env.BREVO_API_KEY;
 
 const SENDER_EMAIL = 'jeevan2004dj@gmail.com';
 
