@@ -1,14 +1,14 @@
 // utils/mailer.js
 // Generates a PDF invoice (approved design) and sends it via Brevo (HTTPS API)
 
-const SibApiV3Sdk = require('sib-api-v3-sdk');
+const brevo = require('@getbrevo/brevo');
 const PDFDocument = require('pdfkit');
 const pool = require('../../db/pool');
 
-const defaultClient = SibApiV3Sdk.ApiClient.instance;
-const apiKey = defaultClient.authentications['api-key'];
+const defaultClient = brevo.ApiClient.instance;
+const apiKey = defaultClient.authentications['apiKey'];
 apiKey.apiKey = process.env.BREVO_API_KEY;
-const brevoClient = new SibApiV3Sdk.TransactionalEmailsApi();
+const brevoClient = new brevo.TransactionalEmailsApi();
 
 const SENDER_EMAIL = 'jeevan2004dj@gmail.com';
 
@@ -208,7 +208,7 @@ async function sendInvoiceEmail(toEmail, invoiceData, shopId) {
 
   const pdfBuffer = await buildInvoicePDF({ ...invoiceData, shopName, shopAddress });
 
-  const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+  const sendSmtpEmail = new brevo.SendSmtpEmail();
   sendSmtpEmail.sender = { name: shopName, email: SENDER_EMAIL };
   sendSmtpEmail.to = [{ email: toEmail }];
   sendSmtpEmail.subject = `Invoice ${invoiceData.invoiceNo} - ${shopName}`;
