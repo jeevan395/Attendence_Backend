@@ -106,7 +106,18 @@ router.get('/', async (req, res) => {
         row.lastLogout = null;
       }
     });
-    res.json({ data: formatted });
+    const minHours = req.query.min_hours ? parseFloat(req.query.min_hours) : null;
+const maxHours = req.query.max_hours ? parseFloat(req.query.max_hours) : null;
+
+let filtered = formatted;
+if (minHours !== null) {
+  filtered = filtered.filter(r => (r.totalSeconds / 3600) >= minHours);
+}
+if (maxHours !== null) {
+  filtered = filtered.filter(r => (r.totalSeconds / 3600) <= maxHours);
+}
+
+res.json({ data: filtered });
   } catch (err) {
     console.error('Error in /api/summary:', err);
     res.status(500).json({ error: 'Failed to fetch summary data' });
