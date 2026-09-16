@@ -68,8 +68,11 @@
     .field input { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); font-family: inherit; font-size: 12.5px; color: var(--ink); background: var(--bg); }
     .field input:focus { outline: none; border-color: var(--green); }
 
-    .apply-btn { width: 100%; background: var(--green); color: #fff; border: none; padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; margin-top: 6px; margin-bottom: 4px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 6px; margin-bottom: 4px; }
+    .apply-btn { flex: 1; background: var(--green); color: #fff; border: none; padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
     .apply-btn:active { background: var(--green-dark); }
+    .clear-btn { flex: 1; background: var(--bg); color: var(--ink-soft); border: 1px solid var(--line); padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
+    .clear-btn:active { background: #eceeec; }
 
     .results-count { font-size: 11.5px; color: var(--ink-soft); font-weight: 500; }
 
@@ -156,7 +159,10 @@
           </div>
         </div>
 
-        <button class="apply-btn" onclick="loadAttendance()">Apply filters</button>
+        <div class="btn-row">
+          <button class="apply-btn" onclick="loadAttendance()">Apply filters</button>
+          <button class="clear-btn" onclick="clearFilters()">Clear filters</button>
+        </div>
       </div>
 
       <div class="card">
@@ -237,6 +243,15 @@
           .catch(() => {
             document.getElementById('statHours').textContent = '-';
           });
+      }
+
+      // ---------------- Clear filters ----------------
+      function clearFilters() {
+        document.getElementById('fFrom').value = '';
+        document.getElementById('fTo').value = '';
+        document.getElementById('fMinHours').value = '';
+        document.getElementById('fMaxHours').value = '';
+        loadAttendance();
       }
 
       // ---------------- Attendance list (with filters) ----------------
