@@ -112,6 +112,8 @@
     .act-green .action-label, .act-green .action-sub { color: var(--green-dark); }
     .act-orange { background: var(--orange-bg); }
     .act-orange .action-label, .act-orange .action-sub { color: var(--orange-ink); }
+      .act-purple { background: #f3f0ff; }
+.act-purple .action-label { color: #6b4fd8; }
     .action-tile.pulsing { animation: tilePulse 1.1s ease-in-out infinite; }
     @keyframes tilePulse {
       0%,100% { box-shadow: 0 0 0 0 rgba(217,138,61,0.45); }
@@ -342,7 +344,14 @@
                 <p class="action-label">Send Invoices</p>
                 <p class="action-sub" id="sendInvoicesSub">Not your turn</p>
               </button>
-
+                <button class="action-tile act-purple" onclick="location.href='employee-stats.html'">
+  <div class="action-icon">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6b4fd8" stroke-width="2">
+      <path d="M3 3v18h18" /><path d="M7 15l3-3 3 3 5-6" />
+    </svg>
+  </div>
+  <p class="action-label">My Stats</p>
+</button>
             </div>
           </div>
 
