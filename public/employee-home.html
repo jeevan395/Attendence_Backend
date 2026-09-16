@@ -425,7 +425,6 @@
   if (!data.emp_id) return;
 
   function sendPing() {
-    if (document.visibilityState !== 'visible') return;
     fetch('https://attendence-backend-c50y.onrender.com/api/heartbeat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
