@@ -301,5 +301,142 @@ router.get('/email-status/:invoice_no', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch email status' });
   }
 });
+// ============================================================
+// Add this route into your existing routes/sales.js
+// (paste it above the line: module.exports = router;)
+// ============================================================
 
+router.get('/analytics', async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    const { from, to, emp_id } = req.query;
+
+    // ---- Shared WHERE clause, reused by every query below ----
+    // Every query in this route starts from this SAME filter, so shop_id
+    // (and date/staff filters, if given) apply identically everywhere —
+    // no query can accidentally skip the shop scoping.
+    let where = ' WHERE shop_id = ? ';
+    const baseParams = [shopId];
+
+    if (from) { where += ' AND created_at >= ? '; baseParams.push(`${from} 00:00:00`); }
+    if (to)   { where += ' AND created_at <= ? '; baseParams.push(`${to} 23:59:59`); }
+    if (emp_id) {
+      const ids = emp_id.split(',').map(s => s.trim()).filter(Boolean);
+      where += ` AND sold_by IN (${ids.map(() => '?').join(',')}) `;
+      baseParams.push(...ids);
+    }
+
+    // ---- 1. Summary cards: revenue, orders, items sold, profit ----
+    const [summaryRows] = await pool.query(
+      `SELECT
+         COUNT(DISTINCT invoice_no) AS orders,
+         COALESCE(SUM(total_amount), 0) AS revenue,
+         COALESCE(SUM(quantity), 0) AS itemsSold,
+         COALESCE(SUM(profit), 0) AS profit
+       FROM sales ${where}`,
+      baseParams
+    );
+    const s = summaryRows[0];
+    const revenue = Number(s.revenue);
+    const profit = Number(s.profit);
+    const marginPct = revenue > 0 ? Math.round((profit / revenue) * 1000) / 10 : 0;
+
+    // ---- 2. Revenue trend (by day) ----
+    const [trendRows] = await pool.query(
+      `SELECT DATE(created_at) AS day, SUM(total_amount) AS revenue
+       FROM sales ${where}
+       GROUP BY DATE(created_at)
+       ORDER BY day ASC`,
+      baseParams
+    );
+
+    // ---- 3. Payment method breakdown ----
+    const [paymentRows] = await pool.query(
+      `SELECT payment_mode, SUM(total_amount) AS amount
+       FROM sales ${where}
+       GROUP BY payment_mode`,
+      baseParams
+    );
+
+    // ---- 4. Top 5 products by quantity sold ----
+    const [topProducts] = await pool.query(
+      `SELECT product_name, SUM(quantity) AS qty
+       FROM sales ${where}
+       GROUP BY product_name
+       ORDER BY qty DESC
+       LIMIT 5`,
+      baseParams
+    );
+
+    // ---- 5. Bottom 5 products by quantity sold ----
+    const [bottomProducts] = await pool.query(
+      `SELECT product_name, SUM(quantity) AS qty
+       FROM sales ${where}
+       GROUP BY product_name
+       ORDER BY qty ASC
+       LIMIT 5`,
+      baseParams
+    );
+
+    // ---- 6. Sales by staff (by quantity) ----
+    const [staffSales] = await pool.query(
+      `SELECT sold_by, SUM(quantity) AS qty
+       FROM sales ${where}
+       GROUP BY sold_by
+       ORDER BY qty DESC`,
+      baseParams
+    );
+
+    // ---- 7. Recent transactions ----
+    const [recentTx] = await pool.query(
+      `SELECT product_name, quantity, total_amount, sold_by, created_at
+       FROM sales ${where}
+       ORDER BY created_at DESC
+       LIMIT 10`,
+      baseParams
+    );
+
+    res.json({
+      data: {
+        summary: {
+          revenue,
+          orders: Number(s.orders),
+          itemsSold: Number(s.itemsSold),
+          profit,
+          marginPct
+        },
+        revenueTrend: trendRows.map(r => ({
+          day: r.day,
+          revenue: Number(r.revenue)
+        })),
+        paymentBreakdown: paymentRows.map(r => ({
+          mode: r.payment_mode || 'Unknown',
+          amount: Number(r.amount)
+        })),
+        topProducts: topProducts.map(r => ({
+          product: r.product_name,
+          qty: Number(r.qty)
+        })),
+        bottomProducts: bottomProducts.map(r => ({
+          product: r.product_name,
+          qty: Number(r.qty)
+        })),
+        staffSales: staffSales.map(r => ({
+          empId: r.sold_by,
+          qty: Number(r.qty)
+        })),
+        recentTransactions: recentTx.map(r => ({
+          product: r.product_name,
+          quantity: Number(r.quantity),
+          amount: Number(r.total_amount),
+          soldBy: r.sold_by,
+          createdAt: r.created_at
+        }))
+      }
+    });
+  } catch (err) {
+    console.error('Error in GET /api/sales/analytics:', err);
+    res.status(500).json({ error: 'Failed to fetch sales analytics' });
+  }
+});
 module.exports = router;
