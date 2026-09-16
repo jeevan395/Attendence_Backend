@@ -178,6 +178,7 @@
       if (!loginData.emp_id) { window.location.href = 'index.html'; }
 
       const EMP_ID = loginData.emp_id;
+      const SHOP_ID = loginData.shop_id;
       document.getElementById('empLine').textContent = (loginData.emp_name || '') + ' · ' + EMP_ID;
 
       let currentMode = 'today';
@@ -199,7 +200,7 @@
 
       // ---------------- Sales + hours summary cards ----------------
       function loadSalesStats() {
-        let url = `${API_BASE}/api/sales?emp_id=${EMP_ID}`;
+        let url = `${API_BASE}/api/sales?emp_id=${EMP_ID}&shop_id=${SHOP_ID}`;
         if (currentMode === 'today') {
           const todayStr = fmtDate(new Date(Date.now() + (5.5 * 60 * 60 * 1000)));
           url += `&from=${todayStr}&to=${todayStr}`;
@@ -223,7 +224,7 @@
           });
 
         // Hours worked summary — uses /api/summary the same way, no extra filters
-        let sumUrl = `${API_BASE}/api/summary?scope=${currentMode === 'today' ? 'today' : 'all'}&emp_id=${EMP_ID}`;
+        let sumUrl = `${API_BASE}/api/summary?scope=${currentMode === 'today' ? 'today' : 'all'}&emp_id=${EMP_ID}&shop_id=${SHOP_ID}`;
         fetch(sumUrl)
           .then(res => res.json())
           .then(result => {
@@ -243,7 +244,7 @@
         const list = document.getElementById('attList');
         list.innerHTML = '<p class="loading-note">Loading...</p>';
 
-        const params = [`emp_id=${EMP_ID}`];
+        const params = [`emp_id=${EMP_ID}`, `shop_id=${SHOP_ID}`];
         params.push(`scope=${currentMode === 'today' ? 'today' : 'all'}`);
 
         if (currentMode === 'all') {
