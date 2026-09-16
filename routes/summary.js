@@ -61,10 +61,14 @@ router.get('/', async (req, res) => {
       let sql = 'SELECT * FROM emp_login_logout_all WHERE `Date` = ?';
       const params = [todayDMY];
       if (empId) {
-  const ids = empId.split(',').map(s => s.trim()).filter(Boolean);
-  sql += ` AND \`EMP ID\` IN (${ids.map(()=>'?').join(',')})`;
-  params.push(...ids);
-}
+        const ids = empId.split(',').map(s => s.trim()).filter(Boolean);
+        sql += ` AND \`EMP ID\` IN (${ids.map(()=>'?').join(',')})`;
+        params.push(...ids);
+      }
+      if (req.query.shop_id) {
+        sql += ' AND `Shop ID` = ?';
+        params.push(req.query.shop_id.toUpperCase());
+      }
       const [result] = await pool.query(sql, params);
       rows = result;
     } else {
@@ -76,8 +80,11 @@ router.get('/', async (req, res) => {
         conditions.push(`\`EMP ID\` IN (${ids.map(()=>'?').join(',')})`);
         params.push(...ids);
       }
+      if (req.query.shop_id) {
+        conditions.push('`Shop ID` = ?');
+        params.push(req.query.shop_id.toUpperCase());
+      }
       if (from) {
-        const [y,m,d] = from.split('-');
         conditions.push('STR_TO_DATE(`Date`, "%d-%m-%Y") >= STR_TO_DATE(?, "%Y-%m-%d")');
         params.push(from);
       }
@@ -92,7 +99,7 @@ router.get('/', async (req, res) => {
 
     const formatted = rows.map(formatRow);
 
-        // Cross-check with sessions table for real-time active status
+    // Cross-check with sessions table for real-time active status
     const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const todayISO = istNow.toISOString().slice(0, 10);
     const [activeSessions] = await pool.query(
@@ -106,18 +113,19 @@ router.get('/', async (req, res) => {
         row.lastLogout = null;
       }
     });
+
     const minHours = req.query.min_hours ? parseFloat(req.query.min_hours) : null;
-const maxHours = req.query.max_hours ? parseFloat(req.query.max_hours) : null;
+    const maxHours = req.query.max_hours ? parseFloat(req.query.max_hours) : null;
 
-let filtered = formatted;
-if (minHours !== null) {
-  filtered = filtered.filter(r => (r.totalSeconds / 3600) >= minHours);
-}
-if (maxHours !== null) {
-  filtered = filtered.filter(r => (r.totalSeconds / 3600) <= maxHours);
-}
+    let filtered = formatted;
+    if (minHours !== null) {
+      filtered = filtered.filter(r => (r.totalSeconds / 3600) >= minHours);
+    }
+    if (maxHours !== null) {
+      filtered = filtered.filter(r => (r.totalSeconds / 3600) <= maxHours);
+    }
 
-res.json({ data: filtered });
+    res.json({ data: filtered });
   } catch (err) {
     console.error('Error in /api/summary:', err);
     res.status(500).json({ error: 'Failed to fetch summary data' });
