@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #0f7c39;
+      --green-soft: #e8f7ee;
+      --bg: #f5f6f5;
+      --card: #ffffff;
+      --ink: #14161a;
+      --ink-soft: #6b7280;
+      --ink-faint: #98a2b3;
+      --line: #eceeec;
+      --red-ink: #d9605f;
+
+      --blue-bg: #eef4ff;
+      --blue-ink: #3b6fd9;
+      --orange-bg: #fff6ec;
+      --orange-ink: #d98a3d;
+      --purple-bg: #f3f0ff;
+      --purple-ink: #6b4fd8;
+
+      --content-max: 1100px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); padding-bottom: 40px; }
+
+    .header { background: var(--card); padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+    .back-btn { width: 36px; height: 36px; border-radius: 10px; background: var(--green-soft); color: var(--green-dark); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .header h1 { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; margin: 0; }
+    .header .sub { font-size: 11.5px; color: var(--ink-soft); margin-top: 1px; }
+
+    .layout { max-width: var(--content-max); margin: 0 auto; padding: 16px 14px 0; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .card-title { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14.5px; margin: 0 0 10px; color: var(--ink); }
+
+    /* Filters */
+    .quick-row { display: flex; gap: 8px; margin-bottom: 10px; overflow-x: auto; }
+    .quick-btn { flex-shrink: 0; padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; color: var(--ink-soft); }
+    .quick-btn.active { background: var(--green-soft); color: var(--green-dark); border-color: var(--green-soft); }
+
+    .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .filter-grid.hidden { display: none; }
+    .field label { font-size: 10.5px; color: var(--ink-soft); font-weight: 600; display: block; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); font-family: inherit; font-size: 12.5px; color: var(--ink); background: var(--bg); }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--green); }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 6px; }
+    .apply-btn { flex: 1; background: var(--green); color: #fff; border: none; padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
+    .apply-btn:active { background: var(--green-dark); }
+    .clear-btn { flex: 1; background: var(--bg); color: var(--ink-soft); border: 1px solid var(--line); padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
+    .clear-btn:active { background: #eceeec; }
+
+    /* KPI cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 14px; }
+    .kpi-box { border-radius: 13px; padding: 12px 10px; }
+    .kpi-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 19px; margin: 0; }
+    .kpi-label { font-size: 10.5px; font-weight: 600; margin: 4px 0 0; }
+    .kpi-sub { font-size: 10px; font-weight: 500; margin: 3px 0 0; opacity: 0.85; }
+    .kpi-orange { background: var(--orange-bg); }
+    .kpi-orange .kpi-value, .kpi-orange .kpi-label, .kpi-orange .kpi-sub { color: var(--orange-ink); }
+    .kpi-green { background: var(--green-soft); }
+    .kpi-green .kpi-value, .kpi-green .kpi-label, .kpi-green .kpi-sub { color: var(--green-dark); }
+    .kpi-blue { background: var(--blue-bg); }
+    .kpi-blue .kpi-value, .kpi-blue .kpi-label, .kpi-blue .kpi-sub { color: var(--blue-ink); }
+    .kpi-purple { background: var(--purple-bg); }
+    .kpi-purple .kpi-value, .kpi-purple .kpi-label, .kpi-purple .kpi-sub { color: var(--purple-ink); }
+
+    /* Revenue trend bars */
+    .trend-chart { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 10px; }
+    .trend-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .trend-bar { width: 100%; max-width: 34px; background: var(--blue-ink); border-radius: 5px 5px 0 0; min-height: 3px; }
+    .trend-label { font-size: 9.5px; color: var(--ink-faint); margin-top: 5px; white-space: nowrap; }
+    .trend-empty { text-align: center; color: var(--ink-soft); font-size: 12.5px; padding: 24px 0; }
+
+    /* Payment breakdown */
+    .pay-row { margin-bottom: 12px; }
+    .pay-row:last-child { margin-bottom: 0; }
+    .pay-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .pay-top .pay-name { color: var(--ink); }
+    .pay-top .pay-pct { font-weight: 700; color: var(--ink); }
+    .pay-track { background: var(--bg); border-radius: 4px; height: 7px; overflow: hidden; }
+    .pay-fill { height: 7px; border-radius: 4px; }
+
+    /* Ranked tables */
+    table.rank-table { width: 100%; font-size: 12.5px; border-collapse: collapse; }
+    table.rank-table td { padding: 6px 0; }
+    table.rank-table td:first-child { color: var(--ink-soft); }
+    table.rank-table td:last-child { text-align: right; font-weight: 700; color: var(--ink); }
+    table.rank-table tr { border-bottom: 1px solid var(--line); }
+    table.rank-table tr:last-child { border-bottom: none; }
+    .rank-empty { font-size: 12.5px; color: var(--ink-soft); text-align: center; padding: 14px 0; }
+
+    /* Recent transactions */
+    .tx-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); gap: 10px; }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-left p:first-child { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+    .tx-left p:last-child { margin: 2px 0 0; font-size: 11px; color: var(--ink-soft); }
+    .tx-amt { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+    .loading-note { font-size: 12.5px; color: var(--ink-soft); text-align: center; padding: 20px 0; }
+    .error-note { font-size: 12.5px; color: var(--red-ink); text-align: center; padding: 20px 0; }
+
+    /* Scroll to top */
+    .top-btn { position: fixed; bottom: 22px; right: 18px; width: 42px; height: 42px; border-radius: 50%; background: var(--green); color: #fff; border: none; display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); z-index: 50; }
+    .top-btn.show { display: flex; }
+
+    /* Desktop layout */
+    @media (min-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+      .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .filter-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    </style>
+  </head>
+
+  <body>
+
+    <div class="header">
+      <button class="back-btn" onclick="location.href='owner-home.html'" aria-label="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div>
+        <h1>Sales</h1>
+        <p class="sub" id="shopLine">-</p>
+      </div>
+    </div>
+
+    <div class="layout" id="pageTop">
+
+      <div class="card">
+        <p class="card-title">Filters</p>
+
+        <div class="quick-row" id="quickRow">
+          <button class="quick-btn active" data-range="today">Today</button>
+          <button class="quick-btn" data-range="week">This week</button>
+          <button class="quick-btn" data-range="month">This month</button>
+          <button class="quick-btn" data-range="custom">Custom</button>
+        </div>
+
+        <div class="filter-grid hidden" id="customDateGrid">
+          <div class="field">
+            <label for="fFrom">From date</label>
+            <input type="date" id="fFrom">
+          </div>
+          <div class="field">
+            <label for="fTo">To date</label>
+            <input type="date" id="fTo">
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="field">
+            <label for="fStaff">Staff</label>
+            <select id="fStaff">
+              <option value="">All staff</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="apply-btn" onclick="applyFilters()">Apply filters</button>
+          <button class="clear-btn" onclick="clearFilters()">Clear filters</button>
+        </div>
+      </div>
+
+      <div id="kpiSection">
+        <div class="kpi-grid">
+          <div class="kpi-box kpi-orange">
+            <p class="kpi-value" id="kpiRevenue">-</p>
+            <p class="kpi-label">Revenue</p>
+          </div>
+          <div class="kpi-box kpi-green">
+            <p class="kpi-value" id="kpiOrders">-</p>
+            <p class="kpi-label">Orders</p>
+            <p class="kpi-sub" id="kpiAvgOrder">-</p>
+          </div>
+          <div class="kpi-box kpi-blue">
+            <p class="kpi-value" id="kpiItems">-</p>
+            <p class="kpi-label">Items sold</p>
+          </div>
+          <div class="kpi-box kpi-purple">
+            <p class="kpi-value" id="kpiMargin">-</p>
+            <p class="kpi-label">Margin</p>
+            <p class="kpi-sub" id="kpiProfit">-</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <p class="card-title">Revenue trend</p>
+          <div id="trendChart"><p class="loading-note">Loading...</p></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Payment methods</p>
+          <div id="paymentBreakdown"><p class="loading-note">Loading...</p></div>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div class="card">
+          <p class="card-title">Top 5 products</p>
+          <div id="topProducts"><p class="loading-note">Loading...</p></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Bottom 5 products</p>
+          <div id="bottomProducts"><p class="loading-note">Loading...</p></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Sales by staff</p>
+          <div id="staffSales"><p class="loading-note">Loading...</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="card-title">Recent transactions</p>
+        <div id="recentTx"><p class="loading-note">Loading...</p></div>
+      </div>
+
+    </div>
+
+    <button class="top-btn" id="topBtn" onclick="scrollToTop()" aria-label="Scroll to top">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 15l-6-6-6 6"/></svg>
+    </button>
+
+    <script>
+      const API_BASE = 'https://attendence-backend-c50y.onrender.com';
+      let loginData = {};
+      try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+      if (!loginData.emp_id) { window.location.href = 'index.html'; }
+
+      const SHOP_ID = loginData.shop_id;
+      document.getElementById('shopLine').textContent = (loginData.shop_name || SHOP_ID || '-');
+
+      let currentRange = 'today';
+      let customFrom = '';
+      let customTo = '';
+      let selectedStaff = '';
+      let staffListPopulated = false;
+
+      function fmtDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function nowIST() { return new Date(Date.now() + (5.5 * 60 * 60 * 1000)); }
+
+      function computeRangeDates(range) {
+        const today = nowIST();
+        if (range === 'today') {
+          const t = fmtDate(today);
+          return { from: t, to: t };
+        }
+        if (range === 'week') {
+          const from = new Date(today);
+          from.setDate(from.getDate() - 6);
+          return { from: fmtDate(from), to: fmtDate(today) };
+        }
+        if (range === 'month') {
+          const from = new Date(today.getFullYear(), today.getMonth(), 1);
+          return { from: fmtDate(from), to: fmtDate(today) };
+        }
+        return { from: customFrom, to: customTo };
+      }
+
+      // ---------------- Quick range buttons ----------------
+      document.getElementById('quickRow').addEventListener('click', (e) => {
+        const btn = e.target.closest('.quick-btn');
+        if (!btn) return;
+        document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentRange = btn.dataset.range;
+
+        const customGrid = document.getElementById('customDateGrid');
+        if (currentRange === 'custom') {
+          customGrid.classList.remove('hidden');
+          return; // wait for Apply filters
+        }
+        customGrid.classList.add('hidden');
+        loadAnalytics();
+      });
+
+      function applyFilters() {
+        if (currentRange === 'custom') {
+          customFrom = document.getElementById('fFrom').value;
+          customTo = document.getElementById('fTo').value;
+          if (!customFrom || !customTo) {
+            alert('Pick both From and To dates.');
+            return;
+          }
+        }
+        selectedStaff = document.getElementById('fStaff').value;
+        loadAnalytics();
+      }
+
+      function clearFilters() {
+        currentRange = 'today';
+        customFrom = '';
+        customTo = '';
+        selectedStaff = '';
+        document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector('.quick-btn[data-range="today"]').classList.add('active');
+        document.getElementById('customDateGrid').classList.add('hidden');
+        document.getElementById('fFrom').value = '';
+        document.getElementById('fTo').value = '';
+        document.getElementById('fStaff').value = '';
+        loadAnalytics();
+      }
+
+      // ---------------- Load + render ----------------
+      function loadAnalytics() {
+        const { from, to } = computeRangeDates(currentRange);
+        const params = [`shop_id=${SHOP_ID}`];
+        if (from) params.push(`from=${from}`);
+        if (to) params.push(`to=${to}`);
+        if (selectedStaff) params.push(`emp_id=${selectedStaff}`);
+
+        setLoadingState();
+
+        fetch(`${API_BASE}/api/sales/analytics?${params.join('&')}`)
+          .then(res => res.json())
+          .then(result => {
+            if (result.error) { setErrorState(); return; }
+            renderAll(result.data);
+          })
+          .catch(() => setErrorState());
+      }
+
+      function setLoadingState() {
+        ['trendChart','paymentBreakdown','topProducts','bottomProducts','staffSales','recentTx'].forEach(id => {
+          document.getElementById(id).innerHTML = '<p class="loading-note">Loading...</p>';
+        });
+      }
+
+      function setErrorState() {
+        ['trendChart','paymentBreakdown','topProducts','bottomProducts','staffSales','recentTx'].forEach(id => {
+          document.getElementById(id).innerHTML = '<p class="error-note">Failed to load data.</p>';
+        });
+      }
+
+      function renderAll(data) {
+        renderKpis(data.summary);
+        renderTrend(data.revenueTrend);
+        renderPayments(data.paymentBreakdown);
+        renderRankTable('topProducts', data.topProducts, 'product', 'qty');
+        renderRankTable('bottomProducts', data.bottomProducts, 'product', 'qty');
+        renderRankTable('staffSales', data.staffSales, 'empId', 'qty', ' units');
+        renderRecentTx(data.recentTransactions);
+        populateStaffDropdown(data.staffSales);
+      }
+
+      function renderKpis(summary) {
+        document.getElementById('kpiRevenue').textContent = '₹' + Math.round(summary.revenue).toLocaleString('en-IN');
+        document.getElementById('kpiOrders').textContent = summary.orders;
+        const avg = summary.orders > 0 ? Math.round(summary.revenue / summary.orders) : 0;
+        document.getElementById('kpiAvgOrder').textContent = 'Avg ₹' + avg.toLocaleString('en-IN');
+        document.getElementById('kpiItems').textContent = summary.itemsSold.toLocaleString('en-IN');
+        document.getElementById('kpiMargin').textContent = summary.marginPct + '%';
+        document.getElementById('kpiProfit').textContent = '₹' + Math.round(summary.profit).toLocaleString('en-IN') + ' profit';
+      }
+
+      function renderTrend(trend) {
+        const el = document.getElementById('trendChart');
+        if (!trend || trend.length === 0) {
+          el.innerHTML = '<p class="trend-empty">No sales in this period.</p>';
+          return;
+        }
+        const max = Math.max(...trend.map(t => t.revenue), 1);
+        el.innerHTML = `<div class="trend-chart">` + trend.map(t => {
+          const pct = Math.max(3, Math.round((t.revenue / max) * 100));
+          const label = new Date(t.day).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+          return `
+            <div class="trend-bar-wrap">
+              <div class="trend-bar" style="height:${pct}%;" title="₹${Math.round(t.revenue)}"></div>
+              <div class="trend-label">${label}</div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+      }
+
+      const PAY_COLORS = { Cash: '#16a34a', UPI: '#3b6fd9', Card: '#d98a3d', Due: '#d9605f', Unknown: '#98a2b3' };
+
+      function renderPayments(rows) {
+        const el = document.getElementById('paymentBreakdown');
+        if (!rows || rows.length === 0) {
+          el.innerHTML = '<p class="rank-empty">No payment data.</p>';
+          return;
+        }
+        const total = rows.reduce((s, r) => s + r.amount, 0) || 1;
+        el.innerHTML = rows.map(r => {
+          const pct = Math.round((r.amount / total) * 100);
+          const color = PAY_COLORS[r.mode] || '#6b7280';
+          return `
+            <div class="pay-row">
+              <div class="pay-top"><span class="pay-name">${r.mode}</span><span class="pay-pct">${pct}%</span></div>
+              <div class="pay-track"><div class="pay-fill" style="width:${pct}%; background:${color};"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderRankTable(elId, rows, nameKey, valKey, suffix) {
+        const el = document.getElementById(elId);
+        if (!rows || rows.length === 0) {
+          el.innerHTML = '<p class="rank-empty">No data.</p>';
+          return;
+        }
+        el.innerHTML = `<table class="rank-table">` + rows.map(r => `
+          <tr><td>${r[nameKey]}</td><td>${r[valKey]}${suffix || ''}</td></tr>
+        `).join('') + `</table>`;
+      }
+
+      function renderRecentTx(rows) {
+        const el = document.getElementById('recentTx');
+        if (!rows || rows.length === 0) {
+          el.innerHTML = '<p class="rank-empty">No transactions in this period.</p>';
+          return;
+        }
+        el.innerHTML = rows.map(r => {
+          const time = new Date(r.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          return `
+            <div class="tx-row">
+              <div class="tx-left">
+                <p>${r.product} x${r.quantity}</p>
+                <p>${r.soldBy} · ${time}</p>
+              </div>
+              <div class="tx-amt">₹${Math.round(r.amount)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Staff dropdown is populated from whatever staff appear in the
+      // current (unfiltered by staff) result set, so the list always
+      // reflects real staff who made sales in this shop.
+      function populateStaffDropdown(staffRows) {
+        if (staffListPopulated || selectedStaff) return;
+        const select = document.getElementById('fStaff');
+        (staffRows || []).forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r.empId;
+          opt.textContent = r.empId;
+          select.appendChild(opt);
+        });
+        staffListPopulated = true;
+      }
+
+      // ---------------- Scroll to top ----------------
+      window.addEventListener('scroll', () => {
+        document.getElementById('topBtn').classList.toggle('show', window.scrollY > 400);
+      });
+      function scrollToTop() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Initial load
+      loadAnalytics();
+    </script>
+  </body>
+
+</html>
