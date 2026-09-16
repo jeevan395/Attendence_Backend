@@ -436,6 +436,9 @@
   let loginData = {};
   try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
   if (!loginData.emp_id) { window.location.href = 'index.html'; }
+  if (loginData.role === 'Owner') {
+  window.location.href = 'owner-home.html';
+}
 
   const SHOP_ID = loginData.shop_id || 'BSS001';
   const LOCATION = (loginData.location || 'J1').toUpperCase();
