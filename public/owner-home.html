@@ -471,9 +471,9 @@
                 <p class="action-label">Add Stock</p>
               </button>
 
-              <button class="action-tile act-orange" onclick="location.href='stock-new.html'">
-                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2"><path d="M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>
-                <p class="action-label">New Stock</p>
+              <button class="action-tile act-orange" onclick="location.href='sales-analytics.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 14l3-4 3 3 5-7" /></svg></div>
+                <p class="action-label">Sales</p>
               </button>
 
               <button class="action-tile act-purple" onclick="location.href='customers.html'">
@@ -1147,7 +1147,7 @@ const line = document.getElementById('salesLine');
 
       try {
         const caps = html5QrCode.getRunningTrackCapabilities();
-        if (caps && caps.focusMode) {
+        if (caps && caps.torch) {
           html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
         }
         document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
