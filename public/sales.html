@@ -332,6 +332,11 @@
       <div class="totals-row"><span>Subtotal</span><span id="totalSubtotal">₹0</span></div>
       <div class="totals-row"><span>Discount</span><span id="totalDiscount">₹0</span></div>
       <div class="totals-row grand"><span>Grand total</span><span id="totalGrand">₹0</span></div>
+      <div class="field-row" style="margin-top:12px;">
+        <label>Paid amount</label>
+        <input type="number" id="paidAmount" min="0" step="0.01" placeholder="0" oninput="updateDue()">
+      </div>
+      <div class="totals-row" id="dueRow" style="display:none;"><span>Due / Credit</span><span id="totalDue">₹0</span></div>
     </div>
   </div>
 </div>
@@ -946,6 +951,37 @@ function pollEmailStatus(invoiceNo, attempt){
     document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(0);
     document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(0);
     document.getElementById('completeBtn').disabled = cart.length === 0;
+    updateDue();
+  }
+
+  // ---------------- Due calculation (live, Step 2) ----------------
+  // Reads the current grand total straight from the DOM (already computed
+  // above) and compares it with whatever the cashier typed as "paid".
+  // Purely visual right now — nothing is sent to the backend yet.
+  function updateDue(){
+    const grand = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
+    const paidInput = document.getElementById('paidAmount');
+    const dueRow = document.getElementById('dueRow');
+    const dueEl = document.getElementById('totalDue');
+    const paidVal = paidInput.value.trim();
+
+    if (paidVal === '' || cart.length === 0) {
+      dueRow.style.display = 'none';
+      return;
+    }
+
+    const paid = Math.max(0, Number(paidVal) || 0);
+    const due = grand - paid;
+
+    if (due > 0) {
+      dueRow.style.display = 'flex';
+      dueEl.textContent = '₹' + due.toFixed(2);
+      dueEl.style.color = 'var(--red-ink)';
+    } else {
+      dueRow.style.display = 'flex';
+      dueEl.textContent = '₹0';
+      dueEl.style.color = 'var(--green-dark)';
+    }
   }
 
   // ---------------- Customer ----------------
@@ -1083,12 +1119,18 @@ function pollEmailStatus(invoiceNo, attempt){
     btn.disabled = true;
     btn.textContent = 'Saving...';
 
+    const grandTotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
+    const paidInput = document.getElementById('paidAmount').value.trim();
+    // If cashier left it blank, treat as fully paid (same as before this feature existed).
+    const paidAmount = paidInput === '' ? grandTotal : Math.max(0, Number(paidInput) || 0);
+
     const payload = {
       shop_id: SHOP_ID,
       location: LOCATION,
       sold_by: loginData.emp_id,
       payment_mode: paymentMode,
       customer_mobile: selectedCustomer ? selectedCustomer.whatsapp_no : null,
+      paid_amount: paidAmount,
       items: cart.map(i => {
         const discAmt = Math.round(getDiscountAmt(i) * 100) / 100; // rupee amount, 2dp
         return {
@@ -1168,6 +1210,8 @@ function pollEmailStatus(invoiceNo, attempt){
     document.getElementById('custPhone').value = '';
     document.getElementById('custName').value = '';
     document.getElementById('custEmail').value = '';
+    document.getElementById('paidAmount').value = '';
+    document.getElementById('dueRow').style.display = 'none';
     document.getElementById('customerStatus').innerHTML = '';
     document.getElementById('customerHint').textContent = 'Optional — tap to add';
     document.getElementById('customerBody').classList.remove('open');
