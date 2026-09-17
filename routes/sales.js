@@ -142,7 +142,7 @@ router.get('/product/:barcode', async (req, res) => {
 // a PDF invoice email. Runs AFTER the checkout response has
 // already been sent, so the user never waits on it.
 // ============================================================
-async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, savedRows, grandTotal, paymentMode) {
+async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, savedRows, grandTotal, paymentMode, paidAmount, due) {
   if (!customerMobile) return;
   try {
     const [custRows] = await pool.query(
@@ -160,7 +160,9 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
         customerPhone: customerMobile,
         paymentMode,
         items: savedRows,
-        grandTotal
+        grandTotal,
+        paidAmount,
+        due
       }, shopId);
       await pool.query(
         `UPDATE sales SET email_status = 'sent' WHERE invoice_no = ? AND shop_id = ?`,
@@ -197,13 +199,23 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
 //    time can no longer both succeed.
 //  - Split/Manual batches are unaffected: they still use their
 //    own j1_available / j2_available column as before.
+//
+// DUE/CREDIT FEATURE (new):
+//  - Body may include: paid_amount (number or null/undefined =
+//    "fully paid"), apply_old_due (boolean — merge customer's
+//    existing due_amount into this bill's total before computing
+//    what's owed).
+//  - effective_total = grand_total + (apply_old_due ? old_due : 0)
+//  - new_due = effective_total - paid_amount (finalPaid)
+//  - paid_amount + due are stamped onto every sales row of this
+//    invoice, and customers.due_amount is updated to new_due.
 // ============================================================
 router.post('/checkout', async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
     const location = (req.body.location || '').trim().toUpperCase();
-    const { sold_by, payment_mode, customer_mobile, items } = req.body;
+    const { sold_by, payment_mode, customer_mobile, items, paid_amount, apply_old_due } = req.body;
 
     if (!['J1', 'J2'].includes(location)) {
       conn.release();
@@ -317,13 +329,39 @@ router.post('/checkout', async (req, res) => {
 
     const grandTotal = savedRows.reduce((sum, r) => sum + r.total_amount, 0);
 
+    // ---- Due/Credit calculation ----
     let hasEmail = false;
+    let oldDue = 0;
     if (customer_mobile) {
       const [custRows] = await conn.query(
-        `SELECT gmail FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
+        `SELECT gmail, due_amount FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
         [customer_mobile, shopId]
       );
-      hasEmail = !!(custRows.length > 0 && custRows[0].gmail);
+      if (custRows.length > 0) {
+        hasEmail = !!custRows[0].gmail;
+        oldDue = Number(custRows[0].due_amount) || 0;
+      }
+    }
+
+    const effectiveTotal = grandTotal + (apply_old_due ? oldDue : 0);
+    const finalPaid = (paid_amount === null || paid_amount === undefined || paid_amount === '')
+      ? effectiveTotal
+      : Number(paid_amount);
+    const newDue = Math.round((effectiveTotal - finalPaid) * 100) / 100;
+
+    // Stamp paid_amount + due (invoice-level) onto every item row of this
+    // sale, same pattern already used for payment_mode.
+    await conn.query(
+      `UPDATE sales SET paid_amount = ?, due = ? WHERE invoice_no = ? AND shop_id = ?`,
+      [finalPaid, newDue, invoiceNo, shopId]
+    );
+
+    if (customer_mobile) {
+      await conn.query(
+        `UPDATE customers SET due_amount = ?, due_updated_at = NOW()
+         WHERE whatsapp_no = ? AND shop_id = ?`,
+        [newDue, customer_mobile, shopId]
+      );
     }
 
     await conn.commit();
@@ -334,11 +372,15 @@ router.post('/checkout', async (req, res) => {
       invoice_no: invoiceNo,
       items: savedRows,
       grand_total: grandTotal,
+      old_due: oldDue,
+      effective_total: effectiveTotal,
+      paid_amount: finalPaid,
+      due: newDue,
       has_email: hasEmail
     });
 
     if (hasEmail) {
-      sendInvoiceEmailInBackground(shopId, invoiceNo, customer_mobile, savedRows, grandTotal, payment_mode);
+      sendInvoiceEmailInBackground(shopId, invoiceNo, customer_mobile, savedRows, grandTotal, payment_mode, finalPaid, newDue);
     }
   } catch (err) {
     await conn.rollback();
