@@ -669,6 +669,12 @@ router.get("/added-today", async (req, res) => {
 // GET /api/stock/new-stock?shop_id=BSS001&location=J1
 // Location-filtered active stock list for employee view
 // Status (Active/Sold/Expired) calculated live, no DB changes
+//
+// FIX (Full Sharing bug): "available" for a Full Sharing batch
+// now comes from the single shared available_qty column instead
+// of j1_available/j2_available, so both J1 and J2 employees see
+// the same real remaining count for shared-pool products.
+// Split/Manual batches are unchanged (still per-location).
 // ============================================================
 router.get("/new-stock", async (req, res) => {
   try {
@@ -689,8 +695,11 @@ router.get("/new-stock", async (req, res) => {
     today.setHours(0, 0, 0, 0);
 
     const result = rows.map(r => {
+      const isFullSharing = r.split_mode === 'Full Sharing';
       const assigned = location === 'J2' ? r.J2_Qty : r.J1_Qty;
-      const available = location === 'J2' ? r.j2_available : r.j1_available;
+      const available = isFullSharing
+        ? Number(r.available_qty)
+        : (location === 'J2' ? r.j2_available : r.j1_available);
       const expireDate = new Date(r.expire_date);
       const isExpired = expireDate < today;
 
