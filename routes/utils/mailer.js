@@ -1,3 +1,4 @@
+
 // utils/mailer.js
 // Generates a PDF invoice (approved design) and sends it via Brevo (HTTPS API)
 
@@ -25,6 +26,27 @@ const INK_MUTED = '#98A2B3';
 const BORDER = '#ECEEEC';
 const BORDER_STRONG = '#D3D1C7';
 
+// ------------------------------------------------------------------
+// Narrow, receipt-style page. Width is fixed (looks correct on any
+// device, since it's already compact rather than trying to detect
+// screen size). Height is calculated per-invoice below, from the
+// actual number of items, so short bills produce short PDFs and long
+// bills produce taller PDFs — no leftover blank space either way.
+// ------------------------------------------------------------------
+const PAGE_W = 400;
+const CARD_MARGIN_X = 30;   // left/right margin around the card
+const CARD_X = CARD_MARGIN_X;
+const CARD_W = PAGE_W - CARD_MARGIN_X * 2; // 340
+const INNER_PAD = 16;
+const INNER_X = CARD_X + INNER_PAD;
+const INNER_W = CARD_W - INNER_PAD * 2;    // 308
+const TOP_MARGIN = 40;
+const BOTTOM_MARGIN = 20;
+
+function fmtRs(n) {
+  return `Rs.${(Number(n) || 0).toFixed(0)}`;
+}
+
 async function fetchImageBuffer(url) {
   if (!url) return null;
   try {
@@ -45,8 +67,51 @@ function drawDashedDivider(doc, x1, x2, y) {
   doc.restore();
 }
 
+// ------------------------------------------------------------------
+// Mirrors the exact vertical steps used in the real drawing pass
+// below, but does no drawing itself — just adds up heights so we
+// know the final page height BEFORE creating the PDFDocument
+// (PDFKit needs the page size at creation time, it can't be resized
+// mid-way through).
+// ------------------------------------------------------------------
+function calculateContentHeight(items, hasSavedTag) {
+  let y = TOP_MARGIN;
+  y += 24;  // card top padding
+  y += 18;  // shop name line
+  y += 24;  // meta line
+
+  const boxH = 110;
+  y += boxH + 14; // amount-paid box (fixed height whether or not the "saved" tag shows)
+
+  const custBoxH = 42;
+  y += custBoxH + 14;
+
+  for (const item of items) {
+    const hasDiscount = item.discount && item.discount > 0.01;
+    const rowH = hasDiscount ? 48 : 34;
+    y += rowH;
+    y += 12; // divider gap
+  }
+
+  y += 4;   // pre thank-you gap
+  y += 15;  // thank you line
+  y += 18;  // visit again line + spacing
+  y += 10;  // divider gap before address
+  y += 12;  // address line
+
+  y += 24;  // card bottom padding
+  return y + BOTTOM_MARGIN;
+}
+
 async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, items, grandTotal, shopName, shopAddress }) {
-  const doc = new PDFDocument({ size: [595, 620], margin: 0 });
+  const subtotal = items.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
+  const totalDiscount = subtotal - grandTotal;
+  const hasSavedTag = totalDiscount > 0.5;
+
+  const pageH = calculateContentHeight(items, hasSavedTag);
+  const cardH = pageH - TOP_MARGIN - BOTTOM_MARGIN;
+
+  const doc = new PDFDocument({ size: [PAGE_W, pageH], margin: 0 });
   const chunks = [];
   const donePromise = new Promise((resolve, reject) => {
     doc.on('data', (c) => chunks.push(c));
@@ -54,42 +119,36 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
     doc.on('error', reject);
   });
 
-  const pageW = 595;
-  const cardX = 60, cardW = 475;
-  let y = 50;
+  let y = TOP_MARGIN;
 
-  doc.roundedRect(cardX, y, cardW, 560, 16).lineWidth(1.5).strokeColor(BORDER_STRONG).stroke();
+  doc.roundedRect(CARD_X, y, CARD_W, cardH, 16).lineWidth(1.5).strokeColor(BORDER_STRONG).stroke();
 
-  const innerX = cardX + 20;
-  const innerW = cardW - 40;
   y += 24;
 
   doc.font('Helvetica-Bold').fontSize(13).fillColor(INK)
-    .text(shopName || 'Shop', innerX, y, { width: innerW, align: 'center' });
+    .text(shopName || 'Shop', INNER_X, y, { width: INNER_W, align: 'center' });
   y += 18;
   const metaLine = `Invoice #${invoiceNo} \u00b7 ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
   doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED)
-    .text(metaLine, innerX, y, { width: innerW, align: 'center' });
+    .text(metaLine, INNER_X, y, { width: INNER_W, align: 'center' });
   y += 24;
 
   const boxH = 110;
-  doc.roundedRect(innerX, y, innerW, boxH, 12).fillColor(BLUE_BG).fill();
-  const circleCx = innerX + innerW / 2;
+  doc.roundedRect(INNER_X, y, INNER_W, boxH, 12).fillColor(BLUE_BG).fill();
+  const circleCx = INNER_X + INNER_W / 2;
   const circleCy = y + 28;
   doc.circle(circleCx, circleCy, 16).fillColor('#378ADD').fill();
   doc.font('Helvetica-Bold').fontSize(13).fillColor('#ffffff')
     .text('\u2713', circleCx - 5, circleCy - 7);
   doc.font('Helvetica').fontSize(9).fillColor('#185FA5')
-    .text('Amount paid', innerX, y + 50, { width: innerW, align: 'center' });
+    .text('Amount paid', INNER_X, y + 50, { width: INNER_W, align: 'center' });
   doc.font('Helvetica-Bold').fontSize(22).fillColor('#042C53')
-    .text(`Rs.${grandTotal.toFixed(0)}`, innerX, y + 62, { width: innerW, align: 'center' });
+    .text(fmtRs(grandTotal), INNER_X, y + 62, { width: INNER_W, align: 'center' });
 
-  const subtotal = items.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
-  const totalDiscount = subtotal - grandTotal;
-  if (totalDiscount > 0.5) {
-    const savedText = `You saved Rs.${totalDiscount.toFixed(0)} on this bill`;
+  if (hasSavedTag) {
+    const savedText = `You saved ${fmtRs(totalDiscount)} on this bill`;
     const savedW = doc.font('Helvetica').fontSize(9).widthOfString(savedText) + 20;
-    const savedX = innerX + (innerW - savedW) / 2;
+    const savedX = INNER_X + (INNER_W - savedW) / 2;
     doc.roundedRect(savedX, y + 88, savedW, 16, 8).fillColor('#ffffff').fill();
     doc.font('Helvetica').fontSize(9).fillColor(GREEN_TEXT)
       .text(savedText, savedX, y + 92, { width: savedW, align: 'center' });
@@ -97,17 +156,17 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
   y += boxH + 14;
 
   const custBoxH = 42;
-  doc.roundedRect(innerX, y, innerW, custBoxH, 10).fillColor(PEACH_BG).fill();
+  doc.roundedRect(INNER_X, y, INNER_W, custBoxH, 10).fillColor(PEACH_BG).fill();
   doc.font('Helvetica-Bold').fontSize(11).fillColor(PEACH_TEXT)
-    .text(customerName || 'Walk-in customer', innerX + 14, y + 9);
+    .text(customerName || 'Walk-in customer', INNER_X + 14, y + 9);
   doc.font('Helvetica').fontSize(9).fillColor(PEACH_TEXT_SOFT)
-    .text(customerPhone || '-', innerX + 14, y + 24);
+    .text(customerPhone || '-', INNER_X + 14, y + 24);
 
   const modeLabel = paymentMode || '-';
   const modeW = doc.font('Helvetica').fontSize(9).widthOfString(modeLabel) + 20;
-  doc.roundedRect(innerX + innerW - modeW - 14, y + 12, modeW, 18, 9).fillColor('#ffffff').fill();
+  doc.roundedRect(INNER_X + INNER_W - modeW - 14, y + 12, modeW, 18, 9).fillColor('#ffffff').fill();
   doc.font('Helvetica').fontSize(9).fillColor('#712B13')
-    .text(modeLabel, innerX + innerW - modeW - 14, y + 17, { width: modeW, align: 'center' });
+    .text(modeLabel, INNER_X + INNER_W - modeW - 14, y + 17, { width: modeW, align: 'center' });
   y += custBoxH + 14;
 
   for (const item of items) {
@@ -119,18 +178,19 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
     if (imgBuf) {
       try {
         doc.save();
-        doc.roundedRect(innerX, rowTop, imgSize, imgSize, 8).clip();
-        doc.image(imgBuf, innerX, rowTop, { width: imgSize, height: imgSize, fit: [imgSize, imgSize] });
+        doc.roundedRect(INNER_X, rowTop, imgSize, imgSize, 8).clip();
+        doc.image(imgBuf, INNER_X, rowTop, { width: imgSize, height: imgSize, fit: [imgSize, imgSize] });
         doc.restore();
       } catch (e) {
-        doc.roundedRect(innerX, rowTop, imgSize, imgSize, 8).fillColor('#F1EFE8').fill();
+        doc.roundedRect(INNER_X, rowTop, imgSize, imgSize, 8).fillColor('#F1EFE8').fill();
       }
     } else {
-      doc.roundedRect(innerX, rowTop, imgSize, imgSize, 8).fillColor('#F1EFE8').fill();
+      doc.roundedRect(INNER_X, rowTop, imgSize, imgSize, 8).fillColor('#F1EFE8').fill();
     }
 
-    const textX = innerX + imgSize + 12;
-    const textW = innerW - imgSize - 12 - 80;
+    const priceColW = 70;
+    const textX = INNER_X + imgSize + 12;
+    const textW = INNER_W - imgSize - 12 - priceColW;
 
     doc.font('Helvetica').fontSize(10.5).fillColor(INK)
       .text(item.product_name, textX, rowTop, { width: textW });
@@ -141,41 +201,41 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
 
     if (hasDiscount) {
       const unitDiscounted = unitOriginal - (item.discount / item.quantity);
-      const origStr = `Rs.${unitOriginal.toFixed(0)}`;
+      const origStr = fmtRs(unitOriginal);
       doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED).text(origStr, textX, lineY, { continued: true });
       const strikeW = doc.widthOfString(origStr);
       doc.moveTo(textX, lineY + 4.5).lineTo(textX + strikeW, lineY + 4.5).strokeColor(INK_MUTED).lineWidth(0.6).stroke();
-      doc.fillColor(GREEN_TEXT).text(`  Rs.${unitDiscounted.toFixed(0)} \u00b7 ${item.quantity} units`, { continued: false });
+      doc.fillColor(GREEN_TEXT).text(`  ${fmtRs(unitDiscounted)} \u00b7 ${item.quantity} units`, { continued: false });
       lineY += 13;
       const pct = Math.round((item.discount / (unitOriginal * item.quantity)) * 100);
       doc.font('Helvetica').fontSize(8.5).fillColor(GREEN_TEXT)
-        .text(`${pct}% off \u00b7 -Rs.${item.discount.toFixed(0)}`, textX, lineY);
+        .text(`${pct}% off \u00b7 -${fmtRs(item.discount)}`, textX, lineY);
     } else {
       doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED)
-        .text(`Rs.${unitOriginal.toFixed(0)} \u00b7 ${item.quantity} units`, textX, lineY);
+        .text(`${fmtRs(unitOriginal)} \u00b7 ${item.quantity} units`, textX, lineY);
     }
 
     doc.font('Helvetica-Bold').fontSize(11).fillColor(INK)
-      .text(`Rs.${item.total_amount.toFixed(0)}`, innerX + innerW - 80, rowTop + 2, { width: 80, align: 'right' });
+      .text(fmtRs(item.total_amount), INNER_X + INNER_W - priceColW, rowTop + 2, { width: priceColW, align: 'right' });
 
     const rowH = hasDiscount ? 48 : 34;
     y = rowTop + rowH;
-    drawDashedDivider(doc, innerX, innerX + innerW, y);
+    drawDashedDivider(doc, INNER_X, INNER_X + INNER_W, y);
     y += 12;
   }
 
   y += 4;
   doc.font('Helvetica').fontSize(10).fillColor(INK)
-    .text('Thank you for shopping with us!', innerX, y, { width: innerW, align: 'center' });
+    .text('Thank you for shopping with us!', INNER_X, y, { width: INNER_W, align: 'center' });
   y += 15;
   doc.font('Helvetica').fontSize(9).fillColor(INK_SOFT)
-    .text('Visit again', innerX, y, { width: innerW, align: 'center' });
+    .text('Visit again', INNER_X, y, { width: INNER_W, align: 'center' });
   y += 18;
 
-  doc.moveTo(innerX, y).lineTo(innerX + innerW, y).strokeColor(BORDER).lineWidth(1).stroke();
+  doc.moveTo(INNER_X, y).lineTo(INNER_X + INNER_W, y).strokeColor(BORDER).lineWidth(1).stroke();
   y += 10;
   doc.font('Helvetica').fontSize(8.5).fillColor(INK_SOFT)
-    .text(shopAddress || '', innerX, y, { width: innerW, align: 'center' });
+    .text(shopAddress || '', INNER_X, y, { width: INNER_W, align: 'center' });
 
   doc.end();
   return donePromise;
