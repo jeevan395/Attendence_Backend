@@ -220,7 +220,7 @@
             const totalCollected = rows.reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
             const totalItems = rows.reduce((s, r) => s + (Number(r.quantity) || 0), 0);
             document.getElementById('statSales').textContent = salesCount;
-            document.getElementById('statCollected').textContent = '₹' + totalCollected;
+            document.getElementById('statCollected').textContent = '₹' + totalCollected.toFixed(2);
             document.getElementById('statItems').textContent = totalItems;
           })
           .catch(() => {
