@@ -234,6 +234,10 @@ router.put("/:sno", async (req, res) => {
     const newTotalPurchasedPrice = newQuantity * oldEntry.purchasing_price;
     const newJ1Available = newJ1 - soldJ1;
     const newJ2Available = newJ2 - soldJ2;
+    const totalSold = soldJ1 + soldJ2;
+    const newAvailableQty = splitMode === "Full Sharing"
+      ? newQuantity - totalSold
+      : newJ1Available + newJ2Available;
 
     await conn.beginTransaction();
 
@@ -262,7 +266,7 @@ router.put("/:sno", async (req, res) => {
         `UPDATE stock_live_status
          SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?, split_mode = ?, expire_date = ?
          WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-        [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2, splitMode, newExpireDate,
+        [newAvailableQty, newJ1Available, newJ2Available, newJ1, newJ2, splitMode, newExpireDate,
          oldEntry.barcode, oldEntry.batch_no, shopId]
       );
     } else {
@@ -270,7 +274,7 @@ router.put("/:sno", async (req, res) => {
         `UPDATE stock_live_status
          SET available_qty = ?, j1_available = ?, j2_available = ?, J1_Qty = ?, J2_Qty = ?, split_mode = ?
          WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-        [newJ1Available + newJ2Available, newJ1Available, newJ2Available, newJ1, newJ2, splitMode,
+        [newAvailableQty, newJ1Available, newJ2Available, newJ1, newJ2, splitMode,
          oldEntry.barcode, oldEntry.batch_no, shopId]
       );
     }
