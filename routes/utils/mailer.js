@@ -1,4 +1,3 @@
-
 // utils/mailer.js
 // Generates a PDF invoice (approved design) and sends it via Brevo (HTTPS API)
 
@@ -128,7 +127,7 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
   doc.font('Helvetica-Bold').fontSize(13).fillColor(INK)
     .text(shopName || 'Shop', INNER_X, y, { width: INNER_W, align: 'center' });
   y += 18;
-  const metaLine = `Invoice #${invoiceNo} \u00b7 ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+  const metaLine = `Invoice #${invoiceNo} \u00b7 ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}`;
   doc.font('Helvetica').fontSize(9).fillColor(INK_MUTED)
     .text(metaLine, INNER_X, y, { width: INNER_W, align: 'center' });
   y += 24;
@@ -138,8 +137,13 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
   const circleCx = INNER_X + INNER_W / 2;
   const circleCy = y + 28;
   doc.circle(circleCx, circleCy, 16).fillColor('#378ADD').fill();
-  doc.font('Helvetica-Bold').fontSize(13).fillColor('#ffffff')
-    .text('\u2713', circleCx - 5, circleCy - 7);
+  doc.save();
+  doc.strokeColor('#ffffff').lineWidth(2).lineCap('round').lineJoin('round');
+  doc.moveTo(circleCx - 7, circleCy)
+     .lineTo(circleCx - 2, circleCy + 5)
+     .lineTo(circleCx + 7, circleCy - 6)
+     .stroke();
+  doc.restore();
   doc.font('Helvetica').fontSize(9).fillColor('#185FA5')
     .text('Amount paid', INNER_X, y + 50, { width: INNER_W, align: 'center' });
   doc.font('Helvetica-Bold').fontSize(22).fillColor('#042C53')
