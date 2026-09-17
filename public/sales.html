@@ -520,13 +520,25 @@ function pollEmailStatus(invoiceNo, attempt){
 }
 
   // ---------------- Load product catalog for name search ----------------
+  // FIX (Full Sharing bug): this used to always read j1_available /
+  // j2_available, even for batches whose split_mode is 'Full Sharing'.
+  // Those two columns are two independent (wrong) pools for a Full
+  // Sharing batch, so the suggestion dropdown could show a stale/incorrect
+  // "left" count that didn't match the real shared stock (available_qty),
+  // even though the cart and checkout had already been fixed to use it.
+  // Now: for a Full Sharing batch, available_qty (the single shared
+  // total) is used instead, for both J1 and J2. Split/Manual batches are
+  // unaffected — they still use their own j1_available/j2_available.
   function loadCatalog(){
     fetch(`${API_BASE}/api/stock?shop_id=${SHOP_ID}`)
       .then(res => res.json())
       .then(rows => {
         const map = {};
         (rows || []).forEach(r => {
-          const avail = LOCATION === 'J2' ? Number(r.j2_available) : Number(r.j1_available);
+          const isFullSharing = r.split_mode === 'Full Sharing';
+          const avail = isFullSharing
+            ? Number(r.available_qty)
+            : (LOCATION === 'J2' ? Number(r.j2_available) : Number(r.j1_available));
           if (avail <= 0) return;
           if (!map[r.barcode] || Number(r.selling_price) < map[r.barcode].selling_price) {
             map[r.barcode] = {
