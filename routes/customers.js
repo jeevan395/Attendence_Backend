@@ -70,4 +70,52 @@ router.post('/', async (req, res) => {
   }
 });
 
+// ============================================================
+// PUT /api/customers/:whatsapp_no
+// Used by sales.html to: save email for an existing customer,
+// and (new) update due_amount after a checkout completes.
+// Body: { shop_id, gmail?, due_amount? }
+// At least one of gmail / due_amount must be provided.
+// ============================================================
+router.put('/:whatsapp_no', async (req, res) => {
+  try {
+    const { whatsapp_no } = req.params;
+    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+    const { gmail, due_amount } = req.body;
+
+    const fields = [];
+    const values = [];
+
+    if (gmail !== undefined) {
+      fields.push('gmail = ?');
+      values.push(gmail);
+    }
+    if (due_amount !== undefined) {
+      fields.push('due_amount = ?', 'due_updated_at = NOW()');
+      values.push(due_amount);
+    }
+
+    if (fields.length === 0) {
+      return res.status(400).json({ error: 'Nothing to update' });
+    }
+
+    values.push(whatsapp_no, shopId);
+
+    const [result] = await pool.query(
+      `UPDATE customers SET ${fields.join(', ')}, updated_at = NOW()
+       WHERE whatsapp_no = ? AND shop_id = ? AND is_deleted = 0`,
+      values
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Customer not found' });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error in PUT /api/customers/:whatsapp_no:', err);
+    res.status(500).json({ error: 'Failed to update customer' });
+  }
+});
+
 module.exports = router;
