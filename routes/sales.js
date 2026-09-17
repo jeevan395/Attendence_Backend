@@ -70,6 +70,15 @@ if (to) {
   }
 });
 
+// ============================================================
+// GET /api/sales/product/:barcode
+// FIX (Full Sharing bug): previously always checked/returned
+// j1_available or j2_available even for Full Sharing batches,
+// which are two independent (wrong) pools. Now: for a batch
+// whose split_mode is 'Full Sharing', the single shared
+// available_qty column is used instead, for both J1 and J2.
+// Split/Manual batches are unaffected (still use j1/j2_available).
+// ============================================================
 router.get('/product/:barcode', async (req, res) => {
   try {
     const { barcode } = req.params;
@@ -80,36 +89,45 @@ router.get('/product/:barcode', async (req, res) => {
       return res.status(400).json({ error: 'Valid location (J1 or J2) is required' });
     }
 
-    const availCol = location === 'J2' ? 'j2_available' : 'j1_available';
-
     const [rows] = await pool.query(
       `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price,
-              expire_date, ${availCol} AS available
+              expire_date, split_mode, j1_available, j2_available, available_qty
        FROM stock_live_status
-       WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE' AND ${availCol} > 0
+       WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE'
        ORDER BY expire_date ASC`,
       [barcode, shopId]
     );
 
-    if (rows.length === 0) {
+    // Compute the correct "available" per batch depending on its split_mode,
+    // then drop batches that have nothing left.
+    const usable = rows
+      .map(r => ({
+        ...r,
+        available: r.split_mode === 'Full Sharing'
+          ? Number(r.available_qty)
+          : Number(location === 'J2' ? r.j2_available : r.j1_available)
+      }))
+      .filter(r => r.available > 0);
+
+    if (usable.length === 0) {
       return res.status(404).json({ error: 'Product not found or out of stock at this location' });
     }
 
-    const totalAvailable = rows.reduce((sum, r) => sum + Number(r.available), 0);
+    const totalAvailable = usable.reduce((sum, r) => sum + r.available, 0);
 
     res.json({
       data: {
-        barcode: rows[0].barcode,
-        product_name: rows[0].product_name,
-        kgs_ltr: rows[0].kgs_ltr,
-        selling_price: Number(rows[0].selling_price),
+        barcode: usable[0].barcode,
+        product_name: usable[0].product_name,
+        kgs_ltr: usable[0].kgs_ltr,
+        selling_price: Number(usable[0].selling_price),
         total_available: totalAvailable,
-        batches: rows.map(r => ({
+        batches: usable.map(r => ({
           batch_info: r.batch_info,
           selling_price: Number(r.selling_price),
           purchasing_price: Number(r.purchasing_price),
           expire_date: r.expire_date,
-          available: Number(r.available)
+          available: r.available
         }))
       }
     });
@@ -161,6 +179,25 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
   }
 }
 
+// ============================================================
+// POST /api/sales/checkout
+// FIX (Full Sharing bug):
+//  - OLD: always selected/checked/deducted j1_available or
+//    j2_available depending on which location was selling.
+//    For Full Sharing batches this meant J1 and J2 each had
+//    their OWN 10 units to sell from, instead of one shared
+//    pool of 10 -> combined sales could exceed real stock
+//    (e.g. 10 total but 11 sold -> available_qty went to -1).
+//  - NEW: for a batch whose split_mode = 'Full Sharing', the
+//    single shared available_qty column is what gets checked
+//    (must be > 0) and deducted, regardless of whether the
+//    sale is happening at J1 or J2. Because this happens
+//    inside the same row-locked (FOR UPDATE) transaction,
+//    two locations selling the last shared unit at the same
+//    time can no longer both succeed.
+//  - Split/Manual batches are unaffected: they still use their
+//    own j1_available / j2_available column as before.
+// ============================================================
 router.post('/checkout', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -177,7 +214,8 @@ router.post('/checkout', async (req, res) => {
       return res.status(400).json({ error: 'sold_by and at least one item are required' });
     }
 
-    const availCol = location === 'J2' ? 'j2_available' : 'j1_available';
+    // Column used only for non-Full-Sharing (Split/Manual) batches.
+    const nonFullAvailCol = location === 'J2' ? 'j2_available' : 'j1_available';
     const invoiceNo = 'INV' + Date.now();
     const savedRows = [];
 
@@ -192,16 +230,28 @@ router.post('/checkout', async (req, res) => {
         throw new Error(`Invalid item: ${JSON.stringify(item)}`);
       }
 
-      const [batches] = await conn.query(
-  `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price, Product_Image,
-          ${availCol} AS available
-   FROM stock_live_status
-   WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE' AND ${availCol} > 0
-   ORDER BY expire_date ASC
-   FOR UPDATE`,
-  [barcode, shopId]
-);
-      const totalAvailable = batches.reduce((sum, b) => sum + Number(b.available), 0);
+      // Lock every ACTIVE batch for this barcode (regardless of split_mode),
+      // then work out the correct "available" per batch in JS below.
+      const [rawBatches] = await conn.query(
+        `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price, Product_Image,
+                split_mode, j1_available, j2_available, available_qty
+         FROM stock_live_status
+         WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE'
+         ORDER BY expire_date ASC
+         FOR UPDATE`,
+        [barcode, shopId]
+      );
+
+      const batches = rawBatches
+        .map(b => ({
+          ...b,
+          available: b.split_mode === 'Full Sharing'
+            ? Number(b.available_qty)
+            : Number(location === 'J2' ? b.j2_available : b.j1_available)
+        }))
+        .filter(b => b.available > 0);
+
+      const totalAvailable = batches.reduce((sum, b) => sum + b.available, 0);
       if (totalAvailable < remainingQty) {
         throw new Error(`Not enough stock for ${barcode}: need ${remainingQty}, have ${totalAvailable}`);
       }
@@ -211,7 +261,7 @@ router.post('/checkout', async (req, res) => {
 
       for (const batch of batches) {
         if (remainingQty <= 0) break;
-        const takeQty = Math.min(remainingQty, Number(batch.available));
+        const takeQty = Math.min(remainingQty, batch.available);
         const sellingPrice = Number(batch.selling_price);
         const purchasePrice = Number(batch.purchasing_price);
 
@@ -235,13 +285,25 @@ router.post('/checkout', async (req, res) => {
            payment_mode || null, sold_by, shopId, customer_mobile || null]
         );
 
-        await conn.query(
-          `UPDATE stock_live_status
-           SET ${availCol} = ${availCol} - ?,
-               available_qty = available_qty - ?
-           WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-          [takeQty, takeQty, barcode, batch.batch_info, shopId]
-        );
+        if (batch.split_mode === 'Full Sharing') {
+          // Shared pool: only the single shared column is deducted.
+          await conn.query(
+            `UPDATE stock_live_status
+             SET available_qty = available_qty - ?
+             WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+            [takeQty, barcode, batch.batch_info, shopId]
+          );
+        } else {
+          // Split/Manual: deduct that location's own column, plus keep
+          // the overall available_qty total in sync as before.
+          await conn.query(
+            `UPDATE stock_live_status
+             SET ${nonFullAvailCol} = ${nonFullAvailCol} - ?,
+                 available_qty = available_qty - ?
+             WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+            [takeQty, takeQty, barcode, batch.batch_info, shopId]
+          );
+        }
 
         savedRows.push({
   barcode, batch_info: batch.batch_info, product_name: batch.product_name,
