@@ -296,6 +296,13 @@
           <input type="tel" id="custPhone" placeholder="10-digit number" maxlength="15">
         </div>
         <div id="customerStatus"></div>
+        <div class="field-row" id="dueRow2" style="display:none;">
+  <label>Previous due</label>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <span id="dueAmountText" style="font-weight:700; font-size:13.5px;"></span>
+    <button id="addDueBtn" type="button" style="margin-left:auto; padding:8px 14px; border-radius:9px; border:1.5px solid var(--green); background:var(--green-soft); color:var(--green-dark); font-weight:700; font-size:12.5px; cursor:pointer; font-family:inherit;" onclick="toggleAddDue()">Add Due</button>
+  </div>
+</div>
         <div class="field-row" id="custNameRow" style="display:none;">
           <label>Name</label>
           <input type="text" id="custName" placeholder="Customer name">
@@ -482,6 +489,8 @@
   let selectedCustomer = null;
   let html5QrCode = null;
   let lastInvoice = null;
+let oldDueAmount = 0;
+let applyOldDue = false;
 
   function showBanner(msg, type){
     const b = document.getElementById('confirmBanner');
@@ -950,7 +959,13 @@ function pollEmailStatus(invoiceNo, attempt){
     document.getElementById('totalDiscount').textContent = '₹' + discount.toFixed(2);
     document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(0);
     document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(0);
-    document.getElementById('completeBtn').disabled = cart.length === 0;
+        document.getElementById('completeBtn').disabled = cart.length === 0;
+    updateDue();
+  }
+
+  function toggleAddDue(){
+    applyOldDue = !applyOldDue;
+    document.getElementById('addDueBtn').textContent = applyOldDue ? 'Cancel' : 'Add Due';
     updateDue();
   }
 
@@ -959,7 +974,7 @@ function pollEmailStatus(invoiceNo, attempt){
   // above) and compares it with whatever the cashier typed as "paid".
   // Purely visual right now — nothing is sent to the backend yet.
   function updateDue(){
-    const grand = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
+    const grand = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0) + (applyOldDue ? oldDueAmount : 0);
     const paidInput = document.getElementById('paidAmount');
     const dueRow = document.getElementById('dueRow');
     const dueEl = document.getElementById('totalDue');
@@ -1016,6 +1031,12 @@ function pollEmailStatus(invoiceNo, attempt){
         selectedCustomer = { customer_name: c.customer_name, whatsapp_no: c.whatsapp_no, gmail: c.gmail };
         document.getElementById('customerHint').textContent = c.customer_name;
         statusEl.innerHTML = `<div class="found-customer-note">✓ ${c.customer_name}${c.due_amount > 0 ? ' · Due ₹' + c.due_amount : ''}</div>`;
+        oldDueAmount = Number(c.due_amount) || 0;
+applyOldDue = false;
+document.getElementById('dueRow2').style.display = oldDueAmount !== 0 ? 'block' : 'none';
+document.getElementById('dueAmountText').textContent = oldDueAmount > 0 ? ('₹' + oldDueAmount.toFixed(2)) : ('+₹' + Math.abs(oldDueAmount).toFixed(2) + ' advance');
+document.getElementById('addDueBtn').textContent = 'Add Due';
+updateDue();
         document.getElementById('custEmailRow').style.display = 'block';
         document.getElementById('custEmailRow').querySelector('label').textContent = 'Email';
         document.getElementById('custEmail').value = c.gmail || '';
@@ -1122,7 +1143,13 @@ function pollEmailStatus(invoiceNo, attempt){
     const grandTotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
     const paidInput = document.getElementById('paidAmount').value.trim();
     // If cashier left it blank, treat as fully paid (same as before this feature existed).
-    const paidAmount = paidInput === '' ? grandTotal : Math.max(0, Number(paidInput) || 0);
+    const effectiveTotal = grandTotal + (applyOldDue ? oldDueAmount : 0);
+const paidAmount = paidInput === '' ? effectiveTotal : Math.max(0, Number(paidInput) || 0);
+
+if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
+  const msg = paidAmount < effectiveTotal ? 'Paying less than the bill. Continue?' : 'Paying more than the bill. Continue?';
+  if (!confirm(msg)) { document.getElementById('completeBtn').disabled = false; return; }
+}
 
     const payload = {
       shop_id: SHOP_ID,
@@ -1131,6 +1158,7 @@ function pollEmailStatus(invoiceNo, attempt){
       payment_mode: paymentMode,
       customer_mobile: selectedCustomer ? selectedCustomer.whatsapp_no : null,
       paid_amount: paidAmount,
+      apply_old_due: applyOldDue,
       items: cart.map(i => {
         const discAmt = Math.round(getDiscountAmt(i) * 100) / 100; // rupee amount, 2dp
         return {
@@ -1212,6 +1240,9 @@ function pollEmailStatus(invoiceNo, attempt){
     document.getElementById('custEmail').value = '';
     document.getElementById('paidAmount').value = '';
     document.getElementById('dueRow').style.display = 'none';
+    oldDueAmount = 0;
+applyOldDue = false;
+document.getElementById('dueRow2').style.display = 'none';
     document.getElementById('customerStatus').innerHTML = '';
     document.getElementById('customerHint').textContent = 'Optional — tap to add';
     document.getElementById('customerBody').classList.remove('open');
