@@ -476,9 +476,8 @@
               return;
             }
 
-            const firstLogin = new Date(info.first_login);
-            document.getElementById('shiftSince').textContent = firstLogin.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-
+            const sinceTime = new Date(info.open_login_time || info.first_login);
+document.getElementById('shiftSince').textContent = sinceTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
             const closedSeconds = info.closed_seconds || 0;
             const openLoginTime = info.open_login_time ? new Date(info.open_login_time) : null;
             const TARGET_SECONDS = 10 * 60 * 60;
