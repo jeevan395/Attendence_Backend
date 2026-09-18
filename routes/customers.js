@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
-const { sendCustomerEmail } = require('../utils/customerMailer');
+const { sendCustomerEmail } = require('./utils/customerMailer');
 
 const INACTIVE_DAYS = 30;
 
