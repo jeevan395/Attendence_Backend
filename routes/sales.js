@@ -160,6 +160,7 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
         customerPhone: customerMobile,
         paymentMode,
         items: savedRows,
+        grandTotal,
                 paidAmount,
         due,
         oldDue,
