@@ -509,9 +509,9 @@ router.post("/verify-location", async (req, res) => {
       [location_code, emp_id]
     );
 
-    await pool.query(
+       await pool.query(
       `INSERT INTO sessions (emp_id, emp_name, login_date, login_time, shop_id)
-       SELECT emp_id, emp_name, DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE), NOW() + INTERVAL '5:30' HOUR_MINUTE, shop_id FROM employees WHERE emp_id = ?`,
+       SELECT emp_id, emp_name, DATE(NOW()), NOW(), shop_id FROM employees WHERE emp_id = ?`,
       [emp_id]
     );
     res.json({ success: true, message: "Login successful" });
@@ -546,11 +546,11 @@ router.post("/logout", async (req, res) => {
 
     if (openSession.length > 0) {
       const session = openSession[0];
-      await pool.query(
+            await pool.query(
         `UPDATE sessions
-         SET logout_time = NOW() + INTERVAL '5:30' HOUR_MINUTE,
-             duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW() + INTERVAL '5:30' HOUR_MINUTE),
-             duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW() + INTERVAL '5:30' HOUR_MINUTE))
+         SET logout_time = NOW(),
+             duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW()),
+             duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW()))
          WHERE session_id = ?`,
         [session.session_id]
       );
@@ -588,8 +588,8 @@ router.get("/today-shift", async (req, res) => {
     const [closedRows] = await pool.query(
       `SELECT login_time, logout_time, duration_seconds
        FROM sessions
-       WHERE emp_id = ? AND logout_time IS NOT NULL
-         AND DATE(logout_time) = DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE)
+              WHERE emp_id = ? AND logout_time IS NOT NULL
+         AND DATE(logout_time) = DATE(NOW())
        ORDER BY login_time ASC`,
       [emp_id]
     );
@@ -598,9 +598,9 @@ router.get("/today-shift", async (req, res) => {
     // driver's timezone:'+05:30' setting applies to it the same way it does
     // to login_time/logout_time. Plain DATE values skip that conversion,
     // which was the ~5.5hr skew causing wrong shift times on a fresh day.
-    const [[{ today_midnight }]] = await pool.query(
-  `SELECT CAST(DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE) AS DATETIME) AS today_midnight`
-);
+        const [[{ today_midnight }]] = await pool.query(
+      `SELECT CAST(DATE(NOW()) AS DATETIME) AS today_midnight`
+    );
     let closedSeconds = 0;
     let firstLogin = null;
 
