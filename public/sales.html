@@ -464,7 +464,7 @@
       .then(info => {
         if (!info.first_login) return;
         const sinceTime = new Date(info.open_login_time || info.first_login);
-document.getElementById('shiftSinceMini').textContent = sinceTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+document.getElementById('shiftSinceMini').textContent = sinceTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         const closedSeconds = info.closed_seconds || 0;
         const openLoginTime = info.open_login_time ? new Date(info.open_login_time) : null;
         function nowIST(){ return new Date(Date.now() + (5.5 * 60 * 60 * 1000)); }
