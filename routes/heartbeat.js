@@ -41,11 +41,11 @@ async function checkStaleLogins() {
 
       if (openSession.length > 0) {
         const session = openSession[0];
-        await db.query(
+                await db.query(
           `UPDATE sessions
-           SET logout_time = NOW() + INTERVAL '5:30' HOUR_MINUTE,
-               duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW() + INTERVAL '5:30' HOUR_MINUTE),
-               duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW() + INTERVAL '5:30' HOUR_MINUTE))
+           SET logout_time = NOW(),
+               duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW()),
+               duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW()))
            WHERE session_id = ?`,
           [session.session_id]
         );
