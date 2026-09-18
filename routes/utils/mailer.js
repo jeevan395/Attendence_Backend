@@ -19,6 +19,7 @@ const PEACH_TEXT = '#4A1B0C';
 const PEACH_TEXT_SOFT = '#993C1D';
 const BLUE_BG = '#E6F1FB';
 const BLUE_TEXT = '#0C447C';
+const RED_TEXT = '#A32D2D';
 const INK = '#1A1D24';
 const INK_SOFT = '#667085';
 const INK_MUTED = '#98A2B3';
@@ -44,6 +45,43 @@ const BOTTOM_MARGIN = 20;
 
 function fmtRs(n) {
   return `Rs.${(Number(n) || 0).toFixed(0)}`;
+}
+
+// ------------------------------------------------------------------
+// DUE/CREDIT FEATURE:
+// Works out what the "Bill total ... Due/Credit/Settled" line under
+// the amount-paid box should say, from the invoice's paid_amount and
+// due (as saved on the sales row). Also builds the small breakdown
+// line ("New bill X + old due Y") shown only when an old due was
+// merged into this invoice (apply_old_due was true).
+// ------------------------------------------------------------------
+function computeDueLine({ grandTotal, paidAmount, due, oldDue, appliedOldDue }) {
+  const billTotal = grandTotal;
+  const dueVal = Number(due) || 0;
+
+  let statusLabel;
+  let statusValue;
+  let statusColor;
+  if (Math.abs(dueVal) < 0.01) {
+    statusLabel = 'Settled';
+    statusValue = null;
+    statusColor = GREEN_TEXT;
+  } else if (dueVal > 0) {
+    statusLabel = 'Due';
+    statusValue = fmtRs(dueVal);
+    statusColor = RED_TEXT;
+  } else {
+    statusLabel = 'Credit';
+    statusValue = fmtRs(Math.abs(dueVal));
+    statusColor = GREEN_TEXT;
+  }
+
+  let breakdownText = null;
+  if (appliedOldDue && Number(oldDue) > 0) {
+    breakdownText = `New bill ${fmtRs(grandTotal)} + old due ${fmtRs(oldDue)}`;
+  }
+
+  return { billTotal, statusLabel, statusValue, statusColor, breakdownText };
 }
 
 async function fetchImageBuffer(url) {
@@ -73,7 +111,7 @@ function drawDashedDivider(doc, x1, x2, y) {
 // (PDFKit needs the page size at creation time, it can't be resized
 // mid-way through).
 // ------------------------------------------------------------------
-function calculateContentHeight(items, hasSavedTag) {
+function calculateContentHeight(items, hasSavedTag, dueLine) {
   let y = TOP_MARGIN;
   y += 24;  // card top padding
   y += 18;  // shop name line
@@ -81,6 +119,11 @@ function calculateContentHeight(items, hasSavedTag) {
 
   const boxH = 110;
   y += boxH + 14; // amount-paid box (fixed height whether or not the "saved" tag shows)
+
+  // Bill total / Due / Credit / Settled line, + optional breakdown line above it
+  y += dueLine.breakdownText ? 14 : 0;
+  y += 20;
+  y += 10; // gap after
 
   const custBoxH = 42;
   y += custBoxH + 14;
@@ -102,12 +145,21 @@ function calculateContentHeight(items, hasSavedTag) {
   return y + BOTTOM_MARGIN;
 }
 
-async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, items, grandTotal, shopName, shopAddress }) {
+async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, paymentMode, items, grandTotal, paidAmount, due, oldDue, appliedOldDue, shopName, shopAddress }) {
   const subtotal = items.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
   const totalDiscount = subtotal - grandTotal;
   const hasSavedTag = totalDiscount > 0.5;
 
-  const pageH = calculateContentHeight(items, hasSavedTag);
+  const amountPaidToShow = (paidAmount === null || paidAmount === undefined) ? grandTotal : Number(paidAmount);
+  const dueLine = computeDueLine({
+    grandTotal,
+    paidAmount: amountPaidToShow,
+    due: due === null || due === undefined ? 0 : due,
+    oldDue,
+    appliedOldDue
+  });
+
+  const pageH = calculateContentHeight(items, hasSavedTag, dueLine);
   const cardH = pageH - TOP_MARGIN - BOTTOM_MARGIN;
 
   const doc = new PDFDocument({ size: [PAGE_W, pageH], margin: 0 });
@@ -147,7 +199,7 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
   doc.font('Helvetica').fontSize(9).fillColor('#185FA5')
     .text('Amount paid', INNER_X, y + 50, { width: INNER_W, align: 'center' });
   doc.font('Helvetica-Bold').fontSize(22).fillColor('#042C53')
-    .text(fmtRs(grandTotal), INNER_X, y + 62, { width: INNER_W, align: 'center' });
+    .text(fmtRs(amountPaidToShow), INNER_X, y + 62, { width: INNER_W, align: 'center' });
 
   if (hasSavedTag) {
     const savedText = `You saved ${fmtRs(totalDiscount)} on this bill`;
@@ -158,6 +210,24 @@ async function buildInvoicePDF({ invoiceNo, customerName, customerPhone, payment
       .text(savedText, savedX, y + 92, { width: savedW, align: 'center' });
   }
   y += boxH + 14;
+
+  // ---- Bill total / Due / Credit / Settled line ----
+  if (dueLine.breakdownText) {
+    doc.font('Helvetica').fontSize(8.5).fillColor(INK_MUTED)
+      .text(dueLine.breakdownText, INNER_X, y, { width: INNER_W });
+    y += 14;
+  }
+  doc.font('Helvetica').fontSize(9.5).fillColor(INK_SOFT)
+    .text(`Bill total: ${fmtRs(dueLine.billTotal)}`, INNER_X, y, { width: INNER_W / 2 });
+  if (dueLine.statusValue) {
+    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(dueLine.statusColor)
+      .text(`${dueLine.statusLabel}: ${dueLine.statusValue}`, INNER_X + INNER_W / 2, y, { width: INNER_W / 2, align: 'right' });
+  } else {
+    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(dueLine.statusColor)
+      .text(`${dueLine.statusLabel} \u2713`, INNER_X + INNER_W / 2, y, { width: INNER_W / 2, align: 'right' });
+  }
+  y += 20;
+  y += 10;
 
   const custBoxH = 42;
   doc.roundedRect(INNER_X, y, INNER_W, custBoxH, 10).fillColor(PEACH_BG).fill();
