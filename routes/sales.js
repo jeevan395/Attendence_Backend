@@ -202,12 +202,16 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
 //  - Split/Manual batches are unaffected: they still use their
 //    own j1_available / j2_available column as before.
 //
-// DUE/CREDIT FEATURE (new):
+// DUE/CREDIT FEATURE (updated):
 //  - Body may include: paid_amount (number or null/undefined =
-//    "fully paid"), apply_old_due (boolean — merge customer's
-//    existing due_amount into this bill's total before computing
-//    what's owed).
-//  - effective_total = grand_total + (apply_old_due ? old_due : 0)
+//    "fully paid"), apply_old_due (boolean — kept for
+//    backward-compatibility with the frontend, but no longer
+//    controls whether old due is included below).
+//  - effective_total = grand_total + old_due
+//    (old due/credit from customers.due_amount is now ALWAYS
+//    folded into the bill automatically, so it can never be
+//    silently lost even if the cashier forgets to click
+//    "Add Due" on the frontend.)
 //  - new_due = effective_total - paid_amount (finalPaid)
 //  - paid_amount + due are stamped onto every sales row of this
 //    invoice, and customers.due_amount is updated to new_due.
@@ -345,7 +349,11 @@ router.post('/checkout', async (req, res) => {
       }
     }
 
-    const effectiveTotal = grandTotal + (apply_old_due ? oldDue : 0);
+    // Old due/credit is now ALWAYS folded into the effective total
+    // automatically (no longer gated behind apply_old_due), so it can
+    // never be silently overwritten/lost if the cashier forgets to
+    // click "Add Due" on the frontend.
+    const effectiveTotal = grandTotal + oldDue;
     const finalPaid = (paid_amount === null || paid_amount === undefined || paid_amount === '')
       ? effectiveTotal
       : Number(paid_amount);
