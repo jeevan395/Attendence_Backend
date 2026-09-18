@@ -599,8 +599,8 @@ router.get("/today-shift", async (req, res) => {
     // to login_time/logout_time. Plain DATE values skip that conversion,
     // which was the ~5.5hr skew causing wrong shift times on a fresh day.
     const [[{ today_midnight }]] = await pool.query(
-      `SELECT DATE_FORMAT(NOW() + INTERVAL '5:30' HOUR_MINUTE, '%Y-%m-%d 00:00:00') AS today_midnight`
-    );
+  `SELECT CAST(DATE(NOW() + INTERVAL '5:30' HOUR_MINUTE) AS DATETIME) AS today_midnight`
+);
     let closedSeconds = 0;
     let firstLogin = null;
 
