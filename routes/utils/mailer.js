@@ -54,9 +54,17 @@ function fmtRs(n) {
 // due (as saved on the sales row). Also builds the small breakdown
 // line ("New bill X + old due Y") shown only when an old due was
 // merged into this invoice (apply_old_due was true).
+//
+// FIX: "Bill total" must be the FULL amount owed for this invoice —
+// that's grandTotal (new bill) PLUS oldDue when it was applied.
+// Previously this used grandTotal alone, so the "Bill total" shown
+// under the amount-paid box (e.g. Rs.500) didn't match the real
+// total being settled (e.g. Rs.800 = Rs.500 new + Rs.300 old due),
+// even though the breakdown line right above it already showed the
+// correct Rs.500 + Rs.300 split.
 // ------------------------------------------------------------------
 function computeDueLine({ grandTotal, paidAmount, due, oldDue, appliedOldDue }) {
-  const billTotal = grandTotal;
+  const billTotal = grandTotal + (appliedOldDue ? (Number(oldDue) || 0) : 0);
   const dueVal = Number(due) || 0;
 
   let statusLabel;
