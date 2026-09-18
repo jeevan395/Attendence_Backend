@@ -1268,21 +1268,23 @@ const line = document.getElementById('salesLine');
   document.body.appendChild(scrollBtn);
   window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
   scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-
   // ================= Auto-logout after 5 min inactivity =================
+  // FIX (mobile): mobile browsers pause setInterval when the screen locks
+  // or the tab is backgrounded, so the old code never caught real idle time.
+  // Now: elapsed time is checked the instant the tab/app becomes visible
+  // again, using a timestamp persisted in localStorage.
   (function () {
     const INACTIVITY_LIMIT_MS = 5 * 60 * 1000;
-    let lastActivity = Date.now();
+    const STORAGE_KEY = 'lastActivityTs';
+    let lastActivity = Number(localStorage.getItem(STORAGE_KEY)) || Date.now();
     let loggedOutAlready = false;
 
     function resetTimer() {
       lastActivity = Date.now();
+      localStorage.setItem(STORAGE_KEY, String(lastActivity));
     }
 
-    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click']
-      .forEach(evt => document.addEventListener(evt, resetTimer, { passive: true }));
-
-    setInterval(async () => {
+    async function checkInactivity() {
       if (loggedOutAlready) return;
 
       const cameraOpen = document.getElementById('cameraModal') &&
@@ -1299,8 +1301,19 @@ const line = document.getElementById('salesLine');
           window.location.href = 'index.html';
         }
       }
-    }, 10000);
+    }
+
+    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click']
+      .forEach(evt => document.addEventListener(evt, resetTimer, { passive: true }));
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkInactivity();
+    });
+    window.addEventListener('pageshow', checkInactivity);
+
+    setInterval(checkInactivity, 10000);
   })();
+
 </script>
   </body>
 
