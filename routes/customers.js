@@ -1,11 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
+const { sendCustomerEmail } = require('../utils/customerMailer');
+
+const INACTIVE_DAYS = 30;
 
 // ============================================================
-// GET /api/customers/:whatsapp_no?shop_id=BSS001
-// Lookup a customer by WhatsApp number for the Sales page.
-// Returns 404 if not found (frontend then shows "add new customer").
+// GET /api/customers/:whatsapp_no  (existing - unchanged)
 // ============================================================
 router.get('/:whatsapp_no', async (req, res) => {
   try {
@@ -32,9 +33,7 @@ router.get('/:whatsapp_no', async (req, res) => {
 });
 
 // ============================================================
-// POST /api/customers
-// Create a new customer (used by the inline "add new customer" flow).
-// Body: { customer_name, whatsapp_no, gmail, address, gender, shop_id }
+// POST /api/customers  (existing - unchanged)
 // ============================================================
 router.post('/', async (req, res) => {
   try {
@@ -45,7 +44,6 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'customer_name and whatsapp_no are required' });
     }
 
-    // Prevent duplicate whatsapp_no for the same shop
     const [existing] = await pool.query(
       `SELECT id FROM customers WHERE whatsapp_no = ? AND shop_id = ? AND is_deleted = 0`,
       [whatsapp_no, shopId]
@@ -71,11 +69,7 @@ router.post('/', async (req, res) => {
 });
 
 // ============================================================
-// PUT /api/customers/:whatsapp_no
-// Used by sales.html to: save email for an existing customer,
-// and (new) update due_amount after a checkout completes.
-// Body: { shop_id, gmail?, due_amount? }
-// At least one of gmail / due_amount must be provided.
+// PUT /api/customers/:whatsapp_no  (existing - unchanged)
 // ============================================================
 router.put('/:whatsapp_no', async (req, res) => {
   try {
@@ -115,6 +109,165 @@ router.put('/:whatsapp_no', async (req, res) => {
   } catch (err) {
     console.error('Error in PUT /api/customers/:whatsapp_no:', err);
     res.status(500).json({ error: 'Failed to update customer' });
+  }
+});
+
+// ============================================================
+// GET /api/customers/list/all?shop_id=BSS001
+// Returns every customer for the Customers page, with
+// total_spent / visits / last_visit calculated from sales,
+// plus an `inactive` flag (no purchase in INACTIVE_DAYS days).
+// ============================================================
+router.get('/list/all', async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+
+    const [rows] = await pool.query(
+      `SELECT
+         c.id, c.customer_name, c.whatsapp_no, c.gmail, c.due_amount,
+         c.last_due_reminder_at, c.last_credit_reminder_at,
+         c.last_inactive_msg_at, c.last_general_msg_at, c.last_offer_at,
+         COALESCE(s.total_spent, 0) AS total_spent,
+         COALESCE(s.visits, 0) AS visits,
+         s.last_visit
+       FROM customers c
+       LEFT JOIN (
+         SELECT customer_mobile,
+                SUM(total_amount) AS total_spent,
+                COUNT(DISTINCT invoice_no) AS visits,
+                MAX(sale_date) AS last_visit
+         FROM sales
+         WHERE shop_id = ?
+         GROUP BY customer_mobile
+       ) s ON s.customer_mobile = c.whatsapp_no
+       WHERE c.shop_id = ? AND c.is_deleted = 0
+       ORDER BY c.customer_name ASC`,
+      [shopId, shopId]
+    );
+
+    const now = Date.now();
+    const data = rows.map(r => {
+      const lastVisitMs = r.last_visit ? new Date(r.last_visit).getTime() : null;
+      const daysSinceVisit = lastVisitMs ? Math.floor((now - lastVisitMs) / 86400000) : null;
+      return {
+        ...r,
+        inactive: daysSinceVisit !== null && daysSinceVisit >= INACTIVE_DAYS,
+        days_since_visit: daysSinceVisit
+      };
+    });
+
+    res.json({ data, count: data.length });
+  } catch (err) {
+    console.error('Error in GET /api/customers/list/all:', err);
+    res.status(500).json({ error: 'Failed to fetch customers' });
+  }
+});
+
+// ============================================================
+// POST /api/customers/send-offer
+// Body: { shop_id, subject, message, attachment?: {name, content(base64)} }
+// Sends the offer email to every customer with a saved gmail,
+// then sets last_offer_at = NOW() for each successful send.
+// ============================================================
+router.post('/send-offer', async (req, res) => {
+  try {
+    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+    const { subject, message, attachment } = req.body;
+
+    if (!subject || !message) {
+      return res.status(400).json({ error: 'subject and message are required' });
+    }
+
+    const [rows] = await pool.query(
+      `SELECT whatsapp_no, gmail FROM customers
+       WHERE shop_id = ? AND is_deleted = 0`,
+      [shopId]
+    );
+
+    const withEmail = rows.filter(r => r.gmail);
+    const skipped = rows.length - withEmail.length;
+
+    let sentCount = 0;
+    for (const c of withEmail) {
+      try {
+        await sendCustomerEmail(c.gmail, { subject, message, attachment }, shopId);
+        await pool.query(
+          `UPDATE customers SET last_offer_at = NOW() WHERE whatsapp_no = ? AND shop_id = ?`,
+          [c.whatsapp_no, shopId]
+        );
+        sentCount++;
+      } catch (e) {
+        console.error(`Offer email failed for ${c.whatsapp_no}:`, e.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      sent: sentCount,
+      skipped_no_email: skipped,
+      failed: withEmail.length - sentCount
+    });
+  } catch (err) {
+    console.error('Error in POST /api/customers/send-offer:', err);
+    res.status(500).json({ error: 'Failed to send offer' });
+  }
+});
+
+// ============================================================
+// POST /api/customers/send-bulk
+// Body: { shop_id, subject, attachment?, items: [
+//   { whatsapp_no, message, type }   // type: due | credit | inactive | general
+// ]}
+// Each item's message is already personalized on the frontend.
+// Sends individually, then updates the matching last_*_at column.
+// ============================================================
+router.post('/send-bulk', async (req, res) => {
+  try {
+    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+    const { subject, items, attachment } = req.body;
+
+    if (!subject || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'subject and items[] are required' });
+    }
+
+    const columnByType = {
+      due: 'last_due_reminder_at',
+      credit: 'last_credit_reminder_at',
+      inactive: 'last_inactive_msg_at',
+      general: 'last_general_msg_at'
+    };
+
+    const [custRows] = await pool.query(
+      `SELECT whatsapp_no, gmail FROM customers WHERE shop_id = ? AND is_deleted = 0`,
+      [shopId]
+    );
+    const emailByMobile = {};
+    custRows.forEach(c => { emailByMobile[c.whatsapp_no] = c.gmail; });
+
+    let sent = 0, skipped = 0, failed = 0;
+
+    for (const item of items) {
+      const toEmail = emailByMobile[item.whatsapp_no];
+      if (!toEmail) { skipped++; continue; }
+
+      try {
+        await sendCustomerEmail(toEmail, { subject, message: item.message, attachment }, shopId);
+        const col = columnByType[item.type] || columnByType.general;
+        await pool.query(
+          `UPDATE customers SET ${col} = NOW() WHERE whatsapp_no = ? AND shop_id = ?`,
+          [item.whatsapp_no, shopId]
+        );
+        sent++;
+      } catch (e) {
+        console.error(`Bulk email failed for ${item.whatsapp_no}:`, e.message);
+        failed++;
+      }
+    }
+
+    res.json({ success: true, sent, skipped_no_email: skipped, failed });
+  } catch (err) {
+    console.error('Error in POST /api/customers/send-bulk:', err);
+    res.status(500).json({ error: 'Failed to send emails' });
   }
 });
 
