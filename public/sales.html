@@ -341,6 +341,7 @@
     <div class="totals-card">
       <div class="totals-row"><span>Subtotal</span><span id="totalSubtotal">₹0</span></div>
       <div class="totals-row"><span>Discount</span><span id="totalDiscount">₹0</span></div>
+      <div class="totals-row" id="oldDueLine" style="display:none;"></div>
       <div class="totals-row grand"><span>Grand total</span><span id="totalGrand">₹0</span></div>
             <div class="field-row" id="paidAmountWrap" style="margin-top:12px; display:none;">
         <label>Paid amount</label>
@@ -953,30 +954,51 @@ function pollEmailStatus(invoiceNo, attempt){
     renderCart();
   }
 
+  // ---------------- Totals (Grand total now includes old due/credit once applied) ----------------
   function updateTotals(){
     const subtotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
     const discount = cart.reduce((s, i) => s + getDiscountAmt(i), 0);
-    const grand = subtotal - discount;
+    const cartTotal = subtotal - discount;
+    const grand = cartTotal + (applyOldDue ? oldDueAmount : 0);
+
     document.getElementById('totalSubtotal').textContent = '₹' + subtotal.toFixed(0);
     document.getElementById('totalDiscount').textContent = '₹' + discount.toFixed(2);
     document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(0);
     document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(0);
-        document.getElementById('completeBtn').disabled = cart.length === 0;
+
+    // Old due/credit line — only shown once "Add Due" has been clicked
+    const oldDueLine = document.getElementById('oldDueLine');
+    if (applyOldDue && oldDueAmount !== 0) {
+      oldDueLine.style.display = 'flex';
+      if (oldDueAmount > 0) {
+        oldDueLine.innerHTML = '<span>Old due added</span><span style="color:var(--red-ink); font-weight:700;">₹' + oldDueAmount.toFixed(2) + '</span>';
+      } else {
+        oldDueLine.innerHTML = '<span>Credit added</span><span style="color:var(--green-dark); font-weight:700;">₹' + Math.abs(oldDueAmount).toFixed(2) + '</span>';
+      }
+    } else {
+      oldDueLine.style.display = 'none';
+    }
+
+    document.getElementById('completeBtn').disabled = cart.length === 0;
     updateDue();
   }
 
+  // ---------------- Add Due / Credit (Step: instant popup + apply) ----------------
   function toggleAddDue(){
-    applyOldDue = !applyOldDue;
-    document.getElementById('addDueBtn').textContent = applyOldDue ? 'Cancel' : 'Add Due';
-    updateDue();
+    applyOldDue = true;
+    const msg = oldDueAmount > 0
+      ? ('✓ Due ₹' + oldDueAmount.toFixed(2) + ' added to bill')
+      : ('✓ Credit ₹' + Math.abs(oldDueAmount).toFixed(2) + ' added to bill');
+    showBanner(msg, 'success');
+    updateTotals();
   }
 
-  // ---------------- Due calculation (live, Step 2) ----------------
-  // Reads the current grand total straight from the DOM (already computed
-  // above) and compares it with whatever the cashier typed as "paid".
-  // Purely visual right now — nothing is sent to the backend yet.
+  // ---------------- Due calculation (live) ----------------
+  // Reads the current grand total (cart + old due if applied) straight
+  // from state and compares it with whatever the cashier typed as "paid".
   function updateDue(){
-    const grand = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0) + (applyOldDue ? oldDueAmount : 0);
+    const cartTotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
+    const grand = cartTotal + (applyOldDue ? oldDueAmount : 0);
     const paidInput = document.getElementById('paidAmount');
     const dueRow = document.getElementById('dueRow');
     const dueEl = document.getElementById('totalDue');
@@ -1038,7 +1060,7 @@ applyOldDue = false;
 document.getElementById('dueRow2').style.display = oldDueAmount !== 0 ? 'block' : 'none';
 document.getElementById('dueAmountText').textContent = oldDueAmount > 0 ? ('₹' + oldDueAmount.toFixed(2)) : ('+₹' + Math.abs(oldDueAmount).toFixed(2) + ' advance');
 document.getElementById('addDueBtn').textContent = 'Add Due';
-updateDue();
+updateTotals();
         document.getElementById('custEmailRow').style.display = 'block';
         document.getElementById('custEmailRow').querySelector('label').textContent = 'Email';
         document.getElementById('custEmail').value = c.gmail || '';
@@ -1157,8 +1179,14 @@ updateDue();
 const paidAmount = paidInput === '' ? effectiveTotal : Math.max(0, Number(paidInput) || 0);
 
 if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
-  const msg = paidAmount < effectiveTotal ? 'Paying less than the bill. Continue?' : 'Paying more than the bill. Continue?';
-  if (!confirm(msg)) { document.getElementById('completeBtn').disabled = false; return; }
+  const isLess = paidAmount < effectiveTotal;
+  const diff = Math.abs(effectiveTotal - paidAmount).toFixed(2);
+  const warnMsg = isLess
+    ? ('⚠ Paying ₹' + diff + ' less than the bill')
+    : ('⚠ Paying ₹' + diff + ' more than the bill');
+  showBanner(warnMsg, 'fail');
+  const confirmMsg = isLess ? 'Paying less than the bill. Continue?' : 'Paying more than the bill. Continue?';
+  if (!confirm(confirmMsg)) { document.getElementById('completeBtn').disabled = false; return; }
 }
 
     const payload = {
@@ -1254,6 +1282,8 @@ if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
     oldDueAmount = 0;
 applyOldDue = false;
 document.getElementById('dueRow2').style.display = 'none';
+document.getElementById('oldDueLine').style.display = 'none';
+document.getElementById('addDueBtn').textContent = 'Add Due';
     document.getElementById('customerStatus').innerHTML = '';
     document.getElementById('customerHint').textContent = 'Optional — tap to add';
     document.getElementById('customerBody').classList.remove('open');
