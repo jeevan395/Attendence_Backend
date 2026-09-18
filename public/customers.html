@@ -6,92 +6,45 @@
 <title>Customers</title>
 <style>
   :root{
-    --bg:#f4f5f7;
-    --card:#ffffff;
-    --text:#1a1d23;
-    --muted:#6b7280;
-    --border:#e6e8eb;
-    --due:#d9432e;
-    --credit:#1f9254;
-    --settled:#1f9254;
+    --bg:#f4f5f7; --card:#ffffff; --text:#1a1d23; --muted:#6b7280; --border:#e6e8eb;
+    --due:#d9432e; --credit:#1f9254; --settled:#1f9254;
     --call-bg:#e8effe; --call-text:#2f5fdb;
     --wa-bg:#e3f6ea; --wa-text:#1f9254;
     --email-bg:#f0eafb; --email-text:#6d3fc4;
-    --accent:#14171c;
-    --select-bg:#eaf7ee;
-    --select-border:#7fd39c;
-    --radius:14px;
+    --accent:#14171c; --select-bg:#eaf7ee; --select-border:#7fd39c; --radius:14px;
   }
   *{box-sizing:border-box;}
-  body{
-    margin:0;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:var(--bg);
-    color:var(--text);
-    padding-bottom:90px;
-  }
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:90px;}
   .wrap{max-width:640px;margin:0 auto;padding:20px 16px 0;}
-
   header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;}
   header h1{font-size:26px;margin:0 0 4px;letter-spacing:-0.02em;}
   header p{margin:0;color:var(--muted);font-size:13.5px;max-width:260px;line-height:1.4;}
-  .send-offer-btn{
-    display:flex;align-items:center;gap:6px;
-    background:var(--accent);color:#fff;border:none;
-    padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;
-    cursor:pointer;white-space:nowrap;
-  }
-  .send-offer-btn:hover{opacity:.9;}
-
+  .back-link{font-size:13px;color:var(--muted);font-weight:600;text-decoration:none;display:block;margin-bottom:8px;}
+  .send-offer-btn{display:flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border:none;padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
-  .stat{
-    background:var(--card);border-radius:var(--radius);padding:14px 12px;
-    text-align:left;border:1px solid var(--border);
-  }
+  .stat{background:var(--card);border-radius:var(--radius);padding:14px 12px;text-align:left;border:1px solid var(--border);}
   .stat .num{font-size:19px;font-weight:700;}
-  .stat .num.due{color:var(--due);}
-  .stat .num.credit{color:var(--credit);}
+  .stat .num.due{color:var(--due);} .stat .num.credit{color:var(--credit);}
   .stat .label{font-size:12px;color:var(--muted);margin-top:2px;}
-
   .search{position:relative;margin-bottom:12px;}
-  .search input{
-    width:100%;padding:12px 14px 12px 38px;border-radius:12px;border:1px solid var(--border);
-    background:var(--card);font-size:14.5px;outline:none;
-  }
-  .search input:focus{border-color:#b9c1cc;}
-  .search::before{
-    content:"⌕";position:absolute;left:13px;top:50%;transform:translateY(-50%);
-    color:var(--muted);font-size:17px;
-  }
-
+  .search input{width:100%;padding:12px 14px 12px 38px;border-radius:12px;border:1px solid var(--border);background:var(--card);font-size:14.5px;outline:none;}
+  .search::before{content:"⌕";position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:17px;}
   .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none;}
   .filters::-webkit-scrollbar{display:none;}
-  .filter-pill{
-    flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid var(--border);
-    background:var(--card);font-size:13.5px;color:var(--text);cursor:pointer;font-weight:500;
-  }
+  .filter-pill{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13.5px;cursor:pointer;font-weight:500;}
   .filter-pill.active{border-color:#1f9254;color:#1f9254;background:#f0faf3;}
-
   .list-controls{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;}
-  .select-all{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);}
+  .select-all{display:flex;align-items:center;gap:8px;font-size:14px;}
   .select-all input{width:17px;height:17px;accent-color:#1a1d23;}
-  select.sort{
-    border:1px solid var(--border);background:var(--card);border-radius:10px;
-    padding:8px 10px;font-size:13px;color:var(--text);
-  }
+  select.sort{border:1px solid var(--border);background:var(--card);border-radius:10px;padding:8px 10px;font-size:13px;}
   .count{font-size:13px;color:var(--muted);margin:0 0 10px 2px;}
-
-  .card{
-    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
-    padding:14px;margin-bottom:12px;transition:background .15s, border-color .15s;
-  }
+  .warn-banner{background:#fdf1e3;color:#b5690f;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .warn-banner button{background:#b5690f;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;transition:background .15s, border-color .15s;}
   .card.selected{background:var(--select-bg);border-color:var(--select-border);}
   .card-top{display:flex;align-items:flex-start;gap:10px;}
   .checkbox{width:19px;height:19px;margin-top:3px;accent-color:#1a1d23;flex:0 0 auto;}
-  .avatar{
-    width:38px;height:38px;border-radius:50%;background:#dcefe1;color:#1f9254;
-    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:0 0 auto;
-  }
+  .avatar{width:38px;height:38px;border-radius:50%;background:#dcefe1;color:#1f9254;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:0 0 auto;}
   .cust-info{flex:1;min-width:0;}
   .cust-name{font-weight:700;font-size:15.5px;}
   .cust-phone{color:var(--muted);font-size:13px;margin-top:1px;}
@@ -100,111 +53,67 @@
   .amount-label{color:var(--due);font-size:12px;font-weight:600;}
   .amount-credit{color:var(--credit);font-weight:700;font-size:15px;}
   .settled-tag{color:var(--settled);font-size:13px;font-weight:600;display:flex;align-items:center;gap:3px;justify-content:flex-end;}
-
   .meta-row{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:10px 0 8px;padding-left:48px;}
   .meta-row b{color:var(--text);font-weight:600;}
-
-  .badge{
-    display:inline-block;font-size:12px;padding:6px 10px;border-radius:8px;margin:0 0 8px 48px;
-  }
+  .badge{display:inline-block;font-size:12px;padding:6px 10px;border-radius:8px;margin:0 0 8px 48px;}
   .badge.info{background:#eaf1fe;color:#2f5fdb;}
   .badge.warn{background:#fdf1e3;color:#b5690f;}
-
   .actions{display:flex;gap:8px;padding-left:48px;}
-  .action-btn{
-    flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
-    padding:9px 0;border-radius:10px;border:none;font-size:13.5px;font-weight:600;cursor:pointer;
-  }
+  .action-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 0;border-radius:10px;border:none;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none;color:inherit;}
   .action-btn.call{background:var(--call-bg);color:var(--call-text);}
   .action-btn.wa{background:var(--wa-bg);color:var(--wa-text);}
   .action-btn.email{background:var(--email-bg);color:var(--email-text);}
-
-  .preview-note{text-align:center;color:var(--muted);font-size:12px;margin:16px 0 20px;line-height:1.5;}
-
-  /* bottom selection bar */
-  .bottom-bar{
-    position:fixed;left:0;right:0;bottom:0;background:#14171c;color:#fff;
-    display:flex;align-items:center;justify-content:space-between;padding:14px 20px;
-    max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;
-  }
+  .empty-state{text-align:center;padding:40px 16px;color:var(--muted);font-size:13.5px;}
+  .bottom-bar{position:fixed;left:0;right:0;bottom:0;background:#14171c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;}
   .bottom-bar.hidden{display:none;}
   .bottom-left{display:flex;align-items:center;gap:14px;font-size:14px;}
   .bottom-left span.clear{color:#a9afb8;text-decoration:underline;cursor:pointer;}
-  .send-email-btn{
-    background:#1f9254;color:#fff;border:none;padding:10px 18px;border-radius:10px;
-    font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;
-  }
-
-  /* modal */
-  .overlay{
-    position:fixed;inset:0;background:rgba(20,23,28,.45);display:none;
-    align-items:flex-end;justify-content:center;z-index:50;
-  }
+  .send-email-btn{background:#1f9254;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;}
+  .overlay{position:fixed;inset:0;background:rgba(20,23,28,.45);display:none;align-items:flex-end;justify-content:center;z-index:50;}
   .overlay.show{display:flex;}
-  .modal{
-    background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;
-    padding:22px 20px 24px;max-height:88vh;overflow-y:auto;
-  }
+  .modal{background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:22px 20px 24px;max-height:88vh;overflow-y:auto;}
   .modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
   .modal-head h2{font-size:18px;margin:0;}
-  .modal-head .close{
-    background:#f1f2f4;border:none;width:28px;height:28px;border-radius:50%;
-    font-size:15px;cursor:pointer;color:#555;
-  }
+  .modal-head .close{background:#f1f2f4;border:none;width:28px;height:28px;border-radius:50%;font-size:15px;cursor:pointer;color:#555;}
   .modal-sub{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 16px;}
-  .choice-card{
-    border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;
-  }
-  .choice-card:hover{border-color:#b9c1cc;}
+  .choice-card{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;}
   .choice-card .title{font-weight:600;font-size:14.5px;margin-bottom:2px;}
   .choice-card .sub{font-size:12.5px;color:var(--muted);}
-
   .field-label{font-size:13px;font-weight:600;margin:14px 0 6px;}
-  .pill-note{
-    display:inline-flex;align-items:center;gap:5px;background:#eaf1fe;color:#2f5fdb;
-    font-size:12.5px;padding:5px 10px;border-radius:8px;margin-bottom:10px;
-  }
-  textarea, .modal input[type=text]{
-    width:100%;border:1px solid var(--border);border-radius:10px;padding:11px 12px;
-    font-size:14px;font-family:inherit;resize:vertical;outline:none;
-  }
-  textarea{min-height:90px;}
-  .modal input[type=text]:focus, textarea:focus{border-color:#b9c1cc;}
-  .attach-box{
-    border:1.5px dashed var(--border);border-radius:10px;padding:16px;text-align:center;
-    color:var(--muted);font-size:13.5px;margin-top:14px;cursor:pointer;
-  }
-  .selected-banner{
-    background:#eaf1fe;color:#2f5fdb;font-size:13px;padding:9px 12px;border-radius:9px;margin-bottom:14px;
-  }
+  .pill-note{display:inline-flex;align-items:center;gap:5px;background:#eaf1fe;color:#2f5fdb;font-size:12.5px;padding:5px 10px;border-radius:8px;margin-bottom:10px;}
+  textarea, .modal input[type=text]{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:14px;font-family:inherit;resize:vertical;outline:none;}
+  textarea{min-height:110px;}
+  .attach-box{border:1.5px dashed var(--border);border-radius:10px;padding:16px;text-align:center;color:var(--muted);font-size:13.5px;margin-top:14px;cursor:pointer;position:relative;}
+  .attach-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .attach-name{font-size:12.5px;color:#1f9254;margin-top:8px;}
+  .selected-banner{background:#eaf1fe;color:#2f5fdb;font-size:13px;padding:9px 12px;border-radius:9px;margin-bottom:14px;}
   .modal-actions{display:flex;gap:10px;margin-top:20px;}
-  .btn-cancel, .btn-primary{
-    flex:1;padding:12px 0;border-radius:11px;border:none;font-size:14.5px;font-weight:600;cursor:pointer;
-  }
+  .btn-cancel, .btn-primary{flex:1;padding:12px 0;border-radius:11px;border:none;font-size:14.5px;font-weight:600;cursor:pointer;}
   .btn-cancel{background:#f1f2f4;color:var(--text);}
   .btn-primary{background:#1f9254;color:#fff;}
+  .btn-primary:disabled{opacity:.6;cursor:not-allowed;}
+  .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#14171c;color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;font-weight:600;display:none;z-index:200;max-width:90%;text-align:center;}
+  .toast.show{display:block;}
 </style>
 </head>
 <body>
 <div class="wrap">
-
+  <a class="back-link" href="owner-home.html">&larr; Back to Home</a>
   <header>
     <div>
       <h1>Customers</h1>
-      <p>Preview — sample data, not connected to your database</p>
+      <p id="headerSub">Loading customers…</p>
     </div>
     <button class="send-offer-btn" id="openSendOffer">➢ Send Offer</button>
   </header>
 
   <div class="stats">
-    <div class="stat"><div class="num" id="statTotal">8</div><div class="label">Total customers</div></div>
-    <div class="stat"><div class="num due" id="statDue">₹920</div><div class="label">Total due</div></div>
-    <div class="stat"><div class="num credit" id="statCredit">₹200</div><div class="label">Total credit</div></div>
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="label">Total customers</div></div>
+    <div class="stat"><div class="num due" id="statDue">₹0</div><div class="label">Total due</div></div>
+    <div class="stat"><div class="num credit" id="statCredit">₹0</div><div class="label">Total credit</div></div>
   </div>
 
-  <div class="search">
-    <input type="text" id="searchInput" placeholder="Search name or phone number">
-  </div>
+  <div class="search"><input type="text" id="searchInput" placeholder="Search name or phone number"></div>
 
   <div class="filters" id="filters">
     <button class="filter-pill active" data-filter="all">All</button>
@@ -214,10 +123,13 @@
     <button class="filter-pill" data-filter="inactive">Inactive</button>
   </div>
 
+  <div id="bigListWarning" class="warn-banner" style="display:none;">
+    <span id="bigListWarningText"></span>
+    <button id="bigListContinue">Continue</button>
+  </div>
+
   <div class="list-controls">
-    <label class="select-all">
-      <input type="checkbox" id="selectAll"> Select all in this view
-    </label>
+    <label class="select-all"><input type="checkbox" id="selectAll"> Select all in this view</label>
     <select class="sort" id="sortSelect">
       <option value="due">Highest due first</option>
       <option value="recent">Most recent visit</option>
@@ -226,11 +138,8 @@
     </select>
   </div>
 
-  <div class="count" id="countLabel">8 customers</div>
-
+  <div class="count" id="countLabel">0 customers</div>
   <div id="cardList"></div>
-
-  <p class="preview-note">Preview only — Call, WhatsApp, Email and Send Offer buttons show the flow but don't actually send anything.</p>
 </div>
 
 <div class="bottom-bar hidden" id="bottomBar">
@@ -238,37 +147,29 @@
   <button class="send-email-btn" id="openSendSelected">✉ Send Email</button>
 </div>
 
-<!-- Send Offer modal (choice) -->
+<!-- Send Offer choice -->
 <div class="overlay" id="offerChoiceOverlay">
   <div class="modal">
-    <div class="modal-head">
-      <h2>Send offer to all customers</h2>
-      <button class="close" data-close="offerChoiceOverlay">✕</button>
-    </div>
-    <p class="modal-sub">This will email every customer once. It can't be sent twice for the same offer.</p>
-    <div class="choice-card" id="pasteChoice">
-      <div class="title">✍️ Paste my own content</div>
-      <div class="sub">Write or paste your own offer text/design</div>
-    </div>
-    <div class="choice-card" id="autoChoice">
-      <div class="title">✨ Auto-generate for me</div>
-      <div class="sub">Create an offer message automatically</div>
-    </div>
+    <div class="modal-head"><h2>Send offer to all customers</h2><button class="close" data-close="offerChoiceOverlay">✕</button></div>
+    <p class="modal-sub">This will email every customer with a saved email address.</p>
+    <div class="choice-card" id="pasteChoice"><div class="title">✍️ Paste my own content</div><div class="sub">Write or paste your own offer text</div></div>
+    <div class="choice-card" id="autoChoice"><div class="title">✨ Auto-generate for me</div><div class="sub">Create an offer message automatically</div></div>
   </div>
 </div>
 
-<!-- Send Offer modal (content) -->
+<!-- Send Offer content -->
 <div class="overlay" id="offerContentOverlay">
   <div class="modal">
-    <div class="modal-head">
-      <h2>Send offer to all customers</h2>
-      <button class="close" data-close="offerContentOverlay">✕</button>
-    </div>
-    <p class="modal-sub">This will email every customer once. It can't be sent twice for the same offer.</p>
-    <span class="pill-note" id="autoTag">✨ Auto-generated preview</span>
-    <textarea id="offerText">🎉 Special Offer! Visit your store this week and get 10% off on bulk orders. Limited time only — don't miss out!</textarea>
+    <div class="modal-head"><h2>Send offer to all customers</h2><button class="close" data-close="offerContentOverlay">✕</button></div>
+    <p class="modal-sub">This will email every customer with a saved email address.</p>
+    <span class="pill-note" id="autoTag" style="display:none;">✨ Auto-generated preview</span>
+    <div class="field-label">Subject</div>
+    <input type="text" id="offerSubject" value="Special offer for you!">
+    <div class="field-label">Message</div>
+    <textarea id="offerText"></textarea>
     <div class="field-label">Attach image or PDF (optional)</div>
-    <div class="attach-box">📎 Tap to attach an image or PDF</div>
+    <div class="attach-box"><span id="offerAttachLabel">📎 Tap to attach an image or PDF</span><input type="file" id="offerAttachInput" accept="image/*,.pdf"></div>
+    <div id="offerAttachName" class="attach-name"></div>
     <div class="modal-actions">
       <button class="btn-cancel" data-close="offerContentOverlay">Cancel</button>
       <button class="btn-primary" id="sendAllBtn">Send to all customers</button>
@@ -276,20 +177,19 @@
   </div>
 </div>
 
-<!-- Email selected modal -->
+<!-- Email selected -->
 <div class="overlay" id="emailSelectedOverlay">
   <div class="modal">
-    <div class="modal-head">
-      <h2>Email selected customers</h2>
-      <button class="close" data-close="emailSelectedOverlay">✕</button>
-    </div>
+    <div class="modal-head"><h2>Email selected customers</h2><button class="close" data-close="emailSelectedOverlay">✕</button></div>
     <div class="selected-banner" id="sendingToLabel">Sending to 0 customers</div>
     <div class="field-label">Subject</div>
-    <input type="text" id="subjectInput" value="An update from your store">
+    <input type="text" id="subjectInput" value="An update from us">
     <div class="field-label">Message</div>
-    <textarea id="messageInput" placeholder="Write your message to the selected customers..."></textarea>
+    <textarea id="messageInput" placeholder="Write your message..."></textarea>
+    <p style="font-size:12px;color:var(--muted);margin:6px 0 0;">Each customer receives this personalized with their own name and amount automatically.</p>
     <div class="field-label">Attach image or PDF (optional)</div>
-    <div class="attach-box">📎 Tap to attach an image or PDF</div>
+    <div class="attach-box"><span id="selAttachLabel">📎 Tap to attach an image or PDF</span><input type="file" id="selAttachInput" accept="image/*,.pdf"></div>
+    <div id="selAttachName" class="attach-name"></div>
     <div class="modal-actions">
       <button class="btn-cancel" data-close="emailSelectedOverlay">Cancel</button>
       <button class="btn-primary" id="sendSelectedBtn">Send to selected</button>
@@ -297,88 +197,182 @@
   </div>
 </div>
 
-<script>
-const customers = [
-  {id:1,name:"Kumaran & Sons",phone:"9345678901",status:"due",due:500,spent:3300,visits:9,lastVisit:"05 Sept",daysAgo:14,note:null},
-  {id:2,name:"Priya Store",phone:"9012345678",status:"due",due:320,spent:5600,visits:15,lastVisit:"10 Sept",daysAgo:9,note:{type:"info",text:"✓ Due reminder sent via Email · 1 day ago"}},
-  {id:3,name:"Ravi Kumar",phone:"9876543210",status:"due",due:100,spent:4200,visits:12,lastVisit:"18 Sept",daysAgo:1,note:null},
-  {id:4,name:"Arjun Traders",phone:"9988776655",status:"settled",due:0,spent:9800,visits:21,lastVisit:"15 Sept",daysAgo:4,note:null},
-  {id:5,name:"Suresh Babu",phone:"9765432109",status:"settled",due:0,spent:800,visits:2,lastVisit:"20 Jul",daysAgo:60,note:{type:"warn",text:"No purchase in 60 days"},inactive:true},
-  {id:6,name:"Lakshmi Stores",phone:"9234567890",status:"settled",due:0,spent:1500,visits:4,lastVisit:"12 Jun",daysAgo:98,note:{type:"warn",text:"No purchase in 98 days"},note2:{type:"info",text:"✓ Follow-up sent via Email · 5 days ago"},inactive:true},
-  {id:7,name:"Devi Textiles",phone:"9871234560",status:"credit",due:-200,spent:2100,visits:6,lastVisit:"08 Sept",daysAgo:11,note:null},
-  {id:8,name:"Meena Traders",phone:"9345612780",status:"settled",due:0,spent:1200,visits:3,lastVisit:"01 Sept",daysAgo:18,note:null},
-];
+<div class="toast" id="toast"></div>
 
+<script>
+function getLoginData(){ try { return JSON.parse(localStorage.getItem('loginData') || '{}'); } catch(e){ return {}; } }
+const loginData = getLoginData();
+if (!loginData.shop_id) { alert('Session expired. Please log in again.'); window.location.href = 'index.html'; }
+const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
+const API_BASE = 'https://attendence-backend-c50y.onrender.com/api/customers';
+const SHOP_NAME = 'Devi Paper Plates Mfg. Pvt. Ltd.';
+
+let customers = [];
 let activeFilter = "all";
 let selected = new Set();
 let searchTerm = "";
+let bigListConfirmed = false;
+let offerAttachment = null;
+let selAttachment = null;
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 3200);
+}
 
 function initials(name){
-  const parts = name.split(" ");
-  return (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+  const parts = (name||"?").trim().split(" ");
+  return ((parts[0][0]||"?") + (parts[1] ? parts[1][0] : "")).toUpperCase();
+}
+function daysAgo(iso){
+  if(!iso) return null;
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+}
+function timeAgoLabel(iso){
+  const d = daysAgo(iso);
+  if(d === null) return null;
+  if(d <= 0) return "today";
+  if(d === 1) return "1 day ago";
+  return `${d} days ago`;
+}
+
+// ---- message templates ----
+function buildMessage(c, statusType){
+  const name = c.customer_name;
+  const amount = statusType === 'due' ? Math.abs(c.due_amount) : Math.abs(c.due_amount);
+  if(statusType === 'due') return `Hi ${name}, you have ₹${amount} pending at ${SHOP_NAME}. Please clear it at your convenience. Thank you!`;
+  if(statusType === 'credit') return `Hi ${name}, you have ₹${amount} credit balance at ${SHOP_NAME}. You can use it on your next purchase!`;
+  if(statusType === 'inactive') return `Hi ${name}, we miss you at ${SHOP_NAME}! It's been a while since your last visit. Come check out what's new!`;
+  return `Hi ${name}, thank you for being a valued customer of ${SHOP_NAME}!`;
+}
+function statusTypeFor(c){
+  if(c.due_amount > 0) return 'due';
+  if(c.due_amount < 0) return 'credit';
+  if(c.inactive) return 'inactive';
+  return 'general';
+}
+
+async function loadCustomers(){
+  try{
+    const res = await fetch(`${API_BASE}/list/all?shop_id=${SHOP_ID}`);
+    const json = await res.json();
+    customers = json.data || [];
+    document.getElementById('headerSub').textContent = `${customers.length} customers · live data`;
+
+    if(customers.length > 100 && !bigListConfirmed){
+      document.getElementById('bigListWarningText').textContent =
+        `You have ${customers.length} customers — loading may take a moment.`;
+      document.getElementById('bigListWarning').style.display = 'flex';
+    }
+
+    renderStats();
+    render();
+  }catch(err){
+    console.error('Failed to load customers', err);
+    document.getElementById('cardList').innerHTML = '<div class="empty-state">Could not load customers. Check your connection.</div>';
+  }
+}
+
+document.getElementById('bigListContinue').addEventListener('click', ()=>{
+  bigListConfirmed = true;
+  document.getElementById('bigListWarning').style.display = 'none';
+});
+
+function renderStats(){
+  document.getElementById('statTotal').textContent = customers.length;
+  const totalDue = customers.filter(c=>c.due_amount>0).reduce((s,c)=>s+Number(c.due_amount),0);
+  const totalCredit = customers.filter(c=>c.due_amount<0).reduce((s,c)=>s+Math.abs(Number(c.due_amount)),0);
+  document.getElementById('statDue').textContent = `₹${totalDue.toLocaleString('en-IN')}`;
+  document.getElementById('statCredit').textContent = `₹${totalCredit.toLocaleString('en-IN')}`;
 }
 
 function filteredList(){
   let list = customers.filter(c=>{
-    if(searchTerm && !(c.name.toLowerCase().includes(searchTerm) || c.phone.includes(searchTerm))) return false;
-    if(activeFilter==="due") return c.due>0;
-    if(activeFilter==="credit") return c.due<0;
-    if(activeFilter==="settled") return c.status==="settled";
+    if(searchTerm && !(c.customer_name.toLowerCase().includes(searchTerm) || (c.whatsapp_no||"").includes(searchTerm))) return false;
+    if(activeFilter==="due") return c.due_amount>0;
+    if(activeFilter==="credit") return c.due_amount<0;
+    if(activeFilter==="settled") return Number(c.due_amount)===0;
     if(activeFilter==="inactive") return c.inactive;
     return true;
   });
   const sort = document.getElementById("sortSelect").value;
-  if(sort==="due") list = [...list].sort((a,b)=>b.due-a.due);
-  if(sort==="recent") list = [...list].sort((a,b)=>a.daysAgo-b.daysAgo);
-  if(sort==="spent") list = [...list].sort((a,b)=>b.spent-a.spent);
-  if(sort==="name") list = [...list].sort((a,b)=>a.name.localeCompare(b.name));
+  if(sort==="due") list = [...list].sort((a,b)=>Number(b.due_amount)-Number(a.due_amount));
+  if(sort==="recent") list = [...list].sort((a,b)=>{
+    const ad = a.last_visit ? new Date(a.last_visit).getTime() : 0;
+    const bd = b.last_visit ? new Date(b.last_visit).getTime() : 0;
+    return bd - ad;
+  });
+  if(sort==="spent") list = [...list].sort((a,b)=>Number(b.total_spent)-Number(a.total_spent));
+  if(sort==="name") list = [...list].sort((a,b)=>a.customer_name.localeCompare(b.customer_name));
   return list;
+}
+
+function waLink(number, text){
+  let n = (number||"").replace(/\D/g,"");
+  if(n.length===10) n = "91" + n;
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
 
 function render(){
   const list = filteredList();
   document.getElementById("countLabel").textContent = `${list.length} customer${list.length!==1?"s":""}`;
   const container = document.getElementById("cardList");
-  container.innerHTML = "";
 
+  if(list.length === 0){
+    container.innerHTML = '<div class="empty-state">No customers match this filter.</div>';
+    document.getElementById("selectAll").checked = false;
+    return;
+  }
+
+  container.innerHTML = "";
   list.forEach(c=>{
-    const isSel = selected.has(c.id);
+    const isSel = selected.has(c.whatsapp_no);
     const card = document.createElement("div");
     card.className = "card" + (isSel?" selected":"");
 
     let rightHtml = "";
-    if(c.due>0){
-      rightHtml = `<div class="amount-due">₹${c.due}</div><div class="amount-label">Due</div>`;
-    } else if(c.due<0){
-      rightHtml = `<div class="amount-credit">₹${Math.abs(c.due)}</div><div class="amount-label" style="color:var(--credit);">Credit</div>`;
-    } else {
-      rightHtml = `<div class="settled-tag">✓ Settled</div>`;
-    }
+    if(c.due_amount>0) rightHtml = `<div class="amount-due">₹${c.due_amount}</div><div class="amount-label">Due</div>`;
+    else if(c.due_amount<0) rightHtml = `<div class="amount-credit">₹${Math.abs(c.due_amount)}</div><div class="amount-label" style="color:var(--credit);">Credit</div>`;
+    else rightHtml = `<div class="settled-tag">✓ Settled</div>`;
 
     let notesHtml = "";
-    if(c.note) notesHtml += `<div class="badge ${c.note.type}">${c.note.text}</div>`;
-    if(c.note2) notesHtml += `<div class="badge ${c.note2.type}">${c.note2.text}</div>`;
+    const reminderMap = [
+      [c.last_due_reminder_at, "Due reminder sent via Email"],
+      [c.last_credit_reminder_at, "Credit reminder sent via Email"],
+      [c.last_inactive_msg_at, "Follow-up sent via Email"],
+      [c.last_general_msg_at, "Message sent via Email"],
+      [c.last_offer_at, "Offer sent via Email"]
+    ];
+    reminderMap.forEach(([ts,label])=>{
+      const t = timeAgoLabel(ts);
+      if(t) notesHtml += `<div class="badge info">✓ ${label} · ${t}</div>`;
+    });
+    if(c.inactive){
+      notesHtml += `<div class="badge warn">No purchase in ${c.days_since_visit} days</div>`;
+    }
+
+    const lastVisitLabel = c.last_visit ? new Date(c.last_visit).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : "—";
+    const statusType = statusTypeFor(c);
+    const personalMsg = buildMessage(c, statusType);
 
     card.innerHTML = `
       <div class="card-top">
-        <input type="checkbox" class="checkbox" data-id="${c.id}" ${isSel?"checked":""}>
-        <div class="avatar">${initials(c.name)}</div>
-        <div class="cust-info">
-          <div class="cust-name">${c.name}</div>
-          <div class="cust-phone">${c.phone}</div>
-        </div>
+        <input type="checkbox" class="checkbox" data-mobile="${c.whatsapp_no}" ${isSel?"checked":""}>
+        <div class="avatar">${initials(c.customer_name)}</div>
+        <div class="cust-info"><div class="cust-name">${c.customer_name}</div><div class="cust-phone">${c.whatsapp_no||""}</div></div>
         <div class="cust-right">${rightHtml}</div>
       </div>
       <div class="meta-row">
-        <div>Last visit <b>${c.lastVisit}</b></div>
-        <div>Total spent <b>₹${c.spent.toLocaleString()}</b></div>
+        <div>Last visit <b>${lastVisitLabel}</b></div>
+        <div>Total spent <b>₹${Number(c.total_spent).toLocaleString('en-IN')}</b></div>
         <div><b>${c.visits}</b> visits</div>
       </div>
       ${notesHtml}
       <div class="actions">
-        <button class="action-btn call">📞 Call</button>
-        <button class="action-btn wa">🟢 WhatsApp</button>
-        <button class="action-btn email">✉ Email</button>
+        <a class="action-btn call" href="tel:${c.whatsapp_no}">📞 Call</a>
+        <a class="action-btn wa" href="${waLink(c.whatsapp_no, personalMsg)}" target="_blank" rel="noopener">🟢 WhatsApp</a>
+        <button class="action-btn email" data-email-mobile="${c.whatsapp_no}">✉ Email</button>
       </div>
     `;
     container.appendChild(card);
@@ -386,38 +380,37 @@ function render(){
 
   container.querySelectorAll(".checkbox").forEach(cb=>{
     cb.addEventListener("change", e=>{
-      const id = parseInt(e.target.dataset.id);
-      if(e.target.checked) selected.add(id); else selected.delete(id);
+      const mobile = e.target.dataset.mobile;
+      if(e.target.checked) selected.add(mobile); else selected.delete(mobile);
       updateSelectionUI();
       render();
     });
   });
+  container.querySelectorAll("[data-email-mobile]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      selected = new Set([btn.dataset.emailMobile]);
+      updateSelectionUI();
+      openSendSelectedModal();
+    });
+  });
 
-  document.getElementById("selectAll").checked = list.length>0 && list.every(c=>selected.has(c.id));
+  document.getElementById("selectAll").checked = list.length>0 && list.every(c=>selected.has(c.whatsapp_no));
 }
 
 function updateSelectionUI(){
   const bar = document.getElementById("bottomBar");
-  const count = selected.size;
-  document.getElementById("selCount").textContent = `${count} selected`;
-  bar.classList.toggle("hidden", count===0);
+  document.getElementById("selCount").textContent = `${selected.size} selected`;
+  bar.classList.toggle("hidden", selected.size===0);
 }
 
 document.getElementById("selectAll").addEventListener("change", e=>{
   const list = filteredList();
-  if(e.target.checked){ list.forEach(c=>selected.add(c.id)); }
-  else { list.forEach(c=>selected.delete(c.id)); }
-  updateSelectionUI();
-  render();
+  if(e.target.checked) list.forEach(c=>selected.add(c.whatsapp_no));
+  else list.forEach(c=>selected.delete(c.whatsapp_no));
+  updateSelectionUI(); render();
 });
-
-document.getElementById("searchInput").addEventListener("input", e=>{
-  searchTerm = e.target.value.toLowerCase();
-  render();
-});
-
+document.getElementById("searchInput").addEventListener("input", e=>{ searchTerm = e.target.value.toLowerCase(); render(); });
 document.getElementById("sortSelect").addEventListener("change", render);
-
 document.querySelectorAll(".filter-pill").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     document.querySelectorAll(".filter-pill").forEach(b=>b.classList.remove("active"));
@@ -426,22 +419,14 @@ document.querySelectorAll(".filter-pill").forEach(btn=>{
     render();
   });
 });
+document.getElementById("clearSel").addEventListener("click", ()=>{ selected.clear(); updateSelectionUI(); render(); });
 
-document.getElementById("clearSel").addEventListener("click", ()=>{
-  selected.clear();
-  updateSelectionUI();
-  render();
-});
-
-// modal open/close helpers
 function openModal(id){ document.getElementById(id).classList.add("show"); }
 function closeModal(id){ document.getElementById(id).classList.remove("show"); }
-document.querySelectorAll("[data-close]").forEach(el=>{
-  el.addEventListener("click", ()=> closeModal(el.dataset.close));
-});
+document.querySelectorAll("[data-close]").forEach(el=> el.addEventListener("click", ()=> closeModal(el.dataset.close)));
 
+// ---- Send Offer flow ----
 document.getElementById("openSendOffer").addEventListener("click", ()=> openModal("offerChoiceOverlay"));
-
 document.getElementById("pasteChoice").addEventListener("click", ()=>{
   closeModal("offerChoiceOverlay");
   document.getElementById("autoTag").style.display = "none";
@@ -452,24 +437,125 @@ document.getElementById("pasteChoice").addEventListener("click", ()=>{
 document.getElementById("autoChoice").addEventListener("click", ()=>{
   closeModal("offerChoiceOverlay");
   document.getElementById("autoTag").style.display = "inline-flex";
-  document.getElementById("offerText").value = "🎉 Special Offer! Visit your store this week and get 10% off on bulk orders. Limited time only — don't miss out!";
+  document.getElementById("offerText").value = `Special offer! Visit ${SHOP_NAME} this week and enjoy exclusive discounts. Limited time only — don't miss out!`;
   openModal("offerContentOverlay");
 });
-document.getElementById("sendAllBtn").addEventListener("click", ()=>{
-  closeModal("offerContentOverlay");
-  alert("Preview only — offer would be sent to all customers.");
+
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const r = new FileReader();
+    r.onload = ()=> resolve(r.result.split(",")[1]);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+document.getElementById("offerAttachInput").addEventListener("change", async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const content = await fileToBase64(file);
+  offerAttachment = { name: file.name, content };
+  document.getElementById("offerAttachName").textContent = `Attached: ${file.name}`;
+});
+document.getElementById("selAttachInput").addEventListener("change", async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const content = await fileToBase64(file);
+  selAttachment = { name: file.name, content };
+  document.getElementById("selAttachName").textContent = `Attached: ${file.name}`;
 });
 
-document.getElementById("openSendSelected").addEventListener("click", ()=>{
+document.getElementById("sendAllBtn").addEventListener("click", async ()=>{
+  const subject = document.getElementById("offerSubject").value.trim();
+  const message = document.getElementById("offerText").value.trim();
+  if(!subject || !message){ showToast("Subject and message are required"); return; }
+
+  const btn = document.getElementById("sendAllBtn");
+  btn.disabled = true; btn.textContent = "Sending...";
+
+  try{
+    const res = await fetch(`${API_BASE}/send-offer`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ shop_id: SHOP_ID, subject, message, attachment: offerAttachment })
+    });
+    const data = await res.json();
+    closeModal("offerContentOverlay");
+    if(res.ok){
+      showToast(`Offer sent to ${data.sent} customers. ${data.skipped_no_email} skipped (no email).`);
+      offerAttachment = null;
+      document.getElementById("offerAttachName").textContent = "";
+      loadCustomers();
+    } else {
+      showToast(data.error || "Failed to send offer");
+    }
+  }catch(err){
+    showToast("Failed to send offer. Check your connection.");
+  }finally{
+    btn.disabled = false; btn.textContent = "Send to all customers";
+  }
+});
+
+// ---- Email selected flow ----
+function openSendSelectedModal(){
   document.getElementById("sendingToLabel").textContent = `Sending to ${selected.size} customer${selected.size!==1?"s":""}`;
+  const selList = customers.filter(c=>selected.has(c.whatsapp_no));
+  if(selList.length === 1){
+    const c = selList[0];
+    document.getElementById("messageInput").value = buildMessage(c, statusTypeFor(c));
+  } else {
+    document.getElementById("messageInput").value = `Hi {{name}}, you have ₹{{amount}} pending/credit at ${SHOP_NAME}. Please check your account. Thank you!`;
+  }
   openModal("emailSelectedOverlay");
-});
-document.getElementById("sendSelectedBtn").addEventListener("click", ()=>{
-  closeModal("emailSelectedOverlay");
-  alert("Preview only — email would be sent to selected customers.");
+}
+document.getElementById("openSendSelected").addEventListener("click", openSendSelectedModal);
+
+document.getElementById("sendSelectedBtn").addEventListener("click", async ()=>{
+  const subject = document.getElementById("subjectInput").value.trim();
+  const template = document.getElementById("messageInput").value.trim();
+  if(!subject || !template){ showToast("Subject and message are required"); return; }
+
+  const selList = customers.filter(c=>selected.has(c.whatsapp_no));
+  const items = selList.map(c=>{
+    const type = statusTypeFor(c);
+    let msg = template;
+    if(selList.length > 1){
+      msg = template
+        .replace(/{{\s*name\s*}}/gi, c.customer_name)
+        .replace(/{{\s*amount\s*}}/gi, Math.abs(c.due_amount));
+    }
+    return { whatsapp_no: c.whatsapp_no, message: msg, type };
+  });
+
+  const btn = document.getElementById("sendSelectedBtn");
+  btn.disabled = true; btn.textContent = "Sending...";
+
+  try{
+    const res = await fetch(`${API_BASE}/send-bulk`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ shop_id: SHOP_ID, subject, items, attachment: selAttachment })
+    });
+    const data = await res.json();
+    closeModal("emailSelectedOverlay");
+    if(res.ok){
+      showToast(`Sent to ${data.sent} customers. ${data.skipped_no_email} skipped (no email).`);
+      selAttachment = null;
+      document.getElementById("selAttachName").textContent = "";
+      selected.clear();
+      updateSelectionUI();
+      loadCustomers();
+    } else {
+      showToast(data.error || "Failed to send emails");
+    }
+  }catch(err){
+    showToast("Failed to send emails. Check your connection.");
+  }finally{
+    btn.disabled = false; btn.textContent = "Send to selected";
+  }
 });
 
-render();
+loadCustomers();
 </script>
 </body>
 </html>
