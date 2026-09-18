@@ -304,6 +304,7 @@
   <div style="display:flex; gap:8px; align-items:center;">
     <span id="dueAmountText" style="font-weight:700; font-size:13.5px;"></span>
     <button id="addDueBtn" type="button" style="margin-left:auto; padding:8px 14px; border-radius:9px; border:1.5px solid var(--green); background:var(--green-soft); color:var(--green-dark); font-weight:700; font-size:12.5px; cursor:pointer; font-family:inherit;" onclick="toggleAddDue()">Add Due</button>
+    <button id="cancelDueBtn" type="button" style="display:none; padding:8px 14px; border-radius:9px; border:1.5px solid var(--red-ink); background:var(--red-bg); color:var(--red-ink); font-weight:700; font-size:12.5px; cursor:pointer; font-family:inherit;" onclick="cancelAddDue()">Cancel</button>
   </div>
 </div>
         <div class="field-row" id="custNameRow" style="display:none;">
@@ -990,6 +991,17 @@ function pollEmailStatus(invoiceNo, attempt){
       ? ('✓ Due ₹' + oldDueAmount.toFixed(2) + ' added to bill')
       : ('✓ Credit ₹' + Math.abs(oldDueAmount).toFixed(2) + ' added to bill');
     showBanner(msg, 'success');
+    document.getElementById('addDueBtn').style.display = 'none';
+    document.getElementById('cancelDueBtn').style.display = 'inline-block';
+    updateTotals();
+  }
+
+  // ---------------- Cancel Add Due (new: reverts back to before Add Due was clicked) ----------------
+  function cancelAddDue(){
+    applyOldDue = false;
+    showBanner('✓ Due/Credit removed from bill', 'success');
+    document.getElementById('addDueBtn').style.display = 'inline-block';
+    document.getElementById('cancelDueBtn').style.display = 'none';
     updateTotals();
   }
 
@@ -1060,6 +1072,8 @@ applyOldDue = false;
 document.getElementById('dueRow2').style.display = oldDueAmount !== 0 ? 'block' : 'none';
 document.getElementById('dueAmountText').textContent = oldDueAmount > 0 ? ('₹' + oldDueAmount.toFixed(2)) : ('+₹' + Math.abs(oldDueAmount).toFixed(2) + ' advance');
 document.getElementById('addDueBtn').textContent = 'Add Due';
+document.getElementById('addDueBtn').style.display = 'inline-block';
+document.getElementById('cancelDueBtn').style.display = 'none';
 updateTotals();
         document.getElementById('custEmailRow').style.display = 'block';
         document.getElementById('custEmailRow').querySelector('label').textContent = 'Email';
@@ -1284,6 +1298,8 @@ applyOldDue = false;
 document.getElementById('dueRow2').style.display = 'none';
 document.getElementById('oldDueLine').style.display = 'none';
 document.getElementById('addDueBtn').textContent = 'Add Due';
+document.getElementById('addDueBtn').style.display = 'inline-block';
+document.getElementById('cancelDueBtn').style.display = 'none';
     document.getElementById('customerStatus').innerHTML = '';
     document.getElementById('customerHint').textContent = 'Optional — tap to add';
     document.getElementById('customerBody').classList.remove('open');
