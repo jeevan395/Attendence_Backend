@@ -142,7 +142,7 @@ router.get('/product/:barcode', async (req, res) => {
 // a PDF invoice email. Runs AFTER the checkout response has
 // already been sent, so the user never waits on it.
 // ============================================================
-async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, savedRows, grandTotal, paymentMode, paidAmount, due) {
+async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, savedRows, grandTotal, paymentMode, paidAmount, due, oldDue, appliedOldDue) {
   if (!customerMobile) return;
   try {
     const [custRows] = await pool.query(
@@ -160,9 +160,10 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
         customerPhone: customerMobile,
         paymentMode,
         items: savedRows,
-        grandTotal,
-        paidAmount,
-        due
+                paidAmount,
+        due,
+        oldDue,
+        appliedOldDue
       }, shopId);
       await pool.query(
         `UPDATE sales SET email_status = 'sent' WHERE invoice_no = ? AND shop_id = ?`,
@@ -380,7 +381,7 @@ router.post('/checkout', async (req, res) => {
     });
 
     if (hasEmail) {
-      sendInvoiceEmailInBackground(shopId, invoiceNo, customer_mobile, savedRows, grandTotal, payment_mode, finalPaid, newDue);
+      sendInvoiceEmailInBackground(shopId, invoiceNo, customer_mobile, savedRows, grandTotal, payment_mode, finalPaid, newDue, oldDue, !!apply_old_due);
     }
   } catch (err) {
     await conn.rollback();
