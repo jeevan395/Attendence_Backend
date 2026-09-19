@@ -428,11 +428,13 @@
     });
   }
 
-  $('list').addEventListener('click', e => {
+    $('list').addEventListener('click', e => {
     const el = e.target.closest('.item');
-    if (el) openDetail(Number(el.dataset.i));
+    if (el) {
+      e.stopPropagation();
+      openDetail(Number(el.dataset.i));
+    }
   });
-
   /* ---------- Detail panel ---------- */
     function openDetail(i){
     const r = currentResults[i];
