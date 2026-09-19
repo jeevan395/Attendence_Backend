@@ -346,13 +346,20 @@
   }
 
   /* FIX 3: no 5-second polling. Manual refresh button instead. */
-  $('refreshBtn').addEventListener('click', runSearch);
+  $('refreshBtn').addEventListener('click', () => runSearch());
+
+  /* Auto-refresh every 5 seconds (only while the tab is visible) */
+  setInterval(() => { if (!document.hidden) runSearch(true); }, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) runSearch(true);
+  });
 
   /* ---------- Search + results ---------- */
-  async function runSearch(){
+  let lastJson = '';
+  async function runSearch(silent = false){
     const token = ++searchToken;
     const product = $('searchInput').value.trim();
-    $('resultsLabel').textContent = "Searching...";
+    if (!silent) $('resultsLabel').textContent = "Searching...";
     let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}`;
     if (product) url += `&product=${encodeURIComponent(product)}`;
     if (myLat && myLng) url += `&lat=${myLat}&lng=${myLng}`;
@@ -361,10 +368,13 @@
     try {
       const data = await getJSON(url);
       if (token !== searchToken) return; // ignore outdated responses
+      const json = JSON.stringify(data);
+      if (silent && json === lastJson) return; // nothing changed, don't redraw
+      lastJson = json;
       currentResults = Array.isArray(data) ? data : [];
       renderResults();
     } catch (e) {
-      if (token !== searchToken) return;
+      if (token !== searchToken || silent) return;
       $('resultsLabel').textContent = "Something went wrong. Tap Refresh to try again.";
     }
   }
