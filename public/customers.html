@@ -491,6 +491,7 @@ document.getElementById("sendAllBtn").addEventListener("click", async ()=>{
       offerAttachment = null;
       document.getElementById("offerAttachName").textContent = "";
       loadCustomers();
+setInterval(loadCustomers, 5000);
     } else {
       showToast(data.error || "Failed to send offer");
     }
