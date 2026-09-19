@@ -245,8 +245,54 @@
   }
     @media (min-width: 900px) {
     .layout { flex-direction:row; padding: 18px 24px 0; }
-    .col-left { flex:1.3; display:flex; flex-direction:column; gap:14px; }
-    .col-right { flex:1; display:flex; flex-direction:column; gap:14px; position:sticky; top:70px; }
+    .col-left { flex:1.3; display:flex; flex-direction:column; gap:14px; min-height:0; }
+    .col-right { flex:1; display:flex; flex-direction:column; gap:14px; position:sticky; top:70px; align-self:flex-start; }
+
+    /* Desktop-only: complete bar moves inline into the right column instead
+       of floating fixed at the bottom of the viewport. Mobile keeps the
+       original fixed bottom bar (see base .complete-bar rule above). */
+    .complete-bar {
+      position:static;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:14px 16px;
+      z-index:auto;
+    }
+
+    /* Desktop-only: cart becomes a bordered panel with its own scrollbar so
+       the list never pushes the page down or forces scrolling to see the
+       right-hand payment/totals/complete-sale area. */
+    .cart-section {
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:14px 16px;
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+    }
+    .cart-section h2 { flex-shrink:0; }
+    .cart-list {
+      overflow-y:auto;
+      max-height:60vh;
+      padding-right:4px;
+    }
+
+    /* Desktop-only: reflow each cart item onto a single line (name | qty |
+       disc% | amount | remove) using display:contents so the two existing
+       wrapper divs (.cart-item-top / .cart-item-controls) disappear from
+       layout without touching the HTML or any JS. No elements are added,
+       removed, or renamed — this is a pure visual reflow. */
+    .cart-item { display:flex; align-items:center; gap:12px; flex-wrap:nowrap; padding:10px 14px; }
+    .cart-item-top, .cart-item-controls { display:contents; }
+    .cart-item-top > div { order:1; flex:1; min-width:0; }
+    .cart-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .qty-stepper { order:2; flex-shrink:0; }
+    .discount-input-wrap { order:3; flex-shrink:0; }
+    .cart-amt-wrap { order:4; flex-shrink:0; width:72px; margin-left:0; }
+    .cart-off-tag { white-space:nowrap; }
+    .cart-remove { order:5; flex-shrink:0; }
   }
 </style>
 </head>
@@ -350,15 +396,15 @@
       </div>
       <div class="totals-row" id="dueRow" style="display:none;"><span>Due / Credit</span><span id="totalDue">₹0</span></div>
     </div>
-  </div>
-</div>
 
-<div class="complete-bar">
-  <div class="cb-total">
-    <p>Grand total</p>
-    <p id="barGrandTotal">₹0</p>
+    <div class="complete-bar">
+      <div class="cb-total">
+        <p>Grand total</p>
+        <p id="barGrandTotal">₹0</p>
+      </div>
+      <button class="complete-btn" id="completeBtn" onclick="completeSale()" disabled>Complete Sale</button>
+    </div>
   </div>
-  <button class="complete-btn" id="completeBtn" onclick="completeSale()" disabled>Complete Sale</button>
 </div>
 
 <!-- Camera modal -->
