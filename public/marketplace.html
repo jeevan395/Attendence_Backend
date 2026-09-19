@@ -237,10 +237,26 @@
         <div class="count" id="rev-count">0 ratings</div>
       </div>
     </div>
+        <button class="call-btn" id="writeReviewBtn" style="max-width:220px;margin-bottom:16px;">✎ Write a review</button>
+    <div id="reviewForm" style="display:none; border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px;">
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:4px;">Your rating</label>
+        <div id="starPicker" style="font-size:24px; color:#ccc; cursor:pointer;">★★★★★</div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:4px;">Your name (optional)</label>
+        <input id="reviewName" style="width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-family:inherit; font-size:13px;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:4px;">Comment (optional)</label>
+        <textarea id="reviewText" rows="3" style="width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-family:inherit; font-size:13px;"></textarea>
+      </div>
+      <div id="reviewMsg" style="font-size:12.5px; margin-bottom:8px; display:none;"></div>
+      <button class="call-btn" id="submitReviewBtn" style="max-width:160px;">Submit</button>
+    </div>
     <div id="reviewList"></div>
   </div>
 </div>
-
 <script>
   const API_BASE = "";
   let myLat = null, myLng = null;
@@ -252,7 +268,8 @@
   let detailImages = [];
   let detailImgIndex = 0;
   let searchToken = 0;
-  let currentCategory = "All";
+    let currentCategory = "All";
+  let pickedStars = 0;
 
   const $ = id => document.getElementById(id);
 
@@ -554,7 +571,7 @@
       </div>
     `).join('') : `<div class="no-reviews">No reviews yet for this product.</div>`;
 
-    $('contact-panel').classList.remove('open');
+        $('contact-panel').classList.remove('open');
     $('contact-error').style.display = 'none';
     const btn = $('contact-btn');
     btn.style.display = 'block';
@@ -562,8 +579,71 @@
     btn.textContent = '👤 View owner contact';
     $('detail').classList.add('open');
     window.scrollTo(0,0);
+
+    $('reviewForm').style.display = 'none';
+    $('reviewName').value = '';
+    $('reviewText').value = '';
+    pickedStars = 0;
+    renderStarPicker();
+    $('reviewMsg').style.display = 'none';
   }
 
+  function renderStarPicker(){
+    $('starPicker').innerHTML = [1,2,3,4,5].map(n =>
+      `<span data-n="${n}" style="color:${n <= pickedStars ? '#FFA41C' : '#ccc'};">★</span>`
+    ).join('');
+  }
+  $('starPicker').addEventListener('click', e => {
+    const n = e.target.dataset.n;
+    if (n) { pickedStars = Number(n); renderStarPicker(); }
+  });
+
+  $('writeReviewBtn').addEventListener('click', () => {
+    const form = $('reviewForm');
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  });
+
+  $('submitReviewBtn').addEventListener('click', async () => {
+    const msg = $('reviewMsg');
+    if (!pickedStars) {
+      msg.textContent = 'Please select a star rating.';
+      msg.style.color = 'var(--price)';
+      msg.style.display = 'block';
+      return;
+    }
+    if (!selectedResult) return;
+    const btn = $('submitReviewBtn');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+    try {
+      const res = await fetch(`${API_BASE}/api/marketplace/rate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: selectedResult.shop_id,
+          barcode: selectedResult.barcode,
+          rating: pickedStars,
+          name: $('reviewName').value.trim(),
+          text: $('reviewText').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed');
+      msg.textContent = 'Thanks! Your review was submitted.';
+      msg.style.color = 'var(--green)';
+      msg.style.display = 'block';
+      selectedResult.rating = data.rating;
+      selectedResult.rating_count = data.rating_count;
+      setTimeout(() => { $('reviewForm').style.display = 'none'; runSearch(); }, 900);
+    } catch (e) {
+      msg.textContent = 'Could not submit. Try again.';
+      msg.style.color = 'var(--price)';
+      msg.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit';
+    }
+  });
   function renderDetailImage(){
     const dImg = $('d-img');
     dImg.dataset.retry = "0";
