@@ -91,7 +91,7 @@ router.get('/product/:barcode', async (req, res) => {
 
     const [rows] = await pool.query(
       `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price,
-              expire_date, split_mode, j1_available, j2_available, available_qty
+              expire_date, split_mode, j1_available, j2_available, available_qty, discount_percent
        FROM stock_live_status
        WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE'
        ORDER BY expire_date ASC`,
@@ -120,7 +120,8 @@ router.get('/product/:barcode', async (req, res) => {
         barcode: usable[0].barcode,
         product_name: usable[0].product_name,
         kgs_ltr: usable[0].kgs_ltr,
-        selling_price: Number(usable[0].selling_price),
+                selling_price: Number(usable[0].selling_price),
+        discount_percent: Number(usable[0].discount_percent) || 0,
         total_available: totalAvailable,
         batches: usable.map(r => ({
           batch_info: r.batch_info,
