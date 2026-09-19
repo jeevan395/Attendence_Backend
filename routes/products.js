@@ -63,11 +63,12 @@ router.post('/upload-image', upload.single('image'), async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: 'No image file provided' });
     }
+    const shopId = (req.body.shop_id || '').trim().toUpperCase();
     const barcode = (req.body.barcode || 'product_' + Date.now()).trim();
 
     const uploadResult = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
-        { public_id: barcode, overwrite: true, invalidate: true },
+        { folder: shopId, public_id: barcode, overwrite: true, invalidate: true },
         (error, result) => {
           if (error) reject(error);
           else resolve(result);
