@@ -333,15 +333,12 @@
         <div class="field">
           <label>Split Mode</label>
           <select id="splitMode" onchange="recalcSplit()">
-            <option value="Equally">Equally — split qty evenly between J1 & J2</option>
-            <option value="Manual">Manual — enter J1 & J2 yourself</option>
-            <option value="Full Sharing">Full Sharing — both get full quantity</option>
+                        <option value="Equally">Equally — split qty evenly between all locations</option>
+            <option value="Manual">Manual — enter each location yourself</option>
+            <option value="Full Sharing">Full Sharing — all locations share the full quantity</option>
           </select>
         </div>
-        <div class="field-row">
-          <div class="field"><label>J1 Qty</label><input id="j1Input" placeholder="0"></div>
-          <div class="field"><label>J2 Qty</label><input id="j2Input" placeholder="0"></div>
-        </div>
+        <div id="splitBoxes"></div>
         <div class="split-info" id="splitInfo">Enter quantity above to auto-calculate the split.</div>
       </div>
 
@@ -422,7 +419,43 @@
   let extendTargetSno = null;
   let removeTargetSno = null;
 
-  document.addEventListener('DOMContentLoaded', loadStock);
+    let shopLocations = [];
+
+  document.addEventListener('DOMContentLoaded', async () => { await loadLocations(); loadStock(); });
+
+  async function loadLocations(){
+    try{
+      const res = await fetch(`${API_BASE}/stock/locations?shop_id=${SHOP_ID}`);
+      const json = await res.json();
+      shopLocations = Array.isArray(json.data) ? json.data : [];
+    }catch(err){ console.error('Failed to load locations', err); shopLocations = []; }
+    renderSplitBoxes();
+    recalcSplit();
+  }
+
+  function renderSplitBoxes(){
+    const cols = shopLocations.length > 2 ? '1fr 1fr 1fr' : '1fr 1fr';
+    document.getElementById('splitBoxes').innerHTML =
+      `<div style="display:grid;grid-template-columns:${cols};gap:12px;">` +
+      shopLocations.map(l =>
+        `<div class="field"><label>${l.location_code} Qty</label><input class="split-input" data-loc="${l.location_code}" placeholder="0"></div>`
+      ).join('') + '</div>';
+  }
+
+  function splitInputs(){ return Array.from(document.querySelectorAll('.split-input')); }
+
+  function getSplitValues(){
+    return splitInputs().map(i => ({ location_code: i.dataset.loc, qty: Number(i.value) || 0 }));
+  }
+
+  function splitText(e, field){
+    if (field === 'available_qty' && e.split_mode === 'Full Sharing') {
+      return `<b>${Number(e.available_qty)||0}</b> shared`;
+    }
+    const s = (e.splits || []).slice().sort((a,b) => String(a.location_code).localeCompare(String(b.location_code)));
+    if (!s.length) return '—';
+    return s.map(x => `${x.location_code} <b>${Number(x[field])||0}</b>`).join(' · ');
+  }
 
   async function loadStock(){
     try{
@@ -546,8 +579,8 @@
         <td class="mono">${Number(e.purchasing_price||0).toFixed(2)}</td>
         <td class="mono">${Number(e.selling_price||0).toFixed(2)}</td>
         <td class="mono">${expiryText(e)}</td>
-        <td><span class="split-mode">${e.split_mode||''}</span><span class="split"><b>${Number(e.j1)||0}</b> / <b>${Number(e.j2)||0}</b></span></td>
-        <td><span class="split"><b>${Number(e.j1_available)||0}</b> / <b>${Number(e.j2_available)||0}</b></span></td>
+                <td><span class="split-mode">${e.split_mode||''}</span><span class="split">${splitText(e,'assigned_qty')}</span></td>
+        <td><span class="split">${splitText(e,'available_qty')}</span></td>
         <td>${pillHtml(st)}</td>
         <td><div class="row-actions">
           ${extraActionsHtml(e, st)}
@@ -650,8 +683,7 @@
     document.getElementById('mfgInput').value = '';
     document.getElementById('expInput').value = '';
     document.getElementById('sellInput').value = '';
-    document.getElementById('j1Input').value = '';
-    document.getElementById('j2Input').value = '';
+        splitInputs().forEach(i => { i.value = ''; });
     document.getElementById('warnBox').style.display = 'none';
     document.getElementById('okBox').style.display = 'none';
     resetLookup();
@@ -698,8 +730,10 @@
     document.getElementById('sellInput').value = entry.selling_price;
        document.getElementById('splitSection').style.display = 'block';
    document.getElementById('splitMode').value = entry.split_mode || 'Equally';
-   document.getElementById('j1Input').value = entry.j1 ?? 0;
-   document.getElementById('j2Input').value = entry.j2 ?? 0;
+      splitInputs().forEach(i => {
+     const s = (entry.splits || []).find(x => x.location_code === i.dataset.loc);
+     i.value = s ? s.assigned_qty : 0;
+   });
    recalcSplit();
     document.getElementById('saveBtn').textContent = 'Save Changes';
     document.getElementById('overlay').classList.add('show');
@@ -773,37 +807,35 @@
 function recalcSplit(){
     const qty = parseInt(document.getElementById('qtyInput').value) || 0;
     const mode = document.getElementById('splitMode').value;
-    const j1 = document.getElementById('j1Input');
-    const j2 = document.getElementById('j2Input');
+    const inputs = splitInputs();
+    const n = inputs.length;
     const info = document.getElementById('splitInfo');
     const warnBox = document.getElementById('warnBox');
 
-    if(mode === 'Equally' && qty % 2 !== 0){
-      warnBox.textContent = `Quantity ${qty} is odd — cannot split equally. Please switch Split Mode to Manual.`;
+    if(n === 0){ info.textContent = 'Loading locations...'; return; }
+
+    if(mode === 'Equally' && qty % n !== 0){
+      warnBox.textContent = `Quantity ${qty} cannot be split equally between ${n} locations. Please switch Split Mode to Manual.`;
       warnBox.style.display = 'block';
-      j1.value = ''; j2.value = '';
-      j1.readOnly = false; j2.readOnly = false;
-      info.textContent = `Odd quantity — switch to Manual mode and enter J1/J2 yourself.`;
+      inputs.forEach(i => { i.value = ''; i.readOnly = false; });
+      info.textContent = 'Cannot split equally. Switch to Manual mode and enter each location yourself.';
       return;
     }
 
     warnBox.style.display = 'none';
 
     if(mode === 'Equally'){
-      j1.value = qty/2;
-      j2.value = qty/2;
-      j1.readOnly = true; j2.readOnly = true;
-      info.textContent = `Auto-split: J1 gets ${j1.value}, J2 gets ${j2.value}.`;
+      const each = qty / n;
+      inputs.forEach(i => { i.value = each; i.readOnly = true; });
+      info.textContent = `Auto-split: each of the ${n} locations gets ${each}.`;
     } else if(mode === 'Full Sharing'){
-      j1.value = qty; j2.value = qty;
-      j1.readOnly = true; j2.readOnly = true;
-      info.textContent = `Both J1 and J2 get the full quantity (${qty} each).`;
+      inputs.forEach(i => { i.value = qty; i.readOnly = true; });
+      info.textContent = `All locations share the full quantity (${qty}).`;
     } else {
-      j1.readOnly = false; j2.readOnly = false;
-      info.textContent = `Manual mode — enter J1 and J2 quantities yourself.`;
+      inputs.forEach(i => { i.readOnly = false; });
+      info.textContent = 'Manual mode. Enter each location quantity yourself.';
     }
 }
-
   // ---------------- Save (add or edit) ----------------
   async function saveEntry(){
     const warnBox = document.getElementById('warnBox');
@@ -816,29 +848,28 @@ function recalcSplit(){
 
         if(editingSno){
       const splitMode = document.getElementById('splitMode').value;
-      const j1 = Number(document.getElementById('j1Input').value);
-      const j2 = Number(document.getElementById('j2Input').value);
+            const splits = getSplitValues();
 
       if(splitMode === 'Full Sharing'){
-        if(j1 !== qty || j2 !== qty){
-          warnBox.textContent = `Full Sharing requires J1 = J2 = Quantity (${qty}).`;
+        if(splits.some(s => s.qty !== qty)){
+          warnBox.textContent = `Full Sharing requires every location = Quantity (${qty}).`;
           warnBox.style.display = 'block';
           return;
         }
       } else {
-        if(j1 + j2 !== qty){
-          warnBox.textContent = `J1 + J2 (${j1+j2}) must equal Quantity (${qty}).`;
+        const sum = splits.reduce((a, s) => a + s.qty, 0);
+        if(sum !== qty){
+          warnBox.textContent = `Location quantities total (${sum}) must equal Quantity (${qty}).`;
           warnBox.style.display = 'block';
           return;
         }
       }
-
       // ---- EDIT MODE: PUT /api/stock/:sno ----
       try{
         const res = await fetch(`${API_BASE}/stock/${editingSno}`, {
           method:'PUT',
           headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ quantity: qty, selling_price: Number(document.getElementById('sellInput').value)||0, split_mode: splitMode, j1, j2, expire_date: document.getElementById('expInput').value, shop_id: SHOP_ID })
+          body: JSON.stringify({ quantity: qty, selling_price: Number(document.getElementById('sellInput').value)||0, split_mode: splitMode, splits, expire_date: document.getElementById('expInput').value, shop_id: SHOP_ID })
         });
         const data = await res.json();
         if(!res.ok){
@@ -873,8 +904,7 @@ function recalcSplit(){
         manufacturing_date: document.getElementById('mfgInput').value || null,
         expire_date: document.getElementById('expInput').value,
         split_mode: document.getElementById('splitMode').value,
-        j1: document.getElementById('j1Input').value,
-        j2: document.getElementById('j2Input').value,
+                splits: getSplitValues(),
         shop_id: SHOP_ID
       };
 
