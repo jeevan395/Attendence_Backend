@@ -269,7 +269,7 @@
     <div class="app">
 
       <nav class="sidebar">
-  <p class="brand">Devi Paper Plates</p>
+  <p class="brand" id="sidebarBrand">Loading...</p>
   <a class="nav-item active" href="#">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
     Home
@@ -298,7 +298,7 @@
             <div class="header-top">
               <div>
                 <p class="greeting-label">Good afternoon,</p>
-                <p class="biz-name">Devi Paper Plates Mfg. Pvt. Ltd.</p>
+                <p class="biz-name" id="bizNameHeader">Loading...</p>
                 <p class="owner-line" id="ownerLine">Owner</p>
               </div>
               <div>
@@ -592,7 +592,9 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
   sendPing();
   setInterval(sendPing, 60 * 1000);
 })();
-  document.getElementById('shopIdBadge').textContent = SHOP_ID;
+    document.getElementById('shopIdBadge').textContent = SHOP_ID;
+  document.getElementById('sidebarBrand').textContent = loginData.shop_name || 'My Shop';
+  document.getElementById('bizNameHeader').textContent = loginData.shop_name || 'My Shop';
   document.getElementById('ownerLine').textContent =
     (loginData.emp_name || 'Owner') + ' · ' + (loginData.role || 'Owner');
 
