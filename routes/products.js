@@ -17,7 +17,7 @@ router.get('/', async (req, res) => {
   try {
     const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
     const [rows] = await pool.query(
-      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image
+      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images
        FROM product_info
        WHERE shop_id = ?
        ORDER BY product_name ASC`,
@@ -31,6 +31,30 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/products/upload-image   -> uploads an image file to Cloudinary, returns URL
+router.post('/upload-images', upload.array('images', 5), async (req, res) => {
+  try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: 'No images provided' });
+    }
+    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+    const barcode = (req.body.barcode || 'product_' + Date.now()).trim();
+
+    const uploads = await Promise.all(req.files.map(file =>
+      new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: `${shopId}/${barcode}`, invalidate: true },
+          (error, result) => error ? reject(error) : resolve(result.secure_url)
+        );
+        stream.end(file.buffer);
+      })
+    ));
+
+    res.json({ urls: uploads });
+  } catch (err) {
+    console.error('Error uploading images:', err);
+    res.status(500).json({ error: 'Image upload failed' });
+  }
+});
 router.post('/upload-image', upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
@@ -61,9 +85,9 @@ router.post('/', async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
-    const {
+        const {
       barcode, product_name, units, full_name,
-      purchasing_price, selling_price, product_image
+      purchasing_price, selling_price, product_image, extra_images
     } = req.body;
 
     if (!barcode || !product_name) {
@@ -80,10 +104,10 @@ router.post('/', async (req, res) => {
     const recordExists = existingRows.length > 0;
     const old = recordExists ? existingRows[0] : null;
 
-    await conn.query(
+        await conn.query(
       `INSERT INTO product_info
-        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, shop_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, shop_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
         product_name=VALUES(product_name),
         units=VALUES(units),
@@ -91,10 +115,10 @@ router.post('/', async (req, res) => {
         purchasing_price=VALUES(purchasing_price),
         selling_price=VALUES(selling_price),
         product_image=VALUES(product_image),
+        extra_images=VALUES(extra_images),
         shop_id=VALUES(shop_id)`,
-      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', shopId]
+      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), shopId]
     );
-
     await conn.query(
       `INSERT INTO product_info_audit
         (action_type, old_barcode, new_barcode, old_product_name, new_product_name,
@@ -182,8 +206,8 @@ router.get('/:barcode', async (req, res) => {
     const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
     const barcode = req.params.barcode.trim();
 
-    const [rows] = await pool.query(
-      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image
+        const [rows] = await pool.query(
+      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images
        FROM product_info
        WHERE barcode = ? AND shop_id = ?`,
       [barcode, shopId]
@@ -193,7 +217,9 @@ router.get('/:barcode', async (req, res) => {
       return res.status(404).json({ found: false, error: 'Product not found in Product Info' });
     }
 
-    res.json({ found: true, product: rows[0] });
+    const product = rows[0];
+    product.extra_images = product.extra_images ? JSON.parse(product.extra_images) : [];
+    res.json({ found: true, product });
   } catch (err) {
     console.error('Error looking up product:', err);
     res.status(500).json({ error: 'Failed to look up product' });
