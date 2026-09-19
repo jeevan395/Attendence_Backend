@@ -16,13 +16,16 @@ cloudinary.config({
 router.get('/', async (req, res) => {
   try {
     const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
-    const [rows] = await pool.query(
+        const [rows] = await pool.query(
       `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images
        FROM product_info
        WHERE shop_id = ?
        ORDER BY product_name ASC`,
       [shopId]
     );
+    rows.forEach(r => {
+      r.extra_images = r.extra_images ? JSON.parse(r.extra_images) : [];
+    });
     res.json(rows);
   } catch (err) {
     console.error('Error fetching products:', err);
