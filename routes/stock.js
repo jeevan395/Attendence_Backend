@@ -70,15 +70,35 @@ const shopId = req.query.shop_id.trim().toUpperCase();
     }
     if (minQty) { query += " AND sls.available_qty >= ?"; params.push(Number(minQty)); }
     if (maxQty) { query += " AND sls.available_qty <= ?"; params.push(Number(maxQty)); }
-    if (source) {
-      const sources = source.split(',').map(s => s.trim());
-      const conditions = [];
-      if (sources.includes("J1")) conditions.push("sls.j1_available > 0");
-      if (sources.includes("J2")) conditions.push("sls.j2_available > 0");
-      if (conditions.length) query += ` AND (${conditions.join(' OR ')})`;
+       if (source) {
+      const sources = source.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      if (sources.length) {
+        query += ` AND EXISTS (
+          SELECT 1 FROM stock_location_split sp
+          WHERE sp.barcode = se.barcode AND sp.batch_no = se.batch_no
+            AND sp.shop_id = se.shop_id AND sp.available_qty > 0
+            AND sp.location_code IN (${sources.map(() => '?').join(',')})
+        )`;
+        params.push(...sources);
+      }
     }
     query += " ORDER BY se.product_name ASC";
-    const [rows] = await pool.query(query, params);
+        const [rows] = await pool.query(query, params);
+    const [splitRows] = await pool.query(
+      `SELECT barcode, batch_no, location_code, assigned_qty, available_qty
+       FROM stock_location_split WHERE shop_id = ?`,
+      [shopId]
+    );
+    const byBatch = {};
+    splitRows.forEach(s => {
+      const k = s.barcode + '||' + s.batch_no;
+      (byBatch[k] = byBatch[k] || []).push({
+        location_code: s.location_code,
+        assigned_qty: Number(s.assigned_qty) || 0,
+        available_qty: Number(s.available_qty) || 0
+      });
+    });
+    rows.forEach(r => { r.splits = byBatch[r.barcode + '||' + r.batch_no] || []; });
     res.json(rows);
   } catch (err) {
     console.error("Error fetching stock:", err);
@@ -119,8 +139,8 @@ const shopId = req.query.shop_id.trim().toUpperCase();
 router.post("/", async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
-const shopId = req.body.shop_id.trim().toUpperCase();
+        if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const {
       barcode, product_name, quantity, purchasing_price, selling_price,
       batch_no, units, manufacturing_date, expire_date, split_mode, j1, j2
@@ -434,9 +454,10 @@ router.put("/:sno/extend-expiry", async (req, res) => {
 router.put("/:sno/remove", async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const { sno } = req.params;
-    if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
+        const { sno } = req.params;
+        if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
     const shopId = req.body.shop_id.trim().toUpperCase();
+
     const [rows] = await conn.query(
       `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
     );
@@ -483,8 +504,8 @@ router.delete("/:sno", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-   if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
-const shopId = req.query.shop_id.trim().toUpperCase();
+       if (!req.query.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
+    const shopId = req.query.shop_id.trim().toUpperCase();
 
     const [rows] = await conn.query(
       `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
@@ -753,26 +774,16 @@ router.get("/added-today", async (req, res) => {
 const shopId = req.query.shop_id.trim().toUpperCase();
     const location = (req.query.location || "").trim().toUpperCase();
 
-    const [rows] = await pool.query(
-      `SELECT
-         COUNT(*) AS cnt,
-         COALESCE(SUM(
-           CASE
-             WHEN split_mode = 'Full Sharing' THEN quantity
-             WHEN ? = 'J1' THEN j1
-             WHEN ? = 'J2' THEN j2
-             ELSE 0
-           END
-         ), 0) AS units
-       FROM stock_entries
-       WHERE shop_id = ?
-         AND entry_date = CURDATE()
-         AND (
-           split_mode = 'Full Sharing'
-           OR (? = 'J1' AND j1 > 0)
-           OR (? = 'J2' AND j2 > 0)
-         )`,
-      [location, location, shopId, location, location]
+        const [rows] = await pool.query(
+      `SELECT COUNT(*) AS cnt,
+              COALESCE(SUM(CASE WHEN se.split_mode = 'Full Sharing' THEN se.quantity ELSE sp.assigned_qty END), 0) AS units
+       FROM stock_entries se
+       LEFT JOIN stock_location_split sp
+         ON sp.barcode = se.barcode AND sp.batch_no = se.batch_no
+        AND sp.shop_id = se.shop_id AND sp.location_code = ?
+       WHERE se.shop_id = ? AND se.entry_date = CURDATE()
+         AND (se.split_mode = 'Full Sharing' OR sp.assigned_qty > 0)`,
+      [location, shopId]
     );
 
     res.json({ count: rows[0].cnt, units: rows[0].units });
@@ -800,13 +811,16 @@ const shopId = req.query.shop_id.trim().toUpperCase();
     const location = (req.query.location || "").trim().toUpperCase();
 
     const [rows] = await pool.query(
-      `SELECT barcode, product_name, kgs_ltr, batch_info, expire_date, split_mode,
-              J1_Qty, J2_Qty, j1_available, j2_available, available_qty,
-              batch_status, removed_qty, Product_Image
-       FROM stock_live_status
-       WHERE shop_id = ?
-       ORDER BY product_name ASC`,
-      [shopId]
+            `SELECT sls.barcode, sls.product_name, sls.kgs_ltr, sls.batch_info, sls.expire_date, sls.split_mode,
+              sls.available_qty, sls.batch_status, sls.removed_qty, sls.Product_Image,
+              sp.assigned_qty AS loc_assigned, sp.available_qty AS loc_available
+       FROM stock_live_status sls
+       LEFT JOIN stock_location_split sp
+         ON sp.barcode = sls.barcode AND sp.batch_no = sls.batch_info
+        AND sp.shop_id = sls.shop_id AND sp.location_code = ?
+       WHERE sls.shop_id = ?
+       ORDER BY sls.product_name ASC`,
+      [location, shopId]
     );
 
     const today = new Date();
@@ -814,10 +828,10 @@ const shopId = req.query.shop_id.trim().toUpperCase();
 
     const result = rows.map(r => {
       const isFullSharing = r.split_mode === 'Full Sharing';
-      const assigned = location === 'J2' ? r.J2_Qty : r.J1_Qty;
+           const assigned = Number(r.loc_assigned) || 0;
       const available = isFullSharing
         ? Number(r.available_qty)
-        : (location === 'J2' ? r.j2_available : r.j1_available);
+        : (Number(r.loc_available) || 0);
       const expireDate = new Date(r.expire_date);
       const isExpired = expireDate < today;
 
