@@ -19,13 +19,15 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 router.get("/search", async (req, res) => {
   try {
     const { product, lat, lng, minPrice, maxPrice, maxDistance, sort, shopId } = req.query;
-    let query = `
+        let query = `
       SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
-             sls.Product_Image, sls.shop_id,
+             sls.Product_Image, sls.shop_id, sls.barcode,
              si.shop_name, si.address,
-             si.latitude, si.longitude
+             si.latitude, si.longitude,
+             pi.extra_images
       FROM stock_live_status sls
       JOIN shop_info si ON sls.shop_id = si.shop_id
+      LEFT JOIN product_info pi ON sls.barcode = pi.barcode AND sls.shop_id = pi.shop_id
       WHERE sls.available_qty > 0
         AND sls.batch_status = 'ACTIVE'
         AND si.status = 'active'
@@ -47,7 +49,12 @@ router.get("/search", async (req, res) => {
       query += " AND sls.shop_id = ?";
       params.push(shopId);
     }
-    const [rows] = await pool.query(query, params);
+        const [rows] = await pool.query(query, params);
+
+    // parse extra_images JSON for each row
+    rows.forEach(row => {
+      row.extra_images = row.extra_images ? JSON.parse(row.extra_images) : [];
+    });
 
     // add distance to each row (only if customer's lat/lng was given)
     let results = rows.map(row => {
