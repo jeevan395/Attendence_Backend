@@ -446,21 +446,30 @@
 })();
       // Guard: no login data -> back to login page
       (function () {
-        let data = {};
-        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+  function getData(){
+    try { return JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) { return {}; }
+  }
+  let data = getData();
 
-        if (!data.emp_id) {
-          window.location.href = 'index.html';
-          return;
-        }
+  function proceed(d){
+    if (d.emp_name) document.getElementById('empName').textContent = d.emp_name;
+    document.getElementById('empLine').textContent = d.emp_id + (d.role ? ' · ' + d.role : '');
+    if (d.location) document.getElementById('locBadge').textContent = 'Location: ' + d.location;
+  }
 
-        if (data.emp_name) document.getElementById('empName').textContent = data.emp_name;
-        document.getElementById('empLine').textContent = data.emp_id + (data.role ? ' · ' + data.role : '');
-                if (data.location) {
-          document.getElementById('locBadge').textContent = 'Location: ' + data.location;
-        }
-      })();
-
+  if (!data.emp_id) {
+    setTimeout(() => {
+      data = getData();
+      if (!data.emp_id) {
+        window.location.href = 'index.html';
+      } else {
+        proceed(data);
+      }
+    }, 150);
+  } else {
+    proceed(data);
+  }
+})();
       // Shift strip: total time worked today, across all logins/locations
       (function shiftTimer() {
         let data = {};
