@@ -503,8 +503,9 @@
   window.location.href = 'owner-home.html';
 }
 
-  const SHOP_ID = loginData.shop_id || 'BSS001';
-  const LOCATION = (loginData.location || 'J1').toUpperCase();
+    if (!loginData.shop_id || !loginData.location) { window.location.href = 'index.html'; }
+  const SHOP_ID = loginData.shop_id || '';
+  const LOCATION = (loginData.location || '').toUpperCase();
     document.getElementById('empLine').textContent = loginData.emp_name + ' · ' + loginData.emp_id;
   document.getElementById('invShopName').textContent = loginData.shop_name || 'My Shop';
   document.getElementById('locBadge').textContent = 'Location: ' + LOCATION;
@@ -601,9 +602,10 @@ function pollEmailStatus(invoiceNo, attempt){
         const map = {};
         (rows || []).forEach(r => {
           const isFullSharing = r.split_mode === 'Full Sharing';
+                    const mySplit = (r.splits || []).find(s => String(s.location_code).toUpperCase() === LOCATION);
           const avail = isFullSharing
             ? Number(r.available_qty)
-            : (LOCATION === 'J2' ? Number(r.j2_available) : Number(r.j1_available));
+            : (mySplit ? Number(mySplit.available_qty) || 0 : 0);
           if (avail <= 0) return;
           if (!map[r.barcode] || Number(r.selling_price) < map[r.barcode].selling_price) {
             map[r.barcode] = {
