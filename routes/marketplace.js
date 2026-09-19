@@ -20,8 +20,9 @@ router.get("/search", async (req, res) => {
   try {
     const { product, lat, lng, minPrice, maxPrice, maxDistance, sort, shopId } = req.query;
         let query = `
-      SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
-             sls.Product_Image, sls.shop_id, sls.barcode,
+            SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
+             sls.Product_Image, sls.shop_id, sls.barcode, sls.category,
+             sls.rating, sls.rating_count, sls.comments,
              si.shop_name, si.address,
              si.latitude, si.longitude,
              pi.extra_images
@@ -52,8 +53,9 @@ router.get("/search", async (req, res) => {
         const [rows] = await pool.query(query, params);
 
     // parse extra_images JSON for each row
-    rows.forEach(row => {
+        rows.forEach(row => {
       row.extra_images = row.extra_images ? JSON.parse(row.extra_images) : [];
+      row.comments = row.comments ? JSON.parse(row.comments) : [];
     });
 
     // add distance to each row (only if customer's lat/lng was given)
