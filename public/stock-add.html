@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Stock Entries — Devi Paper Plates</title>
+<title>Stock Entries</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="html5-qrcode.min.js"></script>
@@ -219,7 +219,7 @@
   <div class="topbar">
     <div class="brand">
       <div class="back-btn" onclick="window.location.href='owner-home.html'">←</div>
-      <div class="brand-mark">DP</div>
+      <div class="brand-mark" id="brandMark">--</div>
       <div>
         <div class="brand-name">Stock Entries</div>
         <div class="brand-sub">Shop ID: <span id="shopIdLabel">—</span></div>
@@ -414,7 +414,7 @@
   const loginData = getLoginData();
     if (!loginData.shop_id) { window.location.href = 'index.html'; }
   const SHOP_ID = (loginData.shop_id || '').toUpperCase();
-  document.getElementById('shopIdLabel').textContent = SHOP_ID;
+  document.getElementById('shopIdLabel').textContent = SHOP_ID;   const shopNameForInitials = loginData.shop_name || SHOP_ID || 'Shop';   const initials = shopNameForInitials.trim().split(/\s+/).map(w => w[0]).join('').substring(0,2).toUpperCase();   document.getElementById('brandMark').textContent = initials || '--';
 
   let stockData = [];
   let currentFilter = 'All';
