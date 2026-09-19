@@ -427,23 +427,7 @@
     </div>
 
     <script>
-      // ---- Heartbeat: tell server we're still active, every 1 min ----
-(function heartbeat() {
-  let data = {};
-  try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
-  if (!data.emp_id) return;
-
-  function sendPing() {
-    fetch('https://attendence-backend-c50y.onrender.com/api/heartbeat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ emp_id: data.emp_id })
-    }).catch(() => {});
-  }
-
-  sendPing();
-  setInterval(sendPing, 60 * 1000);
-})();
+      
       // Guard: no login data -> back to login page
       (function () {
   function getData(){
@@ -813,49 +797,6 @@ const todayStr = `${yyyy}-${mm}-${dd}`;
       document.body.appendChild(scrollBtn);
       window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
       scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-      // ================= Auto-logout after 5 min inactivity =================
-      // FIX (mobile): on phones, the browser/OS pauses JS timers (setInterval)
-      // when the screen locks or the app goes to the background. The old code
-      // only checked idle time on that paused interval, and the very next
-      // touch/click when reopening the app would reset the timer BEFORE the
-      // check ever ran — so real inactivity was silently erased.
-      // Now: elapsed time is checked immediately when the page becomes visible
-      // again (visibilitychange/pageshow), using a timestamp persisted in
-      // localStorage so it survives even if the OS fully reloads the tab.
-(function () {
-  const INACTIVITY_LIMIT_MS = 5 * 60 * 1000; // 5 minutes
-  const STORAGE_KEY = 'lastActivityTs';
-  let lastActivity = Number(localStorage.getItem(STORAGE_KEY)) || Date.now();
-  let loggedOutAlready = false;
-
-  function resetTimer() {
-    lastActivity = Date.now();
-    localStorage.setItem(STORAGE_KEY, String(lastActivity));
-  }
-resetTimer();
-  function checkInactivity() {
-    if (loggedOutAlready) return;
-    const idleTime = Date.now() - lastActivity;
-    if (idleTime >= INACTIVITY_LIMIT_MS) {
-      loggedOutAlready = true;
-      doLogout();
-    }
-  }
-
-  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click']
-    .forEach(evt => document.addEventListener(evt, resetTimer, { passive: true }));
-
-  // Mobile fix: check the real elapsed time the instant the app/tab comes
-  // back to the foreground (screen unlock, app switch back) — before any
-  // touch/click on the page gets a chance to reset the timer and hide the
-  // true idle time that passed while it was backgrounded.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkInactivity();
-  });
-  window.addEventListener('pageshow', checkInactivity);
-
-  setInterval(checkInactivity, 10000); // check every 10 seconds
-})();
 
       // ================= Send Invoices tile: turn status polling =================
       (function queueStatusPoll() {
