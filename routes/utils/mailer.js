@@ -1,5 +1,3 @@
-
-Mailer · JS
 // utils/mailer.js
 // Generates a PDF invoice (approved design) and sends it via Brevo (HTTPS API)
  
