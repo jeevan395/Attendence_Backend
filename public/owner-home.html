@@ -650,7 +650,7 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
   }
 
   function loadOwnerHome() {
-    fetch(`${API_BASE}/owner-home-summary?shop_id=${SHOP_ID}`)
+    fetch(`${API_BASE}/owner-home-summary?shop_id=${SHOP_ID}`, { cache: 'no-store' })
       .then(r => r.json())
       .then(data => {
         document.getElementById('statProductsSold').textContent = data.productsSoldToday;
