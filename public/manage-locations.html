@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Locations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #0f7c39;
+      --green-soft: #e8f7ee;
+      --bg: #f5f6f5;
+      --card: #ffffff;
+      --ink: #14161a;
+      --ink-soft: #6b7280;
+      --line: #eceeec;
+      --radius: 14px;
+      --blue-bg: #eef4ff;
+      --blue-ink: #3b6fd9;
+      --red-bg: #fdefef;
+      --red-ink: #d9605f;
+      --content-max: 1180px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); }
+    a { text-decoration: none; color: inherit; }
+
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      display: none; flex-direction: column; width: 220px; flex-shrink: 0;
+      background: var(--card); border-right: 1px solid var(--line); padding: 22px 14px;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .sidebar .brand { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; padding: 0 10px 20px; }
+    .sidebar .nav-item {
+      display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 2px;
+    }
+    .sidebar .nav-item.active { background: var(--green-soft); color: var(--green-dark); }
+    .sidebar .nav-item svg { flex-shrink: 0; }
+
+    .main { flex: 1; min-width: 0; padding-bottom: 40px; }
+    .content { max-width: var(--content-max); margin: 0 auto; padding: 0 0 24px; }
+
+    .header { background: var(--card); padding: 18px 18px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .back-btn { width: 34px; height: 34px; border-radius: 10px; background: var(--bg); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .page-title { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; margin: 0; }
+    .usage-badge { background: var(--green-soft); color: var(--green-dark); font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+    .usage-badge.full { background: var(--red-bg); color: var(--red-ink); }
+
+    .section { padding: 16px 18px 0; }
+
+    .add-btn-row { margin-bottom: 14px; }
+    .add-btn {
+      width: 100%; background: var(--green); color: #fff; border: none; border-radius: 12px;
+      padding: 13px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .add-btn:disabled { background: var(--line); color: var(--ink-soft); cursor: not-allowed; }
+
+    .loc-list { display: flex; flex-direction: column; gap: 10px; }
+    .loc-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .loc-info { min-width: 0; flex: 1; }
+    .loc-code-row { display: flex; align-items: center; gap: 8px; }
+    .loc-code { font-family: monospace; font-weight: 700; font-size: 13px; background: var(--blue-bg); color: var(--blue-ink); padding: 2px 8px; border-radius: 6px; }
+    .loc-name { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14.5px; }
+    .loc-address { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+    .loc-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--card);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn.danger { color: var(--red-ink); }
+    .icon-btn.edit { color: var(--blue-ink); }
+
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 13.5px; }
+
+    .msg-box { font-size: 13px; padding: 11px 14px; border-radius: 10px; margin-bottom: 14px; display: none; }
+    .msg-box.show { display: block; }
+    .msg-box.error { background: var(--red-bg); color: var(--red-ink); }
+    .msg-box.success { background: var(--green-soft); color: var(--green-dark); }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(20,22,26,0.45); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.show { display: flex; }
+    .modal-sheet { background: var(--card); width: 400px; max-width: 100%; border-radius: 18px; padding: 20px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-head h3 { margin: 0; font-size: 16px; font-family: 'Manrope', sans-serif; font-weight: 800; }
+    .modal-close { background: var(--bg); border: none; width: 30px; height: 30px; border-radius: 9px; font-size: 15px; cursor: pointer; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+    .field input, .field textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px;
+      font-family: 'Inter', sans-serif; font-size: 14px; background: var(--bg); color: var(--ink);
+    }
+    .field textarea { resize: vertical; min-height: 60px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+    .modal-actions button {
+      flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 13.5px;
+      cursor: pointer; font-family: inherit;
+    }
+    .modal-actions .btn-cancel { background: var(--bg); color: var(--ink); }
+    .modal-actions .btn-save { background: var(--green); color: #fff; }
+    .modal-actions .btn-save:disabled { background: var(--line); color: var(--ink-soft); cursor: not-allowed; }
+
+    @media (min-width:1024px) {
+      .sidebar { display: flex; }
+      .header { padding: 22px 32px 18px; }
+      .section { padding: 20px 32px 0; }
+    }
+    </style>
+  </head>
+
+  <body>
+    <div class="app">
+
+      <nav class="sidebar">
+        <p class="brand" id="sidebarBrand">Loading...</p>
+        <a class="nav-item" href="owner-home.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
+          Home
+        </a>
+        <a class="nav-item" href="stock-add.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg>
+          Stock
+        </a>
+        <a class="nav-item" href="reports.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 15l3-3 3 3 5-6" /></svg>
+          Reports
+        </a>
+        <a class="nav-item" href="staff.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+          Staff
+        </a>
+        <a class="nav-item active" href="manage-locations.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+          Locations
+        </a>
+      </nav>
+
+      <div class="main">
+        <div class="content">
+
+          <div class="header">
+            <div class="header-left">
+              <button class="back-btn" onclick="location.href='owner-home.html'" aria-label="Back">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 18l-6-6 6-6" /></svg>
+              </button>
+              <p class="page-title">Manage Locations</p>
+            </div>
+            <span class="usage-badge" id="usageBadge">— of —</span>
+          </div>
+
+          <div class="section">
+            <div class="msg-box" id="msgBox"></div>
+
+            <div class="add-btn-row">
+              <button class="add-btn" id="addBtn" onclick="openAddModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 5v14M5 12h14" /></svg>
+                Add Location
+              </button>
+            </div>
+
+            <div class="loc-list" id="locList">
+              <div class="empty-state">Loading locations...</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Add / Edit modal -->
+    <div class="modal-overlay" id="locModal">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="modalTitle">Add Location</h3>
+          <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field">
+          <label>Location name</label>
+          <input type="text" id="inputName" placeholder="e.g. Main Store, Warehouse 2" maxlength="100">
+        </div>
+        <div class="field">
+          <label>Address (optional)</label>
+          <textarea id="inputAddress" placeholder="Address" maxlength="255"></textarea>
+        </div>
+        <div class="msg-box error" id="modalError"></div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+          <button class="btn-save" id="saveBtn" onclick="saveLocation()">Save</button>
+        </div>
+      </div>
+    </div>
+
+<script>
+  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+
+  function getLoginData(){
+    try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
+    catch(e){ return {}; }
+  }
+  const loginData = getLoginData();
+
+  if (!loginData.shop_id || loginData.role !== 'Owner') {
+    window.location.href = 'index.html';
+  }
+
+  const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
+  document.getElementById('sidebarBrand').textContent = loginData.shop_name || 'My Shop';
+
+  let editingCode = null; // null = add mode, else editing this code
+  let currentMax = 0;
+  let currentCount = 0;
+
+  function showMsg(text, type){
+    const box = document.getElementById('msgBox');
+    box.textContent = text;
+    box.className = 'msg-box show ' + type;
+  }
+  function hideMsg(){
+    document.getElementById('msgBox').className = 'msg-box';
+  }
+
+  async function loadLocations(){
+    try {
+      const res = await fetch(`${API_BASE}/stock/location-list?shop_id=${SHOP_ID}`);
+      const data = await res.json();
+      if (!res.ok) { showMsg(data.error || 'Could not load locations', 'error'); return; }
+
+      currentMax = data.max_locations || 0;
+      currentCount = (data.data || []).length;
+
+      const badge = document.getElementById('usageBadge');
+      badge.textContent = `${currentCount} of ${currentMax} locations used`;
+      badge.className = 'usage-badge' + (currentCount >= currentMax ? ' full' : '');
+
+      const addBtn = document.getElementById('addBtn');
+      addBtn.disabled = currentCount >= currentMax;
+
+      const list = document.getElementById('locList');
+      if (!data.data || data.data.length === 0){
+        list.innerHTML = '<div class="empty-state">No locations set up yet. Add one to get started.</div>';
+        return;
+      }
+
+      list.innerHTML = data.data.map(loc => `
+        <div class="loc-card">
+          <div class="loc-info">
+            <div class="loc-code-row">
+              <span class="loc-code">${loc.location_code}</span>
+              <span class="loc-name">${loc.location_name || '(no name)'}</span>
+            </div>
+            ${loc.address ? `<div class="loc-address">${loc.address}</div>` : ''}
+          </div>
+          <div class="loc-actions">
+            <button class="icon-btn edit" onclick='openEditModal(${JSON.stringify(loc)})' aria-label="Edit">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+            </button>
+            <button class="icon-btn danger" onclick="confirmDelete('${loc.location_code}', '${(loc.location_name||'').replace(/'/g,"\\'")}')" aria-label="Delete">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+    } catch(err){
+      console.error('load locations failed', err);
+      showMsg('Could not reach the server.', 'error');
+    }
+  }
+
+  function openAddModal(){
+    editingCode = null;
+    document.getElementById('modalTitle').textContent = 'Add Location';
+    document.getElementById('inputName').value = '';
+    document.getElementById('inputAddress').value = '';
+    document.getElementById('modalError').className = 'msg-box error';
+    document.getElementById('locModal').classList.add('show');
+  }
+
+  function openEditModal(loc){
+    editingCode = loc.location_code;
+    document.getElementById('modalTitle').textContent = 'Edit ' + loc.location_code;
+    document.getElementById('inputName').value = loc.location_name || '';
+    document.getElementById('inputAddress').value = loc.address || '';
+    document.getElementById('modalError').className = 'msg-box error';
+    document.getElementById('locModal').classList.add('show');
+  }
+
+  function closeModal(){
+    document.getElementById('locModal').classList.remove('show');
+  }
+
+  async function saveLocation(){
+    hideMsg();
+    const name = document.getElementById('inputName').value.trim();
+    const address = document.getElementById('inputAddress').value.trim();
+    const errBox = document.getElementById('modalError');
+    errBox.className = 'msg-box error';
+
+    if (!name){
+      errBox.textContent = 'Location name is required';
+      errBox.className = 'msg-box error show';
+      return;
+    }
+
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
+    try {
+      const url = editingCode
+        ? `${API_BASE}/stock/location-edit`
+        : `${API_BASE}/stock/location-add`;
+      const body = editingCode
+        ? { shop_id: SHOP_ID, location_code: editingCode, location_name: name, address }
+        : { shop_id: SHOP_ID, location_name: name, address };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+
+      if (!res.ok){
+        errBox.textContent = data.error || 'Could not save location';
+        errBox.className = 'msg-box error show';
+        return;
+      }
+
+      closeModal();
+      showMsg(editingCode ? 'Location updated' : `Location ${data.location_code} added`, 'success');
+      loadLocations();
+
+    } catch(err){
+      console.error('save location failed', err);
+      errBox.textContent = 'Could not reach the server.';
+      errBox.className = 'msg-box error show';
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save';
+    }
+  }
+
+  async function confirmDelete(code, name){
+    if (!confirm(`Delete location ${code}${name ? ' ("' + name + '")' : ''}? This cannot be undone.`)) return;
+
+    hideMsg();
+    try {
+      const res = await fetch(`${API_BASE}/stock/location-delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop_id: SHOP_ID, location_code: code })
+      });
+      const data = await res.json();
+
+      if (!res.ok){
+        showMsg(data.error || 'Could not delete location', 'error');
+        return;
+      }
+
+      showMsg(`${code} deleted`, 'success');
+      loadLocations();
+
+    } catch(err){
+      console.error('delete location failed', err);
+      showMsg('Could not reach the server.', 'error');
+    }
+  }
+
+  loadLocations();
+</script>
+  </body>
+
+</html>
