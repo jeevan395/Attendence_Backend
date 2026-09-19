@@ -101,7 +101,7 @@ window.addEventListener('pageshow', function(e){
 
   /* ---- Shop ID gate (redesigned, attractive) ---- */
   #shopGate{
-    min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:24px; padding-top:8vh;
+    height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
     background:
       radial-gradient(circle at 15% 20%, rgba(47,111,237,0.16), transparent 45%),
       radial-gradient(circle at 85% 80%, rgba(31,157,110,0.16), transparent 45%),
@@ -1027,15 +1027,17 @@ function initDashboard(){
 }
 </script>
 <script>
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', () => {
-    const kbHeight = window.innerHeight - window.visualViewport.height;
-    document.querySelectorAll('.gate-card').forEach(card => {
-      card.style.transform = kbHeight > 100 ? `translateY(-${kbHeight/2}px)` : 'translateY(0)';
-      card.style.transition = 'transform .2s ease';
-    });
-  });
+function adjustForKeyboard(){
+  if(!window.visualViewport) return;
+  const vv = window.visualViewport;
+  document.getElementById('shopGate').style.height = vv.height + 'px';
+  window.scrollTo(0, 0);
 }
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', adjustForKeyboard);
+  window.visualViewport.addEventListener('scroll', adjustForKeyboard);
+}
+adjustForKeyboard();
 </script>
 </body>
 </html>
