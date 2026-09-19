@@ -282,9 +282,13 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 15l3-3 3 3 5-6" /></svg>
     Reports
   </a>
-  <a class="nav-item" href="staff.html">
+    <a class="nav-item" href="staff.html">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
     Staff
+  </a>
+  <a class="nav-item" href="manage-locations.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+    Locations
   </a>
   <a class="nav-item" href="#">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
@@ -334,7 +338,7 @@
                     <div class="result-stat"><p class="rs-label">Stock left</p><p class="rs-value" id="rStock">—</p></div>
                     <div class="result-stat"><p class="rs-label">Sold today</p><p class="rs-value" id="rSoldToday">—</p></div>
                     <div class="result-stat"><p class="rs-label">Purchase / Sell</p><p class="rs-value" id="rPrices" style="font-size:13.5px;">—</p></div>
-                    <div class="result-stat"><p class="rs-label">J1 / J2 split</p><p class="rs-value" id="rSplit" style="font-size:13.5px;">—</p></div>
+                    <div class="result-stat"><p class="rs-label">By location</p><p class="rs-value" id="rSplit" style="font-size:13.5px;">—</p></div>
                   </div>
 
                   <div class="insight-box" id="insightBox" style="display:none;">
@@ -485,9 +489,14 @@
                 <p class="action-label">Reports</p>
               </button>
 
-              <button class="action-tile act-red" onclick="location.href='expiry.html'">
+                            <button class="action-tile act-red" onclick="location.href='expiry.html'">
                 <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d9605f" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" /></svg></div>
                 <p class="action-label">Expiry Alerts</p>
+              </button>
+
+              <button class="action-tile act-blue" onclick="location.href='manage-locations.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg></div>
+                <p class="action-label">Locations</p>
               </button>
 
             </div>
@@ -803,10 +812,13 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
     const sellPrice = productInfo ? Number(productInfo.selling_price) : (stockRows[0] ? Number(stockRows[0].selling_price) : 0);
     const purchasePrice = productInfo ? Number(productInfo.purchasing_price) : (stockRows[0] ? Number(stockRows[0].purchasing_price) : 0);
 
-    const totalAvailable = stockRows.reduce((s,r)=> s + (Number(r.available_qty)||0), 0);
-    const totalJ1 = stockRows.reduce((s,r)=> s + (Number(r.j1)||0), 0);
-    const totalJ2 = stockRows.reduce((s,r)=> s + (Number(r.j2)||0), 0);
-
+        const totalAvailable = stockRows.reduce((s,r)=> s + (Number(r.available_qty)||0), 0);
+    const locTotals = {};
+    stockRows.forEach(r => {
+      (r.splits || []).forEach(sp => {
+        locTotals[sp.location_code] = (locTotals[sp.location_code] || 0) + (Number(sp.available_qty) || 0);
+      });
+    });
     currentProduct = { barcode, name, sellPrice, purchasePrice };
 
     document.getElementById('rThumb').style.backgroundImage = image ? `url('${image}')` : '';
@@ -814,7 +826,9 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
     document.getElementById('rBarcode').textContent = barcode;
     document.getElementById('rStock').textContent = totalAvailable + ' units';
     document.getElementById('rPrices').textContent = `₹${purchasePrice.toFixed(2)} / ₹${sellPrice.toFixed(2)}`;
-    document.getElementById('rSplit').textContent = `${totalJ1} / ${totalJ2}`;
+        document.getElementById('rSplit').textContent = Object.keys(locTotals).length
+      ? Object.entries(locTotals).map(([c,q]) => `${c}:${q}`).join(', ')
+      : '—';
     document.getElementById('rSoldToday').textContent = '—'; // filled by loadSalesChart
 
     // tags: expiring soon if any active batch expiring within 7 days
