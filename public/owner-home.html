@@ -566,10 +566,16 @@
     try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
     catch(e){ return {}; }
   }
-  const loginData = getLoginData();
+  let loginData = getLoginData();
 if (!loginData.shop_id) {
-  alert('Session expired. Please log in again.');
-  window.location.href = 'index.html';
+  // Retry once after a short delay — handles rare timing lag right after login
+  setTimeout(() => {
+    loginData = getLoginData();
+    if (!loginData.shop_id) {
+      alert('Session expired. Please log in again.');
+      window.location.href = 'index.html';
+    }
+  }, 150);
 }
 const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
   // ---- Heartbeat: tell server we're still active, every 1 min ----
