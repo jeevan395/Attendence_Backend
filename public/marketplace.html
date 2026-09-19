@@ -593,11 +593,11 @@
       `<span data-n="${n}" style="color:${n <= pickedStars ? '#FFA41C' : '#ccc'};">★</span>`
     ).join('');
   }
-  $('starPicker').addEventListener('click', e => {
+    $('starPicker').addEventListener('click', e => {
+    e.stopPropagation();
     const n = e.target.dataset.n;
     if (n) { pickedStars = Number(n); renderStarPicker(); }
   });
-
   $('writeReviewBtn').addEventListener('click', () => {
     const form = $('reviewForm');
     form.style.display = form.style.display === 'none' ? 'block' : 'none';
