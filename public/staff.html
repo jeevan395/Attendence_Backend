@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#1e9e4b; --green-d:#0f6b31; --green-l:#dff3e5;
+  --ink:#1a1f1c; --ink2:#5b655f; --ink3:#8b958f; --line:#e4e8e5;
+  --page:#f4f5f4; --card:#fff;
+  --blue-l:#e6efff; --blue-d:#1d4ed8; --grey-l:#eceeed; --red:#c2331f; --red-l:#fde8e6; --amber-l:#fff1dc; --amber-d:#9a5a0a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--page);color:var(--ink);font-size:14px;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+a{text-decoration:none;color:inherit}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+.app{display:flex;height:100%}
+.side{width:104px;flex:none;background:#fafbfa;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:600;font-size:13px;line-height:1.25;padding:4px 4px 12px}
+.nav{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0;border-radius:12px;font-size:12px;color:var(--ink2);font-weight:500}
+.nav:hover{background:#f0f2f1}
+.nav.on{background:var(--green-l);color:var(--green-d)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;font-weight:600;line-height:1.2}
+.top small{color:var(--ink2);font-size:12.5px}
+.topRight{display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;font-weight:500;font-size:13.5px;border:1px solid var(--line);background:#fff}
+.btn:hover{background:#f3f5f4}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.pri:hover{background:#178a40}
+.btn.dng{color:var(--red);border-color:#f0c5bf}
+.btn.dng:hover{background:var(--red-l)}
+
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:18px 22px 30px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.box{border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.box small{font-size:12.5px;font-weight:500}
+.box b{font-size:26px;font-weight:600;line-height:1}
+.box.b1{background:var(--blue-l);color:var(--blue-d)}
+.box.b2{background:var(--green-l);color:var(--green-d)}
+.box.b3{background:var(--grey-l);color:#454d48}
+
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.srch{flex:1;min-width:190px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 12px;color:var(--ink3)}
+.srch input{flex:1;border:0;outline:0;font:inherit;padding:10px 0;background:transparent;color:var(--ink)}
+.srch:focus-within{border-color:var(--green)}
+.chips{display:flex;gap:6px}
+.chip{padding:8px 13px;border-radius:20px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:500;color:var(--ink2)}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:12px;width:100%}
+.card:hover{border-color:#c5cdc8}
+.ch{display:flex;align-items:center;gap:12px}
+.av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:14px;flex:none}
+.nmw{flex:1;min-width:0}
+.nmw b{font-size:15px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmw small{color:var(--ink2);font-size:12.5px}
+.st{font-size:12px;font-weight:500;padding:4px 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.in{background:var(--green-l);color:var(--green-d)}
+.st.out{background:var(--grey-l);color:#5b655f}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.f{font-size:12.5px;background:#f6f8f7;border-radius:9px;padding:6px 10px;color:var(--ink2)}
+.f b{color:var(--ink);font-weight:500}
+.f.loc{background:var(--amber-l);color:var(--amber-d)}
+.f.loc b{color:var(--amber-d)}
+.sales{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line);padding-top:10px;font-size:13px;color:var(--ink2)}
+.sales b{color:var(--ink);font-weight:600;font-size:15px}
+.empty{grid-column:1/-1;text-align:center;color:var(--ink2);padding:40px 10px;background:#fff;border:1px dashed var(--line);border-radius:16px}
+
+.ov{position:fixed;inset:0;background:rgba(15,20,17,.45);display:none;z-index:20}
+.ov.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(500px,100%);background:#fff;z-index:21;transform:translateX(102%);transition:transform .22s ease;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dh{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dx{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.dx:hover{background:#f0f2f1}
+.db{flex:1;overflow-y:auto;padding:16px 18px 24px;display:flex;flex-direction:column;gap:18px}
+.sec h4{font-size:13px;font-weight:600;margin-bottom:8px}
+.con{display:flex;flex-direction:column;gap:6px}
+.con a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;font-size:13.5px}
+.con a svg{color:var(--green-d)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini div{background:#f6f8f7;border-radius:12px;padding:10px 12px}
+.mini small{display:block;font-size:12px;color:var(--ink2);margin-bottom:3px}
+.mini b{font-size:15px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-weight:500;color:var(--ink2);padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid #f0f2f1}
+.rng{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.rng .chip{padding:6px 11px;font-size:12.5px}
+.dr{display:flex;gap:8px;margin-bottom:10px}
+.dr div{flex:1}
+.dr label{display:block;font-size:12px;color:var(--ink2);margin-bottom:4px}
+.dr input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;outline:0;background:#fff}
+.dr input:focus{border-color:var(--green)}
+.seg{display:flex;background:#f0f2f1;border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px;border-radius:9px;font-size:13px;font-weight:500;color:var(--ink2);border:1px solid transparent}
+.seg button.on{background:#fff;color:var(--ink);border-color:var(--line)}
+.hintbox{font-size:12.5px;color:var(--ink2);background:#f6f8f7;border-radius:10px;padding:9px 12px;margin:10px 0}
+.hintbox.ok{background:var(--green-l);color:var(--green-d)}
+.hintbox.err{background:var(--red-l);color:var(--red)}
+.dg{margin-top:12px}
+.dgh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
+.dgh span{color:var(--ink2);font-size:12.5px}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:9px;background:var(--amber-l);color:var(--amber-d);font-weight:500;white-space:nowrap}
+.tag.live{background:var(--green-l);color:var(--green-d)}
+.acts{display:flex;flex-direction:column;gap:8px}
+.acts .btn{justify-content:center}
+.panel{background:#f6f8f7;border-radius:12px;padding:12px;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:10px;line-height:1.45}
+.panel .r{display:flex;gap:8px}
+.panel .r .btn{flex:1;justify-content:center}
+.hint{font-size:12px;color:var(--ink3)}
+
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));background:#fff;border-radius:18px;z-index:31;display:none;padding:20px;flex-direction:column;gap:14px;max-height:92%;overflow:auto}
+.modal.open{display:flex}
+.modal h3{font-size:17px;font-weight:600}
+.fld label{display:block;font-size:12.5px;font-weight:500;color:var(--ink2);margin-bottom:5px}
+.fld input,.fld select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;font:inherit;outline:0;background:#fff}
+.fld input:focus,.fld select:focus{border-color:var(--green)}
+.fld .e{color:var(--red);font-size:12px;margin-top:4px;display:none}
+.fld.bad input{border-color:var(--red)}.fld.bad .e{display:block}
+.mrow{display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#1a1f1c;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:40;max-width:calc(100% - 24px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.loading{text-align:center;color:var(--ink2);padding:40px 10px}
+
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+@media (max-width:720px){
+  .app{flex-direction:column-reverse}
+  .side{width:100%;flex-direction:row;padding:6px;border-right:0;border-top:1px solid var(--line);justify-content:space-around}
+  .brand{display:none}
+  .nav{flex:1;padding:7px 0}
+  .top{padding:12px 14px}.top h1{font-size:17px}
+  .scroll{padding:14px 12px 24px}
+  .sum{gap:8px}.box{padding:11px 12px}.box b{font-size:22px}
+  .btn span.t{display:none}
+}
+@media (prefers-reduced-motion:reduce){.drawer,.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5"/><path d="M12 12l8 -4.5"/><path d="M12 12v9"/><path d="M12 12l-8 -4.5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4 -4l3 3l5 -6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 7l9 6l9 -6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M12 16m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M8 11v-5a4 4 0 0 1 8 0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M5.7 5.7l12.6 12.6"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 12h12l-3 -3"/><path d="M18 15l3 -3"/><path d="M15 21h-8a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h8"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <nav class="side" aria-label="Main">
+    <div class="brand" id="brandName">Shop</div>
+    <a class="nav" href="owner-home.html"><svg class="i"><use href="#i-home"/></svg>Home</a>
+    <a class="nav" href="stock-add.html"><svg class="i"><use href="#i-box"/></svg>Stock</a>
+    <a class="nav" href="reports.html"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+    <div class="nav on"><svg class="i"><use href="#i-user"/></svg>Staff</div>
+    <div class="nav"><svg class="i"><use href="#i-dots"/></svg>More</div>
+  </nav>
+
+  <div class="main">
+    <header class="top">
+      <div><h1>Staff</h1><small id="bizLine">Loading…</small></div>
+      <div class="topRight">
+        <button class="btn pri" id="addBtn"><svg class="i"><use href="#i-plus"/></svg><span class="t">Add employee</span></button>
+        <button class="btn dng" id="logoutBtn"><svg class="i"><use href="#i-out"/></svg><span class="t">Logout</span></button>
+      </div>
+    </header>
+
+    <div class="scroll">
+      <div class="sum">
+        <div class="box b1"><small>Total staff</small><b id="sTot">0</b></div>
+        <div class="box b2"><small>Logged in now</small><b id="sIn">0</b></div>
+        <div class="box b3"><small>Logged out</small><b id="sOut">0</b></div>
+      </div>
+
+      <div class="bar">
+        <label class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="text" placeholder="Search name or EMP ID" aria-label="Search staff"></label>
+        <div class="chips" id="chips">
+          <button class="chip on" data-f="all">All</button>
+          <button class="chip" data-f="in">Logged in</button>
+          <button class="chip" data-f="out">Logged out</button>
+        </div>
+      </div>
+
+      <div class="grid" id="grid"><div class="loading">Loading staff…</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov"></div>
+
+<aside class="drawer" id="drawer" aria-label="Staff details">
+  <div class="dh">
+    <div class="av" id="dAv"></div>
+    <div class="nmw"><b id="dName"></b><small id="dSub"></small></div>
+    <button class="dx" id="dClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="db" id="dBody"></div>
+</aside>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <h3 id="mTitle">Add employee</h3>
+  <div class="fld" id="fName"><label for="iName">Full name</label><input id="iName" type="text" placeholder="Shaik Rafi"><div class="e">Enter the employee name</div></div>
+  <div class="fld" id="fPhone"><label for="iPhone">Mobile number</label><input id="iPhone" type="tel" inputmode="numeric" placeholder="10 digit number"><div class="e" id="ePhone">Enter a 10 digit mobile number</div></div>
+  <div class="fld" id="fMail"><label for="iMail">Email</label><input id="iMail" type="email" placeholder="name@gmail.com"><div class="e">Enter a valid email</div></div>
+  <div class="fld"><label for="iRole">Role</label><select id="iRole"><option>Sales Man</option><option>Manager</option></select></div>
+  <div class="fld" id="fPass"><label for="iPass">Password</label><input id="iPass" type="text" placeholder="At least 6 characters"><div class="e">Password needs at least 6 characters</div></div>
+  <div class="mrow"><button class="btn" id="mCancel">Cancel</button><button class="btn pri" id="mSave">Save</button></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+var API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+
+function getLoginData(){
+  try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
+  catch(e){ return {}; }
+}
+var loginData = getLoginData();
+if (!loginData.shop_id) {
+  setTimeout(function(){
+    loginData = getLoginData();
+    if (!loginData.shop_id) {
+      alert('Session expired. Please log in again.');
+      window.location.href = 'index.html';
+    }
+  }, 150);
+}
+var SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
+
+function $(id){return document.getElementById(id)}
+document.getElementById('brandName').textContent = loginData.shop_name || 'Shop';
+document.getElementById('bizLine').textContent = loginData.shop_name || '';
+
+async function doLogout(){
+  if(loginData.role === 'Employee'){
+    try{
+      await fetch(API_BASE + '/stock/logout', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ emp_id: loginData.emp_id })
+      });
+    }catch(e){ console.error('Logout call failed', e); }
+  }
+  localStorage.removeItem('loginData');
+  window.location.href = 'index.html';
+}
+document.getElementById('logoutBtn').onclick = doLogout;
+
+var COLORS=['#2563eb','#b45309','#7c3aed','#0f766e','#be185d','#4d7c0f'];
+var staff=[];
+var filter='all', query='', openId=null, editId=null;
+
+function esc(s){var d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
+function ini(n){var p=String(n||'?').trim().split(/\s+/);return (p[0][0]+(p[1]?p[1][0]:'')).toUpperCase()}
+function col(s){var i=staff.indexOf(s);return COLORS[(i<0?staff.length:i)%COLORS.length]}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN')}
+function fmtT(dtStr){
+  if(!dtStr) return '—';
+  var d=new Date(String(dtStr).replace(' ','T'));
+  if(isNaN(d)) return '—';
+  var h=d.getHours(),m=d.getMinutes(),ap=h>=12?'pm':'am';h=h%12||12;
+  return h+':'+(m<10?'0':'')+m+' '+ap;
+}
+function dur(sec){var m=Math.max(0,Math.floor(sec/60));return Math.floor(m/60)+'h '+(m%60<10?'0':'')+(m%60)+'m'}
+function fmtPhone(p){p=String(p||'').replace(/\D/g,'');return p.length===10?p.slice(0,5)+' '+p.slice(5):p}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('show')},2400)}
+function isIn(s){return !!s.logged_in}
+function byId(id){return staff.filter(function(s){return s.id===id})[0]}
+
+// ================= Load staff list =================
+async function loadStaff(showLoading){
+  if(showLoading) $('grid').innerHTML='<div class="loading">Loading staff…</div>';
+  try{
+    var res = await fetch(API_BASE + '/stock/staff-list?shop_id=' + SHOP_ID);
+    var json = await res.json();
+    if(!json.success){ $('grid').innerHTML='<div class="empty">Could not load staff.</div>'; return; }
+    staff = (json.staff || []).map(function(r){
+      return {
+        id: r.emp_id, name: r.name, role: r.role,
+        phone: fmtPhone(r.phone), email: r.email || '',
+        loc: r.location || '',
+        logged_in: !!r.logged_in,
+        inSince: r.logged_in_since ? new Date(String(r.logged_in_since).replace(' ','T')).getTime() : 0,
+        last: r.last_seen ? fmtT(r.last_seen) + ', ' + new Date(String(r.last_seen).replace(' ','T')).toLocaleDateString('en-IN') : 'No login yet',
+        workedSec: r.worked_seconds_today || 0,
+        sales: r.bills_today || 0,
+        amt: r.sales_amount_today || 0
+      };
+    });
+    render();
+    if(openId){ var s=byId(openId); if(s) refreshDrawerHeader(s); else closeAll(); }
+  }catch(e){
+    console.error('staff-list failed', e);
+    $('grid').innerHTML='<div class="empty">Could not reach the server. Check your connection.</div>';
+  }
+}
+
+function render(){
+  var tot=staff.length,li=staff.filter(isIn).length;
+  $('sTot').textContent=tot;$('sIn').textContent=li;$('sOut').textContent=tot-li;
+  var list=staff.filter(function(s){
+    if(filter==='in'&&!isIn(s))return false;
+    if(filter==='out'&&isIn(s))return false;
+    var q=query.toLowerCase();
+    return !q||s.name.toLowerCase().indexOf(q)>-1||s.id.toLowerCase().indexOf(q)>-1;
+  });
+  if(!list.length){$('grid').innerHTML='<div class="empty">No staff match this filter. Try another one.</div>';return}
+  $('grid').innerHTML=list.map(function(s){
+    var inn=isIn(s);
+    var workedNow = inn ? s.workedSec : 0;
+    var facts=inn
+      ? '<span class="f loc">Location <b>'+esc(s.loc||'—')+'</b></span><span class="f">In at <b>'+(s.inSince?fmtT(new Date(s.inSince).toISOString()):'—')+'</b></span><span class="f">Worked <b data-w="'+s.id+'" data-base="'+workedNow+'" data-t0="'+Date.now()+'">'+dur(workedNow)+'</b></span>'
+      : '<span class="f">Last seen <b>'+esc(s.last||'No login yet')+'</b></span>';
+    return '<button class="card" data-id="'+s.id+'"><div class="ch"><div class="av" style="background:'+col(s)+'">'+ini(s.name)+'</div><div class="nmw"><b>'+esc(s.name)+'</b><small>'+s.id+' &middot; '+esc(s.role)+'</small></div><span class="st '+(inn?'in':'out')+'">'+(inn?'Logged in':'Logged out')+'</span></div><div class="facts">'+facts+'</div><div class="sales"><span>Sales today</span><span><b>'+money(s.amt)+'</b> &middot; '+s.sales+' bills</span></div></button>';
+  }).join('');
+}
+
+function refreshDrawerHeader(s){
+  $('dName').textContent=s.name;$('dSub').textContent=s.id+' · '+s.role;
+}
+
+function openDrawer(id){
+  var s=byId(id);if(!s)return;openId=id;
+  var inn=isIn(s);
+  $('dAv').style.background=col(s);$('dAv').textContent=ini(s.name);
+  $('dName').textContent=s.name;$('dSub').textContent=s.id+' · '+s.role;
+  $('dBody').innerHTML=
+    '<div><span class="st '+(inn?'in':'out')+'">'+(inn?'Logged in · '+esc(s.loc||'—'):'Logged out')+'</span></div>'+
+    '<div class="sec"><h4>Contact</h4><div class="con"><a href="tel:'+esc(s.phone.replace(/\s/g,''))+'"><svg class="i"><use href="#i-phone"/></svg>'+esc(s.phone)+'</a>'+(s.email?'<a href="mailto:'+esc(s.email)+'"><svg class="i"><use href="#i-mail"/></svg>'+esc(s.email)+'</a>':'')+'</div></div>'+
+    '<div class="sec"><h4>Today</h4><div class="mini"><div><small>Worked</small><b>'+dur(s.workedSec)+'</b></div><div><small>Sales</small><b>'+money(s.amt)+'</b></div><div><small>Bills</small><b>'+s.sales+'</b></div></div></div>'+
+    '<div class="sec"><h4>Attendance</h4><div id="att"><div class="hintbox">Loading…</div></div></div>'+
+    '<div class="sec"><h4>Actions</h4><div class="acts" id="acts">'+
+      '<button class="btn" id="aEdit"><svg class="i"><use href="#i-edit"/></svg>Edit details</button>'+
+      (inn?'<button class="btn" id="aUnlock"><svg class="i"><use href="#i-lock"/></svg>Unlock login</button><div class="hint">Use this only when their login is stuck.</div>':'')+
+      '<button class="btn dng" id="aDeact"><svg class="i"><use href="#i-ban"/></svg>Deactivate employee</button>'+
+    '</div></div>';
+  $('ov').classList.add('open');$('drawer').classList.add('open');
+  attState={r:'7d',t:'sum',from:'',to:''};renderAtt(s);bindAtt(s);
+  $('aEdit').onclick=function(){openModal(id)};
+  if($('aUnlock'))$('aUnlock').onclick=function(){
+    $('acts').innerHTML='<div class="panel">Unlock <b>'+esc(s.name)+'</b>\'s login? This force-logs them out so they can sign in again.<div class="r"><button class="btn" id="uNo">Cancel</button><button class="btn pri" id="uYes">Unlock</button></div></div>';
+    $('uNo').onclick=function(){openDrawer(id)};
+    $('uYes').onclick=async function(){
+      try{
+        var res=await fetch(API_BASE+'/stock/staff-unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shop_id:SHOP_ID,emp_id:id})});
+        var j=await res.json();
+        if(!j.success) throw new Error(j.message||'Failed');
+        toast(s.name+"'s login unlocked");
+        closeAll(); loadStaff(false);
+      }catch(e){ toast(e.message||'Could not unlock login'); openDrawer(id); }
+    };
+  };
+  $('aDeact').onclick=function(){
+    $('acts').innerHTML='<div class="panel">Deactivate <b>'+esc(s.name)+'</b>? They will not be able to log in. Their old sales and attendance stay saved.<div class="r"><button class="btn" id="dNo">Cancel</button><button class="btn dng" id="dYes">Deactivate</button></div></div>';
+    $('dNo').onclick=function(){openDrawer(id)};
+    $('dYes').onclick=async function(){
+      try{
+        var res=await fetch(API_BASE+'/stock/staff-deactivate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shop_id:SHOP_ID,emp_id:id})});
+        var j=await res.json();
+        if(!j.success) throw new Error(j.message||'Failed');
+        closeAll(); toast(s.name+' deactivated'); loadStaff(false);
+      }catch(e){ toast(e.message||'Could not deactivate employee'); openDrawer(id); }
+    };
+  };
+}
+
+// ================= Attendance (real API) =================
+var attState={r:'7d',t:'sum',from:'',to:''};
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function dayStart(d){var x=new Date(d);x.setHours(0,0,0,0);return x}
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dLabel(dateStr){
+  var t=iso(new Date());
+  if(dateStr===t)return 'Today';
+  if(dateStr===iso(new Date(Date.now()-86400000)))return 'Yesterday';
+  var d=new Date(dateStr+'T00:00:00');
+  return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()];
+}
+function bounds(){
+  var t=new Date(),r=attState.r;
+  if(r==='today'){var d=iso(t);return [d,d]}
+  if(r==='yest'){var d=iso(new Date(t.getTime()-86400000));return [d,d]}
+  if(r==='7d')return [iso(new Date(t.getTime()-6*86400000)), iso(t)];
+  if(r==='month')return [iso(new Date(t.getFullYear(),t.getMonth(),1)), iso(t)];
+  if(!attState.from||!attState.to||attState.from>attState.to)return null;
+  return [attState.from, attState.to];
+}
+
+async function renderAtt(s){
+  var A=attState,h='',b=bounds();
+  var rs=[['today','Today'],['yest','Yesterday'],['7d','Last 7 days'],['month','This month'],['custom','Custom']];
+  h+='<div class="rng">'+rs.map(function(r){return '<button class="chip'+(A.r===r[0]?' on':'')+'" data-r="'+r[0]+'">'+r[1]+'</button>'}).join('')+'</div>';
+  if(A.r==='custom'){
+    var mx=iso(new Date());
+    h+='<div class="dr"><div><label for="cFrom">From</label><input type="date" id="cFrom" value="'+A.from+'" max="'+mx+'"></div><div><label for="cTo">To</label><input type="date" id="cTo" value="'+A.to+'" max="'+mx+'"></div></div>';
+  }
+  h+='<div class="seg"><button data-t="sum" class="'+(A.t==='sum'?'on':'')+'">Daily summary</button><button data-t="all" class="'+(A.t==='all'?'on':'')+'">All logins</button></div>';
+  if(!b){
+    h+=(A.from&&A.to&&A.from>A.to)?'<div class="hintbox err">The From date must be before the To date.</div>':'<div class="hintbox">Choose both dates to see attendance.</div>';
+    $('att').innerHTML=h;return;
+  }
+  $('att').innerHTML=h+'<div class="hintbox">Loading…</div>';
+  try{
+    var url=API_BASE+'/stock/staff-attendance?shop_id='+SHOP_ID+'&emp_id='+encodeURIComponent(s.id)+'&from='+b[0]+'&to='+b[1];
+    var res=await fetch(url);
+    var json=await res.json();
+    if(attState!==A || openId!==s.id) return; // stale response, drawer moved on
+    if(!json.success){ $('att').innerHTML=h+'<div class="hintbox err">Could not load attendance.</div>'; return; }
+    var logins=json.logins||[];
+    var g={};
+    logins.forEach(function(x){ (g[x.login_date]=g[x.login_date]||[]).push(x); });
+    var keys=Object.keys(g).sort(function(a,c){return c<a?-1:1});
+    if(!keys.length){ $('att').innerHTML=h+'<div class="hintbox">No attendance in this range.</div>'; return; }
+    var totSec=0; logins.forEach(function(x){ totSec += Number(x.duration_seconds)|| (x.logout_time?0:Math.floor((Date.now()-new Date(String(x.login_time).replace(' ','T')))/1000)); });
+    h+='<div class="hintbox ok">'+keys.length+(keys.length>1?' days':' day')+' worked · '+dur(totSec)+' in total</div>';
+    if(A.t==='sum'){
+      h+='<table><thead><tr><th>Date</th><th>First in</th><th>Last out</th><th>Total</th><th>Logins</th></tr></thead><tbody>';
+      keys.forEach(function(k){
+        var a=g[k].slice().sort(function(x,y){return new Date(x.login_time)-new Date(y.login_time)});
+        var last=a[a.length-1];
+        var t=0; a.forEach(function(x){ t+= Number(x.duration_seconds)|| (x.logout_time?0:Math.floor((Date.now()-new Date(String(x.login_time).replace(' ','T')))/1000)); });
+        h+='<tr><td>'+dLabel(k)+'</td><td>'+fmtT(a[0].login_time)+'</td><td>'+(last.logout_time?fmtT(last.logout_time):'<span class="tag live">Still in</span>')+'</td><td>'+dur(t)+'</td><td>'+(a.length>1?'<span class="tag">'+a.length+' logins</span>':'1')+'</td></tr>';
+      });
+      h+='</tbody></table><div class="hint" style="margin-top:8px">One row per day.</div>';
+    }else{
+      keys.forEach(function(k){
+        var a=g[k].slice().sort(function(x,y){return new Date(x.login_time)-new Date(y.login_time)});
+        var t=0; a.forEach(function(x){ t+= Number(x.duration_seconds)|| (x.logout_time?0:Math.floor((Date.now()-new Date(String(x.login_time).replace(' ','T')))/1000)); });
+        h+='<div class="dg"><div class="dgh"><b>'+dLabel(k)+'</b><span>'+a.length+(a.length>1?' logins':' login')+' · '+dur(t)+'</span></div><table><thead><tr><th>Login</th><th>Logout</th><th>Time</th></tr></thead><tbody>'+
+          a.map(function(x){return '<tr><td>'+fmtT(x.login_time)+'</td><td>'+(x.logout_time?fmtT(x.logout_time):'<span class="tag live">Now</span>')+'</td><td>'+dur(Number(x.duration_seconds)||Math.floor((Date.now()-new Date(String(x.login_time).replace(' ','T')))/1000))+'</td></tr>'}).join('')+'</tbody></table></div>';
+      });
+      h+='<div class="hint" style="margin-top:10px">Every login and logout, from the sessions record.</div>';
+    }
+    $('att').innerHTML=h;
+  }catch(e){
+    console.error('staff-attendance failed', e);
+    $('att').innerHTML=h+'<div class="hintbox err">Could not reach the server.</div>';
+  }
+}
+
+function bindAtt(s){
+  var el=$('att');
+  el.onclick=function(e){
+    var r=e.target.closest('[data-r]'),t=e.target.closest('[data-t]');
+    if(r){
+      attState.r=r.getAttribute('data-r');
+      if(attState.r==='custom'&&!attState.from){var n=new Date();attState.to=iso(n);attState.from=iso(new Date(n.getTime()-6*86400000))}
+      renderAtt(s);
+    }else if(t){attState.t=t.getAttribute('data-t');renderAtt(s)}
+  };
+  el.onchange=function(e){
+    if(e.target.id==='cFrom'){attState.from=e.target.value;renderAtt(s)}
+    if(e.target.id==='cTo'){attState.to=e.target.value;renderAtt(s)}
+  };
+}
+
+function closeAll(){$('drawer').classList.remove('open');$('modal').classList.remove('open');$('ov').classList.remove('open');openId=null}
+
+// ================= Add / Edit modal =================
+function openModal(id){
+  editId=id||null;
+  var s=id?byId(id):null;
+  $('mTitle').textContent=s?'Edit employee':'Add employee';
+  $('iName').value=s?s.name:'';$('iPhone').value=s?s.phone.replace(/\D/g,''):'';$('iMail').value=s?s.email:'';
+  $('iRole').value=s?s.role:'Sales Man';$('iPass').value='';
+  $('fPass').style.display=s?'none':'block';
+  ['fName','fPhone','fMail','fPass'].forEach(function(f){$(f).classList.remove('bad')});
+  $('ePhone').textContent='Enter a 10 digit mobile number';
+  $('drawer').classList.remove('open');
+  $('ov').classList.add('open');$('modal').classList.add('open');
+  $('iName').focus();
+}
+
+async function saveModal(){
+  var n=$('iName').value.trim(),p=$('iPhone').value.replace(/\D/g,''),m=$('iMail').value.trim(),pw=$('iPass').value,role=$('iRole').value;
+  var bad={fName:!n,fPhone:p.length!==10,fMail:m&&!/^\S+@\S+\.\S+$/.test(m),fPass:!editId&&pw.length<6};
+  var ok=true;
+  Object.keys(bad).forEach(function(k){$(k).classList.toggle('bad',bad[k]);if(bad[k])ok=false});
+  if(!ok)return;
+
+  $('mSave').textContent='Saving…'; $('mSave').disabled=true;
+  try{
+    // duplicate phone check
+    var chkUrl=API_BASE+'/stock/staff-check-phone?contact_no='+p+(editId?'&except_emp_id='+encodeURIComponent(editId):'');
+    var chkRes=await fetch(chkUrl); var chk=await chkRes.json();
+    if(chk.exists){
+      $('fPhone').classList.add('bad'); $('ePhone').textContent='This mobile number is already registered';
+      $('mSave').textContent='Save'; $('mSave').disabled=false; return;
+    }
+    if(editId){
+      var body={shop_id:SHOP_ID, emp_id:editId, emp_name:n, contact_no:p, gmail:m, role:role};
+      if(pw.trim()) body.password=pw;
+      var res=await fetch(API_BASE+'/stock/staff-edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      var j=await res.json();
+      if(!j.success) throw new Error(j.message||'Could not update employee');
+      closeAll(); toast('Details updated'); loadStaff(false);
+    }else{
+      var res2=await fetch(API_BASE+'/stock/staff-add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shop_id:SHOP_ID, emp_name:n, contact_no:p, gmail:m, role:role, password:pw})});
+      var j2=await res2.json();
+      if(!j2.success) throw new Error(j2.message||'Could not add employee');
+      closeAll(); toast(n+' added as '+j2.emp_id); loadStaff(false);
+    }
+  }catch(e){
+    toast(e.message||'Something went wrong');
+  }finally{
+    $('mSave').textContent='Save'; $('mSave').disabled=false;
+  }
+}
+
+$('grid').addEventListener('click',function(e){var c=e.target.closest('.card');if(c)openDrawer(c.getAttribute('data-id'))});
+$('chips').addEventListener('click',function(e){
+  var b=e.target.closest('.chip');if(!b)return;
+  filter=b.getAttribute('data-f');
+  Array.prototype.forEach.call($('chips').children,function(c){c.classList.toggle('on',c===b)});
+  render();
+});
+$('q').addEventListener('input',function(){query=this.value.trim();render()});
+$('addBtn').onclick=function(){openModal(null)};
+$('dClose').onclick=closeAll;$('ov').onclick=closeAll;$('mCancel').onclick=closeAll;$('mSave').onclick=saveModal;
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+['iName','iPhone','iMail','iPass'].forEach(function(id){$(id).addEventListener('input',function(){this.parentNode.classList.remove('bad')})});
+
+// live "worked" counter tick for logged-in cards
+setInterval(function(){
+  document.querySelectorAll('[data-w]').forEach(function(el){
+    var base=Number(el.getAttribute('data-base'))||0, t0=Number(el.getAttribute('data-t0'))||Date.now();
+    el.textContent=dur(base + Math.floor((Date.now()-t0)/1000));
+  });
+},20000);
+
+// initial load + periodic refresh
+loadStaff(true);
+setInterval(function(){ loadStaff(false); }, 10000);
+
+// ================= Auto-logout after 5 min inactivity =================
+(function () {
+  var INACTIVITY_LIMIT_MS = 5 * 60 * 1000;
+  var STORAGE_KEY = 'lastActivityTs';
+  var loggedOutAlready = false;
+  function resetTimer(){ localStorage.setItem(STORAGE_KEY, String(Date.now())); }
+  async function checkInactivity(){
+    if (loggedOutAlready) return;
+    var lastActivity = Number(localStorage.getItem(STORAGE_KEY)) || Date.now();
+    if (Date.now() - lastActivity >= INACTIVITY_LIMIT_MS) {
+      loggedOutAlready = true;
+      try { await doLogout(); } catch (e) { window.location.href = 'index.html'; }
+    }
+  }
+  resetTimer();
+  ['mousemove','mousedown','keydown','scroll','touchstart','click'].forEach(function(evt){
+    document.addEventListener(evt, resetTimer, { passive: true });
+  });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') checkInactivity(); });
+  window.addEventListener('focus', checkInactivity);
+  window.addEventListener('pageshow', checkInactivity);
+  checkInactivity();
+  setInterval(checkInactivity, 5000);
+})();
+</script>
+</body>
+</html>
