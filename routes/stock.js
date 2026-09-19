@@ -506,11 +506,15 @@ router.post("/verify-location", async (req, res) => {
     );
     if (locRows.length === 0) return res.status(400).json({ error: "Invalid location" });
 
-    await pool.query(
-      `UPDATE employees SET working_as = ?, is_logged_in = 1, status = 'LOGIN' WHERE emp_id = ?`,
+        const [lock] = await pool.query(
+      `UPDATE employees
+              SET working_as = ?, is_logged_in = 1, status = 'LOGIN', last_ping_at = NOW()
+       WHERE emp_id = ? AND (is_logged_in = 0 OR is_logged_in IS NULL)`,
       [location_code, emp_id]
     );
-
+    if (lock.affectedRows === 0) {
+      return res.status(403).json({ error: "This employee is already logged in elsewhere" });
+    }
     // Close any stray still-open session before creating a fresh one
     await pool.query(
       `UPDATE sessions
