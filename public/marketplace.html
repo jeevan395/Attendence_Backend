@@ -525,8 +525,11 @@
     detailImgIndex = (detailImgIndex + 1) % detailImages.length;
     renderDetailImage();
   });
-  $('backBtn').addEventListener('click', () => $('detail').classList.remove('open'));
+    $('backBtn').addEventListener('click', () => $('detail').classList.remove('open'));
 
+  $('detail').addEventListener('click', e => {
+    if (e.target === e.currentTarget) $('detail').classList.remove('open');
+  });
   document.addEventListener('click', e => {
     if (!e.target.closest('#searchInput') && !e.target.closest('#suggestBox')) {
       $('suggestBox').classList.remove('open');
