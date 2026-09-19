@@ -1,5 +1,5 @@
 // routes/heartbeat.js
-// Employee sends a ping every 1 min while app is open.
+// Employee sends a ping every 1 min while ANY employee page is open.
 // Server checks every 1 min: no ping for 5+ min while still logged in -> auto logout in DB.
 
 const express = require('express');
@@ -9,13 +9,31 @@ const db = require('../db/pool');
 const STALE_MINUTES = 5;
 const CHECK_INTERVAL_MS = 60 * 1000; // check every 1 min
 
-// POST /api/heartbeat -> employee app calls this every 1 min while open
+// POST /api/heartbeat -> employee pages call this every 1 min while open
+// Replies { success, logged_in }. If logged_in is false, the page sends the
+// employee back to the login screen.
 router.post('/', async (req, res) => {
   const { emp_id } = req.body;
   if (!emp_id) return res.status(400).json({ success: false, message: 'emp_id required' });
 
-  await db.query(`UPDATE employees SET last_ping_at = NOW() WHERE emp_id = ?`, [emp_id]);
-  res.json({ success: true });
+  try {
+    const [rows] = await db.query(
+      `SELECT is_logged_in FROM employees WHERE emp_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)`,
+      [emp_id]
+    );
+
+    const loggedIn = rows.length > 0 && Number(rows[0].is_logged_in) === 1;
+
+    if (loggedIn) {
+      await db.query(`UPDATE employees SET last_ping_at = NOW() WHERE emp_id = ?`, [emp_id]);
+    }
+
+    res.json({ success: true, logged_in: loggedIn });
+  } catch (err) {
+    console.error('Heartbeat error:', err);
+    // Don't force a logout just because the server had a hiccup.
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
 });
 
 // Background job: auto-logout anyone stale
