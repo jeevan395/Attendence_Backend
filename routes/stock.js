@@ -901,7 +901,7 @@ router.get("/staff-check-phone", async (req, res) => {
     if (!PHONE_RE.test(phone)) return res.json({ success: true, valid: false, exists: false });
 
     const [rows] = await pool.query(
-      `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? LIMIT 1`,
+     `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? AND (is_deleted = 0 OR is_deleted IS NULL) LIMIT 1`,
       [phone, exceptEmp]
     );
     res.json({ success: true, valid: true, exists: rows.length > 0 });
@@ -924,14 +924,27 @@ router.post("/staff-add", async (req, res) => {
     const errors = validateStaff(b, true);
     if (Object.keys(errors).length) return sendValidationError(res, errors);
 
-    const [dup] = await pool.query(`SELECT emp_id FROM employees WHERE contact_no = ? LIMIT 1`, [b.phone]);
-    if (dup.length) {
-      return res.status(409).json({
-        success: false,
-        message: "This mobile number is already registered",
-        errors: { contact_no: "This mobile number is already registered" }
-      });
-    }
+    const [dup] = await pool.query(`SELECT emp_id, is_deleted FROM employees WHERE contact_no = ? LIMIT 1`, [b.phone]);
+
+if (dup.length && Number(dup[0].is_deleted) === 0) {
+  return res.status(409).json({
+    success: false,
+    message: "This mobile number is already registered",
+    errors: { contact_no: "This mobile number is already registered" }
+  });
+}
+
+if (dup.length && Number(dup[0].is_deleted) === 1) {
+  // Reactivate the old deleted employee instead of creating a new one
+  await pool.query(
+    `UPDATE employees
+     SET emp_name = ?, gmail = ?, role = ?, password = ?, is_deleted = 0,
+         status = 'LOGOUT', is_logged_in = 0, shop_id = ?, updated_at = NOW()
+     WHERE emp_id = ?`,
+    [b.name, b.email || null, b.role, b.password, b.shopId, dup[0].emp_id]
+  );
+  return res.json({ success: true, emp_id: dup[0].emp_id, reactivated: true });
+}
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const [[m]] = await pool.query(
@@ -983,7 +996,7 @@ router.post("/staff-edit", async (req, res) => {
       return res.status(403).json({ success: false, message: "Owner cannot be edited here" });
 
     const [dup] = await pool.query(
-      `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? LIMIT 1`,
+      `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? AND (is_deleted = 0 OR is_deleted IS NULL) LIMIT 1`,
       [b.phone, b.empId]
     );
     if (dup.length) {
