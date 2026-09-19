@@ -69,9 +69,9 @@
   .bottom-left{display:flex;align-items:center;gap:14px;font-size:14px;}
   .bottom-left span.clear{color:#a9afb8;text-decoration:underline;cursor:pointer;}
   .send-email-btn{background:#1f9254;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;}
-  .overlay{position:fixed;inset:0;background:rgba(20,23,28,.45);display:none;align-items:flex-end;justify-content:center;z-index:50;}
-  .overlay.show{display:flex;}
-  .modal{background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:22px 20px 24px;max-height:88vh;overflow-y:auto;}
+  .overlay{position:fixed;inset:0;background:rgba(20,23,28,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding-top:6vh;overflow-y:auto;}
+.overlay.show{display:flex;}
+.modal{background:#fff;width:100%;max-width:640px;border-radius:20px;padding:22px 20px 24px;max-height:86vh;overflow-y:auto;margin-bottom:6vh;}
   .modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
   .modal-head h2{font-size:18px;margin:0;}
   .modal-head .close{background:#f1f2f4;border:none;width:28px;height:28px;border-radius:50%;font-size:15px;cursor:pointer;color:#555;}
@@ -424,6 +424,11 @@ document.getElementById("clearSel").addEventListener("click", ()=>{ selected.cle
 function openModal(id){ document.getElementById(id).classList.add("show"); }
 function closeModal(id){ document.getElementById(id).classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(el=> el.addEventListener("click", ()=> closeModal(el.dataset.close)));
+  document.querySelectorAll(".overlay").forEach(ov=>{
+  ov.addEventListener("click", (e)=>{
+    if(e.target === ov) ov.classList.remove("show");
+  });
+});
 
 // ---- Send Offer flow ----
 document.getElementById("openSendOffer").addEventListener("click", ()=> openModal("offerChoiceOverlay"));
