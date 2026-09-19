@@ -836,7 +836,7 @@ const todayStr = `${yyyy}-${mm}-${dd}`;
     lastActivity = Date.now();
     localStorage.setItem(STORAGE_KEY, String(lastActivity));
   }
-
+resetTimer();
   function checkInactivity() {
     if (loggedOutAlready) return;
     const idleTime = Date.now() - lastActivity;
