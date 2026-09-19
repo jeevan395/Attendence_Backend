@@ -125,6 +125,10 @@ router.post('/', async (req, res) => {
       [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), category, shopId]
     );
     await conn.query(
+      `UPDATE stock_live_status SET category = ? WHERE barcode = ? AND shop_id = ?`,
+      [category, barcode, shopId]
+    );
+    await conn.query(
       `INSERT INTO product_info_audit
         (action_type, old_barcode, new_barcode, old_product_name, new_product_name,
          old_units, new_units, old_full_name, new_full_name,
