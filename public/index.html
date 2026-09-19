@@ -221,10 +221,8 @@ window.addEventListener('pageshow', function(e){
     <p class="sub">Select your location.</p>
     <div class="field-wrap">
       <label for="locInput">Location</label>
-      <select id="locInput">
+            <select id="locInput">
         <option value="">Select</option>
-        <option value="J1">J1</option>
-        <option value="J2">J2</option>
       </select>
       <div class="gate-error" id="err3"><span id="err3Text"></span></div>
     </div>
@@ -312,7 +310,23 @@ document.getElementById('btnPassword').onclick = async () => {
       loginData.login_time = new Date().toISOString();
       localStorage.setItem('loginData', JSON.stringify(loginData));
       window.location.href = 'owner-home.html';
-    } else {
+        } else {
+      // Load this shop's locations from the database
+      const locRes = await fetch(`${GATE_API_BASE}/api/stock/locations?shop_id=${encodeURIComponent(data.shop_id)}`);
+      const locJson = await locRes.json();
+      if (!locRes.ok || !Array.isArray(locJson.data) || locJson.data.length === 0) {
+        document.getElementById('err2Text').textContent = 'No locations set up for this shop';
+        document.getElementById('err2').classList.add('show');
+        return;
+      }
+      const locSelect = document.getElementById('locInput');
+      locSelect.innerHTML = '<option value="">Select</option>';
+      locJson.data.forEach(l => {
+        const opt = document.createElement('option');
+        opt.value = l.location_code;
+        opt.textContent = l.location_name ? `${l.location_code} - ${l.location_name}` : l.location_code;
+        locSelect.appendChild(opt);
+      });
       document.getElementById('businessDisplay').textContent = data.shop_name;
       document.getElementById('step2Card').style.display = 'none';
       document.getElementById('step3Card').style.display = 'block';
