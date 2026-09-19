@@ -1273,47 +1273,36 @@ const line = document.getElementById('salesLine');
   // or the tab is backgrounded, so the old code never caught real idle time.
   // Now: elapsed time is checked the instant the tab/app becomes visible
   // again, using a timestamp persisted in localStorage.
-  (function () {
-    const INACTIVITY_LIMIT_MS = 5 * 60 * 1000;
-    const STORAGE_KEY = 'lastActivityTs';
-    let lastActivity = Number(localStorage.getItem(STORAGE_KEY)) || Date.now();
-    let loggedOutAlready = false;
+  
+    (function () {
+  const INACTIVITY_LIMIT_MS = 5 * 60 * 1000;
+  const STORAGE_KEY = 'lastActivityTs';
+  let loggedOutAlready = false;
 
-    function resetTimer() {
-      lastActivity = Date.now();
-      localStorage.setItem(STORAGE_KEY, String(lastActivity));
+  function resetTimer() {
+    localStorage.setItem(STORAGE_KEY, String(Date.now()));
+  }
+
+  async function checkInactivity() {
+    if (loggedOutAlready) return;
+    const lastActivity = Number(localStorage.getItem(STORAGE_KEY)) || Date.now();
+    const idleTime = Date.now() - lastActivity;
+    if (idleTime >= INACTIVITY_LIMIT_MS) {
+      loggedOutAlready = true;
+      try { await doLogout(); } catch (e) { window.location.href = 'index.html'; }
     }
+  }
 
-    async function checkInactivity() {
-      if (loggedOutAlready) return;
+  resetTimer();
+  ['mousemove','mousedown','keydown','scroll','touchstart','click']
+    .forEach(evt => document.addEventListener(evt, resetTimer, { passive: true }));
 
-      const cameraOpen = document.getElementById('cameraModal') &&
-                          document.getElementById('cameraModal').classList.contains('show');
-      if (cameraOpen) { resetTimer(); return; }
-
-      const idleTime = Date.now() - lastActivity;
-      if (idleTime >= INACTIVITY_LIMIT_MS) {
-        loggedOutAlready = true;
-        try {
-          await doLogout();
-        } catch (e) {
-          console.error('Auto-logout failed', e);
-          window.location.href = 'index.html';
-        }
-      }
-    }
-
-    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click']
-      .forEach(evt => document.addEventListener(evt, resetTimer, { passive: true }));
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') checkInactivity();
-    });
-    window.addEventListener('pageshow', checkInactivity);
-
-    setInterval(checkInactivity, 10000);
-  })();
-
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkInactivity(); });
+  window.addEventListener('focus', checkInactivity);
+  window.addEventListener('pageshow', checkInactivity);
+  checkInactivity();
+  setInterval(checkInactivity, 5000);
+})();
 </script>
   </body>
 
