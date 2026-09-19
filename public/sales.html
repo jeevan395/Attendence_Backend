@@ -675,7 +675,7 @@ function pollEmailStatus(invoiceNo, attempt){
             units: p.kgs_ltr || '',
             quantity: 1,
             selling_price: p.selling_price,
-            discountPct: 0,
+                       discountPct: Number(p.discount_percent) || 0,
             total_available: p.total_available
           });
         }
