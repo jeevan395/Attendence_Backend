@@ -24,7 +24,8 @@
   .filters{display:flex;gap:8px;padding:12px 18px;overflow-x:auto;border-bottom:1px solid #E4DCC8;}
   .chip{flex-shrink:0;border:1px solid #E4DCC8;background:#FFFDF9;padding:7px 13px;border-radius:16px;font-size:12.5px;font-weight:500;color:#62705A;white-space:nowrap;cursor:pointer;}
   .chip.active{background:#2E3F25;border-color:#2E3F25;color:#fff;}
-  .results-label{padding:14px 18px 6px;font-size:12px;color:#62705A;}
+  .results-label{padding:14px 18px 6px;font-size:12px;color:#62705A;display:flex;align-items:center;justify-content:space-between;}
+  .results-label button{background:none;border:none;color:#445C36;font-weight:600;font-size:12px;font-family:inherit;cursor:pointer;}
   .list{padding:0 18px 20px;}
   .item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #E4DCC8;cursor:pointer;}
   .item:last-child{border-bottom:none;}
@@ -35,7 +36,6 @@
   .price{font-weight:700;color:#2E3F25;font-size:15px;}
   .dist{display:flex;align-items:center;gap:3px;color:#A63A2E;font-weight:600;}
   .shopname{font-size:12px;color:#9AA491;margin-top:2px;}
-  .empty-msg{padding:30px 18px;text-align:center;color:#9AA491;font-size:13.5px;}
   .detail{position:fixed;top:0;left:0;right:0;bottom:0;background:#FFFDF9;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;z-index:50;max-width:480px;margin:0 auto;}
   .detail.open{transform:translateX(0);}
   .detail-hero{height:190px;background:#EDE3C8;position:relative;}
@@ -49,8 +49,10 @@
   .shop-card .value{font-size:14.5px;font-weight:600;color:#24301F;}
   .directions-link{display:block;text-align:center;margin-bottom:14px;font-size:13px;color:#445C36;font-weight:600;text-decoration:none;border:1px solid #E4DCC8;padding:10px;border-radius:4px;}
   .call-btn{display:block;width:100%;background:#2E3F25;color:#fff;border:none;padding:14px;border-radius:4px;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;}
+  .call-btn:disabled{opacity:.6;cursor:default;}
   .contact-panel{display:none;margin-top:14px;}
   .contact-panel.open{display:block;}
+  .contact-error{display:none;margin-top:10px;font-size:13px;color:#A63A2E;text-align:center;}
   .contact-actions{display:flex;gap:10px;margin-top:2px;}
   .call-btn.small{flex:1;padding:12px;font-size:13.5px;text-align:center;text-decoration:none;}
   .msg-btn{flex:1;background:#D99B12;color:#3A2A05;border:none;padding:12px;border-radius:4px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;display:block;}
@@ -58,7 +60,6 @@
 @media (min-width: 700px) {
   .phone{ max-width: 900px; }
   .list{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 20px; }
-  .item{ border-bottom: 1px solid #E4DCC8; }
 }
 @media (min-width: 1100px) {
   .phone{ max-width: 1200px; }
@@ -82,41 +83,44 @@
   <div class="head">
     <h1>Find near you</h1>
     <p>Search a product to see which nearby shops have it</p>
-        <div class="search-box">
+    <div class="search-box">
       <span>🔍</span>
       <input type="text" id="searchInput" placeholder="Search product, shop name, or shop ID...">
       <div class="suggest-box" id="suggestBox"></div>
     </div>
     <div id="shopFilterChip" style="display:none;margin-top:6px;font-size:12.5px;color:#445C36;font-weight:600;">
       Showing: <span id="shopFilterName"></span>
-      <button onclick="clearShopFilter()" style="margin-left:8px;background:none;border:none;color:#A63A2E;font-weight:600;cursor:pointer;">Clear</button>
+      <button id="clearShopBtn" style="margin-left:8px;background:none;border:none;color:#A63A2E;font-weight:600;cursor:pointer;">Clear</button>
     </div>
     <div class="loc-chip">
       <span class="dot"></span>
       <span id="locStatus">Detecting your location...</span>
-      <button onclick="openLocationSearch()">Change</button>
+      <button id="changeLocBtn">Change</button>
     </div>
     <div id="locationSearchBox" style="display:none; position:relative; margin-top:8px;">
-      <input type="text" id="locSearchInput" placeholder="Type village, area, or pincode..." 
+      <input type="text" id="locSearchInput" placeholder="Type village, area, or pincode..."
         style="width:100%; padding:10px 12px; border:1px solid #E4DCC8; border-radius:3px; font-family:inherit; font-size:14px;">
       <div class="suggest-box" id="locSuggestBox"></div>
     </div>
   </div>
 
   <div class="filters">
-    <span class="chip active" id="sortNearest" onclick="setSort('distance')">Nearest first</span>
-    <span class="chip" id="sortPrice" onclick="setSort('price')">Price: Low to High</span>
-    <span class="chip" id="distFilter" onclick="toggleDistanceFilter()">Within 5 km</span>
+    <span class="chip active" id="sortNearest">Nearest first</span>
+    <span class="chip" id="sortPrice">Price: Low to High</span>
+    <span class="chip" id="distFilter">Within 5 km</span>
   </div>
 
-  <div class="results-label" id="resultsLabel">Search for a product to begin</div>
+  <div class="results-label">
+    <span id="resultsLabel">Search for a product to begin</span>
+    <button id="refreshBtn">↻ Refresh</button>
+  </div>
   <div class="list" id="list"></div>
 
   <div class="note">Stock levels are not shown — availability confirmed with the shop directly</div>
 
   <div class="detail" id="detail">
     <div class="detail-hero"><img id="d-img" src="" alt="">
-      <button class="back-btn" onclick="closeDetail()">←</button>
+      <button class="back-btn" id="backBtn">←</button>
     </div>
     <div class="detail-body">
       <h2 id="d-name"></h2>
@@ -133,8 +137,9 @@
         <div class="label">Distance from you</div>
         <div class="value" id="d-dist"></div>
       </div>
-      <a class="directions-link" id="d-directions" href="#" target="_blank">🧭 Get directions</a>
-      <button class="call-btn" id="contact-btn" onclick="revealContact()">👤 View owner contact</button>
+      <a class="directions-link" id="d-directions" href="#" target="_blank" rel="noopener">🧭 Get directions</a>
+      <button class="call-btn" id="contact-btn">👤 View owner contact</button>
+      <div class="contact-error" id="contact-error">Could not load contact. Please try again.</div>
       <div class="contact-panel" id="contact-panel">
         <div class="shop-card">
           <div class="label">Owner name</div>
@@ -146,7 +151,7 @@
         </div>
         <div class="contact-actions">
           <a class="call-btn small" id="d-call" href="#">📞 Call</a>
-          <a class="msg-btn" id="d-msg" href="#" target="_blank">💬 Message</a>
+          <a class="msg-btn" id="d-msg" href="#" target="_blank" rel="noopener">💬 Message</a>
         </div>
       </div>
     </div>
@@ -160,264 +165,327 @@
   let currentResults = [];
   let maxDistance = null;
   let selectedShopId = null;
+  let selectedResult = null;
+  let searchToken = 0;
 
-  function toggleDistanceFilter(){
-    maxDistance = maxDistance ? null : 5;
-    document.getElementById('distFilter').classList.toggle('active', !!maxDistance);
-    runSearch();
+  const $ = id => document.getElementById(id);
+
+  /* FIX 1: escape all text before putting it into HTML */
+  function esc(v){
+    return String(v ?? '').replace(/[&<>"']/g, c => (
+      {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+  }
+  function safeImg(u){
+    u = String(u || '');
+    return /^(https?:)?\/\//.test(u) || u.startsWith('/') ? u : '';
+  }
+  function digits(s){ return String(s || '').replace(/\D/g, ''); }
+
+  /* FIX 4: fetch helper with error handling */
+  async function getJSON(url){
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
   }
 
+  /* ---------- Location ---------- */
   function detectLocation(){
     if (navigator.geolocation) {
-      document.getElementById('locStatus').textContent = "Detecting your location...";
+      $('locStatus').textContent = "Detecting your location...";
       navigator.geolocation.getCurrentPosition(
         pos => {
           myLat = pos.coords.latitude;
           myLng = pos.coords.longitude;
-          document.getElementById('locStatus').textContent = "Using your current location";
+          $('locStatus').textContent = "Using your current location";
           runSearch();
         },
         err => {
           if (err.code === err.PERMISSION_DENIED) {
-            document.getElementById('locStatus').textContent = "Location permission denied — tap Change";
+            $('locStatus').textContent = "Location permission denied — tap Change";
           } else if (err.code === err.POSITION_UNAVAILABLE) {
-            alert("Please turn on Location (GPS) on your phone for accurate results.");
-            document.getElementById('locStatus').textContent = "Turn on GPS — or tap Change";
+            $('locStatus').textContent = "Turn on GPS — or tap Change";
           } else {
-            document.getElementById('locStatus').textContent = "Location not available — tap Change";
+            $('locStatus').textContent = "Location not available — tap Change";
           }
           runSearch();
         },
         { enableHighAccuracy: true, timeout: 8000 }
       );
     } else {
-      document.getElementById('locStatus').textContent = "Location not supported — tap Change";
+      $('locStatus').textContent = "Location not supported — tap Change";
       runSearch();
     }
   }
-  detectLocation();
-  
-  let pollTimer = setInterval(() => { if (!document.hidden) runSearch(); }, 5000);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) runSearch();
-});
-  function openLocationSearch(){
-    const box = document.getElementById('locationSearchBox');
+
+  $('changeLocBtn').addEventListener('click', () => {
+    const box = $('locationSearchBox');
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
-    document.getElementById('locSearchInput').focus();
-  }
+    $('locSearchInput').focus();
+  });
 
   let locSuggestTimer;
-  document.getElementById('locSearchInput').addEventListener('input', function(){
+  $('locSearchInput').addEventListener('input', function(){
     clearTimeout(locSuggestTimer);
     const q = this.value.trim();
-    const box = document.getElementById('locSuggestBox');
+    const box = $('locSuggestBox');
     if (q.length < 3) { box.classList.remove('open'); return; }
     locSuggestTimer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`,
-          { headers: { 'Accept-Language': 'en' } }
+        const data = await getJSON(
+          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`
         );
-        const data = await res.json();
         if (!data || data.length === 0) { box.classList.remove('open'); return; }
-        box.innerHTML = data.map(place => `
-          <div class="suggest-item" onclick="selectLocation(${place.lat}, ${place.lon}, '${place.display_name.replace(/'/g, "\\'")}')">
-            ${place.display_name}
-          </div>
-        `).join('');
+        box.innerHTML = data.map((p, i) =>
+          `<div class="suggest-item" data-i="${i}">${esc(p.display_name)}</div>`
+        ).join('');
+        box._places = data;
         box.classList.add('open');
       } catch (e) {
         box.classList.remove('open');
       }
-    }, 350);
+    }, 500);
+  });
+  $('locSuggestBox').addEventListener('click', e => {
+    const el = e.target.closest('.suggest-item');
+    if (!el) return;
+    const p = $('locSuggestBox')._places[Number(el.dataset.i)];
+    myLat = parseFloat(p.lat);
+    myLng = parseFloat(p.lon);
+    $('locStatus').textContent = "Using: " + p.display_name.split(',').slice(0,2).join(',');
+    $('locSuggestBox').classList.remove('open');
+    $('locationSearchBox').style.display = 'none';
+    $('locSearchInput').value = '';
+    runSearch();
   });
 
-  function selectLocation(lat, lng, label){
-    myLat = lat;
-    myLng = lng;
-    document.getElementById('locStatus').textContent = "Using: " + label.split(',').slice(0,2).join(',');
-    document.getElementById('locSuggestBox').classList.remove('open');
-    document.getElementById('locationSearchBox').style.display = 'none';
-    document.getElementById('locSearchInput').value = '';
-    runSearch();
-  }
-
-    let suggestTimer;
-  document.getElementById('searchInput').addEventListener('input', function(){
+  /* ---------- Search box + suggestions ---------- */
+  let suggestTimer;
+  $('searchInput').addEventListener('input', function(){
     clearTimeout(suggestTimer);
     const q = this.value.trim();
-    const box = document.getElementById('suggestBox');
+    const box = $('suggestBox');
     if (q.length < 1) { box.classList.remove('open'); return; }
     suggestTimer = setTimeout(async () => {
-      const [prodRes, shopRes] = await Promise.all([
-        q.length >= 2 ? fetch(`${API_BASE}/api/marketplace/suggest?q=${encodeURIComponent(q)}`) : Promise.resolve(null),
-        fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(q)}`)
-      ]);
-      const items = prodRes ? await prodRes.json() : [];
-      const shops = await shopRes.json();
-      if (items.length === 0 && shops.length === 0) { box.classList.remove('open'); return; }
-      let html = items.map(name =>
-        `<div class="suggest-item" onclick="selectSuggestion('${name.replace(/'/g,"\\'")}')">🔍 ${name}</div>`
-      ).join('');
-      html += shops.map(s =>
-        `<div class="suggest-item" onclick='selectShop(${JSON.stringify(s.shop_id)}, ${JSON.stringify(s.shop_name)})'>🏬 ${s.shop_name} — ${s.address}</div>`
-      ).join('');
-      box.innerHTML = html;
-      box.classList.add('open');
+      try {
+        const [items, shops] = await Promise.all([
+          q.length >= 2 ? getJSON(`${API_BASE}/api/marketplace/suggest?q=${encodeURIComponent(q)}`) : Promise.resolve([]),
+          getJSON(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(q)}`)
+        ]);
+        if (items.length === 0 && shops.length === 0) { box.classList.remove('open'); return; }
+        let html = items.map(name =>
+          `<div class="suggest-item" data-type="product" data-name="${esc(name)}">🔍 ${esc(name)}</div>`
+        ).join('');
+        html += shops.map(s =>
+          `<div class="suggest-item" data-type="shop" data-id="${esc(s.shop_id)}" data-name="${esc(s.shop_name)}">🏬 ${esc(s.shop_name)} — ${esc(s.address)}</div>`
+        ).join('');
+        box.innerHTML = html;
+        box.classList.add('open');
+      } catch (e) {
+        box.classList.remove('open');
+      }
     }, 300);
   });
 
-  function selectSuggestion(name){
-    document.getElementById('searchInput').value = name;
-    document.getElementById('suggestBox').classList.remove('open');
-    runSearch();
-  }
-
-  document.getElementById('searchInput').addEventListener('keydown', async function(e){
-    if (e.key === 'Enter') {
-      document.getElementById('suggestBox').classList.remove('open');
-      const val = this.value.trim();
-      if (!val) { runSearch(); return; }
-      const res = await fetch(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(val)}`);
-      const shops = await res.json();
-      const match = shops.find(s =>
-        s.shop_id.toLowerCase() === val.toLowerCase() ||
-        s.shop_name.toLowerCase() === val.toLowerCase()
-      );
-      if (match) {
-        selectedShopId = match.shop_id;
-        showShopFilter(match.shop_name);
-        document.getElementById('searchInput').value = '';
-      }
-      runSearch();
+  $('suggestBox').addEventListener('click', e => {
+    const el = e.target.closest('.suggest-item');
+    if (!el) return;
+    $('suggestBox').classList.remove('open');
+    if (el.dataset.type === 'shop') {
+      selectedShopId = el.dataset.id;
+      $('searchInput').value = '';
+      $('shopFilterName').textContent = el.dataset.name;
+      $('shopFilterChip').style.display = 'block';
+    } else {
+      $('searchInput').value = el.dataset.name;
     }
+    runSearch();
   });
 
-  function selectShop(id, name){
-    selectedShopId = id;
-    document.getElementById('searchInput').value = '';
-    document.getElementById('suggestBox').classList.remove('open');
-    showShopFilter(name);
+  $('searchInput').addEventListener('keydown', async function(e){
+    if (e.key !== 'Enter') return;
+    $('suggestBox').classList.remove('open');
+    const val = this.value.trim();
+    if (val) {
+      try {
+        const shops = await getJSON(`${API_BASE}/api/marketplace/shop-suggest?q=${encodeURIComponent(val)}`);
+        const match = shops.find(s =>
+          String(s.shop_id).toLowerCase() === val.toLowerCase() ||
+          String(s.shop_name).toLowerCase() === val.toLowerCase()
+        );
+        if (match) {
+          selectedShopId = match.shop_id;
+          $('shopFilterName').textContent = match.shop_name;
+          $('shopFilterChip').style.display = 'block';
+          this.value = '';
+        }
+      } catch (err) { /* fall through to normal search */ }
+    }
     runSearch();
-  }
-  function showShopFilter(name){
-    document.getElementById('shopFilterChip').style.display = 'block';
-    document.getElementById('shopFilterName').textContent = name;
-  }
+  });
 
-      function clearShopFilter(){
+  $('clearShopBtn').addEventListener('click', () => {
     selectedShopId = null;
-    document.getElementById('shopFilterChip').style.display = 'none';
+    $('shopFilterChip').style.display = 'none';
     runSearch();
-  }
+  });
+
+  /* ---------- Filters ---------- */
+  $('sortNearest').addEventListener('click', () => setSort('distance'));
+  $('sortPrice').addEventListener('click', () => setSort('price'));
+  $('distFilter').addEventListener('click', () => {
+    maxDistance = maxDistance ? null : 5;
+    $('distFilter').classList.toggle('active', !!maxDistance);
+    runSearch();
+  });
   function setSort(type){
     currentSort = type;
-    document.getElementById('sortNearest').classList.toggle('active', type === 'distance');
-    document.getElementById('sortPrice').classList.toggle('active', type === 'price');
-    renderResults();
+    $('sortNearest').classList.toggle('active', type === 'distance');
+    $('sortPrice').classList.toggle('active', type === 'price');
+    runSearch();
   }
 
+  /* FIX 3: no 5-second polling. Manual refresh button instead. */
+  $('refreshBtn').addEventListener('click', runSearch);
+
+  /* ---------- Search + results ---------- */
   async function runSearch(){
-    const product = document.getElementById('searchInput').value.trim();
-    document.getElementById('resultsLabel').textContent = "Searching...";
+    const token = ++searchToken;
+    const product = $('searchInput').value.trim();
+    $('resultsLabel').textContent = "Searching...";
     let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}`;
     if (product) url += `&product=${encodeURIComponent(product)}`;
     if (myLat && myLng) url += `&lat=${myLat}&lng=${myLng}`;
     if (maxDistance) url += `&maxDistance=${maxDistance}`;
-    if (selectedShopId) url += `&shopId=${selectedShopId}`;
-    const res = await fetch(url);
-    currentResults = await res.json();
-    renderResults();
+    if (selectedShopId) url += `&shopId=${encodeURIComponent(selectedShopId)}`;
+    try {
+      const data = await getJSON(url);
+      if (token !== searchToken) return; // ignore outdated responses
+      currentResults = Array.isArray(data) ? data : [];
+      renderResults();
+    } catch (e) {
+      if (token !== searchToken) return;
+      $('resultsLabel').textContent = "Something went wrong. Tap Refresh to try again.";
+    }
   }
 
   function handleImgError(img){
     let retries = parseInt(img.dataset.retry || "0");
-    if(retries < 3){
+    if (retries < 3) {
       img.dataset.retry = retries + 1;
       setTimeout(() => { img.src = img.src.split('?')[0] + '?retry=' + Date.now(); }, 400);
     } else {
-      img.style.background = '#EDE3C8';
       img.onerror = null;
     }
   }
 
   function renderResults(){
-    const list = document.getElementById('list');
-    const label = document.getElementById('resultsLabel');
+    const list = $('list');
+    const label = $('resultsLabel');
     if (currentResults.length === 0) {
-      label.textContent = "No shops found for this product";
+      label.textContent = "No shops found";
       list.innerHTML = '';
       return;
     }
-    label.textContent = `${currentResults.length} shop${currentResults.length > 1 ? 's' : ''} have this near you`;
+    const n = currentResults.length;
+    label.textContent = `${n} result${n > 1 ? 's' : ''}` + (myLat && myLng ? ' near you' : '');
     list.innerHTML = currentResults.map((r, i) => `
-      <div class="item" onclick="openDetail(${i})">
-        <img class="thumb" src="${r.Product_Image || ''}" data-retry="0" onerror="handleImgError(this)">
+      <div class="item" data-i="${i}">
+        <img class="thumb" src="${esc(safeImg(r.Product_Image))}" data-retry="0" alt="">
         <div class="item-info">
-          <h3>${r.product_name}</h3>
+          <h3>${esc(r.product_name)}</h3>
           <div class="item-meta">
-            <span class="price">₹${r.selling_price}</span>
-            ${r.distanceKm !== null ? `<span class="dist">📍 ${r.distanceKm.toFixed(1)} km</span>` : ''}
+            <span class="price">₹${esc(r.selling_price)}</span>
+            ${r.distanceKm != null ? `<span class="dist">📍 ${Number(r.distanceKm).toFixed(1)} km</span>` : ''}
           </div>
-          <div class="shopname">${r.shop_name}</div>
+          <div class="shopname">${esc(r.shop_name)}</div>
         </div>
       </div>
     `).join('');
+    list.querySelectorAll('img.thumb').forEach(img => {
+      img.addEventListener('error', () => handleImgError(img));
+    });
   }
 
+  $('list').addEventListener('click', e => {
+    const el = e.target.closest('.item');
+    if (el) openDetail(Number(el.dataset.i));
+  });
+
+  /* ---------- Detail panel ---------- */
   function openDetail(i){
     const r = currentResults[i];
-    const dImg = document.getElementById('d-img');
+    if (!r) return;
+    selectedResult = r;
+    const dImg = $('d-img');
     dImg.dataset.retry = "0";
     dImg.onerror = () => handleImgError(dImg);
-    dImg.src = r.Product_Image || '';
-    document.getElementById('d-name').textContent = r.product_name;
-    document.getElementById('d-price').textContent = '₹' + r.selling_price;
-    document.getElementById('d-shopname').textContent = r.shop_name;
-    document.getElementById('d-address').textContent = r.address;
-    document.getElementById('d-dist').textContent = r.distanceKm !== null ? r.distanceKm.toFixed(1) + ' km away' : 'Distance unknown';
-    document.getElementById('d-directions').href = `https://www.google.com/maps/dir/?api=1&destination=${r.latitude},${r.longitude}`;
-    document.getElementById('d-owner').textContent = r.owner_name;
-    document.getElementById('d-phone').textContent = r.contact_number;
-    document.getElementById('d-call').href = `tel:${r.contact_number}`;
-    const msg = `Hi, is ${r.product_name} available?`;
-    const waMsg = encodeURIComponent(msg);
-    const waNumber = `91${r.contact_number}`;
-    const msgBtn = document.getElementById('d-msg');
-    msgBtn.href = `https://wa.me/${waNumber}?text=${waMsg}`;
-    msgBtn.onclick = function(e){
-      e.preventDefault();
-      const appUrl = `whatsapp://send?phone=${waNumber}&text=${waMsg}`;
-      const fallbackUrl = `https://wa.me/${waNumber}?text=${waMsg}`;
-      const now = Date.now();
-      window.location.href = appUrl;
-      setTimeout(() => {
-        if (Date.now() - now < 1500) {
-          window.open(fallbackUrl, '_blank');
-        }
-      }, 1000);
-    };
-    document.getElementById('contact-panel').classList.remove('open');
-    document.getElementById('contact-btn').style.display = 'block';
-    document.getElementById('detail').classList.add('open');
+    dImg.src = safeImg(r.Product_Image);
+    $('d-name').textContent = r.product_name;
+    $('d-price').textContent = '₹' + r.selling_price;
+    $('d-shopname').textContent = r.shop_name;
+    $('d-address').textContent = r.address;
+    $('d-dist').textContent = r.distanceKm != null ? Number(r.distanceKm).toFixed(1) + ' km away' : 'Distance unknown';
+    $('d-directions').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.latitude + ',' + r.longitude)}`;
+    $('contact-panel').classList.remove('open');
+    $('contact-error').style.display = 'none';
+    const btn = $('contact-btn');
+    btn.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = '👤 View owner contact';
+    $('detail').classList.add('open');
   }
-    document.addEventListener('click', function(e){
-    if (!e.target.closest('#searchInput') && !e.target.closest('#suggestBox')) {
-      document.getElementById('suggestBox').classList.remove('open');
-    }
-    if (!e.target.closest('#locSearchInput') && !e.target.closest('#locSuggestBox')) {
-      document.getElementById('locSuggestBox').classList.remove('open');
+
+  /* FIX 2: phone number is fetched ONLY when the button is tapped */
+  $('contact-btn').addEventListener('click', async () => {
+    if (!selectedResult) return;
+    const btn = $('contact-btn');
+    btn.disabled = true;
+    btn.textContent = 'Loading...';
+    $('contact-error').style.display = 'none';
+    try {
+      const c = await getJSON(
+        `${API_BASE}/api/marketplace/contact?shopId=${encodeURIComponent(selectedResult.shop_id)}`
+      );
+      const phone = digits(c.contact_number);
+      $('d-owner').textContent = c.owner_name || '';
+      $('d-phone').textContent = c.contact_number || '';
+      $('d-call').href = `tel:${phone}`;
+
+      const waMsg = encodeURIComponent(`Hi, is ${selectedResult.product_name} available?`);
+      const waNumber = `91${phone}`;
+      const msgBtn = $('d-msg');
+      msgBtn.href = `https://wa.me/${waNumber}?text=${waMsg}`;
+      msgBtn.onclick = function(e){
+        e.preventDefault();
+        const now = Date.now();
+        window.location.href = `whatsapp://send?phone=${waNumber}&text=${waMsg}`;
+        setTimeout(() => {
+          if (Date.now() - now < 1500) window.open(`https://wa.me/${waNumber}?text=${waMsg}`, '_blank');
+        }, 1000);
+      };
+
+      $('contact-panel').classList.add('open');
+      btn.style.display = 'none';
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '👤 View owner contact';
+      $('contact-error').style.display = 'block';
     }
   });
 
-    function closeDetail(){
-    document.getElementById('detail').classList.remove('open');
-  }
-  function revealContact(){
-    document.getElementById('contact-panel').classList.add('open');
-    document.getElementById('contact-btn').style.display = 'none';
-  }
+  $('backBtn').addEventListener('click', () => $('detail').classList.remove('open'));
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#searchInput') && !e.target.closest('#suggestBox')) {
+      $('suggestBox').classList.remove('open');
+    }
+    if (!e.target.closest('#locSearchInput') && !e.target.closest('#locSuggestBox')) {
+      $('locSuggestBox').classList.remove('open');
+    }
+  });
+
+  detectLocation();
 </script>
 </body>
 </html>
