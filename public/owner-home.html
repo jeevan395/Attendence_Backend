@@ -583,7 +583,6 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
   if (!loginData.emp_id) return;
 
   function sendPing() {
-    if (document.visibilityState !== 'visible') return;
     fetch(`${API_BASE}/heartbeat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
