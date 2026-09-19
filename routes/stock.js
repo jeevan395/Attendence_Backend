@@ -144,11 +144,12 @@ router.post("/", async (req, res) => {
 
     // ---- 3. Get product image + kgs/ltr from product_info for the live status row ----
     const [prodRows] = await conn.query(
-      `SELECT product_image, units, category FROM product_info WHERE barcode = ? AND shop_id = ?`,
+      `SELECT product_image, units, category, discount_percent FROM product_info WHERE barcode = ? AND shop_id = ?`,
       [barcode, shopId]
     );
     const productImage = prodRows.length > 0 ? prodRows[0].product_image : null;
     const category = prodRows.length > 0 ? prodRows[0].category : null;
+    const discountPercent = prodRows.length > 0 ? Number(prodRows[0].discount_percent) || 0 : 0;
     const kgsLtr = units || (prodRows.length > 0 ? prodRows[0].units : '');
 
     // ---- 4. Insert into stock_live_status ----
@@ -157,11 +158,11 @@ router.post("/", async (req, res) => {
         (barcode, entry_date, product_name, kgs_ltr, purchasing_price, batch_info,
          manufacturing_date, expire_date, split_mode, J1_Qty, J2_Qty, selling_price,
          j1_available, j2_available, batch_status, available_qty, removed_qty,
-         Product_Image, category, shop_id)
-       VALUES (?, CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, 0, ?, ?, ?)`,
+         Product_Image, category, discount_percent, shop_id)
+       VALUES (?, CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, 0, ?, ?, ?, ?)`,
       [barcode, product_name, kgsLtr, pp, batch_no, manufacturing_date || null, expire_date,
        split_mode, j1Qty, j2Qty, sp, j1Qty, j2Qty, qty,
-       productImage ? JSON.stringify(productImage) : null, category, shopId]
+       productImage ? JSON.stringify(productImage) : null, category, discountPercent, shopId]
     );
 
     await conn.commit();
