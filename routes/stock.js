@@ -7,7 +7,8 @@ const pool = require("../db/pool");
 // ============================================================
 router.get("/", async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+    if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.query.shop_id.trim().toUpperCase();
     const { search, minQty, maxQty, source } = req.query;
     let query = `
       SELECT se.sno, se.barcode, se.batch_no, se.product_name, se.quantity,
@@ -50,8 +51,8 @@ router.get("/", async (req, res) => {
 // ============================================================
 router.get("/next-batch", async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
-
+   if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.query.shop_id.trim().toUpperCase();
     const [rows] = await pool.query(
       `SELECT batch_no FROM stock_entries
        WHERE shop_id = ? AND batch_no REGEXP '^[A-Za-z]+[0-9]+$'
@@ -76,7 +77,8 @@ router.get("/next-batch", async (req, res) => {
 router.post("/", async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
+    if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.body.shop_id.trim().toUpperCase();
     const {
       barcode, product_name, quantity, purchasing_price, selling_price,
       batch_no, units, manufacturing_date, expire_date, split_mode, j1, j2
@@ -183,7 +185,8 @@ router.put("/:sno", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
+    if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.body.shop_id.trim().toUpperCase();
     const splitMode = req.body.split_mode;
     const newQuantity = Number(req.body.quantity);
     let newJ1 = Number(req.body.j1);
@@ -298,7 +301,8 @@ router.put("/:sno/extend-expiry", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
+   if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.body.shop_id.trim().toUpperCase();
     const { expire_date } = req.body;
 
     if (!expire_date) {
@@ -345,8 +349,8 @@ router.put("/:sno/remove", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-    const shopId = (req.body.shop_id || "BSS001").trim().toUpperCase();
-
+    if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.body.shop_id.trim().toUpperCase();
     const [rows] = await conn.query(
       `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
     );
@@ -387,7 +391,8 @@ router.delete("/:sno", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+   if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.query.shop_id.trim().toUpperCase();
 
     const [rows] = await conn.query(
       `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
@@ -648,7 +653,8 @@ router.get("/today-shift", async (req, res) => {
 // ============================================================
 router.get("/added-today", async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+   if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.query.shop_id.trim().toUpperCase();
     const location = (req.query.location || "").trim().toUpperCase();
 
     const [rows] = await pool.query(
@@ -693,7 +699,8 @@ router.get("/added-today", async (req, res) => {
 // ============================================================
 router.get("/new-stock", async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || "BSS001").trim().toUpperCase();
+    if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
+const shopId = req.query.shop_id.trim().toUpperCase();
     const location = (req.query.location || "").trim().toUpperCase();
 
     const [rows] = await pool.query(
