@@ -5,7 +5,8 @@ const { sendInvoiceEmail } = require('./utils/mailer');
 
 router.get('/products', async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
     const [rows] = await pool.query(
       'SELECT DISTINCT product_name FROM sales WHERE shop_id = ? ORDER BY product_name',
       [shopId]
@@ -20,7 +21,8 @@ router.get('/products', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const { emp_id, product, from, to, location } = req.query;
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+       if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
     let query = `
       SELECT s.product_name, s.quantity, s.total_amount, s.payment_mode, s.batch_no,
              s.sold_by, s.created_at, s.split_side, sls.Product_Image
@@ -81,8 +83,9 @@ if (to) {
 // ============================================================
 router.get('/product/:barcode', async (req, res) => {
   try {
-    const { barcode } = req.params;
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+    const { barcode } = req.params;    
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
     const location = (req.query.location || '').trim().toUpperCase();
 
     if (!['J1', 'J2'].includes(location)) {
@@ -220,7 +223,8 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
 router.post('/checkout', async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const location = (req.body.location || '').trim().toUpperCase();
     const { sold_by, payment_mode, customer_mobile, items, paid_amount, apply_old_due } = req.body;
 
@@ -404,7 +408,8 @@ router.post('/checkout', async (req, res) => {
 router.get('/email-status/:invoice_no', async (req, res) => {
   try {
     const { invoice_no } = req.params;
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
     const [rows] = await pool.query(
       `SELECT email_status FROM sales WHERE invoice_no = ? AND shop_id = ? LIMIT 1`,
       [invoice_no, shopId]
@@ -423,7 +428,8 @@ router.get('/email-status/:invoice_no', async (req, res) => {
 
 router.get('/analytics', async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
     const { from, to, emp_id } = req.query;
 
     // ---- Shared WHERE clause, reused by every query below ----
