@@ -22,7 +22,7 @@ router.get("/search", async (req, res) => {
     let query = `
       SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
              sls.Product_Image, sls.shop_id,
-             si.shop_name, si.owner_name, si.contact_number, si.address,
+             si.shop_name, si.address,
              si.latitude, si.longitude
       FROM stock_live_status sls
       JOIN shop_info si ON sls.shop_id = si.shop_id
@@ -43,10 +43,10 @@ router.get("/search", async (req, res) => {
       query += " AND sls.selling_price <= ?";
       params.push(Number(maxPrice));
     }
-        if (shopId) {
-  query += " AND sls.shop_id = ?";
-  params.push(shopId);
-}
+    if (shopId) {
+      query += " AND sls.shop_id = ?";
+      params.push(shopId);
+    }
     const [rows] = await pool.query(query, params);
 
     // add distance to each row (only if customer's lat/lng was given)
@@ -98,7 +98,7 @@ router.get("/suggest", async (req, res) => {
  FROM stock_live_status
  WHERE LOWER(product_name) LIKE LOWER(?) AND batch_status = 'ACTIVE' AND available_qty > 0
  LIMIT 10`,
-[`%${q}%`]
+      [`%${q}%`]
     );
     res.json(rows.map(r => r.product_name));
   } catch (err) {
@@ -106,6 +106,7 @@ router.get("/suggest", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch suggestions" });
   }
 });
+
 // Shop search/autocomplete - GET /api/marketplace/shop-suggest?q=
 router.get("/shop-suggest", async (req, res) => {
   try {
@@ -123,4 +124,23 @@ router.get("/shop-suggest", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch shop suggestions" });
   }
 });
+
+// Owner contact - GET /api/marketplace/contact?shopId=
+router.get("/contact", async (req, res) => {
+  try {
+    const { shopId } = req.query;
+    if (!shopId) return res.status(400).json({ error: "shopId required" });
+    const [rows] = await pool.query(
+      `SELECT owner_name, contact_number FROM shop_info
+       WHERE shop_id = ? AND status = 'active'`,
+      [shopId]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Not found" });
+    res.json(rows[0]);
+  } catch (err) {
+    console.error("Error in marketplace contact:", err);
+    res.status(500).json({ error: "Failed to fetch contact" });
+  }
+});
+
 module.exports = router;
