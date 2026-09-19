@@ -15,7 +15,8 @@ cloudinary.config({
 // GET /api/products?shop_id=BSS001   -> list all products for this shop
 router.get('/', async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
         const [rows] = await pool.query(
       `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
        FROM product_info
@@ -39,7 +40,8 @@ router.post('/upload-images', upload.array('images', 5), async (req, res) => {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: 'No images provided' });
     }
-    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const barcode = (req.body.barcode || 'product_' + Date.now()).trim();
 
     const uploads = await Promise.all(req.files.map(file =>
@@ -88,7 +90,8 @@ router.post('/upload-image', upload.single('image'), async (req, res) => {
 router.post('/', async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.body.shop_id.trim().toUpperCase();
         const {
       barcode, product_name, units, full_name,
       purchasing_price, selling_price, product_image, extra_images
@@ -168,7 +171,8 @@ router.post('/', async (req, res) => {
 router.delete('/:barcode', async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+       if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
     const barcode = req.params.barcode;
 
     const [existingRows] = await conn.query(
@@ -214,8 +218,8 @@ router.delete('/:barcode', async (req, res) => {
 // GET /api/products/:barcode?shop_id=BSS001  -> look up ONE product by barcode
 // Used by the Stock Entries page to auto-fill product details when a barcode is typed
 router.get('/:barcode', async (req, res) => {
-  try {
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+  try {    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase(); 
     const barcode = req.params.barcode.trim();
 
         const [rows] = await pool.query(
