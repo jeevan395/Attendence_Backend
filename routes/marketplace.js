@@ -22,7 +22,7 @@ router.get("/search", async (req, res) => {
         let query = `
             SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
              sls.Product_Image, sls.shop_id, sls.barcode, sls.category,
-             sls.rating, sls.rating_count, sls.comments,
+             sls.rating, sls.rating_count, sls.comments, sls.discount_percent,
              si.shop_name, si.address,
              si.latitude, si.longitude,
              pi.extra_images
@@ -39,11 +39,11 @@ router.get("/search", async (req, res) => {
       params.push(`%${product}%`);
     }
     if (minPrice) {
-      query += " AND sls.selling_price >= ?";
+      query += " AND (sls.selling_price * (1 - sls.discount_percent / 100)) >= ?";
       params.push(Number(minPrice));
     }
     if (maxPrice) {
-      query += " AND sls.selling_price <= ?";
+      query += " AND (sls.selling_price * (1 - sls.discount_percent / 100)) <= ?";
       params.push(Number(maxPrice));
     }
     if (shopId) {
@@ -55,7 +55,9 @@ router.get("/search", async (req, res) => {
     // parse extra_images JSON for each row
         rows.forEach(row => {
       row.extra_images = row.extra_images ? JSON.parse(row.extra_images) : [];
-      row.comments = row.comments ? JSON.parse(row.comments) : [];
+            row.comments = row.comments ? JSON.parse(row.comments) : [];
+      row.discount_percent = Number(row.discount_percent) || 0;
+      row.final_price = Math.round(Number(row.selling_price) * (1 - row.discount_percent / 100) * 100) / 100;
     });
 
     // add distance to each row (only if customer's lat/lng was given)
@@ -72,7 +74,7 @@ router.get("/search", async (req, res) => {
     for (const r of results) {
       const key = `${r.shop_id}|${r.product_name.toLowerCase()}`;
       const existing = seen.get(key);
-      if (!existing || r.selling_price < existing.selling_price) {
+      if (!existing || r.final_price < existing.final_price) {
         seen.set(key, r);
       }
     }
@@ -85,7 +87,7 @@ router.get("/search", async (req, res) => {
 
     // sort
     if (sort === "price") {
-      results.sort((a, b) => a.selling_price - b.selling_price);
+      results.sort((a, b) => a.final_price - b.final_price);
     } else if (sort === "distance" && lat && lng) {
       results.sort((a, b) => (a.distanceKm ?? 99999) - (b.distanceKm ?? 99999));
     }
