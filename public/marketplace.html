@@ -527,10 +527,12 @@
   });
     $('backBtn').addEventListener('click', () => $('detail').classList.remove('open'));
 
-  $('detail').addEventListener('click', e => {
-    if (e.target === e.currentTarget) $('detail').classList.remove('open');
-  });
-  document.addEventListener('click', e => {
+    document.addEventListener('click', e => {
+    if ($('detail').classList.contains('open')) {
+      const rect = $('detail').getBoundingClientRect();
+      const outside = e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+      if (outside) $('detail').classList.remove('open');
+    }
     if (!e.target.closest('#searchInput') && !e.target.closest('#suggestBox')) {
       $('suggestBox').classList.remove('open');
     }
@@ -538,7 +540,6 @@
       $('locSuggestBox').classList.remove('open');
     }
   });
-
   detectLocation();
 </script>
 </body>
