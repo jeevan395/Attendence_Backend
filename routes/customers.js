@@ -11,7 +11,8 @@ const INACTIVE_DAYS = 30;
 router.get('/:whatsapp_no', async (req, res) => {
   try {
     const { whatsapp_no } = req.params;
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
 
     const [rows] = await pool.query(
       `SELECT id, customer_name, whatsapp_no, gmail, address, gender, due_amount
@@ -38,7 +39,8 @@ router.get('/:whatsapp_no', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const { customer_name, whatsapp_no, gmail, address, gender } = req.body;
-    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.body.shop_id.trim().toUpperCase();
 
     if (!customer_name || !whatsapp_no) {
       return res.status(400).json({ error: 'customer_name and whatsapp_no are required' });
@@ -74,7 +76,8 @@ router.post('/', async (req, res) => {
 router.put('/:whatsapp_no', async (req, res) => {
   try {
     const { whatsapp_no } = req.params;
-    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+    if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+const shopId = req.body.shop_id.trim().toUpperCase();
     const { gmail, due_amount } = req.body;
 
     const fields = [];
@@ -120,7 +123,8 @@ router.put('/:whatsapp_no', async (req, res) => {
 // ============================================================
 router.get('/list/all', async (req, res) => {
   try {
-    const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
 
     const [rows] = await pool.query(
       `SELECT
@@ -171,7 +175,8 @@ router.get('/list/all', async (req, res) => {
 // ============================================================
 router.post('/send-offer', async (req, res) => {
   try {
-    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const { subject, message, attachment } = req.body;
 
     if (!subject || !message) {
@@ -223,7 +228,8 @@ router.post('/send-offer', async (req, res) => {
 // ============================================================
 router.post('/send-bulk', async (req, res) => {
   try {
-    const shopId = (req.body.shop_id || 'BSS001').trim().toUpperCase();
+        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const { subject, items, attachment } = req.body;
 
     if (!subject || !Array.isArray(items) || items.length === 0) {
