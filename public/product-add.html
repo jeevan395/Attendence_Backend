@@ -403,14 +403,24 @@
         <label>Selling Price</label>
         <input type="text" id="fSellPrice" placeholder="0.00">
       </div>
-      <div class="field full">
-        <label>Product Image</label>
+            <div class="field full">
+        <label>Product Image (main)</label>
         <div class="image-upload">
           <div class="image-preview" id="imagePreview">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
           </div>
           <div class="image-upload-text" id="imageUploadText"><b>Click to upload</b> an image</div>
           <input type="file" id="fImageFile" accept="image/*">
+        </div>
+      </div>
+      <div class="field full">
+        <label>Extra Images (up to 5)</label>
+        <div class="image-upload">
+          <div class="image-preview" id="extraImagesPreview" style="width:auto; gap:6px; display:flex;">
+            <span style="font-size:12px; color:#9ca3af;">No extra images</span>
+          </div>
+          <div class="image-upload-text" id="extraImagesText"><b>Click to upload</b> up to 5 images</div>
+          <input type="file" id="fExtraImages" accept="image/*" multiple>
         </div>
       </div>
     </div>
@@ -451,10 +461,10 @@
 <script>
   const API_BASE = '/api/products';
   const SHOP_ID = 'BSS001';
-  let allProducts = [];
+    let allProducts = [];
   let editingBarcode = null;
   let uploadedImageUrl = '';
-
+  let uploadedExtraImages = [];
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -531,9 +541,13 @@
     document.getElementById('fFullName').value = '';
     document.getElementById('fPurchPrice').value = '';
     document.getElementById('fSellPrice').value = '';
-    document.getElementById('fImageFile').value = '';
+        document.getElementById('fImageFile').value = '';
     document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
     document.getElementById('imageUploadText').innerHTML = '<b>Click to upload</b> an image';
+    uploadedExtraImages = [];
+    document.getElementById('fExtraImages').value = '';
+    document.getElementById('extraImagesPreview').innerHTML = '<span style="font-size:12px; color:#9ca3af;">No extra images</span>';
+    document.getElementById('extraImagesText').innerHTML = '<b>Click to upload</b> up to 5 images';
   }
 
   window.openEdit = function(barcode) {
@@ -549,12 +563,27 @@
     document.getElementById('fFullName').value = p.full_name || '';
     document.getElementById('fPurchPrice').value = p.purchasing_price || '';
     document.getElementById('fSellPrice').value = p.selling_price || '';
-    if (uploadedImageUrl) {
+        if (uploadedImageUrl) {
       document.getElementById('imagePreview').innerHTML = `<img src="${uploadedImageUrl}">`;
       document.getElementById('imageUploadText').innerHTML = '<b>Click to change</b> image';
     }
+    uploadedExtraImages = p.extra_images || [];
+    renderExtraImagesPreview();
     openModal();
   };
+
+  function renderExtraImagesPreview(){
+    const box = document.getElementById('extraImagesPreview');
+    if (uploadedExtraImages.length === 0) {
+      box.innerHTML = '<span style="font-size:12px; color:#9ca3af;">No extra images</span>';
+      document.getElementById('extraImagesText').innerHTML = '<b>Click to upload</b> up to 5 images';
+      return;
+    }
+    box.innerHTML = uploadedExtraImages.map(url =>
+      `<img src="${url}" style="width:44px; height:44px; border-radius:8px; object-fit:cover;">`
+    ).join('');
+    document.getElementById('extraImagesText').innerHTML = `<b>${uploadedExtraImages.length} image(s)</b> — click to replace all`;
+  }
 
   window.deleteProduct = async function(barcode) {
     if (!confirm('Delete this product? This cannot be undone.')) return;
@@ -603,7 +632,31 @@
       console.error(err);
     }
   });
+  document.getElementById('fExtraImages').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files).slice(0, 5);
+    if (files.length === 0) return;
+    const barcode = document.getElementById('fBarcode').value.trim() || 'temp_' + Date.now();
 
+    document.getElementById('extraImagesText').innerHTML = 'Uploading...';
+    const formData = new FormData();
+    files.forEach(f => formData.append('images', f));
+    formData.append('barcode', barcode);
+    formData.append('shop_id', SHOP_ID);
+
+    try {
+      const res = await fetch(`${API_BASE}/upload-images`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.urls) {
+        uploadedExtraImages = data.urls;
+        renderExtraImagesPreview();
+      } else {
+        document.getElementById('extraImagesText').innerHTML = 'Upload failed. Try again.';
+      }
+    } catch (err) {
+      document.getElementById('extraImagesText').innerHTML = 'Upload failed. Try again.';
+      console.error(err);
+    }
+  });
   document.getElementById('btnSave').addEventListener('click', async () => {
     const barcode = document.getElementById('fBarcode').value.trim();
     const productName = document.getElementById('fProductName').value.trim();
@@ -620,8 +673,9 @@
       units: document.getElementById('fUnits').value.trim(),
       full_name: document.getElementById('fFullName').value.trim(),
       purchasing_price: parseFloat(document.getElementById('fPurchPrice').value) || 0,
-      selling_price: parseFloat(document.getElementById('fSellPrice').value) || 0,
-      product_image: uploadedImageUrl
+            selling_price: parseFloat(document.getElementById('fSellPrice').value) || 0,
+      product_image: uploadedImageUrl,
+      extra_images: uploadedExtraImages
     };
 
     const btn = document.getElementById('btnSave');
