@@ -423,6 +423,10 @@
         <label>Selling Price</label>
                 <input type="text" id="fSellPrice" placeholder="0.00">
       </div>
+            <div class="field full">
+        <label>Discount % (leave empty for no discount)</label>
+        <input type="number" id="fDiscount" min="0" max="100" step="0.01" placeholder="e.g. 10">
+      </div>
       <div class="field full">
         <label>Category (auto-suggested, you can change it)</label>
         <select id="fCategory">
@@ -543,6 +547,7 @@
         <div class="product-price">
           <p class="price-sell">₹${Number(p.selling_price).toFixed(2)}</p>
           <p class="price-buy">buy ₹${Number(p.purchasing_price).toFixed(2)}</p>
+          ${Number(p.discount_percent) > 0 ? '<p class="price-buy" style="color:#d9605f;font-weight:600;">' + Number(p.discount_percent) + '% OFF</p>' : ''}
         </div>
         <div class="row-actions">
           <button class="icon-btn edit" onclick="openEdit('${p.barcode}')">
@@ -596,7 +601,8 @@
     document.getElementById('fFullName').value = '';
     document.getElementById('fPurchPrice').value = '';
         document.getElementById('fSellPrice').value = '';
-    document.getElementById('fCategory').value = '';
+        document.getElementById('fCategory').value = '';
+    document.getElementById('fDiscount').value = '';
     catTouched = false;
         document.getElementById('fImageFile').value = '';
     document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
@@ -620,7 +626,8 @@
     document.getElementById('fFullName').value = p.full_name || '';
     document.getElementById('fPurchPrice').value = p.purchasing_price || '';
         document.getElementById('fSellPrice').value = p.selling_price || '';
-    document.getElementById('fCategory').value = p.category || '';
+        document.getElementById('fCategory').value = p.category || '';
+    document.getElementById('fDiscount').value = Number(p.discount_percent) > 0 ? p.discount_percent : '';
     catTouched = !!p.category;
     if (!p.category) suggestCategory();
         if (uploadedImageUrl) {
@@ -735,7 +742,8 @@
       purchasing_price: parseFloat(document.getElementById('fPurchPrice').value) || 0,
             selling_price: parseFloat(document.getElementById('fSellPrice').value) || 0,
             product_image: uploadedImageUrl,
-      category: document.getElementById('fCategory').value,
+            category: document.getElementById('fCategory').value,
+      discount_percent: parseFloat(document.getElementById('fDiscount').value) || 0,
       extra_images: uploadedExtraImages
     };
 
