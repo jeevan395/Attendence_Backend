@@ -736,5 +736,95 @@ router.get("/new-stock", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+// ===== STAFF (owner page) =====
 
+// GET /api/stock/staff-list?shop_id=BSS001
+router.get("/staff-list", async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || "").trim().toUpperCase();
+    if (!shopId) return res.status(400).json({ success: false, message: "shop_id required" });
+
+    const [emps] = await pool.query(
+      `SELECT emp_id, emp_name, contact_no, gmail, role, working_as, is_logged_in
+       FROM employees
+       WHERE shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)
+         AND (role IS NULL OR role <> 'Owner')
+       ORDER BY emp_id`, [shopId]);
+
+    const [ses] = await pool.query(
+      `SELECT emp_id, login_time, logout_time, duration_seconds
+       FROM sessions WHERE shop_id = ? AND login_date = CURDATE()
+       ORDER BY login_time`, [shopId]);
+
+    const [last] = await pool.query(
+      `SELECT emp_id, MAX(logout_time) AS last_logout
+       FROM sessions WHERE shop_id = ? AND logout_time IS NOT NULL
+       GROUP BY emp_id`, [shopId]);
+
+    const [sal] = await pool.query(
+      `SELECT sold_by AS emp_id, COUNT(DISTINCT invoice_no) AS bills,
+              COALESCE(SUM(total_amount),0) AS amount
+       FROM sales WHERE shop_id = ? AND DATE(sale_date) = CURDATE()
+       GROUP BY sold_by`, [shopId]);
+
+    const now = Date.now();
+    const staff = emps.map(e => {
+      let worked = 0, open = null;
+      ses.filter(s => s.emp_id === e.emp_id).forEach(s => {
+        if (s.logout_time) worked += Number(s.duration_seconds) || 0;
+        else {
+          open = s;
+          worked += Math.max(0, Math.floor((now - new Date(s.login_time).getTime()) / 1000));
+        }
+      });
+      const sl = sal.find(x => x.emp_id === e.emp_id);
+      const ls = last.find(x => x.emp_id === e.emp_id);
+      const loggedIn = Number(e.is_logged_in) === 1;
+      return {
+        emp_id: e.emp_id, name: e.emp_name, role: e.role,
+        phone: e.contact_no, email: e.gmail,
+        logged_in: loggedIn,
+        location: loggedIn ? (e.working_as || "") : "",
+        logged_in_since: open ? open.login_time : null,
+        last_seen: ls ? ls.last_logout : null,
+        worked_seconds_today: worked,
+        sales_amount_today: sl ? Number(sl.amount) : 0,
+        bills_today: sl ? Number(sl.bills) : 0
+      };
+    });
+
+    const li = staff.filter(s => s.logged_in).length;
+    res.json({ success: true, staff, counts: { total: staff.length, logged_in: li, logged_out: staff.length - li } });
+  } catch (err) {
+    console.error("staff-list error:", err);
+    res.status(500).json({ success: false, message: "Could not load staff" });
+  }
+});
+
+// GET /api/stock/staff-attendance?shop_id=BSS001&emp_id=EMP002&from=2026-09-13&to=2026-09-19
+router.get("/staff-attendance", async (req, res) => {
+  try {
+    const shopId = (req.query.shop_id || "").trim().toUpperCase();
+    const { emp_id, from, to } = req.query;
+    if (!shopId || !emp_id || !from || !to)
+      return res.status(400).json({ success: false, message: "shop_id, emp_id, from, to required" });
+
+    const [logins] = await pool.query(
+      `SELECT session_id, login_date, login_time, logout_time, duration_seconds
+       FROM sessions
+       WHERE shop_id = ? AND emp_id = ? AND login_date BETWEEN ? AND ?
+       ORDER BY login_time DESC`, [shopId, emp_id, from, to]);
+
+    const [daily] = await pool.query(
+      "SELECT `Date` AS log_date, `LOGIN` AS first_login, `LOGOUT` AS last_logout, `Duration` AS duration " +
+      "FROM emp_login_logout_all WHERE `Shop ID` = ? AND `EMP ID` = ? " +
+      "AND STR_TO_DATE(`Date`, '%d-%m-%Y') BETWEEN ? AND ? " +
+      "ORDER BY STR_TO_DATE(`Date`, '%d-%m-%Y') DESC", [shopId, emp_id, from, to]);
+
+    res.json({ success: true, logins, daily });
+  } catch (err) {
+    console.error("staff-attendance error:", err);
+    res.status(500).json({ success: false, message: "Could not load attendance" });
+  }
+});
 module.exports = router;
