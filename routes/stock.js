@@ -109,8 +109,8 @@ router.post("/", async (req, res) => {
 
     // ---- Duplicate check: same barcode + batch already exists in stock_live_status ----
     const [dupRows] = await conn.query(
-      `SELECT barcode FROM stock_live_status WHERE barcode = ? AND batch_info = ?`,
-      [barcode, batch_no]
+      `SELECT barcode FROM stock_live_status WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+      [barcode, batch_no, shopId]
     );
     if (dupRows.length > 0) {
       conn.release();
