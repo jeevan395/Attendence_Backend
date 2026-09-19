@@ -40,7 +40,12 @@
   .detail.open{transform:translateX(0);}
   .detail-hero{height:190px;background:#EDE3C8;position:relative;}
   .detail-hero img{width:100%;height:100%;object-fit:cover;}
-  .back-btn{position:absolute;top:14px;left:14px;width:34px;height:34px;background:rgba(255,253,249,.92);border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:#2E3F25;}
+    .img-nav{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;background:rgba(255,253,249,.85);border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:#2E3F25;z-index:5;}
+  .img-nav.prev{left:10px;}
+  .img-nav.next{right:10px;}
+  .img-dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:5px;}
+  .img-dots span{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.6);}
+  .img-dots span.active{background:#fff;}
   .detail-body{padding:20px 18px 28px;}
   .detail-body h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;margin:0 0 4px;color:#2E3F25;}
   .detail-price{font-size:19px;font-weight:700;color:#A63A2E;margin-bottom:16px;}
@@ -119,8 +124,12 @@
   <div class="note">Stock levels are not shown — availability confirmed with the shop directly</div>
 
   <div class="detail" id="detail">
-    <div class="detail-hero"><img id="d-img" src="" alt="">
+        <div class="detail-hero" id="d-hero">
+      <img id="d-img" src="" alt="">
       <button class="back-btn" id="backBtn">←</button>
+      <button class="img-nav prev" id="imgPrev" style="display:none;">‹</button>
+      <button class="img-nav next" id="imgNext" style="display:none;">›</button>
+      <div class="img-dots" id="imgDots" style="display:none;"></div>
     </div>
     <div class="detail-body">
       <h2 id="d-name"></h2>
@@ -164,8 +173,10 @@
   let currentSort = "distance";
   let currentResults = [];
   let maxDistance = null;
-  let selectedShopId = null;
+    let selectedShopId = null;
   let selectedResult = null;
+  let detailImages = [];
+  let detailImgIndex = 0;
   let searchToken = 0;
 
   const $ = id => document.getElementById(id);
@@ -423,20 +434,28 @@
   });
 
   /* ---------- Detail panel ---------- */
-  function openDetail(i){
+    function openDetail(i){
     const r = currentResults[i];
     if (!r) return;
     selectedResult = r;
+
+    detailImages = [safeImg(r.Product_Image), ...(Array.isArray(r.extra_images) ? r.extra_images.map(safeImg) : [])]
+      .filter(u => u);
+    if (detailImages.length === 0) detailImages = [''];
+    detailImgIndex = 0;
+    renderDetailImage();
+
     const dImg = $('d-img');
     dImg.dataset.retry = "0";
     dImg.onerror = () => handleImgError(dImg);
-    dImg.src = safeImg(r.Product_Image);
     $('d-name').textContent = r.product_name;
     $('d-price').textContent = '₹' + r.selling_price;
     $('d-shopname').textContent = r.shop_name;
     $('d-address').textContent = r.address;
     $('d-dist').textContent = r.distanceKm != null ? Number(r.distanceKm).toFixed(1) + ' km away' : 'Distance unknown';
     $('d-directions').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.latitude + ',' + r.longitude)}`;
+          $('imgPrev').style.display = detailImages.length > 1 ? 'flex' : 'none';
+    $('imgNext').style.display = detailImages.length > 1 ? 'flex' : 'none';
     $('contact-panel').classList.remove('open');
     $('contact-error').style.display = 'none';
     const btn = $('contact-btn');
@@ -483,7 +502,29 @@
       $('contact-error').style.display = 'block';
     }
   });
+  function renderDetailImage(){
+    const dImg = $('d-img');
+    dImg.dataset.retry = "0";
+    dImg.src = detailImages[detailImgIndex] || '';
+    const dots = $('imgDots');
+    if (detailImages.length > 1) {
+      dots.style.display = 'flex';
+      dots.innerHTML = detailImages.map((_, idx) =>
+        `<span class="${idx === detailImgIndex ? 'active' : ''}"></span>`
+      ).join('');
+    } else {
+      dots.style.display = 'none';
+    }
+  }
 
+  $('imgPrev').addEventListener('click', () => {
+    detailImgIndex = (detailImgIndex - 1 + detailImages.length) % detailImages.length;
+    renderDetailImage();
+  });
+  $('imgNext').addEventListener('click', () => {
+    detailImgIndex = (detailImgIndex + 1) % detailImages.length;
+    renderDetailImage();
+  });
   $('backBtn').addEventListener('click', () => $('detail').classList.remove('open'));
 
   document.addEventListener('click', e => {
