@@ -859,6 +859,25 @@ const shopId = req.query.shop_id.trim().toUpperCase();
     res.status(500).json({ error: "Server error" });
   }
 });
+// ============================================================
+// GET /api/stock/locations?shop_id=BSS001
+// Returns this shop's locations (used by the login dropdown)
+// ============================================================
+router.get("/locations", async (req, res) => {
+  try {
+    if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
+    const shopId = req.query.shop_id.trim().toUpperCase();
+    const [rows] = await pool.query(
+      `SELECT location_code, location_name FROM locations WHERE shop_id = ? ORDER BY location_code`,
+      [shopId]
+    );
+    res.json({ data: rows });
+  } catch (err) {
+    console.error("locations error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 // ===== STAFF (owner page) =====
 
 // GET /api/stock/staff-list?shop_id=BSS001
