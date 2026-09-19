@@ -412,7 +412,8 @@
     catch(e){ return {}; }
   }
   const loginData = getLoginData();
-  const SHOP_ID = (loginData.shop_id || 'BSS001').toUpperCase();
+    if (!loginData.shop_id) { window.location.href = 'index.html'; }
+  const SHOP_ID = (loginData.shop_id || '').toUpperCase();
   document.getElementById('shopIdLabel').textContent = SHOP_ID;
 
   let stockData = [];
