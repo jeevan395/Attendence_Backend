@@ -802,6 +802,67 @@ router.get("/staff-list", async (req, res) => {
 });
 
 // GET /api/stock/staff-attendance?shop_id=BSS001&emp_id=EMP002&from=2026-09-13&to=2026-09-19
+// ============================================================
+// STAFF ROUTES (owner page)
+// HOW TO USE: in routes/stock.js, delete your old
+// "staff-attendance" route and paste everything below in its place.
+// Keep `module.exports = router;` as the very last line.
+// (staff-list stays as it is.)
+// ============================================================
+
+// ---------- helpers ----------
+const PHONE_RE = /^[0-9]{10}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function readStaffBody(body) {
+  return {
+    shopId: String(body.shop_id || "").trim().toUpperCase(),
+    empId: String(body.emp_id || "").trim(),
+    name: String(body.emp_name || "").trim(),
+    phone: String(body.contact_no || "").trim(),
+    email: String(body.gmail || "").trim(),
+    role: String(body.role || "").trim(),
+    password: String(body.password || "")
+  };
+}
+
+function validateStaff(b, requirePassword) {
+  const errors = {};
+  if (!b.name) errors.emp_name = "Name is required";
+  if (!b.phone) errors.contact_no = "Phone is required";
+  else if (!PHONE_RE.test(b.phone)) errors.contact_no = "Phone must be 10 digits";
+  if (b.email && !EMAIL_RE.test(b.email)) errors.gmail = "Enter a valid email";
+  if (!b.role) errors.role = "Role is required";
+  else if (b.role.toLowerCase() === "owner") errors.role = "Owner role cannot be used here";
+  if (requirePassword && !b.password.trim()) errors.password = "Password is required";
+  return errors;
+}
+
+function sendValidationError(res, errors) {
+  const first = Object.values(errors)[0];
+  return res.status(400).json({ success: false, message: first, errors });
+}
+
+// Closes open sessions. Uses the last heartbeat time when available, so a
+// stuck session does not count hours nobody worked. Otherwise uses NOW().
+async function closeOpenSessions(conn, empId) {
+  const closeAt =
+    "IF(e.last_ping_at IS NOT NULL AND e.last_ping_at >= s.login_time AND e.last_ping_at <= NOW(), e.last_ping_at, NOW())";
+  await conn.query(
+    `UPDATE sessions s
+     JOIN employees e ON e.emp_id = s.emp_id
+     SET s.logout_time = ${closeAt},
+         s.duration_seconds = TIMESTAMPDIFF(SECOND, s.login_time, ${closeAt}),
+         s.duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, s.login_time, ${closeAt}))
+     WHERE s.emp_id = ? AND s.logout_time IS NULL`,
+    [empId]
+  );
+}
+
+// ============================================================
+// GET /api/stock/staff-attendance?shop_id=BSS001&emp_id=EMP002&from=2026-09-13&to=2026-09-19
+// (login_date is now returned as plain text so the day never shifts)
+// ============================================================
 router.get("/staff-attendance", async (req, res) => {
   try {
     const shopId = (req.query.shop_id || "").trim().toUpperCase();
@@ -810,7 +871,8 @@ router.get("/staff-attendance", async (req, res) => {
       return res.status(400).json({ success: false, message: "shop_id, emp_id, from, to required" });
 
     const [logins] = await pool.query(
-      `SELECT session_id, login_date, login_time, logout_time, duration_seconds
+      `SELECT session_id, DATE_FORMAT(login_date, '%Y-%m-%d') AS login_date,
+              login_time, logout_time, duration_seconds
        FROM sessions
        WHERE shop_id = ? AND emp_id = ? AND login_date BETWEEN ? AND ?
        ORDER BY login_time DESC`, [shopId, emp_id, from, to]);
@@ -825,6 +887,205 @@ router.get("/staff-attendance", async (req, res) => {
   } catch (err) {
     console.error("staff-attendance error:", err);
     res.status(500).json({ success: false, message: "Could not load attendance" });
+  }
+});
+
+// ============================================================
+// GET /api/stock/staff-check-phone?contact_no=9876543210&except_emp_id=EMP002
+// Live duplicate check. Looks at ALL shops and deactivated staff too.
+// ============================================================
+router.get("/staff-check-phone", async (req, res) => {
+  try {
+    const phone = String(req.query.contact_no || "").trim();
+    const exceptEmp = String(req.query.except_emp_id || "").trim();
+    if (!PHONE_RE.test(phone)) return res.json({ success: true, valid: false, exists: false });
+
+    const [rows] = await pool.query(
+      `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? LIMIT 1`,
+      [phone, exceptEmp]
+    );
+    res.json({ success: true, valid: true, exists: rows.length > 0 });
+  } catch (err) {
+    console.error("staff-check-phone error:", err);
+    res.status(500).json({ success: false, message: "Could not check phone" });
+  }
+});
+
+// ============================================================
+// POST /api/stock/staff-add
+// body: shop_id, emp_name, contact_no, gmail (optional), role, password
+// EMP ID is generated automatically (next number after the highest).
+// ============================================================
+router.post("/staff-add", async (req, res) => {
+  try {
+    const b = readStaffBody(req.body);
+    if (!b.shopId) return res.status(400).json({ success: false, message: "shop_id required" });
+
+    const errors = validateStaff(b, true);
+    if (Object.keys(errors).length) return sendValidationError(res, errors);
+
+    const [dup] = await pool.query(`SELECT emp_id FROM employees WHERE contact_no = ? LIMIT 1`, [b.phone]);
+    if (dup.length) {
+      return res.status(409).json({
+        success: false,
+        message: "This mobile number is already registered",
+        errors: { contact_no: "This mobile number is already registered" }
+      });
+    }
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const [[m]] = await pool.query(
+        `SELECT COALESCE(MAX(CAST(SUBSTRING(emp_id, 4) AS UNSIGNED)), 0) AS mx
+         FROM employees WHERE emp_id REGEXP '^EMP[0-9]+$'`
+      );
+      const empId = "EMP" + String(Number(m.mx) + 1).padStart(3, "0");
+      try {
+        await pool.query(
+          `INSERT INTO employees
+             (emp_id, emp_name, contact_no, gmail, role, password, status, is_deleted, is_logged_in,
+              shop_id, skip_me, emergency_status, is_current_turn, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'LOGOUT', 0, 0, ?, 0, 'none', 0, NOW(), NOW())`,
+          [empId, b.name, b.phone, b.email || null, b.role, b.password, b.shopId]
+        );
+        return res.json({ success: true, emp_id: empId });
+      } catch (e) {
+        if (e.code !== "ER_DUP_ENTRY") throw e; // else try the next number
+      }
+    }
+    res.status(409).json({ success: false, message: "Could not create employee, please try again" });
+  } catch (err) {
+    console.error("staff-add error:", err);
+    res.status(500).json({ success: false, message: "Could not add employee" });
+  }
+});
+
+// ============================================================
+// POST /api/stock/staff-edit
+// body: shop_id, emp_id, emp_name, contact_no, gmail (optional), role,
+//       password (optional: leave empty to keep the old one)
+// ============================================================
+router.post("/staff-edit", async (req, res) => {
+  try {
+    const b = readStaffBody(req.body);
+    if (!b.shopId || !b.empId)
+      return res.status(400).json({ success: false, message: "shop_id and emp_id required" });
+
+    const errors = validateStaff(b, false);
+    if (Object.keys(errors).length) return sendValidationError(res, errors);
+
+    const [emp] = await pool.query(
+      `SELECT emp_id, role FROM employees
+       WHERE emp_id = ? AND shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)`,
+      [b.empId, b.shopId]
+    );
+    if (!emp.length) return res.status(404).json({ success: false, message: "Employee not found" });
+    if (String(emp[0].role || "").toLowerCase() === "owner")
+      return res.status(403).json({ success: false, message: "Owner cannot be edited here" });
+
+    const [dup] = await pool.query(
+      `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? LIMIT 1`,
+      [b.phone, b.empId]
+    );
+    if (dup.length) {
+      return res.status(409).json({
+        success: false,
+        message: "This mobile number is already registered",
+        errors: { contact_no: "This mobile number is already registered" }
+      });
+    }
+
+    let sql = `UPDATE employees SET emp_name = ?, contact_no = ?, gmail = ?, role = ?, updated_at = NOW()`;
+    const params = [b.name, b.phone, b.email || null, b.role];
+    if (b.password.trim()) { sql += `, password = ?`; params.push(b.password); }
+    sql += ` WHERE emp_id = ? AND shop_id = ?`;
+    params.push(b.empId, b.shopId);
+
+    await pool.query(sql, params);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("staff-edit error:", err);
+    res.status(500).json({ success: false, message: "Could not update employee" });
+  }
+});
+
+// ============================================================
+// POST /api/stock/staff-deactivate
+// body: shop_id, emp_id
+// Hides the employee (is_deleted = 1). Old sales and attendance stay saved.
+// ============================================================
+router.post("/staff-deactivate", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const b = readStaffBody(req.body);
+    if (!b.shopId || !b.empId) {
+      return res.status(400).json({ success: false, message: "shop_id and emp_id required" });
+    }
+
+    const [emp] = await conn.query(
+      `SELECT emp_id, role FROM employees
+       WHERE emp_id = ? AND shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)`,
+      [b.empId, b.shopId]
+    );
+    if (!emp.length) return res.status(404).json({ success: false, message: "Employee not found" });
+    if (String(emp[0].role || "").toLowerCase() === "owner")
+      return res.status(403).json({ success: false, message: "Owner cannot be deactivated" });
+
+    await conn.beginTransaction();
+    await closeOpenSessions(conn, b.empId);
+    await conn.query(
+      `UPDATE employees
+       SET is_deleted = 1, is_logged_in = 0, status = 'LOGOUT', updated_at = NOW()
+       WHERE emp_id = ? AND shop_id = ?`,
+      [b.empId, b.shopId]
+    );
+    await conn.commit();
+    res.json({ success: true });
+  } catch (err) {
+    await conn.rollback();
+    console.error("staff-deactivate error:", err);
+    res.status(500).json({ success: false, message: "Could not deactivate employee" });
+  } finally {
+    conn.release();
+  }
+});
+
+// ============================================================
+// POST /api/stock/staff-unlock
+// body: shop_id, emp_id
+// Frees a stuck "logged in" employee so they can log in again.
+// ============================================================
+router.post("/staff-unlock", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const b = readStaffBody(req.body);
+    if (!b.shopId || !b.empId) {
+      return res.status(400).json({ success: false, message: "shop_id and emp_id required" });
+    }
+
+    const [emp] = await conn.query(
+      `SELECT emp_id, is_logged_in FROM employees
+       WHERE emp_id = ? AND shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)`,
+      [b.empId, b.shopId]
+    );
+    if (!emp.length) return res.status(404).json({ success: false, message: "Employee not found" });
+    if (Number(emp[0].is_logged_in) !== 1)
+      return res.status(400).json({ success: false, message: "Employee is not logged in" });
+
+    await conn.beginTransaction();
+    await closeOpenSessions(conn, b.empId);
+    await conn.query(
+      `UPDATE employees SET is_logged_in = 0, status = 'LOGOUT', updated_at = NOW()
+       WHERE emp_id = ? AND shop_id = ?`,
+      [b.empId, b.shopId]
+    );
+    await conn.commit();
+    res.json({ success: true });
+  } catch (err) {
+    await conn.rollback();
+    console.error("staff-unlock error:", err);
+    res.status(500).json({ success: false, message: "Could not unlock login" });
+  } finally {
+    conn.release();
   }
 });
 module.exports = router;
