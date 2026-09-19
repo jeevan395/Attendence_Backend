@@ -139,6 +139,17 @@
     font-size: 11.5px;
     color: var(--ink-soft);
   }
+    .cat-badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .cat-badge.none { background: #fff4e5; color: #b45309; }
   .product-price {
     text-align: right;
     margin-right: 6px;
@@ -527,6 +538,7 @@
         <div class="product-info">
           <p class="product-name">${p.full_name || p.product_name}</p>
           <p class="product-meta">${p.barcode} ${p.units ? '· ' + p.units : ''}</p>
+          <span class="cat-badge ${p.category ? '' : 'none'}">${p.category || 'No category'}</span>
         </div>
         <div class="product-price">
           <p class="price-sell">₹${Number(p.selling_price).toFixed(2)}</p>
