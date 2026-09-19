@@ -878,6 +878,170 @@ router.get("/locations", async (req, res) => {
   }
 });
 
+// ============================================================
+// MANAGE LOCATIONS (owner)
+// ============================================================
+router.get("/location-list", async (req, res) => {
+  try {
+    if (!req.query.shop_id) return res.status(400).json({ error: "shop_id is required" });
+    const shopId = req.query.shop_id.trim().toUpperCase();
+    const [rows] = await pool.query(
+      `SELECT location_code, location_name, address FROM locations
+       WHERE shop_id = ?
+       ORDER BY CAST(SUBSTRING(location_code, 2) AS UNSIGNED), location_code`,
+      [shopId]
+    );
+    const [shopRows] = await pool.query(
+      `SELECT max_locations FROM shop_info WHERE shop_id = ?`, [shopId]
+    );
+    const max = shopRows.length ? Number(shopRows[0].max_locations) || 0 : 0;
+    res.json({ data: rows, max_locations: max });
+  } catch (err) {
+    console.error("location-list error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/location-add", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
+    const shopId = req.body.shop_id.trim().toUpperCase();
+    const name = String(req.body.location_name || "").trim();
+    const address = String(req.body.address || "").trim();
+    if (!name) { conn.release(); return res.status(400).json({ error: "Location name is required" }); }
+    if (name.length > 100 || address.length > 255) {
+      conn.release();
+      return res.status(400).json({ error: "Name or address is too long" });
+    }
+
+    await conn.beginTransaction();
+    const [shopRows] = await conn.query(
+      `SELECT max_locations FROM shop_info WHERE shop_id = ? FOR UPDATE`, [shopId]
+    );
+    if (!shopRows.length) {
+      await conn.rollback(); conn.release();
+      return res.status(404).json({ error: "Shop not found" });
+    }
+    const max = Number(shopRows[0].max_locations) || 0;
+    const [existing] = await conn.query(
+      `SELECT location_code FROM locations WHERE shop_id = ?`, [shopId]
+    );
+    if (existing.length >= max) {
+      await conn.rollback(); conn.release();
+      return res.status(400).json({ error: `Location limit reached (${max}). Contact support to increase it.` });
+    }
+
+    // Next code = highest J-number ever used by this shop (locations + past sales) + 1,
+    // so a deleted location's code is never reused.
+    const [usedRows] = await conn.query(
+      `SELECT DISTINCT split_side AS code FROM sales WHERE shop_id = ? AND split_side IS NOT NULL`, [shopId]
+    );
+    let maxNum = 0;
+    existing.map(r => r.location_code).concat(usedRows.map(r => r.code)).forEach(c => {
+      const m = /^J(\d+)$/i.exec(String(c || "").trim());
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    });
+    const code = "J" + (maxNum + 1);
+
+    await conn.query(
+      `INSERT INTO locations (location_code, shop_id, location_name, address) VALUES (?, ?, ?, ?)`,
+      [code, shopId, name, address || null]
+    );
+    await conn.commit();
+    conn.release();
+    res.json({ success: true, location_code: code });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("location-add error:", err);
+    res.status(500).json({ error: "Could not add location" });
+  }
+});
+
+router.post("/location-edit", async (req, res) => {
+  try {
+    if (!req.body.shop_id || !req.body.location_code) {
+      return res.status(400).json({ error: "shop_id and location_code are required" });
+    }
+    const shopId = req.body.shop_id.trim().toUpperCase();
+    const code = String(req.body.location_code).trim().toUpperCase();
+    const name = String(req.body.location_name || "").trim();
+    const address = String(req.body.address || "").trim();
+    if (!name) return res.status(400).json({ error: "Location name is required" });
+    if (name.length > 100 || address.length > 255) {
+      return res.status(400).json({ error: "Name or address is too long" });
+    }
+    const [result] = await pool.query(
+      `UPDATE locations SET location_name = ?, address = ? WHERE shop_id = ? AND location_code = ?`,
+      [name, address || null, shopId, code]
+    );
+    if (result.affectedRows === 0) return res.status(404).json({ error: "Location not found" });
+    res.json({ success: true });
+  } catch (err) {
+    console.error("location-edit error:", err);
+    res.status(500).json({ error: "Could not update location" });
+  }
+});
+
+router.post("/location-delete", async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    if (!req.body.shop_id || !req.body.location_code) {
+      conn.release();
+      return res.status(400).json({ error: "shop_id and location_code are required" });
+    }
+    const shopId = req.body.shop_id.trim().toUpperCase();
+    const code = String(req.body.location_code).trim().toUpperCase();
+
+    const [locs] = await conn.query(`SELECT location_code FROM locations WHERE shop_id = ?`, [shopId]);
+    if (!locs.some(l => String(l.location_code).toUpperCase() === code)) {
+      conn.release();
+      return res.status(404).json({ error: "Location not found" });
+    }
+    if (locs.length <= 1) {
+      conn.release();
+      return res.status(400).json({ error: "A shop must keep at least one location" });
+    }
+
+    const [emp] = await conn.query(
+      `SELECT emp_id FROM employees
+       WHERE shop_id = ? AND working_as = ? AND is_logged_in = 1 AND (is_deleted = 0 OR is_deleted IS NULL) LIMIT 1`,
+      [shopId, code]
+    );
+    if (emp.length) {
+      conn.release();
+      return res.status(400).json({ error: `An employee is logged in at ${code} right now` });
+    }
+
+    // Stock still sitting at this location (shared "Full Sharing" batches are ignored)
+    const [stock] = await conn.query(
+      `SELECT 1 FROM stock_location_split sp
+       JOIN stock_live_status sls
+         ON sls.barcode = sp.barcode AND sls.batch_info = sp.batch_no AND sls.shop_id = sp.shop_id
+       WHERE sp.shop_id = ? AND sp.location_code = ? AND sp.available_qty > 0
+         AND sls.split_mode <> 'Full Sharing' AND sls.batch_status = 'ACTIVE' LIMIT 1`,
+      [shopId, code]
+    );
+    if (stock.length) {
+      conn.release();
+      return res.status(400).json({ error: `${code} still has stock. Move or remove it first.` });
+    }
+
+    await conn.beginTransaction();
+    await conn.query(`DELETE FROM locations WHERE shop_id = ? AND location_code = ?`, [shopId, code]);
+    await conn.query(`DELETE FROM stock_location_split WHERE shop_id = ? AND location_code = ?`, [shopId, code]);
+    await conn.commit();
+    conn.release();
+    res.json({ success: true });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("location-delete error:", err);
+    res.status(500).json({ error: "Could not delete location" });
+  }
+});
+
 // ===== STAFF (owner page) =====
 
 // GET /api/stock/staff-list?shop_id=BSS001
