@@ -17,7 +17,7 @@ router.get('/', async (req, res) => {
   try {
     const shopId = (req.query.shop_id || 'BSS001').trim().toUpperCase();
         const [rows] = await pool.query(
-      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images
+      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
        FROM product_info
        WHERE shop_id = ?
        ORDER BY product_name ASC`,
@@ -92,6 +92,7 @@ router.post('/', async (req, res) => {
       barcode, product_name, units, full_name,
       purchasing_price, selling_price, product_image, extra_images
     } = req.body;
+    const category = (req.body.category || '').trim() || null;
 
     if (!barcode || !product_name) {
       conn.release();
@@ -109,8 +110,8 @@ router.post('/', async (req, res) => {
 
         await conn.query(
       `INSERT INTO product_info
-        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, shop_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, shop_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
         product_name=VALUES(product_name),
         units=VALUES(units),
@@ -119,8 +120,9 @@ router.post('/', async (req, res) => {
         selling_price=VALUES(selling_price),
         product_image=VALUES(product_image),
         extra_images=VALUES(extra_images),
+        category=VALUES(category),
         shop_id=VALUES(shop_id)`,
-      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), shopId]
+      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), category, shopId]
     );
     await conn.query(
       `INSERT INTO product_info_audit
@@ -210,7 +212,7 @@ router.get('/:barcode', async (req, res) => {
     const barcode = req.params.barcode.trim();
 
         const [rows] = await pool.query(
-      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images
+      `SELECT barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
        FROM product_info
        WHERE barcode = ? AND shop_id = ?`,
       [barcode, shopId]
