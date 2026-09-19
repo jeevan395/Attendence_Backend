@@ -225,7 +225,16 @@
     font-size: 13px;
     outline: none;
   }
-  .field input:focus { border-color: var(--green); }
+    .field input:focus, .field select:focus { border-color: var(--green); }
+  .field select {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    outline: none;
+    background: white;
+  }
   .field input:disabled { background: var(--bg); color: var(--ink-soft); }
 
   .image-upload {
@@ -401,7 +410,19 @@
       </div>
       <div class="field">
         <label>Selling Price</label>
-        <input type="text" id="fSellPrice" placeholder="0.00">
+                <input type="text" id="fSellPrice" placeholder="0.00">
+      </div>
+      <div class="field full">
+        <label>Category (auto-suggested, you can change it)</label>
+        <select id="fCategory">
+          <option value="">-- Select --</option>
+          <option>Groceries</option>
+          <option>Electronics</option>
+          <option>Mobiles</option>
+          <option>Men's</option>
+          <option>Stationery</option>
+          <option>Personal Care</option>
+        </select>
       </div>
             <div class="field full">
         <label>Product Image (main)</label>
@@ -464,7 +485,29 @@
     let allProducts = [];
   let editingBarcode = null;
   let uploadedImageUrl = '';
-  let uploadedExtraImages = [];
+    let uploadedExtraImages = [];
+
+  // ---- Category auto-suggest (owner can always change it) ----
+  let catTouched = false;
+  const CAT_RULES = [
+    ['Mobiles', 'phone|mobile|smartphone|iphone'],
+    ['Electronics', 'charger|cable|earphone|headphone|bulb|battery|speaker|tv|fan|adapter|usb|power bank|led|torch'],
+    ['Personal Care', 'soap|shampoo|toothpaste|toothbrush|lotion|face wash|facewash|face cream|talc|razor|deodorant|perfume|sanitary|hair|moisturizer'],
+    ['Stationery', 'pen|pencil|notebook|eraser|sharpener|marker|glue|stapler|ruler|register'],
+    ["Men's", 'shirt|t-shirt|tshirt|trouser|jeans|vest|banian|lungi|dhoti|boxer|socks'],
+    ['Groceries', 'oil|biscuit|rice|atta|dal|sugar|salt|tea|coffee|milk|flour|masala|spice|noodle|chips|juice|snack|ghee|chocolate|biscuits|wheat|jaggery']
+  ];
+  function suggestCategory() {
+    if (catTouched) return;
+    const name = document.getElementById('fProductName').value.toLowerCase();
+    const sel = document.getElementById('fCategory');
+    sel.value = '';
+    for (const [cat, kw] of CAT_RULES) {
+      if (new RegExp('\\b(' + kw + ')s?\\b').test(name)) { sel.value = cat; break; }
+    }
+  }
+  document.getElementById('fProductName').addEventListener('input', suggestCategory);
+  document.getElementById('fCategory').addEventListener('change', () => { catTouched = true; });
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -540,7 +583,9 @@
     document.getElementById('fProductName').value = '';
     document.getElementById('fFullName').value = '';
     document.getElementById('fPurchPrice').value = '';
-    document.getElementById('fSellPrice').value = '';
+        document.getElementById('fSellPrice').value = '';
+    document.getElementById('fCategory').value = '';
+    catTouched = false;
         document.getElementById('fImageFile').value = '';
     document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
     document.getElementById('imageUploadText').innerHTML = '<b>Click to upload</b> an image';
@@ -562,7 +607,10 @@
     document.getElementById('fProductName').value = p.product_name || '';
     document.getElementById('fFullName').value = p.full_name || '';
     document.getElementById('fPurchPrice').value = p.purchasing_price || '';
-    document.getElementById('fSellPrice').value = p.selling_price || '';
+        document.getElementById('fSellPrice').value = p.selling_price || '';
+    document.getElementById('fCategory').value = p.category || '';
+    catTouched = !!p.category;
+    if (!p.category) suggestCategory();
         if (uploadedImageUrl) {
       document.getElementById('imagePreview').innerHTML = `<img src="${uploadedImageUrl}">`;
       document.getElementById('imageUploadText').innerHTML = '<b>Click to change</b> image';
@@ -674,7 +722,8 @@
       full_name: document.getElementById('fFullName').value.trim(),
       purchasing_price: parseFloat(document.getElementById('fPurchPrice').value) || 0,
             selling_price: parseFloat(document.getElementById('fSellPrice').value) || 0,
-      product_image: uploadedImageUrl,
+            product_image: uploadedImageUrl,
+      category: document.getElementById('fCategory').value,
       extra_images: uploadedExtraImages
     };
 
