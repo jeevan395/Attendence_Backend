@@ -3,6 +3,15 @@ const router = express.Router();
 const pool = require('../db/pool');
 const { sendInvoiceEmail } = require('./utils/mailer');
 
+// ===== MULTI-LOCATION HELPER =====
+async function getShopLocations(conn, shopId) {
+  const [rows] = await conn.query(
+    `SELECT location_code FROM locations WHERE shop_id = ? ORDER BY location_code`,
+    [shopId]
+  );
+  return rows.map(r => String(r.location_code).trim().toUpperCase());
+}
+
 router.get('/products', async (req, res) => {
   try {
         if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
@@ -88,17 +97,23 @@ router.get('/product/:barcode', async (req, res) => {
     const shopId = req.query.shop_id.trim().toUpperCase();
     const location = (req.query.location || '').trim().toUpperCase();
 
-    if (!['J1', 'J2'].includes(location)) {
-      return res.status(400).json({ error: 'Valid location (J1 or J2) is required' });
+        const shopLocations = await getShopLocations(pool, shopId);
+    if (!shopLocations.includes(location)) {
+      return res.status(400).json({ error: 'Valid location for this shop is required' });
     }
 
+    // Available qty per batch for THIS location (from stock_location_split)
     const [rows] = await pool.query(
-      `SELECT barcode, batch_info, product_name, kgs_ltr, selling_price, purchasing_price,
-              expire_date, split_mode, j1_available, j2_available, available_qty, discount_percent
-       FROM stock_live_status
-       WHERE barcode = ? AND shop_id = ? AND batch_status = 'ACTIVE'
-       ORDER BY expire_date ASC`,
-      [barcode, shopId]
+      `SELECT sls.barcode, sls.batch_info, sls.product_name, sls.kgs_ltr, sls.selling_price,
+              sls.purchasing_price, sls.expire_date, sls.split_mode, sls.available_qty,
+              sls.discount_percent, sp.available_qty AS loc_available
+       FROM stock_live_status sls
+       LEFT JOIN stock_location_split sp
+         ON sp.barcode = sls.barcode AND sp.batch_no = sls.batch_info
+        AND sp.shop_id = sls.shop_id AND sp.location_code = ?
+       WHERE sls.barcode = ? AND sls.shop_id = ? AND sls.batch_status = 'ACTIVE'
+       ORDER BY sls.expire_date ASC`,
+      [location, barcode, shopId]
     );
 
     // Compute the correct "available" per batch depending on its split_mode,
@@ -108,7 +123,7 @@ router.get('/product/:barcode', async (req, res) => {
         ...r,
         available: r.split_mode === 'Full Sharing'
           ? Number(r.available_qty)
-          : Number(location === 'J2' ? r.j2_available : r.j1_available)
+                    : (Number(r.loc_available) || 0)
       }))
       .filter(r => r.available > 0);
 
@@ -221,24 +236,28 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
 //    invoice, and customers.due_amount is updated to new_due.
 // ============================================================
 router.post('/checkout', async (req, res) => {
-  const conn = await pool.getConnection();
+    const conn = await pool.getConnection();
   try {
-        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.body.shop_id) {
+      conn.release();
+      return res.status(400).json({ error: 'shop_id is required' });
+    }
     const shopId = req.body.shop_id.trim().toUpperCase();
     const location = (req.body.location || '').trim().toUpperCase();
     const { sold_by, payment_mode, customer_mobile, items, paid_amount, apply_old_due } = req.body;
 
-    if (!['J1', 'J2'].includes(location)) {
+        const shopLocations = await getShopLocations(conn, shopId);
+    if (!shopLocations.includes(location)) {
       conn.release();
-      return res.status(400).json({ error: 'Valid location (J1 or J2) is required' });
+      return res.status(400).json({ error: 'Valid location for this shop is required' });
     }
     if (!sold_by || !Array.isArray(items) || items.length === 0) {
       conn.release();
       return res.status(400).json({ error: 'sold_by and at least one item are required' });
     }
 
-    // Column used only for non-Full-Sharing (Split/Manual) batches.
-    const nonFullAvailCol = location === 'J2' ? 'j2_available' : 'j1_available';
+        // Old backup column (only exists for J1 / J2). Other locations use the new table only.
+    const oldCol = location === 'J1' ? 'j1_available' : (location === 'J2' ? 'j2_available' : null);
     const invoiceNo = 'INV' + Date.now();
     const savedRows = [];
 
@@ -265,12 +284,22 @@ router.post('/checkout', async (req, res) => {
         [barcode, shopId]
       );
 
+            // This location's own stock per batch (from stock_location_split), row-locked too
+      const [locRows] = await conn.query(
+        `SELECT batch_no, available_qty FROM stock_location_split
+         WHERE barcode = ? AND shop_id = ? AND location_code = ?
+         FOR UPDATE`,
+        [barcode, shopId, location]
+      );
+      const locAvail = {};
+      locRows.forEach(r => { locAvail[r.batch_no] = Number(r.available_qty) || 0; });
+
       const batches = rawBatches
         .map(b => ({
           ...b,
           available: b.split_mode === 'Full Sharing'
             ? Number(b.available_qty)
-            : Number(location === 'J2' ? b.j2_available : b.j1_available)
+            : (locAvail[b.batch_info] || 0)
         }))
         .filter(b => b.available > 0);
 
@@ -316,15 +345,30 @@ router.post('/checkout', async (req, res) => {
              WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
             [takeQty, barcode, batch.batch_info, shopId]
           );
-        } else {
-          // Split/Manual: deduct that location's own column, plus keep
-          // the overall available_qty total in sync as before.
+                } else {
+          // Split/Manual: deduct the overall total (+ old backup column for J1/J2)
+          if (oldCol) {
+            await conn.query(
+              `UPDATE stock_live_status
+               SET ${oldCol} = ${oldCol} - ?,
+                   available_qty = available_qty - ?
+               WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+              [takeQty, takeQty, barcode, batch.batch_info, shopId]
+            );
+          } else {
+            await conn.query(
+              `UPDATE stock_live_status
+               SET available_qty = available_qty - ?
+               WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+              [takeQty, barcode, batch.batch_info, shopId]
+            );
+          }
+          // Deduct this location's row in the new table
           await conn.query(
-            `UPDATE stock_live_status
-             SET ${nonFullAvailCol} = ${nonFullAvailCol} - ?,
-                 available_qty = available_qty - ?
-             WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-            [takeQty, takeQty, barcode, batch.batch_info, shopId]
+            `UPDATE stock_location_split
+             SET available_qty = available_qty - ?
+             WHERE barcode = ? AND batch_no = ? AND shop_id = ? AND location_code = ?`,
+            [takeQty, barcode, batch.batch_info, shopId, location]
           );
         }
 
