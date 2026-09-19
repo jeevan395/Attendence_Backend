@@ -151,5 +151,48 @@ router.get("/contact", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch contact" });
   }
 });
+// POST /api/marketplace/rate  -> add a rating + optional comment for a product
+router.post("/rate", async (req, res) => {
+  try {
+    const { shopId, barcode, batchInfo, rating, name, text } = req.body;
+    if (!shopId || !barcode || !rating) {
+      return res.status(400).json({ error: "shopId, barcode and rating are required" });
+    }
+    const stars = Number(rating);
+    if (stars < 1 || stars > 5) return res.status(400).json({ error: "Rating must be 1-5" });
 
+    // update every batch row of this product for this shop (rating is per-product, not per-batch)
+    const [rows] = await pool.query(
+      `SELECT batch_info, rating, rating_count, comments FROM stock_live_status
+       WHERE barcode = ? AND shop_id = ?`,
+      [barcode, shopId]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: "Product not found" });
+
+    const existing = rows[0];
+    const oldCount = Number(existing.rating_count) || 0;
+    const oldAvg = Number(existing.rating) || 0;
+    const newCount = oldCount + 1;
+    const newAvg = ((oldAvg * oldCount) + stars) / newCount;
+
+    let comments = existing.comments ? JSON.parse(existing.comments) : [];
+    if (text && text.trim()) {
+      comments.unshift({ name: (name || 'Anonymous').trim(), rating: stars, text: text.trim() });
+      comments = comments.slice(0, 50); // keep latest 50
+    }
+    const commentsJson = JSON.stringify(comments);
+
+    await pool.query(
+      `UPDATE stock_live_status
+       SET rating = ?, rating_count = ?, comments = ?
+       WHERE barcode = ? AND shop_id = ?`,
+      [newAvg.toFixed(1), newCount, commentsJson, barcode, shopId]
+    );
+
+    res.json({ success: true, rating: Number(newAvg.toFixed(1)), rating_count: newCount });
+  } catch (err) {
+    console.error("Error in marketplace rate:", err);
+    res.status(500).json({ error: "Failed to submit rating" });
+  }
+});
 module.exports = router;
