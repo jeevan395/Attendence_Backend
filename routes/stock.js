@@ -2,6 +2,48 @@ const express = require("express");
 const router = express.Router();
 const pool = require("../db/pool");
 
+// ===== MULTI-LOCATION HELPERS =====
+async function getShopLocations(conn, shopId) {
+  const [rows] = await conn.query(
+    `SELECT location_code FROM locations WHERE shop_id = ? ORDER BY location_code`,
+    [shopId]
+  );
+  return rows.map(r => String(r.location_code).trim().toUpperCase());
+}
+
+// Returns { error } or { splits: { J1: 10, J2: 20, ... } } covering EVERY location of the shop
+function buildSplits(body, qty, splitMode, locationCodes) {
+  if (!locationCodes.length) return { error: "This shop has no locations set up" };
+
+  const input = {};
+  if (Array.isArray(body.splits)) {
+    body.splits.forEach(s => {
+      input[String(s.location_code || "").trim().toUpperCase()] = Number(s.qty);
+    });
+  } else {
+    // old page still sends j1 / j2
+    if (body.j1 !== undefined && body.j1 !== "") input.J1 = Number(body.j1);
+    if (body.j2 !== undefined && body.j2 !== "") input.J2 = Number(body.j2);
+  }
+
+  for (const code of Object.keys(input)) {
+    if (!locationCodes.includes(code)) return { error: `Unknown location "${code}" for this shop` };
+    if (isNaN(input[code]) || input[code] < 0) return { error: `Invalid quantity for ${code}` };
+  }
+
+  const splits = {};
+  let sum = 0;
+  locationCodes.forEach(code => {
+    splits[code] = splitMode === "Full Sharing" ? qty : (input[code] || 0);
+    sum += splits[code];
+  });
+
+  if (splitMode !== "Full Sharing" && Math.abs(sum - qty) > 0.0001) {
+    return { error: `Location quantities total (${sum}) must equal Quantity (${qty}).` };
+  }
+  return { splits };
+}
+
 // ============================================================
 // GET /api/stock  -> live stock list (unchanged from your original)
 // ============================================================
@@ -95,19 +137,27 @@ const shopId = req.body.shop_id.trim().toUpperCase();
       return res.status(400).json({ error: `Missing required fields: ${missing.join(", ")}` });
     }
 
-    if (split_mode !== "Full Sharing") {
-      if (j1 === undefined || j1 === null || j1 === "" || j2 === undefined || j2 === null || j2 === "") {
-        conn.release();
-        return res.status(400).json({ error: "J1 Qty and J2 Qty are required" });
-      }
-    }
-
-    const qty = Number(quantity);
+        const qty = Number(quantity);
     const pp = Number(purchasing_price);
     const sp = Number(selling_price);
-    const j1Qty = split_mode === "Full Sharing" ? qty : Number(j1);
-    const j2Qty = split_mode === "Full Sharing" ? qty : Number(j2);
     const totalPurchasedPrice = qty * pp;
+
+    if (isNaN(qty) || qty <= 0) {
+      conn.release();
+      return res.status(400).json({ error: "Valid Quantity is required" });
+    }
+
+    // ---- Split per location (works for any number of locations) ----
+    const locationCodes = await getShopLocations(conn, shopId);
+    const built = buildSplits(req.body, qty, split_mode, locationCodes);
+    if (built.error) {
+      conn.release();
+      return res.status(400).json({ error: built.error });
+    }
+    const splits = built.splits;
+    // old j1/j2 columns are still filled for now (backup)
+    const j1Qty = splits.J1 || 0;
+    const j2Qty = splits.J2 || 0;
 
     // ---- Duplicate check: same barcode + batch already exists in stock_live_status ----
     const [dupRows] = await conn.query(
@@ -167,6 +217,16 @@ const shopId = req.body.shop_id.trim().toUpperCase();
        productImage ? JSON.stringify(productImage) : null, category, discountPercent, shopId]
     );
 
+        // ---- 5. Insert one row per location into stock_location_split ----
+    for (const code of Object.keys(splits)) {
+      await conn.query(
+        `INSERT INTO stock_location_split
+          (barcode, batch_no, shop_id, location_code, assigned_qty, available_qty)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [barcode, batch_no, shopId, code, splits[code], splits[code]]
+      );
+    }
+
     await conn.commit();
     conn.release();
     res.json({ success: true, message: "Stock entry saved", sno: insertResult.insertId });
@@ -179,37 +239,34 @@ const shopId = req.body.shop_id.trim().toUpperCase();
 });
 
 // ============================================================
-// PUT /api/stock/:sno  -> edit J1/J2 separately, block per side
+// ============================================================
+// PUT /api/stock/:sno  -> edit stock entry (any number of locations)
 // ============================================================
 router.put("/:sno", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-    if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
-const shopId = req.body.shop_id.trim().toUpperCase();
+    if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const splitMode = req.body.split_mode;
     const newQuantity = Number(req.body.quantity);
-    let newJ1 = Number(req.body.j1);
-    let newJ2 = Number(req.body.j2);
     const newExpireDate = req.body.expire_date || null;
-    if (!splitMode || isNaN(newQuantity) || newQuantity <= 0 ||
-        isNaN(newJ1) || isNaN(newJ2) || newJ1 < 0 || newJ2 < 0) {
+    if (!splitMode || isNaN(newQuantity) || newQuantity <= 0) {
       conn.release();
-      return res.status(400).json({ error: "Valid Quantity, J1 and J2 are required" });
+      return res.status(400).json({ error: "Valid Quantity and Split Mode are required" });
     }
 
-    // ---- Split mode total-match validation ----
-    if (splitMode === "Full Sharing") {
-      if (newJ1 !== newQuantity || newJ2 !== newQuantity) {
-        conn.release();
-        return res.status(400).json({ error: `Full Sharing requires J1 = J2 = Quantity (${newQuantity}).` });
-      }
-    } else {
-      if (newJ1 + newJ2 !== newQuantity) {
-        conn.release();
-        return res.status(400).json({ error: `J1 + J2 (${newJ1 + newJ2}) must equal Quantity (${newQuantity}).` });
-      }
+    // ---- Split per location (works for any number of locations) ----
+    const locationCodes = await getShopLocations(conn, shopId);
+    const built = buildSplits(req.body, newQuantity, splitMode, locationCodes);
+    if (built.error) {
+      conn.release();
+      return res.status(400).json({ error: built.error });
     }
+    const splits = built.splits;
+    // old j1/j2 columns are still filled for now (backup)
+    const newJ1 = splits.J1 || 0;
+    const newJ2 = splits.J2 || 0;
 
     const [rows] = await conn.query(
       `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
@@ -217,32 +274,40 @@ const shopId = req.body.shop_id.trim().toUpperCase();
     if (rows.length === 0) { conn.release(); return res.status(404).json({ error: "Stock entry not found" }); }
     const oldEntry = rows[0];
 
-    // ---- Sold per side (from sales.split_side) ----
+    // ---- Sold per location (from sales.split_side) ----
     const [soldRows] = await conn.query(
       `SELECT split_side, COALESCE(SUM(quantity),0) AS sold
        FROM sales WHERE barcode = ? AND batch_no = ? AND shop_id = ?
        GROUP BY split_side`,
       [oldEntry.barcode, oldEntry.batch_no, shopId]
     );
-    let soldJ1 = 0, soldJ2 = 0;
-    soldRows.forEach(r => { if (r.split_side === 'J1') soldJ1 = Number(r.sold); if (r.split_side === 'J2') soldJ2 = Number(r.sold); });
+    const sold = {};
+    let totalSold = 0;
+    soldRows.forEach(r => {
+      const code = String(r.split_side || "").trim().toUpperCase();
+      sold[code] = Number(r.sold);
+      totalSold += Number(r.sold);
+    });
 
-    if (newJ1 < soldJ1) {
-      conn.release();
-      return res.status(400).json({ error: `J1 cannot go below ${soldJ1} (already sold from J1).` });
-    }
-    if (newJ2 < soldJ2) {
-      conn.release();
-      return res.status(400).json({ error: `J2 cannot go below ${soldJ2} (already sold from J2).` });
+    for (const code of Object.keys(splits)) {
+      if (splits[code] < (sold[code] || 0)) {
+        conn.release();
+        return res.status(400).json({ error: `${code} cannot go below ${sold[code]} (already sold from ${code}).` });
+      }
     }
 
     const newTotalPurchasedPrice = newQuantity * oldEntry.purchasing_price;
-    const newJ1Available = newJ1 - soldJ1;
-    const newJ2Available = newJ2 - soldJ2;
-    const totalSold = soldJ1 + soldJ2;
+    const avail = {};
+    let sumAvail = 0;
+    Object.keys(splits).forEach(code => {
+      avail[code] = splits[code] - (sold[code] || 0);
+      sumAvail += avail[code];
+    });
+    const newJ1Available = avail.J1 || 0;
+    const newJ2Available = avail.J2 || 0;
     const newAvailableQty = splitMode === "Full Sharing"
       ? newQuantity - totalSold
-      : newJ1Available + newJ2Available;
+      : sumAvail;
 
     await conn.beginTransaction();
 
@@ -283,6 +348,21 @@ const shopId = req.body.shop_id.trim().toUpperCase();
          oldEntry.barcode, oldEntry.batch_no, shopId]
       );
     }
+
+    // ---- Rewrite this batch's rows in stock_location_split ----
+    await conn.query(
+      `DELETE FROM stock_location_split WHERE barcode = ? AND batch_no = ? AND shop_id = ?`,
+      [oldEntry.barcode, oldEntry.batch_no, shopId]
+    );
+    for (const code of Object.keys(splits)) {
+      await conn.query(
+        `INSERT INTO stock_location_split
+          (barcode, batch_no, shop_id, location_code, assigned_qty, available_qty)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [oldEntry.barcode, oldEntry.batch_no, shopId, code, splits[code], avail[code]]
+      );
+    }
+
     await conn.commit();
     conn.release();
     res.json({ success: true, j1_available: newJ1Available, j2_available: newJ2Available });
@@ -301,8 +381,8 @@ router.put("/:sno/extend-expiry", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-   if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
-const shopId = req.body.shop_id.trim().toUpperCase();
+    if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const { expire_date } = req.body;
 
     if (!expire_date) {
@@ -331,6 +411,12 @@ const shopId = req.body.shop_id.trim().toUpperCase();
       [expire_date, entry.quantity, entry.barcode, entry.batch_no, shopId]
     );
 
+    await conn.query(
+      `UPDATE stock_location_split SET available_qty = assigned_qty
+       WHERE barcode = ? AND batch_no = ? AND shop_id = ?`,
+      [entry.barcode, entry.batch_no, shopId]
+    );
+
     await conn.commit();
     conn.release();
     res.json({ success: true, message: "Expiry extended, batch is now Active" });
@@ -349,8 +435,8 @@ router.put("/:sno/remove", async (req, res) => {
   const conn = await pool.getConnection();
   try {
     const { sno } = req.params;
-    if (!req.body.shop_id) return res.status(400).json({ error: "shop_id is required" });
-const shopId = req.body.shop_id.trim().toUpperCase();
+    if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
+    const shopId = req.body.shop_id.trim().toUpperCase();
     const [rows] = await conn.query(
       `SELECT * FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]
     );
@@ -373,6 +459,13 @@ const shopId = req.body.shop_id.trim().toUpperCase();
       [currentAvailable, entry.barcode, entry.batch_no, shopId]
     );
 
+    await conn.query(
+      `UPDATE stock_location_split SET available_qty = 0
+       WHERE barcode = ? AND batch_no = ? AND shop_id = ?`,
+      [entry.barcode, entry.batch_no, shopId]
+    );
+
+   
     await conn.commit();
     conn.release();
     res.json({ success: true, message: "Batch marked as Removed" });
@@ -383,7 +476,6 @@ const shopId = req.body.shop_id.trim().toUpperCase();
     res.status(500).json({ error: "Failed to remove batch" });
   }
 });
-
 // ============================================================
 // DELETE /api/stock/:sno  -> delete a stock entry
 // ============================================================
@@ -402,7 +494,11 @@ const shopId = req.query.shop_id.trim().toUpperCase();
 
     await conn.beginTransaction();
 
-    await conn.query(`DELETE FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]);
+        await conn.query(`DELETE FROM stock_entries WHERE sno = ? AND shop_id = ?`, [sno, shopId]);
+    await conn.query(
+      `DELETE FROM stock_location_split WHERE barcode = ? AND batch_no = ? AND shop_id = ?`,
+      [old.barcode, old.batch_no, shopId]
+    );
     await conn.query(
       `DELETE FROM stock_live_status WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
       [old.barcode, old.batch_no, shopId]
