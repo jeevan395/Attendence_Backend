@@ -490,6 +490,8 @@ router.post("/verify-password", async (req, res) => {
 
 // ============================================================
 // LOGIN: STEP 3 (Employee only) - verify location, finalize login
+// FIX: close any stray still-open session before creating a new
+// one, so a duplicate open session can never accumulate.
 // ============================================================
 router.post("/verify-location", async (req, res) => {
   try {
@@ -509,7 +511,17 @@ router.post("/verify-location", async (req, res) => {
       [location_code, emp_id]
     );
 
-       await pool.query(
+    // Close any stray still-open session before creating a fresh one
+    await pool.query(
+      `UPDATE sessions
+       SET logout_time = NOW(),
+           duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW()),
+           duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW()))
+       WHERE emp_id = ? AND logout_time IS NULL`,
+      [emp_id]
+    );
+
+    await pool.query(
       `INSERT INTO sessions (emp_id, emp_name, login_date, login_time, shop_id)
        SELECT emp_id, emp_name, DATE(NOW()), NOW(), shop_id FROM employees WHERE emp_id = ?`,
       [emp_id]
@@ -523,6 +535,9 @@ router.post("/verify-location", async (req, res) => {
 
 // ============================================================
 // LOGOUT (Employee only)
+// FIX: close ALL open sessions for this employee (not just the
+// latest one), so a stray duplicate open session can never be
+// left behind after logout.
 // ============================================================
 router.post("/logout", async (req, res) => {
   try {
@@ -534,28 +549,18 @@ router.post("/logout", async (req, res) => {
       [emp_id]
     );
     if (empRows.length === 0) return res.status(404).json({ error: "Employee not found" });
-    const emp = empRows[0];
 
-    // 1. Close the open session in `sessions` table
-    const [openSession] = await pool.query(
-      `SELECT session_id, login_time FROM sessions
-       WHERE emp_id = ? AND logout_time IS NULL
-       ORDER BY session_id DESC LIMIT 1`,
+    // Close ALL open sessions for this emp (not just the latest one)
+    await pool.query(
+      `UPDATE sessions
+       SET logout_time = NOW(),
+           duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW()),
+           duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW()))
+       WHERE emp_id = ? AND logout_time IS NULL`,
       [emp_id]
     );
 
-    if (openSession.length > 0) {
-      const session = openSession[0];
-            await pool.query(
-        `UPDATE sessions
-         SET logout_time = NOW(),
-             duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW()),
-             duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW()))
-         WHERE session_id = ?`,
-        [session.session_id]
-      );
-    }
-    // 2. Update employees table
+    // Update employees table
     await pool.query(
       `UPDATE employees SET is_logged_in = 0, status = 'LOGOUT' WHERE emp_id = ?`,
       [emp_id]
