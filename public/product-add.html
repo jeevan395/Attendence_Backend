@@ -496,7 +496,10 @@
 
 <script>
   const API_BASE = '/api/products';
-  const SHOP_ID = 'BSS001';
+    let loginData = {};
+  try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+  if (!loginData.shop_id) { window.location.href = 'index.html'; }
+  const SHOP_ID = (loginData.shop_id || '').toUpperCase();
     let allProducts = [];
   let editingBarcode = null;
   let uploadedImageUrl = '';
@@ -681,7 +684,8 @@
 
     document.getElementById('imageUploadText').innerHTML = 'Uploading...';
     const formData = new FormData();
-    formData.append('image', file);
+        formData.append('image', file);
+    formData.append('shop_id', SHOP_ID);
     formData.append('barcode', barcode);
 
     try {
