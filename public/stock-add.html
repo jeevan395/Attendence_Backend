@@ -169,7 +169,13 @@
 
   .save-btn{width:100%;background:var(--ink);color:#fff;border:none;padding:13px;border-radius:9px;font-weight:600;font-size:14.5px;cursor:pointer;margin-top:8px;}
   .save-btn:disabled{background:var(--grey);cursor:not-allowed;}
-
+  .split-count{font-size:12px;color:var(--ink-soft);}
+  .avail-cell{display:flex;align-items:center;gap:8px;}
+  .view-btn{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-soft);}
+  .view-btn:hover{background:var(--bg);}
+  .loc-row{display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:9px 4px;border-bottom:1px solid var(--line);font-size:13px;}
+  .loc-row.head{color:var(--ink-soft);font-size:12px;font-weight:600;}
+  #locList{max-height:260px;overflow-y:auto;margin-bottom:6px;}
   /* -------- Extend / Remove confirm modal -------- */
   .modal-overlay{position:fixed;inset:0;background:rgba(23,59,53,0.35);display:none;align-items:center;justify-content:center;z-index:60;}
   .modal-overlay.show{display:flex;}
@@ -346,7 +352,17 @@
     </div>
   </div>
 </div>
-
+<!-- Locations popup -->
+<div class="modal-overlay" id="locModal">
+  <div class="modal-box" style="width:420px;">
+    <p class="modal-title" id="locTitle">Locations</p>
+    <p class="modal-sub" id="locSub"></p>
+    <input class="search" id="locSearch" placeholder="Search location, e.g. J12" oninput="renderLocList()" style="width:100%;margin-bottom:10px;">
+    <div class="loc-row head"><span>Location</span><span>Allotted</span><span>Available</span></div>
+    <div id="locList"></div>
+    <div class="modal-btn-row"><button class="modal-btn" onclick="closeLocModal()">Close</button></div>
+  </div>
+</div>
 <!-- Extend expiry confirm modal -->
 <div class="modal-overlay" id="extendModal">
   <div class="modal-box">
@@ -579,8 +595,9 @@
         <td class="mono">${Number(e.purchasing_price||0).toFixed(2)}</td>
         <td class="mono">${Number(e.selling_price||0).toFixed(2)}</td>
         <td class="mono">${expiryText(e)}</td>
-                <td><span class="split-mode">${e.split_mode||''}</span><span class="split">${splitText(e,'assigned_qty')}</span></td>
-        <td><span class="split">${splitText(e,'available_qty')}</span></td>
+                        <td><span class="split-mode">${e.split_mode||''}</span><span class="split-count">${(e.splits||[]).length} locations</span></td>
+        <td><div class="avail-cell"><span><b>${Number(e.available_qty)||0}</b> ${e.split_mode==='Full Sharing'?'shared':'available'}</span><button class="view-btn" onclick="openLocModal(${e.sno})">View</button></div></td>
+
         <td>${pillHtml(st)}</td>
         <td><div class="row-actions">
           ${extraActionsHtml(e, st)}
@@ -612,7 +629,39 @@
       </div>`;
     }).join('');
   }
+  let locModalSno = null;
 
+  function openLocModal(sno){
+    const e = stockData.find(x => x.sno === sno);
+    if(!e) return;
+    locModalSno = sno;
+    document.getElementById('locTitle').textContent = (e.product_name||'') + ' · ' + (e.batch_no||'');
+    const n = (e.splits||[]).length;
+    document.getElementById('locSub').textContent = (e.split_mode||'') + ' · ' + n + ' locations' +
+      (e.split_mode === 'Full Sharing' ? ' · shared pool of ' + (Number(e.available_qty)||0) : '');
+    document.getElementById('locSearch').value = '';
+    renderLocList();
+    document.getElementById('locModal').classList.add('show');
+  }
+
+  function renderLocList(){
+    const e = stockData.find(x => x.sno === locModalSno);
+    if(!e) return;
+    const q = document.getElementById('locSearch').value.trim().toLowerCase();
+    const shared = e.split_mode === 'Full Sharing';
+    const rows = (e.splits||[])
+      .slice()
+      .sort((a,b) => String(a.location_code).localeCompare(String(b.location_code), undefined, {numeric:true}))
+      .filter(s => !q || String(s.location_code).toLowerCase().includes(q));
+    document.getElementById('locList').innerHTML = rows.length
+      ? rows.map(s => `<div class="loc-row"><b>${s.location_code}</b><span>${Number(s.assigned_qty)||0}</span><span>${shared ? 'Shared' : (Number(s.available_qty)||0)}</span></div>`).join('')
+      : '<p class="modal-sub" style="padding:10px 4px;margin:0;">No location matches that search.</p>';
+  }
+
+  function closeLocModal(){
+    document.getElementById('locModal').classList.remove('show');
+    locModalSno = null;
+  }
   // ---------------- Extend expiry ----------------
   function openExtendModal(sno){
     extendTargetSno = sno;
