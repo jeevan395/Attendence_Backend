@@ -842,13 +842,9 @@ function pollEmailStatus(invoiceNo, attempt){
       if (target) target.style.display = 'block';
 
       try {
-        const caps = html5QrCode.getRunningTrackCapabilities();
-        if (caps && caps.focusMode) {
-          html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-        }
-        document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
-      } catch (e) {}
-
+  const caps = html5QrCode.getRunningTrackCapabilities();
+  document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
+} catch (e) {}
       // Refresh the list only after the camera is successfully running.
       try {
         cameraList = (await navigator.mediaDevices.enumerateDevices())
