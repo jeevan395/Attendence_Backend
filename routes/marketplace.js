@@ -33,6 +33,7 @@ router.get("/search", async (req, res) => {
         AND sls.batch_status = 'ACTIVE'
         AND si.status = 'active'
         AND si.marketplace_status = 'active'
+                AND sls.expire_date >= CURDATE()
     `;
     const params = [];
     if (product) {
