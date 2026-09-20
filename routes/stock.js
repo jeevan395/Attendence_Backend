@@ -584,10 +584,13 @@ router.post("/verify-password", async (req, res) => {
   return res.status(403).json({ error: "This employee is already logged in elsewhere" });
 }
     const [shopRows] = await pool.query(
-      `SELECT shop_id, shop_name FROM shop_info WHERE shop_id = ?`,
+      `SELECT shop_id, shop_name, status FROM shop_info WHERE shop_id = ?`,
       [emp.shop_id]
     );
     const shop = shopRows[0];
+    if (!shop || String(shop.status).toLowerCase() !== 'active') {
+      return res.status(403).json({ error: "This shop is currently inactive. Please contact support." });
+    }
 
     if (emp.role === "Owner") {
       return res.json({
