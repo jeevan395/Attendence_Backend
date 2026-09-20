@@ -309,7 +309,46 @@
     font-size: 13px;
     cursor: pointer;
   }
-  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .size-chip {
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--line);
+    background: white;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink-soft);
+  }
+  .size-chip.selected {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .color-row input[type=text] {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 12.5px;
+  }
+  .color-swatch-preview {
+    width: 36px; height: 36px; border-radius: 8px; object-fit: cover;
+    background: var(--bg); flex-shrink: 0; display:flex; align-items:center; justify-content:center;
+  }
+  .color-remove {
+    background: var(--red-bg); color: var(--red-ink); border: none;
+    width: 28px; height: 28px; border-radius: 7px; cursor: pointer; flex-shrink: 0;
+  }
 
   .toast {
     position: fixed;
@@ -427,7 +466,7 @@
         <label>Discount % (leave empty for no discount)</label>
         <input type="number" id="fDiscount" min="0" max="100" step="0.01" placeholder="e.g. 10">
       </div>
-      <div class="field full">
+            <div class="field full">
         <label>Category (auto-suggested, you can change it)</label>
         <select id="fCategory">
           <option value="">-- Select --</option>
@@ -435,9 +474,51 @@
           <option>Electronics</option>
           <option>Mobiles</option>
           <option>Men's</option>
+          <option>Women's</option>
+          <option>Kids</option>
           <option>Stationery</option>
           <option>Personal Care</option>
         </select>
+      </div>
+
+      <div class="field full" id="kidsGenderField" style="display:none;">
+        <label>Kids Type</label>
+        <select id="fKidsGender">
+          <option value="">-- Select --</option>
+          <option value="Boys">Boys</option>
+          <option value="Girls">Girls</option>
+        </select>
+      </div>
+
+      <div class="field full" id="clothingSection" style="display:none;">
+        <label>Clothing Type</label>
+        <select id="fClothingType">
+          <option value="">-- Select --</option>
+        </select>
+      </div>
+
+      <div class="field full" id="clothingFitFabric" style="display:none;">
+        <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="field">
+            <label>Fit (optional)</label>
+            <input type="text" id="fFit" placeholder="e.g. Regular, Slim">
+          </div>
+          <div class="field">
+            <label>Fabric (optional)</label>
+            <input type="text" id="fFabric" placeholder="e.g. Cotton">
+          </div>
+        </div>
+      </div>
+
+      <div class="field full" id="sizesSection" style="display:none;">
+        <label>Sizes (tap to select all available)</label>
+        <div id="sizeChips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+
+      <div class="field full" id="colorsSection" style="display:none;">
+        <label>Colors (add each color with its own photo)</label>
+        <div id="colorList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <button type="button" id="btnAddColor" class="btn-cancel" style="align-self:flex-start; margin-top:6px;">+ Add Color</button>
       </div>
             <div class="field full">
         <label>Product Image (main)</label>
@@ -524,8 +605,111 @@
       if (new RegExp('\\b(' + kw + ')s?\\b').test(name)) { sel.value = cat; break; }
     }
   }
-  document.getElementById('fProductName').addEventListener('input', suggestCategory);
-  document.getElementById('fCategory').addEventListener('change', () => { catTouched = true; });
+    document.getElementById('fProductName').addEventListener('input', suggestCategory);
+  document.getElementById('fCategory').addEventListener('change', () => { catTouched = true; onCategoryChange(); });
+
+  // ---- Clothing logic ----
+  const CLOTHING_TYPES = {
+    "Men's": ["T-shirts","Shirts","Jeans","Trousers","Track pants","Shorts","Kurta and pyjama","Dhoti and lungi","Innerwear","Jackets"],
+    "Women's": ["Saree","Blouse","Kurti","Salwar suit","Leggings","Palazzo","Lehenga","Gown/Dresses","Tops","Nightwear","Innerwear"],
+    "Kids": ["T-shirts","Shirts","Frocks","Shorts","Trousers","Nightwear","Innerwear"]
+  };
+  const ADULT_SIZES = ["S","M","L","XL","XXL"];
+  const KIDS_SIZES = ["2-3Y","4-5Y","6-7Y","8-9Y"];
+  const CLOTHING_CATEGORIES = ["Men's","Women's","Kids"];
+  let selectedSizes = [];
+  let colorRows = [];
+
+  function isClothingCategory(cat){ return CLOTHING_CATEGORIES.includes(cat); }
+
+  function onCategoryChange(){
+    const cat = document.getElementById('fCategory').value;
+    const clothing = isClothingCategory(cat);
+    document.getElementById('kidsGenderField').style.display = (cat === 'Kids') ? 'block' : 'none';
+    document.getElementById('clothingSection').style.display = clothing ? 'block' : 'none';
+    document.getElementById('clothingFitFabric').style.display = clothing ? 'block' : 'none';
+    document.getElementById('sizesSection').style.display = clothing ? 'block' : 'none';
+    document.getElementById('colorsSection').style.display = clothing ? 'block' : 'none';
+    if (clothing) {
+      const typeSel = document.getElementById('fClothingType');
+      typeSel.innerHTML = '<option value="">-- Select --</option>' +
+        CLOTHING_TYPES[cat].map(t => `<option>${t}</option>`).join('');
+      renderSizeChips(cat);
+      if (colorRows.length === 0) renderColorRows();
+    }
+  }
+
+  function renderSizeChips(cat){
+    const sizes = (cat === 'Kids') ? KIDS_SIZES : ADULT_SIZES;
+    selectedSizes = [];
+    document.getElementById('sizeChips').innerHTML = sizes.map(s =>
+      `<div class="size-chip" data-size="${s}" onclick="toggleSize('${s}')">${s}</div>`
+    ).join('');
+  }
+  window.toggleSize = function(size){
+    const idx = selectedSizes.indexOf(size);
+    if (idx === -1) selectedSizes.push(size); else selectedSizes.splice(idx, 1);
+    document.querySelectorAll('.size-chip').forEach(chip => {
+      chip.classList.toggle('selected', selectedSizes.includes(chip.dataset.size));
+    });
+  };
+
+  function addColorRow(){
+    const id = 'color_' + Date.now() + Math.floor(Math.random()*1000);
+    colorRows.push({ id, name: '', image: '' });
+    renderColorRows();
+  }
+
+  function renderColorRows(){
+    const box = document.getElementById('colorList');
+    if (colorRows.length === 0) {
+      box.innerHTML = '<span style="font-size:12px; color:#9ca3af;">No colors added yet</span>';
+      return;
+    }
+    box.innerHTML = colorRows.map(c => `
+      <div class="color-row" data-id="${c.id}">
+        <div class="color-swatch-preview" id="preview_${c.id}">${c.image ? `<img src="${c.image}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : ''}</div>
+        <input type="text" placeholder="Color name e.g. Red" value="${c.name}" oninput="updateColorName('${c.id}', this.value)">
+        <label style="font-size:11px; color:var(--blue-ink); cursor:pointer; font-weight:600;">
+          Photo
+          <input type="file" accept="image/*" style="display:none;" onchange="uploadColorImage('${c.id}', this.files[0])">
+        </label>
+        <button type="button" class="color-remove" onclick="removeColorRow('${c.id}')">✕</button>
+      </div>
+    `).join('');
+  }
+  window.updateColorName = function(id, val){
+    const c = colorRows.find(x => x.id === id);
+    if (c) c.name = val;
+  };
+  window.removeColorRow = function(id){
+    colorRows = colorRows.filter(x => x.id !== id);
+    renderColorRows();
+  };
+  window.uploadColorImage = async function(id, file){
+    if (!file) return;
+    const c = colorRows.find(x => x.id === id);
+    if (!c) return;
+    const preview = document.getElementById('preview_' + id);
+    preview.innerHTML = '<span style="font-size:9px;color:#9ca3af;">...</span>';
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('shop_id', SHOP_ID);
+    formData.append('barcode', 'colorimg_' + id);
+    try {
+      const res = await fetch(`${API_BASE}/upload-image`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.url) {
+        c.image = data.url;
+        preview.innerHTML = `<img src="${data.url}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`;
+      } else {
+        preview.innerHTML = '<span style="font-size:9px;color:#d9605f;">fail</span>';
+      }
+    } catch (err) {
+      preview.innerHTML = '<span style="font-size:9px;color:#d9605f;">fail</span>';
+    }
+  };
+  document.getElementById('btnAddColor').addEventListener('click', addColorRow);
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -604,9 +788,21 @@
     document.getElementById('fFullName').value = '';
     document.getElementById('fPurchPrice').value = '';
         document.getElementById('fSellPrice').value = '';
-        document.getElementById('fCategory').value = '';
+            document.getElementById('fCategory').value = '';
     document.getElementById('fDiscount').value = '';
     catTouched = false;
+    selectedSizes = [];
+    colorRows = [];
+    document.getElementById('kidsGenderField').style.display = 'none';
+    document.getElementById('clothingSection').style.display = 'none';
+    document.getElementById('clothingFitFabric').style.display = 'none';
+    document.getElementById('sizesSection').style.display = 'none';
+    document.getElementById('colorsSection').style.display = 'none';
+    document.getElementById('fKidsGender').value = '';
+    document.getElementById('fClothingType').value = '';
+    document.getElementById('fFit').value = '';
+    document.getElementById('fFabric').value = '';
+    renderColorRows();
         document.getElementById('fImageFile').value = '';
     document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
     document.getElementById('imageUploadText').innerHTML = '<b>Click to upload</b> an image';
@@ -728,7 +924,10 @@
       console.error(err);
     }
   });
-  document.getElementById('btnSave').addEventListener('click', async () => {
+    document.getElementById('btnSave').addEventListener('click', async () => {
+    const cat = document.getElementById('fCategory').value;
+    if (isClothingCategory(cat)) { return saveClothingProduct(); }
+
     const barcode = document.getElementById('fBarcode').value.trim();
     const productName = document.getElementById('fProductName').value.trim();
 
@@ -762,7 +961,7 @@
         body: JSON.stringify(payload)
       });
       const data = await res.json();
-      if (res.ok) {
+            if (res.ok) {
         showToast(data.action === 'updated' ? 'Product updated' : 'Product added');
         closeModal();
         loadProducts();
@@ -777,6 +976,59 @@
       btn.textContent = 'Save Product';
     }
   });
+
+  async function saveClothingProduct(){
+    const productName = document.getElementById('fProductName').value.trim();
+    const cat = document.getElementById('fCategory').value;
+    if (!productName) { showToast('Product Name is required'); return; }
+    if (cat === 'Kids' && !document.getElementById('fKidsGender').value) { showToast('Please select Boys or Girls'); return; }
+    if (!document.getElementById('fClothingType').value) { showToast('Please select Clothing Type'); return; }
+    if (selectedSizes.length === 0) { showToast('Please select at least one size'); return; }
+    if (colorRows.length === 0 || colorRows.some(c => !c.name.trim())) { showToast('Please add at least one color with a name'); return; }
+
+    const gender = cat === 'Kids' ? document.getElementById('fKidsGender').value : cat.replace("'s", '');
+
+    const payload = {
+      shop_id: SHOP_ID,
+      product_name: productName,
+      full_name: document.getElementById('fFullName').value.trim(),
+      category: cat,
+      gender,
+      clothing_type: document.getElementById('fClothingType').value,
+      fit: document.getElementById('fFit').value.trim(),
+      fabric: document.getElementById('fFabric').value.trim(),
+      purchasing_price: parseFloat(document.getElementById('fPurchPrice').value) || 0,
+      selling_price: parseFloat(document.getElementById('fSellPrice').value) || 0,
+      discount_percent: parseFloat(document.getElementById('fDiscount').value) || 0,
+      sizes: selectedSizes,
+      colors: colorRows.map(c => ({ name: c.name.trim(), image: c.image }))
+    };
+
+    const btn = document.getElementById('btnSave');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      const res = await fetch(`${API_BASE}/clothing-batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`Created ${data.count} variants`);
+        closeModal();
+        loadProducts();
+      } else {
+        showToast(data.error || 'Save failed');
+      }
+    } catch (err) {
+      showToast('Save failed');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save Product';
+    }
+  }
 
   loadProducts();
   const scrollBtn = document.createElement('button');
