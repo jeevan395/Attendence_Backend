@@ -4,6 +4,7 @@ const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
 const mysql = require('mysql2/promise');
+const { getAuth } = require('./auth');
 const summaryRoutes = require('./routes/summary');
 const liveRoutes = require('./routes/live');
 const testRoutes = require('./routes/test');
@@ -15,6 +16,47 @@ const app = express();
 app.use(express.static('public'));
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+
+// ---- Login check for every /api request ----
+const OPEN_PATHS = [
+  '/health',
+  '/shop/verify',
+  '/marketplace',
+  '/stock/check-mobile',
+  '/stock/verify-password',
+  '/stock/logout'
+];
+
+function requireLogin(req, res, next) {
+  const p = req.path;
+  if (OPEN_PATHS.some(x => p === x || p.startsWith(x + '/'))) return next();
+
+  const auth = getAuth(req);
+  if (!auth) {
+    return res.status(401).json({ error: 'Please log in again', logged_in: false });
+  }
+
+  const sent = [req.query && req.query.shop_id, req.body && req.body.shop_id]
+    .filter(v => v !== undefined && v !== null && v !== '')
+    .map(v => String(v).trim().toUpperCase());
+  if (sent.some(s => s !== auth.shop_id)) {
+    return res.status(403).json({ error: 'Not allowed for this shop' });
+  }
+
+  const m = p.match(/^\/queue\/emergency-request\/([^/]+)/);
+  if (m) {
+    let seg = m[1];
+    try { seg = decodeURIComponent(seg); } catch (e) {}
+    if (seg.trim().toUpperCase() !== auth.shop_id) {
+      return res.status(403).json({ error: 'Not allowed for this shop' });
+    }
+  }
+
+  req.auth = auth;
+  next();
+}
+app.use('/api', requireLogin);
+
 app.use('/api/customers', require('./routes/customers'));
 app.use('/api/summary', summaryRoutes);
 app.use('/api/live', liveRoutes);
