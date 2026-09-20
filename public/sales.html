@@ -702,6 +702,7 @@ function pollEmailStatus(invoiceNo, attempt){
 
   const scanConfig = {
     fps: 10,
+        videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } },
     qrbox: { width: 320, height: 180 },
     disableFlip: false,
     useBarCodeDetectorIfSupported: false,
