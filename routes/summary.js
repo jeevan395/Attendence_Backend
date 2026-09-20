@@ -51,6 +51,9 @@ function formatRow(row) {
 
 router.get('/', async (req, res) => {
   try {
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
+
     const scope = req.query.scope || 'today';
     const empId = req.query.emp_id;
     const { from, to } = req.query;
@@ -58,31 +61,23 @@ router.get('/', async (req, res) => {
 
     if (scope === 'today') {
       const todayDMY = getISTDateStringDMY();
-      let sql = 'SELECT * FROM emp_login_logout_all WHERE `Date` = ?';
-      const params = [todayDMY];
+      let sql = 'SELECT * FROM emp_login_logout_all WHERE `Date` = ? AND `Shop ID` = ?';
+      const params = [todayDMY, shopId];
       if (empId) {
         const ids = empId.split(',').map(s => s.trim()).filter(Boolean);
         sql += ` AND \`EMP ID\` IN (${ids.map(()=>'?').join(',')})`;
         params.push(...ids);
       }
-      if (req.query.shop_id) {
-        sql += ' AND `Shop ID` = ?';
-        params.push(req.query.shop_id.toUpperCase());
-      }
       const [result] = await pool.query(sql, params);
       rows = result;
     } else {
       let sql = 'SELECT * FROM emp_login_logout_all';
-      const conditions = [];
-      const params = [];
+      const conditions = ['`Shop ID` = ?'];
+      const params = [shopId];
       if (empId) {
         const ids = empId.split(',').map(s => s.trim()).filter(Boolean);
         conditions.push(`\`EMP ID\` IN (${ids.map(()=>'?').join(',')})`);
         params.push(...ids);
-      }
-      if (req.query.shop_id) {
-        conditions.push('`Shop ID` = ?');
-        params.push(req.query.shop_id.toUpperCase());
       }
       if (from) {
         conditions.push('STR_TO_DATE(`Date`, "%d-%m-%Y") >= STR_TO_DATE(?, "%Y-%m-%d")');
@@ -92,7 +87,7 @@ router.get('/', async (req, res) => {
         conditions.push('STR_TO_DATE(`Date`, "%d-%m-%Y") <= STR_TO_DATE(?, "%Y-%m-%d")');
         params.push(to);
       }
-      if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
+      sql += ' WHERE ' + conditions.join(' AND ');
       const [result] = await pool.query(sql, params);
       rows = result;
     }
@@ -103,8 +98,8 @@ router.get('/', async (req, res) => {
     const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const todayISO = istNow.toISOString().slice(0, 10);
     const [activeSessions] = await pool.query(
-      'SELECT DISTINCT emp_id FROM sessions WHERE login_date = ? AND (logout_time IS NULL OR logout_time = "")',
-      [todayISO]
+      'SELECT DISTINCT emp_id FROM sessions WHERE login_date = ? AND shop_id = ? AND (logout_time IS NULL OR logout_time = "")',
+      [todayISO, shopId]
     );
     const activeIds = new Set(activeSessions.map(r => r.emp_id));
     formatted.forEach(row => {
