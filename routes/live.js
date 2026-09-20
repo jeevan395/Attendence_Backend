@@ -27,6 +27,9 @@ function toIstIso(dbTime) {
 
 router.get('/', async (req, res) => {
   try {
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
+
     const { emp_id, from_time, to_time, from, to } = req.query;
     const params = [];
     let filters;
@@ -34,7 +37,8 @@ router.get('/', async (req, res) => {
     // NEW: if from/to (dates) are given, use a date RANGE instead of today-only.
     // If neither is given, behavior is unchanged: today only.
     if (from || to) {
-      filters = 'WHERE 1=1';
+      filters = 'WHERE shop_id = ?';
+      params.push(shopId);
       if (from) {
         filters += ' AND login_date >= ?';
         params.push(from);
@@ -44,8 +48,8 @@ router.get('/', async (req, res) => {
         params.push(to);
       }
     } else {
-      filters = 'WHERE login_date = ?';
-      params.push(getISTDateString());
+      filters = 'WHERE login_date = ? AND shop_id = ?';
+      params.push(getISTDateString(), shopId);
     }
 
         if (emp_id && emp_id !== 'all') {
