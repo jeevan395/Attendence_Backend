@@ -541,6 +541,7 @@ document.getElementById('shiftSinceMini').textContent = sinceTime.toLocaleTimeSt
   let selectedCustomer = null;
   let html5QrCode = null;
   let lastInvoice = null;
+  let saleRef = null;
 let oldDueAmount = 0;
 let applyOldDue = false;
 
@@ -938,7 +939,8 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   // ---------------- Cart rendering ----------------
-  function renderCart(){
+    function renderCart(){
+    saleRef = null;
     const list = document.getElementById('cartList');
     if (cart.length === 0){
       list.innerHTML = '<div class="empty-cart">Scan, or type a barcode/product name to start.</div>';
@@ -1233,7 +1235,8 @@ updateTotals();
   function proceedSale(){
     const btn = document.getElementById('completeBtn');
     btn.disabled = true;
-    btn.textContent = 'Saving...';
+        btn.textContent = 'Saving...';
+    if (!saleRef) saleRef = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random());
 
     const grandTotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
     const paidInput = document.getElementById('paidAmount').value.trim();
@@ -1255,7 +1258,8 @@ if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
     const payload = {
       shop_id: SHOP_ID,
       location: LOCATION,
-      sold_by: loginData.emp_id,
+            sold_by: loginData.emp_id,
+      client_ref: saleRef,
       payment_mode: paymentMode,
       customer_mobile: selectedCustomer ? selectedCustomer.whatsapp_no : null,
       paid_amount: paidAmount,
