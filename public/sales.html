@@ -796,6 +796,7 @@ function pollEmailStatus(invoiceNo, attempt){
         try { html5QrCode.clear(); } catch (e) {}
         html5QrCode = null;
       }
+      await new Promise(resolve => setTimeout(resolve, 300));
 
       document.getElementById('scanStatus').textContent = 'Starting camera...';
       document.getElementById('flashBtn').style.display = 'none';
