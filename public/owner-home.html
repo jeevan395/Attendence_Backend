@@ -297,7 +297,7 @@
           <div class="header">
             <div class="header-top">
               <div>
-                <p class="greeting-label">Good afternoon,</p>
+                <p class="greeting-label" id="greetingLabel">Good afternoon,</p>
                 <p class="biz-name" id="bizNameHeader">Loading...</p>
                 <p class="owner-line" id="ownerLine">Owner</p>
               </div>
@@ -597,8 +597,32 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
   document.getElementById('bizNameHeader').textContent = loginData.shop_name || 'My Shop';
   document.getElementById('ownerLine').textContent =
     (loginData.emp_name || 'Owner') + ' · ' + (loginData.role || 'Owner');
+  // ---- Time-based greeting in IST ----
+  function getISTHour() {
+    const parts = new Intl.DateTimeFormat('en-IN', {
+      hour: 'numeric',
+      hour12: false,
+      timeZone: 'Asia/Kolkata'
+    }).formatToParts(new Date());
+    const h = parseInt(parts.find(p => p.type === 'hour').value, 10);
+    return h % 24;
+  }
+
+  function updateGreeting() {
+    const h = getISTHour();
+    let text;
+    if (h >= 0 && h < 12) text = 'Good morning,';
+    else if (h >= 12 && h < 17) text = 'Good afternoon,';
+    else if (h >= 17 && h < 21) text = 'Good evening,';
+    else text = 'Good night,';
+    document.getElementById('greetingLabel').textContent = text;
+  }
+
+  updateGreeting();
+  setInterval(updateGreeting, 60 * 1000);
 
   let currentProduct = null; // holds looked-up product+stock data
+
 
   document.addEventListener('DOMContentLoaded', loadOwnerHome);
 
