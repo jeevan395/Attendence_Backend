@@ -32,6 +32,7 @@ router.get("/search", async (req, res) => {
       WHERE sls.available_qty > 0
         AND sls.batch_status = 'ACTIVE'
         AND si.status = 'active'
+        AND si.marketplace_status = 'active'
     `;
     const params = [];
     if (product) {
@@ -108,6 +109,7 @@ router.get("/suggest", async (req, res) => {
       `SELECT DISTINCT product_name
  FROM stock_live_status
  WHERE LOWER(product_name) LIKE LOWER(?) AND batch_status = 'ACTIVE' AND available_qty > 0
+ AND shop_id IN (SELECT shop_id FROM shop_info WHERE marketplace_status = 'active')
  LIMIT 10`,
       [`%${q}%`]
     );
@@ -125,7 +127,7 @@ router.get("/shop-suggest", async (req, res) => {
     if (!q) return res.json([]);
     const [rows] = await pool.query(
       `SELECT shop_id, shop_name, address FROM shop_info
-       WHERE status='active' AND (LOWER(shop_name) LIKE LOWER(?) OR LOWER(shop_id) LIKE LOWER(?))
+       WHERE status='active' AND marketplace_status='active' AND (LOWER(shop_name) LIKE LOWER(?) OR LOWER(shop_id) LIKE LOWER(?))
        LIMIT 10`,
       [`%${q}%`, `%${q}%`]
     );
@@ -143,7 +145,7 @@ router.get("/contact", async (req, res) => {
     if (!shopId) return res.status(400).json({ error: "shopId required" });
     const [rows] = await pool.query(
       `SELECT owner_name, contact_number FROM shop_info
-       WHERE shop_id = ? AND status = 'active'`,
+       WHERE shop_id = ? AND status = 'active' AND marketplace_status = 'active'`,
       [shopId]
     );
     if (!rows.length) return res.status(404).json({ error: "Not found" });
