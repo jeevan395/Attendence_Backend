@@ -744,13 +744,23 @@ function pollEmailStatus(invoiceNo, attempt){
     }
   }
 
-  function openCamera(){
-    document.getElementById('cameraModal').classList.add('open');
-    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
-    usingFacingMode = 'environment';
-    startCameraByFacing(usingFacingMode);
+  async function openCamera(){
+  document.getElementById('cameraModal').classList.add('open');
+  document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+  usingFacingMode = 'environment';
+
+  try {
+    const permStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    permStream.getTracks().forEach(t => t.stop());
+  } catch (permErr) {
+    console.error('Camera permission error:', permErr);
+    document.getElementById('scanStatus').textContent =
+      'Camera permission blocked. Please allow camera access for this site in Chrome settings, then try again.';
+    return;
   }
 
+  startCameraByFacing(usingFacingMode);
+}
   async function tryStartWithConstraint(constraint){
     html5QrCode = new Html5Qrcode('reader');
     await html5QrCode.start(
@@ -791,32 +801,28 @@ function pollEmailStatus(invoiceNo, attempt){
 
       let started = false;
 
-      try {
-        await tryStartWithConstraint({ facingMode: { exact: facing } });
-        started = true;
-      } catch (e1) {
-        console.warn('exact facingMode failed, trying loose match:', e1);
-      }
+      let devices = cameraList;
+if (!devices || !devices.length) {
+  devices = await getRealCameraList();
+}
+const deviceId = chooseCameraDeviceId(devices, facing);
+if (deviceId) {
+  try {
+    await tryStartWithConstraint({ deviceId: { exact: deviceId } });
+    started = true;
+  } catch (e) {
+    console.warn('deviceId start failed, trying facingMode:', e);
+  }
+}
 
-      if (!started) {
-        try {
-          await tryStartWithConstraint({ facingMode: facing });
-          started = true;
-        } catch (e2) {
-          console.warn('facingMode failed, falling back to device list:', e2);
-        }
-      }
-
-      if (!started) {
-        let devices = cameraList;
-        if (!devices || !devices.length) {
-          devices = await getRealCameraList();
-        }
-        const deviceId = chooseCameraDeviceId(devices, facing);
-        if (!deviceId) throw new Error('No camera found');
-        await tryStartWithConstraint({ deviceId: { exact: deviceId } });
-        started = true;
-      }
+if (!started) {
+  try {
+    await tryStartWithConstraint({ facingMode: facing });
+    started = true;
+  } catch (e2) {
+    console.warn('facingMode failed too:', e2);
+  }
+}
 
       document.getElementById('scanStatus').textContent = 'Point at a barcode';
       const target = document.querySelector('#reader-wrap .scan-target');
