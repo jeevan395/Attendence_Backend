@@ -138,6 +138,16 @@ router.post('/', async (req, res) => {
       `UPDATE stock_live_status SET product_name = ?, Product_Image = ? WHERE barcode = ? AND shop_id = ?`,
       [product_name, product_image ? JSON.stringify(product_image) : null, barcode, shopId]
     );
+        if (Number(selling_price) > 0) {
+      await conn.query(
+        `UPDATE stock_entries se
+         JOIN stock_live_status sls
+           ON sls.barcode = se.barcode AND sls.batch_info = se.batch_no AND sls.shop_id = se.shop_id
+         SET se.selling_price = ?, sls.selling_price = ?
+         WHERE se.barcode = ? AND se.shop_id = ? AND sls.batch_status = 'ACTIVE'`,
+        [selling_price, selling_price, barcode, shopId]
+      );
+    }
     await conn.query(
       `INSERT INTO product_info_audit
         (action_type, old_barcode, new_barcode, old_product_name, new_product_name,
