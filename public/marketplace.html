@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KiranaConnect — Find near you</title>
+<title>LocalMart — Find shops near you</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600&display=swap');
   :root{
     --ink:#0F1111; --ink-soft:#565959; --bg:#EAEDED; --card:#FFFFFF;
     --line:#E3E6E6; --orange:#F08804; --orange-dark:#C7620A;
@@ -121,13 +121,43 @@
   .no-reviews{font-size:13px;color:var(--ink-soft);padding:16px 0;}
 
   .note{text-align:center;font-size:11.5px;color:#999;padding:14px 18px 30px;}
+
+  #splash{position:fixed;inset:0;z-index:9999;background:#ecf7ee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Poppins',sans-serif;transition:transform .7s cubic-bezier(.7,0,.3,1);}
+  #splash.hide{transform:translateY(-100%);}
+  .sp-pin{position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin-bottom:48px;}
+  .sp-ring{position:absolute;inset:0;border:2px solid #3b6fd9;border-radius:50%;opacity:0;}
+  .sp-pin svg{opacity:0;}
+  #splash.go .sp-pin svg{animation:spDrop .9s ease-out both;}
+  #splash.go .sp-ring{animation:spRing 3.2s ease-out infinite;}
+  #splash.go .sp-ring.r2{animation-delay:1.6s;}
+  @keyframes spDrop{0%{transform:translateY(-26px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes spRing{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.8);opacity:0}}
+  @keyframes spBlink{50%{opacity:0}}
+  .sp-word{font-size:30px;font-weight:600;height:40px;white-space:nowrap;color:#111;}
+  .sp-word .m{color:#16a34a;}
+  .sp-cur{display:inline-block;width:2px;height:26px;background:#111;margin-left:2px;vertical-align:-4px;animation:spBlink .8s steps(1) infinite;}
+  .sp-ul{height:3px;width:0;background:#16a34a;margin-top:28px;transition:width .5s ease;}
+  .sp-tag{font-size:14px;color:#4b5563;margin-top:20px;white-space:nowrap;}
+  .sp-tag .wd{display:inline-block;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease;margin:0 3px;}
+  .sp-tag .wd.in{opacity:1;transform:none;}
+  .sp-tag .b{color:#3b6fd9;}
 </style>
 </head>
 <body>
 
+<div id="splash">
+  <div class="sp-pin">
+    <div class="sp-ring"></div><div class="sp-ring r2"></div>
+    <svg width="44" height="44" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#3b6fd9"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>
+  </div>
+  <div class="sp-word"><span id="spA"></span><span class="m" id="spB"></span><span class="sp-cur" id="spCur" style="display:none;"></span></div>
+  <div class="sp-ul" id="spUl"></div>
+  <div class="sp-tag"><span class="wd">Find</span><span class="wd">shops</span><span class="wd b">near</span><span class="wd b">you</span></div>
+</div>
+
 <div class="topnav">
   <div class="topnav-inner">
-    <div class="brand">🛍️ KiranaConnect</div>
+    <div class="brand"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-3px;margin-right:6px;"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#6b95f0"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>Local<span style="color:#4ade80;">Mart</span></div>
     <div class="search-box">
       <input type="text" id="searchInput" placeholder="Search product, shop name, or shop ID...">
       <div class="suggest-box" id="suggestBox"></div>
@@ -714,6 +744,53 @@
     }
     if (!e.target.closest('#searchInput') && !e.target.closest('#suggestBox')) $('suggestBox').classList.remove('open');
     if (!e.target.closest('#locSearchInput') && !e.target.closest('#locSuggestBox')) $('locSuggestBox').classList.remove('open');
+  });
+
+  /* ---------- Splash screen ---------- */
+  const SPLASH_AWAY_MS = 30 * 60 * 1000;
+  let splashTimers = [];
+  let hiddenAt = null;
+  function spLater(fn, ms){ splashTimers.push(setTimeout(fn, ms)); }
+
+  function showSplash(){
+    const s = $('splash');
+    splashTimers.forEach(clearTimeout); splashTimers = [];
+    const a = $('spA'), b = $('spB'), cur = $('spCur'), ul = $('spUl');
+    const wds = s.querySelectorAll('.sp-tag .wd');
+    s.classList.remove('hide', 'go');
+    s.style.display = 'flex';
+    a.textContent = ''; b.textContent = ''; cur.style.display = 'none';
+    ul.style.width = '0';
+    wds.forEach(w => w.classList.remove('in'));
+    void s.offsetWidth;
+    s.classList.add('go');
+    const word = 'LocalMart'; let i = 0;
+    spLater(() => {
+      cur.style.display = 'inline-block';
+      (function step(){
+        if (i >= word.length) return;
+        i++;
+        a.textContent = word.slice(0, Math.min(i, 5));
+        b.textContent = i > 5 ? word.slice(5, i) : '';
+        spLater(step, 120);
+      })();
+    }, 1000);
+    spLater(() => { ul.style.width = '120px'; }, 2400);
+    wds.forEach((w, k) => spLater(() => w.classList.add('in'), 2900 + k * 220));
+    spLater(() => {
+      s.classList.add('hide');
+      spLater(() => { s.style.display = 'none'; }, 750);
+    }, 5600);
+  }
+
+  showSplash();
+
+  window.addEventListener('online', () => { showSplash(); runSearch(true); });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt >= SPLASH_AWAY_MS) showSplash();
+    hiddenAt = null;
   });
 
   detectLocation();
