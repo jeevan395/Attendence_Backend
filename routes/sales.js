@@ -244,7 +244,7 @@ router.post('/checkout', async (req, res) => {
     }
     const shopId = req.body.shop_id.trim().toUpperCase();
     const location = (req.body.location || '').trim().toUpperCase();
-    const { sold_by, payment_mode, customer_mobile, items, paid_amount, apply_old_due } = req.body;
+    const { sold_by, payment_mode, customer_mobile, items, paid_amount, apply_old_due, client_ref } = req.body;
 
         const shopLocations = await getShopLocations(conn, shopId);
     if (!shopLocations.includes(location)) {
@@ -255,7 +255,50 @@ router.post('/checkout', async (req, res) => {
       conn.release();
       return res.status(400).json({ error: 'sold_by and at least one item are required' });
     }
-
+    const clientRef = client_ref ? String(client_ref).slice(0, 64) : null;
+    if (clientRef) {
+      const [dupRows] = await conn.query(
+        `SELECT invoice_no, product_name, batch_no, quantity, selling_price, discount,
+                total_amount, paid_amount, due, customer_mobile
+         FROM sales WHERE shop_id = ? AND client_ref = ?`,
+        [shopId, clientRef]
+      );
+      if (dupRows.length > 0) {
+        const r2 = (n) => Math.round(n * 100) / 100;
+        const dupGrand = r2(dupRows.reduce((s, r) => s + Number(r.total_amount), 0));
+        const dupPaid = Number(dupRows[0].paid_amount) || 0;
+        const dupDue = Number(dupRows[0].due) || 0;
+        const dupEffective = r2(dupPaid + dupDue);
+        let dupHasEmail = false;
+        if (dupRows[0].customer_mobile) {
+          const [c] = await conn.query(
+            `SELECT gmail FROM customers WHERE whatsapp_no = ? AND shop_id = ?`,
+            [dupRows[0].customer_mobile, shopId]
+          );
+          dupHasEmail = c.length > 0 && !!c[0].gmail;
+        }
+        conn.release();
+        return res.json({
+          success: true,
+          duplicate: true,
+          invoice_no: dupRows[0].invoice_no,
+          items: dupRows.map(r => ({
+            batch_info: r.batch_no,
+            product_name: r.product_name,
+            quantity: Number(r.quantity),
+            selling_price: Number(r.selling_price),
+            discount: Number(r.discount),
+            total_amount: Number(r.total_amount)
+          })),
+          grand_total: dupGrand,
+          old_due: r2(dupEffective - dupGrand),
+          effective_total: dupEffective,
+          paid_amount: dupPaid,
+          due: dupDue,
+          has_email: dupHasEmail
+        });
+      }
+    }
         // Old backup column (only exists for J1 / J2). Other locations use the new table only.
     const oldCol = location === 'J1' ? 'j1_available' : (location === 'J2' ? 'j2_available' : null);
     const invoiceNo = 'INV' + Date.now();
@@ -411,8 +454,8 @@ router.post('/checkout', async (req, res) => {
     // Stamp paid_amount + due (invoice-level) onto every item row of this
     // sale, same pattern already used for payment_mode.
     await conn.query(
-      `UPDATE sales SET paid_amount = ?, due = ? WHERE invoice_no = ? AND shop_id = ?`,
-      [finalPaid, newDue, invoiceNo, shopId]
+           `UPDATE sales SET paid_amount = ?, due = ?, client_ref = ? WHERE invoice_no = ? AND shop_id = ?`,
+      [finalPaid, newDue, clientRef, invoiceNo, shopId]
     );
 
     if (customer_mobile) {
