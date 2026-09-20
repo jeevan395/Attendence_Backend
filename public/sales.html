@@ -588,15 +588,6 @@ function pollEmailStatus(invoiceNo, attempt){
 }
 
   // ---------------- Load product catalog for name search ----------------
-  // FIX (Full Sharing bug): this used to always read j1_available /
-  // j2_available, even for batches whose split_mode is 'Full Sharing'.
-  // Those two columns are two independent (wrong) pools for a Full
-  // Sharing batch, so the suggestion dropdown could show a stale/incorrect
-  // "left" count that didn't match the real shared stock (available_qty),
-  // even though the cart and checkout had already been fixed to use it.
-  // Now: for a Full Sharing batch, available_qty (the single shared
-  // total) is used instead, for both J1 and J2. Split/Manual batches are
-  // unaffected — they still use their own j1_available/j2_available.
   function loadCatalog(){
     fetch(`${API_BASE}/api/stock?shop_id=${SHOP_ID}`)
       .then(res => res.json())
@@ -702,7 +693,7 @@ function pollEmailStatus(invoiceNo, attempt){
 
   const scanConfig = {
     fps: 10,
-        
+    videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } },
     qrbox: { width: 320, height: 180 },
     disableFlip: false,
     useBarCodeDetectorIfSupported: false,
@@ -729,8 +720,6 @@ function pollEmailStatus(invoiceNo, attempt){
     if (facing === 'environment') {
       const back = list.find(d => /back|rear|environment|world/i.test(d.label || ''));
       if (back) return back.deviceId || back.id;
-      // Generic labels (no permission-derived names): on most phones the
-      // last enumerated camera is the primary rear camera.
       return list[list.length - 1].deviceId || list[list.length - 1].id;
     } else {
       const front = list.find(d => /front|user|facetime/i.test(d.label || ''));
@@ -740,9 +729,6 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   async function getRealCameraList(){
-    // First request camera permission directly. This avoids the Chrome
-    // enumerateDevices/getCameras permission race that was leaving the
-    // scanner stuck on "Starting camera...".
     let warmStream = null;
     try {
       warmStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
@@ -766,10 +752,9 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   async function tryStartWithConstraint(constraint){
-  const fullConstraint = Object.assign({ width: { ideal: 1280 }, height: { ideal: 720 } }, constraint);
-  html5QrCode = new Html5Qrcode('reader');
-  await html5QrCode.start(
-    fullConstraint,
+    html5QrCode = new Html5Qrcode('reader');
+    await html5QrCode.start(
+      constraint,
       scanConfig,
       (decodedText) => {
         const code = String(decodedText || '').trim();
@@ -806,8 +791,6 @@ function pollEmailStatus(invoiceNo, attempt){
 
       let started = false;
 
-      // 1) Preferred: exact facingMode. This is the reliable, standard way
-      //    to get the REAR camera on phones — no label-guessing needed.
       try {
         await tryStartWithConstraint({ facingMode: { exact: facing } });
         started = true;
@@ -815,7 +798,6 @@ function pollEmailStatus(invoiceNo, attempt){
         console.warn('exact facingMode failed, trying loose match:', e1);
       }
 
-      // 2) Loose facingMode (browser picks closest match if exact isn't available).
       if (!started) {
         try {
           await tryStartWithConstraint({ facingMode: facing });
@@ -825,8 +807,6 @@ function pollEmailStatus(invoiceNo, attempt){
         }
       }
 
-      // 3) Last resort: enumerate devices and pick by deviceId (covers
-      //    desktops/laptops or older browsers without facingMode support).
       if (!started) {
         let devices = cameraList;
         if (!devices || !devices.length) {
@@ -843,10 +823,10 @@ function pollEmailStatus(invoiceNo, attempt){
       if (target) target.style.display = 'block';
 
       try {
-  const caps = html5QrCode.getRunningTrackCapabilities();
-  document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
-} catch (e) {}
-      // Refresh the list only after the camera is successfully running.
+        const caps = html5QrCode.getRunningTrackCapabilities();
+        document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
+      } catch (e) {}
+
       try {
         cameraList = (await navigator.mediaDevices.enumerateDevices())
           .filter(d => d.kind === 'videoinput');
@@ -930,9 +910,6 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   // ---------------- Discount helpers (percentage-based) ----------------
-  // item.discountPct is the % entered by the employee (0-100).
-  // Discount amount in rupees is always derived from it — never stored directly —
-  // so the math can't drift out of sync with the price or quantity.
   function getDiscountAmt(item){
     const pct = Math.max(0, Math.min(MAX_DISCOUNT_PCT, Number(item.discountPct) || 0));
     return (item.selling_price * item.quantity) * (pct / 100);
@@ -993,8 +970,6 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   function changeDiscount(idx, value){
-    // Percentage input — clamp to 0-100. The rupee amount is always
-    // recomputed from this, never stored separately.
     let v = Number(value) || 0;
     if (v > MAX_DISCOUNT_PCT) { showBanner('✕ Maximum discount is ' + MAX_DISCOUNT_PCT + '%', 'fail'); }
     v = Math.max(0, Math.min(MAX_DISCOUNT_PCT, v));
@@ -1019,7 +994,6 @@ function pollEmailStatus(invoiceNo, attempt){
     document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(2);
     document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(2);
 
-    // Old due/credit line — only shown once "Add Due" has been clicked
     const oldDueLine = document.getElementById('oldDueLine');
     if (applyOldDue && oldDueAmount !== 0) {
       oldDueLine.style.display = 'flex';
@@ -1058,8 +1032,6 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   // ---------------- Due calculation (live) ----------------
-  // Reads the current grand total (cart + old due if applied) straight
-  // from state and compares it with whatever the cashier typed as "paid".
   function updateDue(){
     const cartTotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
     const grand = cartTotal + (applyOldDue ? oldDueAmount : 0);
@@ -1211,7 +1183,6 @@ updateTotals();
     updateDue();
   }
   // ---------------- Complete sale ----------------
-  // Step 1: check for customer. If missing, show Yes/Cancel popup first.
   function completeSale(){
     if (cart.length === 0) return;
     if (paymentMode === 'Due' && !selectedCustomer) {
@@ -1229,18 +1200,15 @@ updateTotals();
     proceedSale();
   }
 
-  // Popup "Cancel" — just closes, nothing happens, cart untouched.
   function closeNoCustModal(){
     document.getElementById('noCustModal').classList.remove('open');
   }
 
-  // Popup "Yes, Sell" — close popup, continue with walk-in sale.
   function confirmWalkInSale(){
     closeNoCustModal();
     proceedSale();
   }
 
-  // Step 2: actual save-to-backend logic (same as before, just renamed).
   function proceedSale(){
     const btn = document.getElementById('completeBtn');
     btn.disabled = true;
@@ -1249,7 +1217,6 @@ updateTotals();
 
     const grandTotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity) - getDiscountAmt(i), 0);
     const paidInput = document.getElementById('paidAmount').value.trim();
-    // If cashier left it blank, treat as fully paid (same as before this feature existed).
     const effectiveTotal = grandTotal + (applyOldDue ? oldDueAmount : 0);
 const paidAmount = paidInput === '' ? effectiveTotal : Math.max(0, Number(paidInput) || 0);
 
@@ -1274,14 +1241,14 @@ if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
       paid_amount: paidAmount,
       apply_old_due: applyOldDue,
       items: cart.map(i => {
-        const discAmt = Math.round(getDiscountAmt(i) * 100) / 100; // rupee amount, 2dp
+        const discAmt = Math.round(getDiscountAmt(i) * 100) / 100;
         return {
           barcode: i.barcode,
           product_name: i.product_name,
           quantity: i.quantity,
           selling_price: i.selling_price,
-          discount: discAmt,          // rupee amount — same field the backend already expects
-          discount_percent: i.discountPct  // extra field, in case the backend wants to store the % too
+          discount: discAmt,
+          discount_percent: i.discountPct
         };
       })
     };
