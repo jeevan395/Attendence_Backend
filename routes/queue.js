@@ -294,6 +294,9 @@ setInterval(tickAll, TICK_INTERVAL_MS);
 
 router.get('/status/:shop_id', async (req, res) => {
   const shop_id = req.params.shop_id;
+  if (!req.auth || req.auth.shop_id !== shop_id.toUpperCase()) {
+    return res.status(403).json({ error: 'Not allowed for this shop' });
+  }
   const state = getShopState(shop_id);
   const enriched = await getEnrichedEmployees(shop_id);
 
@@ -345,6 +348,9 @@ router.get('/status/:shop_id', async (req, res) => {
 
 router.get('/my-invoices/:shop_id/:emp_id', async (req, res) => {
   const { shop_id, emp_id } = req.params;
+  if (!req.auth || req.auth.shop_id !== shop_id.toUpperCase() || req.auth.emp_id !== emp_id) {
+    return res.status(403).json({ error: 'Not allowed for this shop' });
+  }
 
   const [rows] = await db.query(
     `SELECT
