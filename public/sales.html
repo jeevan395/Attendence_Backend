@@ -702,7 +702,7 @@ function pollEmailStatus(invoiceNo, attempt){
 
   const scanConfig = {
     fps: 10,
-        videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        
     qrbox: { width: 320, height: 180 },
     disableFlip: false,
     useBarCodeDetectorIfSupported: false,
@@ -766,9 +766,10 @@ function pollEmailStatus(invoiceNo, attempt){
   }
 
   async function tryStartWithConstraint(constraint){
-    html5QrCode = new Html5Qrcode('reader');
-    await html5QrCode.start(
-      constraint,
+  const fullConstraint = Object.assign({ width: { ideal: 1280 }, height: { ideal: 720 } }, constraint);
+  html5QrCode = new Html5Qrcode('reader');
+  await html5QrCode.start(
+    fullConstraint,
       scanConfig,
       (decodedText) => {
         const code = String(decodedText || '').trim();
