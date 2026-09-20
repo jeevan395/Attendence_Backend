@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db/pool");
+const { setLoginCookie } = require("../auth");
 
 // ===== MULTI-LOCATION HELPERS =====
 async function getShopLocations(conn, shopId) {
@@ -591,7 +592,11 @@ router.post("/verify-password", async (req, res) => {
     if (!shop || String(shop.status).toLowerCase() !== 'active') {
       return res.status(403).json({ error: "This shop is currently inactive. Please contact support." });
     }
-
+    setLoginCookie(res, {
+      emp_id: emp.emp_id,
+      shop_id: String(shop.shop_id).trim().toUpperCase(),
+      role: emp.role
+    });
     if (emp.role === "Owner") {
       return res.json({
         role: "Owner",
@@ -623,6 +628,9 @@ router.post("/verify-password", async (req, res) => {
 router.post("/verify-location", async (req, res) => {
   try {
     const { emp_id, shop_id, location_code } = req.body;
+        if (!req.auth || req.auth.emp_id !== emp_id) {
+      return res.status(401).json({ error: "Please log in again" });
+    }
     if (!emp_id || !shop_id || !location_code) {
       return res.status(400).json({ error: "Location required" });
     }
