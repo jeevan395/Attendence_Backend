@@ -255,4 +255,61 @@ router.get('/:barcode', async (req, res) => {
     res.status(500).json({ error: 'Failed to look up product' });
   }
 });
+// POST /api/products/clothing-batch -> creates one product_info row per size+color variant
+router.post('/clothing-batch', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: 'shop_id is required' }); }
+    const shopId = req.body.shop_id.trim().toUpperCase();
+    const { product_name, full_name, category, gender, clothing_type, fit, fabric,
+            purchasing_price, selling_price, discount_percent, sizes, colors } = req.body;
+
+    if (!product_name || !category || !gender || !clothing_type || !Array.isArray(sizes) || sizes.length === 0 || !Array.isArray(colors) || colors.length === 0) {
+      conn.release();
+      return res.status(400).json({ error: 'Missing required clothing fields' });
+    }
+
+    const groupName = `${product_name}__${Date.now()}`;
+    const discountPercent = Math.min(100, Math.max(0, parseFloat(discount_percent) || 0));
+
+    async function generateUniqueBarcode() {
+      for (let i = 0; i < 20; i++) {
+        const digits = Math.floor(1000 + Math.random() * 9000).toString();
+        const [rows] = await conn.query(
+          'SELECT 1 FROM product_info WHERE barcode = ? AND shop_id = ?', [digits, shopId]
+        );
+        if (rows.length === 0) return digits;
+      }
+      throw new Error('Could not generate a unique barcode, try again');
+    }
+
+    const createdVariants = [];
+
+    for (const size of sizes) {
+      for (const color of colors) {
+        const barcode = await generateUniqueBarcode();
+        const variantFullName = `${full_name || product_name} - ${color.name} - ${size}`;
+        const image = color.image || '';
+
+        await conn.query(
+          `INSERT INTO product_info
+            (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, discount_percent, shop_id,
+             group_name, gender, clothing_type, size, color, fit, fabric)
+           VALUES (?, ?, '', ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [barcode, product_name, variantFullName, purchasing_price || 0, selling_price || 0, image, category, discountPercent, shopId,
+           groupName, gender, clothing_type, size, color.name, fit || null, fabric || null]
+        );
+
+        createdVariants.push({ barcode, size, color: color.name });
+      }
+    }
+
+    conn.release();
+    res.json({ success: true, count: createdVariants.length, group_name: groupName, variants: createdVariants });
+  } catch (err) {
+    conn.release();
+    console.error('Error saving clothing batch:', err);
+    res.status(500).json({ error: err.message || 'Failed to save clothing product' });
+  }
+});
 module.exports = router;
