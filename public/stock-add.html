@@ -353,7 +353,7 @@
   </div>
 </div>
 <!-- Locations popup -->
-<div class="modal-overlay" id="locModal">
+<div class="modal-overlay" id="locModal" onclick="if(event.target===this) closeLocModal()">
   <div class="modal-box" style="width:420px;">
     <p class="modal-title" id="locTitle">Locations</p>
     <p class="modal-sub" id="locSub"></p>
@@ -436,6 +436,10 @@
   let removeTargetSno = null;
 
     let shopLocations = [];
+    function locName(code){
+    const l = shopLocations.find(x => x.location_code === code);
+    return (l && l.location_name) ? l.location_name : code;
+  }
 
   document.addEventListener('DOMContentLoaded', async () => { await loadLocations(); loadStock(); });
 
@@ -652,10 +656,10 @@
     const rows = (e.splits||[])
       .slice()
       .sort((a,b) => String(a.location_code).localeCompare(String(b.location_code), undefined, {numeric:true}))
-      .filter(s => !q || String(s.location_code).toLowerCase().includes(q));
-    document.getElementById('locList').innerHTML = rows.length
-      ? rows.map(s => `<div class="loc-row"><b>${s.location_code}</b><span>${Number(s.assigned_qty)||0}</span><span>${shared ? 'Shared' : (Number(s.available_qty)||0)}</span></div>`).join('')
-      : '<p class="modal-sub" style="padding:10px 4px;margin:0;">No location matches that search.</p>';
+      .filter(s => !q || String(s.location_code).toLowerCase().includes(q) || locName(s.location_code).toLowerCase().includes(q));
+        document.getElementById('locList').innerHTML = rows.length
+      ? rows.map(s => `<div class="loc-row"><div><b>${locName(s.location_code)}</b><div class="split-count">${s.location_code}</div></div><span>${Number(s.assigned_qty)||0}</span><span>${shared ? 'Shared' : (Number(s.available_qty)||0)}</span></div>`).join('')
+      : '<p class="modal-sub" style="padding:10px 4px;margin:0;">No location matches that search.</p>'; 
   }
 
   function closeLocModal(){
