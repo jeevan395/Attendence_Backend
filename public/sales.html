@@ -541,7 +541,8 @@ document.getElementById('shiftSinceMini').textContent = sinceTime.toLocaleTimeSt
   let selectedCustomer = null;
   let html5QrCode = null;
   let lastInvoice = null;
-  let saleRef = null;
+   let saleRef = null;
+  const MAX_DISCOUNT_PCT = 20;
 let oldDueAmount = 0;
 let applyOldDue = false;
 
@@ -934,7 +935,7 @@ function pollEmailStatus(invoiceNo, attempt){
   // Discount amount in rupees is always derived from it — never stored directly —
   // so the math can't drift out of sync with the price or quantity.
   function getDiscountAmt(item){
-    const pct = Math.max(0, Math.min(100, Number(item.discountPct) || 0));
+    const pct = Math.max(0, Math.min(MAX_DISCOUNT_PCT, Number(item.discountPct) || 0));
     return (item.selling_price * item.quantity) * (pct / 100);
   }
 
@@ -967,7 +968,7 @@ function pollEmailStatus(invoiceNo, attempt){
             </div>
             <div class="discount-input-wrap">
               <label>Disc %</label>
-              <input type="number" min="0" max="100" value="${item.discountPct}" onchange="changeDiscount(${idx}, this.value)">
+              <input type="number" min="0" max="${MAX_DISCOUNT_PCT}" value="${item.discountPct}" onchange="changeDiscount(${idx}, this.value)">
             </div>
             <div class="cart-amt-wrap">
               <div class="cart-amt">₹${lineTotal.toFixed(0)}</div>
@@ -996,7 +997,8 @@ function pollEmailStatus(invoiceNo, attempt){
     // Percentage input — clamp to 0-100. The rupee amount is always
     // recomputed from this, never stored separately.
     let v = Number(value) || 0;
-    v = Math.max(0, Math.min(100, v));
+    if (v > MAX_DISCOUNT_PCT) { showBanner('✕ Maximum discount is ' + MAX_DISCOUNT_PCT + '%', 'fail'); }
+    v = Math.max(0, Math.min(MAX_DISCOUNT_PCT, v));
     cart[idx].discountPct = v;
     renderCart();
   }
@@ -1015,8 +1017,8 @@ function pollEmailStatus(invoiceNo, attempt){
 
     document.getElementById('totalSubtotal').textContent = '₹' + subtotal.toFixed(0);
     document.getElementById('totalDiscount').textContent = '₹' + discount.toFixed(2);
-    document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(0);
-    document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(0);
+    document.getElementById('totalGrand').textContent = '₹' + grand.toFixed(2);
+    document.getElementById('barGrandTotal').textContent = '₹' + grand.toFixed(2);
 
     // Old due/credit line — only shown once "Add Due" has been clicked
     const oldDueLine = document.getElementById('oldDueLine');
@@ -1213,6 +1215,14 @@ updateTotals();
   // Step 1: check for customer. If missing, show Yes/Cancel popup first.
   function completeSale(){
     if (cart.length === 0) return;
+    if (paymentMode === 'Due' && !selectedCustomer) {
+      showBanner('✕ Add a customer for Due / Credit sales', 'fail');
+      return;
+    }
+    if (paymentMode === 'Due' && document.getElementById('paidAmount').value.trim() === '') {
+      showBanner('✕ Enter the paid amount (0 if nothing paid)', 'fail');
+      return;
+    }
     if (!selectedCustomer) {
       document.getElementById('noCustModal').classList.add('open');
       return;
@@ -1252,7 +1262,7 @@ if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
     : ('⚠ Paying ₹' + diff + ' more than the bill');
   showBanner(warnMsg, 'fail');
   const confirmMsg = isLess ? 'Paying less than the bill. Continue?' : 'Paying more than the bill. Continue?';
-  if (!confirm(confirmMsg)) { document.getElementById('completeBtn').disabled = false; return; }
+  if (!confirm(confirmMsg)) { document.getElementById('completeBtn').disabled = false; document.getElementById('completeBtn').textContent = 'Complete Sale'; return; }
 }
 
     const payload = {
@@ -1307,7 +1317,7 @@ if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
 
     const subtotal = cart.reduce((s, i) => s + (i.selling_price * i.quantity), 0);
     const discount = cart.reduce((s, i) => s + getDiscountAmt(i), 0);
-    const grand = result.grand_total;
+    const grand = Number(result.grand_total ?? (subtotal - discount + (applyOldDue ? oldDueAmount : 0)));
 
     document.getElementById('invItemsList').innerHTML = cart.map(item => {
       const letter = item.product_name.trim().charAt(0).toUpperCase();
@@ -1329,7 +1339,7 @@ if (Math.abs(paidAmount - effectiveTotal) > 0.01) {
     }).join('');
 
     document.getElementById('invSubDiscount').textContent = `Subtotal ₹${subtotal.toFixed(0)}${discount > 0 ? ' · Discount ₹' + discount.toFixed(2) : ''}`;
-    document.getElementById('invGrandTotal').textContent = '₹' + grand.toFixed(0);
+    document.getElementById('invGrandTotal').textContent = '₹' + grand.toFixed(2);
 
     document.getElementById('invoiceOverlay').classList.add('open');
   }
@@ -1364,7 +1374,28 @@ document.getElementById('cancelDueBtn').style.display = 'none';
     btn.textContent = 'Complete Sale';
     input.focus();
   }
+  function showSaleSuccessPopup(result){
+    try { showInvoice(result); }
+    catch (e) { startNewSale(); return; }
+    showBanner('✓ Sale completed and saved', 'success');
+    if (selectedCustomer && result.has_email) {
+      pollEmailStatus(result.invoice_no, 0);
+    } else if (selectedCustomer && !result.has_email) {
+      setTimeout(() => showBanner('✕ Email not found for this customer', 'fail'), 2000);
+    }
+  }
 
+  function pollEmailStatus(invoiceNo, attempt){
+    if (attempt >= 6) return;
+    fetch(`${API_BASE}/api/sales/email-status/${invoiceNo}?shop_id=${SHOP_ID}`)
+      .then(res => res.json())
+      .then(result => {
+        if (result.email_status === 'sent') showBanner('✓ Invoice emailed to customer', 'success');
+        else if (result.email_status === 'failed') showBanner('✕ Email failed to send', 'fail');
+        else setTimeout(() => pollEmailStatus(invoiceNo, attempt + 1), 1500);
+      })
+      .catch(() => {});
+  }
     // Initial render + focus
   renderCart();
   input.focus();
