@@ -838,10 +838,10 @@ if (!started) {
           .filter(d => d.kind === 'videoinput');
       } catch (e) {}
 
-    } catch (err) {
+       } catch (err) {
       console.error('Barcode camera start failed:', err);
       document.getElementById('scanStatus').textContent =
-        'Camera could not start. Check Chrome camera permission and try again.';
+        'ERROR: ' + (err && err.message ? err.message : String(err));
     } finally {
       cameraStarting = false;
     }
