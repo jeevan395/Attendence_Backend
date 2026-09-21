@@ -208,7 +208,7 @@
       function loadSalesStats() {
         let url = `${API_BASE}/api/sales?emp_id=${EMP_ID}&shop_id=${SHOP_ID}`;
         if (currentMode === 'today') {
-          const todayStr = fmtDate(new Date(Date.now() + (5.5 * 60 * 60 * 1000)));
+          const todayStr = fmtDate(new Date(Date.now() + 5.5 * 60 * 60 * 1000 + new Date().getTimezoneOffset() * 60000));
           url += `&from=${todayStr}&to=${todayStr}`;
         }
 
