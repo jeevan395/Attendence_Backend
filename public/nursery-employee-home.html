@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursery Employee Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+    <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #0f7c39;
+      --green-soft: #e8f7ee;
+      --bg: #f5f6f5;
+      --card: #ffffff;
+      --ink: #14161a;
+      --ink-soft: #6b7280;
+      --line: #eceeec;
+
+      --blue-bg: #eef4ff;
+      --blue-ink: #3b6fd9;
+      --orange-bg: #fff6ec;
+      --orange-ink: #d98a3d;
+      --red-bg: #fdefef;
+      --red-ink: #d9605f;
+
+      --content-max: 900px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); }
+
+    .app { display: flex; min-height: 100vh; }
+
+    /* ---- Sidebar (desktop) ---- */
+    .sidebar {
+      display: none;
+      flex-direction: column;
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-right: 1px solid var(--line);
+      padding: 22px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .sidebar .brand { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; padding: 0 10px 20px; }
+    .sidebar .nav-item {
+      display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 2px;
+      text-decoration: none; cursor: pointer;
+    }
+    .sidebar .nav-item.active { background: var(--green-soft); color: var(--green-dark); }
+    .sidebar .logout-item {
+      margin-top: auto; display: flex; align-items: center; gap: 11px; padding: 11px 12px;
+      border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--red-ink);
+      background: var(--red-bg); border: none; cursor: pointer; font-family: inherit;
+    }
+
+    .main { flex: 1; min-width: 0; }
+    .content { max-width: var(--content-max); margin: 0 auto; padding: 0 0 24px; }
+
+    /* ---- Header ---- */
+    .header { background: var(--card); padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .greeting-label { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 2px; }
+    .emp-name { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 19px; margin: 0; line-height: 1.25; }
+    .emp-line { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+    .loc-badge {
+      background: var(--green-soft); color: var(--green-dark); font-size: 12px; font-weight: 700;
+      padding: 6px 10px; border-radius: 8px; white-space: nowrap; height: fit-content;
+    }
+    .logout-btn-mobile {
+      margin-top: 10px; background: var(--red-bg); color: var(--red-ink); border: none;
+      padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+
+    /* ---- Sections ---- */
+    .section { padding: 16px 18px 0; }
+    .section-title { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14.5px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .section-title .sub { font-family: 'Inter', sans-serif; font-weight: 500; font-size: 11.5px; color: var(--ink-soft); }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .stat-box { border-radius: 13px; padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .stat-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; line-height: 1; }
+    .stat-label { font-size: 10px; font-weight: 600; opacity: 0.85; line-height: 1.25; }
+    .stat-blue { background: var(--blue-bg); }
+    .stat-blue .stat-value, .stat-blue .stat-label { color: var(--blue-ink); }
+    .stat-orange { background: var(--orange-bg); }
+    .stat-orange .stat-value, .stat-orange .stat-label { color: var(--orange-ink); }
+    .stat-green { background: var(--green-soft); }
+    .stat-green .stat-value, .stat-green .stat-label { color: var(--green-dark); }
+
+    .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+    .action-tile {
+  border-radius: 14px; padding: 14px 6px 12px; display: flex; flex-direction: column;
+  align-items: center; gap: 8px; text-align: center; border: none; cursor: pointer; font-family: inherit;
+}
+.action-icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.7); }
+.action-label { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+    .action-sub { font-size: 10.5px; font-weight: 500; opacity: 0.75; }
+    .act-blue { background: var(--blue-bg); }
+    .act-blue .action-label, .act-blue .action-sub { color: var(--blue-ink); }
+    .act-green { background: var(--green-soft); }
+    .act-green .action-label, .act-green .action-sub { color: var(--green-dark); }
+    .act-orange { background: var(--orange-bg); }
+    .act-orange .action-label, .act-orange .action-sub { color: var(--orange-ink); }
+      .act-purple { background: #f3f0ff; }
+.act-purple .action-label { color: #6b4fd8; }
+    .action-tile.pulsing { animation: tilePulse 1.1s ease-in-out infinite; }
+    @keyframes tilePulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(217,138,61,0.45); }
+      50% { box-shadow: 0 0 0 7px rgba(217,138,61,0); }
+    }
+    .queue-toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease; z-index: 200; max-width: 90vw; text-align:center;
+    }
+    .queue-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer-note { padding: 20px 18px 28px; text-align: center; font-size: 11px; color: var(--ink-soft); }
+
+    .shift-strip {
+      margin: 16px 18px 0; background: var(--card); border-radius: 14px; padding: 12px 14px;
+      border: 1px solid var(--line);
+    }
+    .shift-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .shift-side p:first-child { font-size: 10px; color: var(--ink-soft); margin: 0 0 2px; }
+    .shift-side p:last-child { font-size: 12.5px; font-weight: 600; margin: 0; color: var(--ink); }
+    .shift-side.right { text-align: right; }
+    .shift-bar-track { height: 7px; border-radius: 20px; background: #f1efe8; overflow: hidden; }
+    .shift-bar-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, #0f7c39, #d98a3d); width: 0%; }
+        .shift-pct { font-size: 10.5px; color: var(--ink-soft); margin: 6px 0 0; text-align: right; }
+
+    .tab-row { display: flex; gap: 6px; padding: 14px 18px 0; overflow-x: auto; }
+    .tab-btn { position: relative; background: #fff; color: var(--ink-soft); font-size: 11.5px; font-weight: 600; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line); white-space: nowrap; cursor: pointer; font-family: inherit; }
+    .tab-btn.active { background: var(--green-soft); color: var(--green-dark); border-color: var(--green-soft); font-weight: 700; }
+    .tab-badge {
+      position: absolute; top: -7px; right: -7px; min-width: 17px; height: 17px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; padding: 0 4px;
+      font-size: 10px; font-weight: 700; font-family: 'Inter', sans-serif; line-height: 1;
+      background: #f1efe8; color: #6b7280; border: 1px solid #fff;
+    }
+    .tab-badge.badge-all { background: var(--ink); color: #fff; }
+    .tab-badge.badge-active { background: var(--green-dark); color: #fff; }
+    .tab-badge.badge-expiring { background: #d98a3d; color: #fff; }
+    .tab-badge.badge-expired { background: #d9605f; color: #fff; }
+    .tab-badge.badge-sold { background: #6b7280; color: #fff; }
+    .tab-badge.badge-removed { background: #444441; color: #fff; }
+    .stock-list { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; }
+    .stock-card { background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); }
+    .stock-thumb { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .stock-info { flex: 1; min-width: 0; }
+    .stock-name { font-size: 13.5px; font-weight: 700; margin: 0; color: var(--ink); font-family: 'Manrope', sans-serif; }
+    .stock-batch { font-size: 11px; color: var(--ink-soft); margin: 3px 0 0; }
+    .stock-expiry { font-size: 10.5px; margin: 3px 0 0; font-weight: 600; }
+    .stock-qty { font-size: 12px; font-weight: 700; margin: 0; white-space: nowrap; color: var(--green-dark); }
+    .empty-note { font-size: 12.5px; color: var(--ink-soft); text-align: center; padding: 24px 0; }
+
+    /* Search bar */
+    .stock-search-wrap { padding: 14px 18px 0; }
+    .stock-search-wrap input {
+      width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line);
+      font-family: inherit; font-size: 13px; color: var(--ink); background: #fff;
+    }
+    .stock-search-wrap input:focus { outline: none; border-color: var(--green); }
+
+    /* ---- View icon on sale rows ---- */
+    .sale-view-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: none; background: var(--blue-bg); color: var(--blue-ink);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* ---- Sale detail sheet modal ---- */
+    .sale-sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(20,22,26,0.4); z-index: 400; align-items: center; justify-content: center; }
+    .sale-sheet-overlay.open { display: flex; }
+    .sale-sheet-card { background: var(--card); width: 100%; max-width: 460px; border-radius: 18px; max-height: 80vh; overflow-y: auto; }
+    .sale-sheet-close-row { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
+    .sale-sheet-close { width: 30px; height: 30px; border-radius: 9px; background: var(--bg); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .sale-sheet-head { background: var(--blue-bg); padding: 14px 20px; text-align: center; }
+    .sale-sheet-shop { font-size: 15px; font-weight: 700; color: var(--blue-ink); font-family: 'Manrope', sans-serif; margin: 0; }
+    .sale-sheet-body { padding: 16px 20px 24px; }
+    .sale-sheet-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 0.5px dashed var(--line); font-size: 13px; }
+    .sale-sheet-row span:first-child { color: var(--ink-soft); }
+    .sale-sheet-row span:last-child { font-weight: 600; }
+    .sale-sheet-total { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; margin-top: 6px; }
+    .sale-sheet-total-amt { font-size: 18px; font-weight: 800; color: var(--green-dark); font-family: 'Manrope', sans-serif; }
+
+    /* ======================================================
+       RESPONSIVE BREAKPOINTS
+       Mobile  : < 640px   -> stacked, logout button in header
+       Tablet  : 640–1023px -> wider stat/action grids
+       Desktop : >= 1024px  -> sidebar nav w/ logout, header logout hidden
+    ====================================================== */
+    @media (min-width:640px) {
+  .stat-grid { grid-template-columns: repeat(3, 1fr); }
+  .action-grid { grid-template-columns: repeat(3, 1fr); max-width: 600px; }
+  .content { padding-bottom: 0; }
+}
+      @media (min-width:1024px) {
+      .sidebar { display: flex; }
+      .logout-btn-mobile { display: none; }
+      .header { padding: 22px 32px 18px; }
+      .section { padding: 20px 32px 0; }
+    }
+    </style>
+  </head>
+
+  <body>
+    <div class="queue-toast" id="queueToast"></div>
+    <div class="app">
+
+      <!-- Sidebar: shown from 1024px up -->
+      <nav class="sidebar">
+        <p class="brand">Nursery Staff Panel</p>
+        <a class="nav-item active" id="navHome" href="nursery-employee-home.html" onclick="return handleHomeClick(event)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" />
+          </svg>
+          Home
+        </a>
+                               <a class="nav-item" id="navNewStock" onclick="showNewStock()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" />
+          </svg>
+          New Plants
+        </a>
+        <a class="nav-item" href="sales.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+          </svg>
+          Sales
+        </a>
+        <button class="logout-item" onclick="doLogout()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" />
+          </svg>
+          Logout
+        </button>
+      </nav>
+
+      <div class="main">
+        <div class="content">
+
+          <div class="header">
+            <div class="header-top">
+              <div>
+                <p class="greeting-label">Welcome back,</p>
+                <p class="emp-name" id="empName">Employee</p>
+                <p class="emp-line" id="empLine">-</p>
+              </div>
+              <div class="loc-badge" id="locBadge">Location: -</div>
+            </div>
+                        <button class="logout-btn-mobile" onclick="doLogout()">Logout</button>
+          </div>
+
+          <div id="homeView">
+
+          <!-- Shift strip -->
+          <div class="shift-strip">
+            <div class="shift-row">
+              <div class="shift-side">
+                <p>On shift since</p>
+                <p id="shiftSince">-</p>
+              </div>
+              <div class="shift-side right">
+                <p>Today</p>
+                <p id="shiftDuration">0h 0m</p>
+              </div>
+            </div>
+            <div class="shift-bar-track">
+              <div class="shift-bar-fill" id="shiftBarFill"></div>
+            </div>
+            <p class="shift-pct" id="shiftPct">0% of 10h target</p>
+          </div>
+
+          <!-- Today's snapshot -->
+          <div class="section">
+            <p class="section-title">Today's snapshot</p>
+            <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <div class="stat-box stat-orange">
+                <p class="stat-value" id="statSalesMade">-</p>
+                <p class="stat-label">Sales made today</p>
+              </div>
+              <div class="stat-box stat-green">
+                <p class="stat-value" id="statCollected">-</p>
+                <p class="stat-label">Collected today</p>
+              </div>
+              <div class="stat-box stat-blue">
+                <p class="stat-value" id="statItemsSold">-</p>
+                <p class="stat-label">Plants sold today</p>
+              </div>
+                            <div class="stat-box" style="background:#f3f0ff; grid-column: auto; flex-direction:row; justify-content:space-between; align-items:flex-end;">
+                <div>
+                  <p class="stat-value" id="statStockAdded" style="color:#6b4fd8;">-</p>
+                  <p class="stat-label" style="color:#6b4fd8;">Plants added today</p>
+                </div>
+                <p class="stat-label" id="statStockAddedUnits" style="color:#444441; white-space:nowrap;">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick actions -->
+          <div class="section" style="padding-bottom: 8px;">
+            <p class="section-title">Quick actions</p>
+            <div class="action-grid">
+
+                <button class="action-tile act-blue" onclick="showNewStock()">
+                <div class="action-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2">
+                    <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" />
+                  </svg>
+                </div>
+                <p class="action-label">New Plants</p>
+                <p class="action-sub">View available stock</p>
+              </button>
+
+              <button class="action-tile act-green" onclick="location.href='sales.html'">
+                <div class="action-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f7c39" stroke-width="2">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                </div>
+                <p class="action-label">Sales</p>
+                <p class="action-sub">Bill a customer</p>
+              </button>
+
+              <button class="action-tile act-orange" id="sendInvoicesTile" style="position:relative;" onclick="location.href='invoice-queue.html'">
+                <span id="invoiceTimerBadge" style="display:none; position:absolute; top:8px; right:8px; background:var(--orange-bg); color:var(--ink); font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px; border:1px solid rgba(0,0,0,0.08);">-</span>
+                <div class="action-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <p class="action-label">Send Invoices</p>
+                <p class="action-sub" id="sendInvoicesSub">Not your turn</p>
+              </button>
+                <button class="action-tile act-purple" onclick="location.href='employee-stats.html'">
+  <div class="action-icon">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6b4fd8" stroke-width="2">
+      <path d="M3 3v18h18" /><path d="M7 15l3-3 3 3 5-6" />
+    </svg>
+  </div>
+  <p class="action-label">My Stats</p>
+</button>
+            </div>
+          </div>
+
+          <!-- Today's sales (REAL DATA) -->
+          <div class="section">
+            <p class="section-title">Today's sales <span class="sub" id="salesLocLabel">-</span></p>
+            <div id="salesList" style="display:flex; flex-direction:column; gap:8px;">
+              <p style="font-size:12.5px; color:var(--ink-soft);">Loading...</p>
+            </div>
+          </div>
+
+                    <div class="footer-note">Nursery</div>
+
+          </div>
+
+          <!-- New Stock view (hidden by default) -->
+          <div id="newStockView" style="display:none;">
+            <div class="header" style="border-bottom:1px solid var(--line);">
+              <button onclick="showHome()" style="width:36px; height:36px; border-radius:10px; background:var(--green-soft); color:var(--green-dark); border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; margin-right:10px;" aria-label="Home">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                  <path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" />
+                </svg>
+              </button>
+              <div>
+                <p class="emp-name" style="font-size:16px;">New plants</p>
+                <p class="emp-line" id="newStockLocSub">-</p>
+              </div>
+            </div>
+
+            <div class="tab-row" id="tabRow">
+              <button class="tab-btn" data-tab="ALL">All<span class="tab-badge badge-all" id="tabBadgeALL">0</span></button>
+              <button class="tab-btn active" data-tab="ACTIVE">Active<span class="tab-badge badge-active" id="tabBadgeACTIVE">0</span></button>
+              <button class="tab-btn" data-tab="EXPIRING">Expiring<span class="tab-badge badge-expiring" id="tabBadgeEXPIRING">0</span></button>
+              <button class="tab-btn" data-tab="SOLD">Sold<span class="tab-badge badge-sold" id="tabBadgeSOLD">0</span></button>
+              <button class="tab-btn" data-tab="EXPIRED">Expired<span class="tab-badge badge-expired" id="tabBadgeEXPIRED">0</span></button>
+              <button class="tab-btn" data-tab="REMOVED">Removed<span class="tab-badge badge-removed" id="tabBadgeREMOVED">0</span></button>
+            </div>
+
+            <div class="stock-search-wrap">
+              <input type="text" id="stockSearchInput" placeholder="Search by plant name or barcode..." autocomplete="off" />
+            </div>
+
+            <div class="stock-list" id="stockList">
+              <p class="empty-note">Loading...</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Sale detail view sheet (view icon on Today's sales rows) -->
+    <div class="sale-sheet-overlay" id="saleSheetOverlay" onclick="if(event.target===this) closeSaleSheet()">
+      <div class="sale-sheet-card">
+        <div class="sale-sheet-close-row">
+          <button class="sale-sheet-close" onclick="closeSaleSheet()" aria-label="Close">✕</button>
+        </div>
+        <div class="sale-sheet-head">
+          <p class="sale-sheet-shop">Sale details</p>
+        </div>
+        <div class="sale-sheet-body">
+          <div class="sale-sheet-row"><span>Plant</span><span id="saleSheetProduct">-</span></div>
+          <div class="sale-sheet-row"><span>Quantity</span><span id="saleSheetQty">-</span></div>
+          <div class="sale-sheet-row"><span>Payment mode</span><span id="saleSheetPayment">-</span></div>
+          <div class="sale-sheet-row"><span>Batch no</span><span id="saleSheetBatch">-</span></div>
+          <div class="sale-sheet-row"><span>Time</span><span id="saleSheetTime">-</span></div>
+          <div class="sale-sheet-total">
+            <span>Total</span>
+            <span class="sale-sheet-total-amt" id="saleSheetTotal">₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      
+      // Guard: no login data -> back to login page
+      (function () {
+  function getData(){
+    try { return JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) { return {}; }
+  }
+  let data = getData();
+
+  function proceed(d){
+    if (d.emp_name) document.getElementById('empName').textContent = d.emp_name;
+    document.getElementById('empLine').textContent = d.emp_id + (d.role ? ' · ' + d.role : '');
+    if (d.location) document.getElementById('locBadge').textContent = 'Location: ' + d.location;
+  }
+
+  if (!data.emp_id) {
+    setTimeout(() => {
+      data = getData();
+      if (!data.emp_id) {
+        window.location.href = 'index.html';
+      } else {
+        proceed(data);
+      }
+    }, 150);
+  } else {
+    proceed(data);
+  }
+})();
+      // Shift strip: total time worked today, across all logins/locations
+      (function shiftTimer() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        if (!data.emp_id) return;
+
+        fetch(`https://attendence-backend-c50y.onrender.com/api/stock/today-shift?emp_id=${data.emp_id}`)
+          .then(res => res.json())
+          .then(info => {
+            if (!info.first_login) {
+              document.getElementById('shiftSince').textContent = '-';
+              document.getElementById('shiftDuration').textContent = '0h 0m';
+              return;
+            }
+
+            const sinceTime = new Date(info.open_login_time || info.first_login);
+document.getElementById('shiftSince').textContent = sinceTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            const closedSeconds = info.closed_seconds || 0;
+            const openLoginTime = info.open_login_time ? new Date(info.open_login_time) : null;
+            const TARGET_SECONDS = 10 * 60 * 60;
+
+            function updateShiftDuration() {
+  let totalSeconds = closedSeconds;
+  if (openLoginTime) {
+    const liveSeconds = Math.max(0, Math.floor((Date.now() - openLoginTime) / 1000));
+    totalSeconds += liveSeconds;
+  }
+              const totalMinutes = Math.floor(totalSeconds / 60);
+              const hours = Math.floor(totalMinutes / 60);
+              const minutes = totalMinutes % 60;
+              document.getElementById('shiftDuration').textContent = hours + 'h ' + minutes + 'm';
+
+              const pct = Math.min(100, Math.round((totalSeconds / TARGET_SECONDS) * 100));
+              document.getElementById('shiftBarFill').style.width = pct + '%';
+              document.getElementById('shiftPct').textContent = pct + '% of 10h target';
+            }
+
+            updateShiftDuration();
+            setInterval(updateShiftDuration, 1000);
+          })
+          .catch(() => {
+            document.getElementById('shiftSince').textContent = '-';
+          });
+      })();
+
+      // ---------- Sale detail sheet (view icon) ----------
+      let todaysSalesRows = []; // populated by loadTodaysSales, referenced by index for the view icon
+
+      function openSaleSheet(idx) {
+        const r = todaysSalesRows[idx];
+        if (!r) return;
+        const time = new Date(r.dateTime || r.created_at || r.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        document.getElementById('saleSheetProduct').textContent = r.product || '-';
+        document.getElementById('saleSheetQty').textContent = r.quantity;
+        document.getElementById('saleSheetPayment').textContent = r.paymentMode || '-';
+        document.getElementById('saleSheetBatch').textContent = r.batchNo || '-';
+        document.getElementById('saleSheetTime').textContent = time;
+        document.getElementById('saleSheetTotal').textContent = '₹' + r.totalAmount;
+        document.getElementById('saleSheetOverlay').classList.add('open');
+      }
+      function closeSaleSheet() {
+        document.getElementById('saleSheetOverlay').classList.remove('open');
+      }
+
+      // Load real "Today's sales" for employee's location
+      function loadTodaysSales() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        if (!data.location) return;
+
+        document.getElementById('salesLocLabel').textContent = data.location;
+
+        const today = new Date(Date.now() + (5.5 * 60 * 60 * 1000));
+const yyyy = today.getUTCFullYear();
+const mm = String(today.getUTCMonth() + 1).padStart(2, '0');
+const dd = String(today.getUTCDate()).padStart(2, '0');
+const todayStr = `${yyyy}-${mm}-${dd}`;
+        const url = `https://attendence-backend-c50y.onrender.com/api/sales?shop_id=${data.shop_id}&location=${data.location}&from=${todayStr}&to=${todayStr}`;
+
+        fetch(url)
+          .then(res => res.json())
+          .then(result => {
+            const list = document.getElementById('salesList');
+            const rows = (result.data || []).sort((a, b) => {
+  const ta = new Date(a.dateTime || a.created_at || a.sale_date).getTime();
+  const tb = new Date(b.dateTime || b.created_at || b.sale_date).getTime();
+  if (!isNaN(ta) && !isNaN(tb) && ta !== tb) return tb - ta;
+  return (Number(b.sale_id) || 0) - (Number(a.sale_id) || 0);
+});
+            todaysSalesRows = rows;
+
+            const salesCount = rows.length;
+            const totalCollected = rows.reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
+            const totalItems = rows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
+            document.getElementById('statSalesMade').textContent = salesCount;
+            document.getElementById('statCollected').textContent = '₹' + totalCollected;
+            document.getElementById('statItemsSold').textContent = totalItems;
+
+            if (rows.length === 0) {
+              list.innerHTML = '<p style="font-size:12.5px; color:var(--ink-soft);">No sales yet today.</p>';
+              return;
+            }
+            function pickTheme(name) {
+              const n = (name || '').toLowerCase();
+              if (n.includes('bisleri') || n.includes('water') || n.includes('juice') || n.includes('drink')) return { bg: '#eef4ff', ink: '#3b6fd9' };
+              if (n.includes('plus') || n.includes('tablet') || n.includes('syrup') || n.includes('med')) return { bg: '#fff6ec', ink: '#d98a3d' };
+              return { bg: '#e8f7ee', ink: '#0f7c39' };
+            }
+            list.innerHTML = rows.map((r, idx) => {
+              const time = new Date(r.dateTime || r.created_at || r.sale_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+              const th = pickTheme(r.product);
+              const letter = (r.product || '?').trim().charAt(0).toUpperCase();
+              const thumb = r.image
+                ? `<img src="${r.image}" alt="${r.product}" style="width:44px; height:44px; border-radius:12px; object-fit:cover; flex-shrink:0;" onerror="this.outerHTML='<div style=\\'width:44px;height:44px;border-radius:12px;background:${th.bg.replace('#','%23')};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:Manrope,sans-serif;font-weight:800;font-size:18px;color:${th.ink.replace('#','%23')};\\'>${letter}</div>'" />`
+                : `<div style="width:44px; height:44px; border-radius:12px; background:${th.bg}; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:'Manrope',sans-serif; font-weight:800; font-size:18px; color:${th.ink};">${letter}</div>`;
+              return `
+                <div style="background:#fff; border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:14px; box-shadow:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);">
+                  ${thumb}
+                  <div style="flex:1; min-width:0;">
+                    <p style="font-size:14.5px; font-weight:700; margin:0; color:var(--ink); font-family:'Manrope',sans-serif;">${r.product} × ${r.quantity}</p>
+                    <div style="display:flex; gap:6px; margin-top:5px; flex-wrap:wrap; align-items:center;">
+                      <span style="background:${th.bg}; color:${th.ink}; font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:6px;">${r.paymentMode || '-'}</span>
+                      <span style="color:var(--ink-soft); font-size:10.5px;">Batch ${r.batchNo || '-'} · ${time}</span>
+                    </div>
+                  </div>
+                  <button class="sale-view-btn" onclick="openSaleSheet(${idx})" aria-label="View sale">
+                    <i class="ti ti-eye"></i>
+                  </button>
+                  <p style="font-size:17px; font-weight:800; margin:0; color:#0f7c39; white-space:nowrap; font-family:'Manrope',sans-serif;">₹${r.totalAmount}</p>
+                </div>
+              `;
+            }).join('');
+          })
+          .catch(() => {
+            document.getElementById('salesList').innerHTML = '<p style="font-size:12.5px; color:var(--red-ink);">Failed to load sales.</p>';
+          });
+      }
+      loadTodaysSales();
+      setInterval(loadTodaysSales, 5000);
+
+            // Load stock added today (respects J1/J2 split for this employee's location)
+      (function loadStockAdded() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        const shopId = data.shop_id || 'BSS001';
+        const location = data.location || '';
+        fetch(`https://attendence-backend-c50y.onrender.com/api/stock/added-today?shop_id=${shopId}&location=${location}`)
+          .then(res => res.json())
+          .then(result => {
+            document.getElementById('statStockAdded').textContent = result.count ?? 0;
+            document.getElementById('statStockAddedUnits').textContent = (result.units ?? 0) + ' units';
+          })
+          .catch(() => {
+            document.getElementById('statStockAdded').textContent = '-';
+            document.getElementById('statStockAddedUnits').textContent = '-';
+          });
+      })();
+            // ---- New Stock view logic ----
+      let newStockLoaded = false;
+      let allNewStock = [];
+      let currentStockTab = 'ACTIVE';
+      let stockSearchTerm = '';
+      const EXPIRING_THRESHOLD_DAYS = 10;
+
+      function showNewStock() {
+        document.getElementById('homeView').style.display = 'none';
+        document.getElementById('newStockView').style.display = 'block';
+        document.getElementById('navHome').classList.remove('active');
+        document.getElementById('navNewStock').classList.add('active');
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        document.getElementById('newStockLocSub').textContent = data.location ? 'Location: ' + data.location : '-';
+        if (!newStockLoaded) loadNewStock();
+      }
+
+      function showHome() {
+        document.getElementById('newStockView').style.display = 'none';
+        document.getElementById('homeView').style.display = 'block';
+        document.getElementById('navNewStock').classList.remove('active');
+        document.getElementById('navHome').classList.add('active');
+      }
+
+      // Home link in sidebar just navigates to this same page -> keep it in sync instead of a real reload
+      function handleHomeClick(e) {
+        e.preventDefault();
+        showHome();
+        return false;
+      }
+
+      function getDaysLeft(expireDateStr) {
+        const expire = new Date(expireDateStr);
+        const now = new Date();
+        return (expire - now) / (1000 * 60 * 60 * 24);
+      }
+
+      function getExpiryInfo(expireDateStr) {
+        const diffDays = getDaysLeft(expireDateStr);
+        if (diffDays < 0) return { text: 'Expired', color: '#d9605f' };
+        const days = Math.floor(diffDays);
+        const years = Math.floor(days / 365);
+        const months = Math.floor((days % 365) / 30);
+        const remDays = (days % 365) % 30;
+        const hours = Math.round((diffDays - days) * 24);
+        let text;
+        if (years > 0) text = `${years} yr${years > 1 ? 's' : ''} ${months} month${months !== 1 ? 's' : ''}`;
+        else if (months > 0) text = `${months} month${months > 1 ? 's' : ''} ${remDays} day${remDays !== 1 ? 's' : ''}`;
+        else if (days > 0) text = `${days} day${days > 1 ? 's' : ''}${hours ? ' ' + hours + ' hrs' : ''}`;
+        else text = `${hours} hrs`;
+        let color;
+        if (days < 10) color = '#d98a3d';
+        else if (days < 30) color = '#6b7280';
+        else color = '#0f7c39';
+        return { text: `Expires in ${text}`, color };
+      }
+
+      // Returns which tab an item belongs to, factoring in the Expiring override
+      function getItemTab(item) {
+        if (item.status === 'ACTIVE') {
+          const daysLeft = getDaysLeft(item.expire_date);
+          if (daysLeft >= 0 && daysLeft <= EXPIRING_THRESHOLD_DAYS) return 'EXPIRING';
+        }
+        return item.status;
+      }
+
+      function matchesSearch(item) {
+        if (!stockSearchTerm) return true;
+        const term = stockSearchTerm.toLowerCase();
+        const name = (item.product_name || '').toLowerCase();
+        const barcode = (item.barcode || '').toLowerCase();
+        const batch = (item.batch_info || '').toLowerCase();
+        return name.includes(term) || barcode.includes(term) || batch.includes(term);
+      }
+
+      function updateTabBadges() {
+        const counts = { ACTIVE: 0, EXPIRING: 0, SOLD: 0, EXPIRED: 0, REMOVED: 0 };
+        allNewStock.forEach(item => {
+          const tab = getItemTab(item);
+          if (counts.hasOwnProperty(tab)) counts[tab]++;
+        });
+        const allEl = document.getElementById('tabBadgeALL');
+        if (allEl) {
+          allEl.textContent = allNewStock.length;
+          allEl.style.display = allNewStock.length > 0 ? 'flex' : 'none';
+        }
+        Object.keys(counts).forEach(tab => {
+          const el = document.getElementById('tabBadge' + tab);
+          if (!el) return;
+          el.textContent = counts[tab];
+          el.style.display = counts[tab] > 0 ? 'flex' : 'none';
+        });
+      }
+
+      function renderNewStockList() {
+        updateTabBadges();
+        const list = document.getElementById('stockList');
+        const filtered = allNewStock.filter(item => (currentStockTab === 'ALL' || getItemTab(item) === currentStockTab) && matchesSearch(item));
+        if (filtered.length === 0) {
+          list.innerHTML = '<p class="empty-note">No items here.</p>';
+          return;
+        }
+        list.innerHTML = filtered.map(item => {
+          const letter = (item.product_name || '?').trim().charAt(0).toUpperCase();
+          const bg = '#eef4ff';
+          const thumb = item.image
+            ? `<img src="${item.image}" class="stock-thumb" alt="${item.product_name}" onerror="this.outerHTML='<div class=\\'stock-thumb\\' style=\\'background:${bg.replace('#','%23')};display:flex;align-items:center;justify-content:center;font-family:Manrope,sans-serif;font-weight:800;font-size:16px;color:#14161a;\\'>${letter}</div>'" />`
+            : `<div class="stock-thumb" style="background:${bg}; display:flex; align-items:center; justify-content:center; font-family:'Manrope',sans-serif; font-weight:800; font-size:16px;">${letter}</div>`;
+          const expiry = getExpiryInfo(item.expire_date);
+          const splitLabel = item.split_mode === 'Full Sharing' ? 'Full sharing' : 'Split';
+          return `
+            <div class="stock-card">
+              ${thumb}
+              <div class="stock-info">
+                <p class="stock-name">${item.product_name}</p>
+                <p class="stock-batch">Batch ${item.batch_info} &middot; ${splitLabel}</p>
+                <p class="stock-expiry" style="color:${expiry.color};">${expiry.text}</p>
+              </div>
+              <p class="stock-qty">${item.available} / ${item.assigned}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('tabRow') && document.getElementById('tabRow').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        document.querySelectorAll('#tabRow .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentStockTab = btn.dataset.tab;
+        renderNewStockList();
+      });
+
+      document.getElementById('stockSearchInput') && document.getElementById('stockSearchInput').addEventListener('input', (e) => {
+        stockSearchTerm = e.target.value.trim();
+        renderNewStockList();
+      });
+
+      function loadNewStock() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        fetch(`https://attendence-backend-c50y.onrender.com/api/stock/new-stock?shop_id=${data.shop_id}&location=${data.location}`)
+          .then(res => res.json())
+          .then(result => {
+            allNewStock = result.data || [];
+            newStockLoaded = true;
+            renderNewStockList();
+          })
+          .catch(() => {
+            document.getElementById('stockList').innerHTML = '<p class="empty-note">Failed to load stock.</p>';
+          });
+      }
+
+      function doLogout() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+
+        const finish = () => {
+          localStorage.removeItem('loginData');
+          window.location.href = 'index.html';
+        };
+
+        if (data.emp_id) {
+          fetch('https://attendence-backend-c50y.onrender.com/api/stock/logout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emp_id: data.emp_id })
+          })
+            .then(finish)
+            .catch(finish);
+        } else {
+          finish();
+        }
+      }
+            const scrollBtn = document.createElement('button');
+      scrollBtn.innerHTML = '↑';
+      scrollBtn.style.cssText = 'display:none; position:fixed; bottom:30px; right:25px; z-index:999; width:45px; height:45px; border-radius:50%; border:none; background:#16a34a; color:white; font-size:20px; cursor:pointer;';
+      document.body.appendChild(scrollBtn);
+      window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
+      scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+      // ================= Send Invoices tile: turn status polling =================
+      (function queueStatusPoll() {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
+        if (!data.emp_id || !data.shop_id) return;
+
+        const tile = document.getElementById('sendInvoicesTile');
+        const sub = document.getElementById('sendInvoicesSub');
+        const toastEl = document.getElementById('queueToast');
+        const badge = document.getElementById('invoiceTimerBadge');
+        let wasMyTurn = false;
+let turnEndsAt = null;
+let isUnlimitedTurn = false;
+let isMyTurn = false;
+let myWaitSeconds = null;
+let myPending = 0;
+        function showQueueToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+          setTimeout(() => toastEl.classList.remove('show'), 3000);
+        }
+
+        function formatSeconds(totalSec) {
+  if (totalSec <= 0) return '0:00';
+  const mm = Math.floor(totalSec / 60);
+  const ss = totalSec % 60;
+  return mm + ':' + String(ss).padStart(2, '0');
+}
+
+function formatTurnRemaining() {
+  if (isMyTurn) {
+    if (isUnlimitedTurn) return 'Unlimited';
+    if (!turnEndsAt) return '-';
+    const msLeft = turnEndsAt.getTime() - Date.now();
+    return formatSeconds(Math.floor(msLeft / 1000));
+  }
+  if (myPending > 0 && myWaitSeconds !== null) {
+    myWaitSeconds = Math.max(0, myWaitSeconds - 1);
+    return 'Wait ' + formatSeconds(myWaitSeconds);
+  }
+  return '-';
+}
+
+function paintTimerBadge() {
+  if (!isMyTurn && !isUnlimitedTurn && myPending <= 0) {
+    badge.style.display = 'none';
+    return;
+  }
+  badge.style.display = 'inline-block';
+  badge.textContent = formatTurnRemaining();
+}
+        function poll() {
+          fetch(`https://attendence-backend-c50y.onrender.com/api/queue/status/${data.shop_id}`)
+            .then(res => res.json())
+            .then(status => {
+              isMyTurn = String(status.current_employee_id) === String(data.emp_id);
+isUnlimitedTurn = !!status.is_unlimited;
+turnEndsAt = status.turn_ends_at ? new Date(status.turn_ends_at) : null;
+
+const mine = (status.queue || []).find(q => String(q.emp_id) === String(data.emp_id));
+myPending = mine ? mine.pending : 0;
+myWaitSeconds = mine && mine.wait_seconds != null ? mine.wait_seconds : null;
+
+if (isMyTurn) {
+  tile.classList.add('pulsing');
+  const pending = myPending;
+  sub.textContent = pending + ' to send';
+                if (!wasMyTurn) {
+                  showQueueToast(`Your turn — ${pending} invoices to send`);
+                }
+              } else {
+                tile.classList.remove('pulsing');
+                sub.textContent = 'Not your turn';
+                if (wasMyTurn) {
+                  showQueueToast('Turn over');
+                }
+              }
+              wasMyTurn = isMyTurn;
+              paintTimerBadge();
+            })
+            .catch(() => {});
+        }
+
+        poll();
+        setInterval(poll, 5000);
+        setInterval(paintTimerBadge, 1000);
+            })();
+    </script>
+    <script src="session-guard.js"></script>
+  </body>
+
+</html>
