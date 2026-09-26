@@ -533,7 +533,7 @@ const yyyy = today.getUTCFullYear();
 const mm = String(today.getUTCMonth() + 1).padStart(2, '0');
 const dd = String(today.getUTCDate()).padStart(2, '0');
 const todayStr = `${yyyy}-${mm}-${dd}`;
-        const url = `https://attendence-backend-c50y.onrender.com/api/sales?shop_id=${data.shop_id}&location=${data.location}&from=${todayStr}&to=${todayStr}`;
+        const url = `https://attendence-backend-c50y.onrender.com/api/sales?shop_id=${data.shop_id}&location=${data.location}&emp_id=${data.emp_id}&from=${todayStr}&to=${todayStr}`;
 
         fetch(url)
           .then(res => res.json())
