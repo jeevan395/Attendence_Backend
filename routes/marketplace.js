@@ -18,7 +18,7 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 // Main search - GET /api/marketplace/search
 router.get("/search", async (req, res) => {
   try {
-    const { product, lat, lng, minPrice, maxPrice, maxDistance, sort, shopId } = req.query;
+    const { product, lat, lng, minPrice, maxPrice, maxDistance, sort, shopId, shopType } = req.query;
         let query = `
             SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
              sls.Product_Image, sls.shop_id, sls.barcode, sls.category,
@@ -48,9 +48,14 @@ router.get("/search", async (req, res) => {
       query += " AND (sls.selling_price * (1 - sls.discount_percent / 100)) <= ?";
       params.push(Number(maxPrice));
     }
-    if (shopId) {
+        if (shopId) {
       query += " AND sls.shop_id = ?";
       params.push(shopId);
+    }
+    if (shopType === 'nursery') {
+      query += " AND sls.shop_id LIKE 'NUR%'";
+    } else if (shopType === 'products') {
+      query += " AND sls.shop_id NOT LIKE 'NUR%'";
     }
         const [rows] = await pool.query(query, params);
 
