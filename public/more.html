@@ -19,6 +19,7 @@ input:checked + .slider::before{transform:translateX(18px);}
     <span class="slider"></span>
   </label>
 </div>
+<p id="statusMsg" style="text-align:center;margin-top:10px;font-size:13px;color:#16a34a;"></p>
 <script>
 const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
 let loginData = JSON.parse(localStorage.getItem('loginData') || '{}');
@@ -28,6 +29,7 @@ fetch(`${API_BASE}/queue/invoice-toggle/${loginData.shop_id}`)
   .then(r => r.json()).then(d => toggle.checked = d.enabled);
 
 toggle.addEventListener('change', () => {
+  document.getElementById('statusMsg').textContent = toggle.checked ? 'Turned ON ✅' : 'Turned OFF ✅';
   fetch(`${API_BASE}/queue/invoice-toggle`, {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ shop_id: loginData.shop_id, enabled: toggle.checked })
