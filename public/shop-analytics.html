@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Analytics — LocalMart</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap');
+  :root{
+    --bg:#F4F5F7; --card:#FFFFFF; --ink:#1A1D24; --ink-soft:#667085; --ink-faint:#98A2B3;
+    --border:#E4E7EC; --green:#1F9D6E; --blue:#2F6FED; --orange:#D9642F; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px;}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap;}
+  header h1{font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;margin:0;}
+  header p{margin:2px 0 0;font-size:12.5px;color:var(--ink-soft);}
+  .back-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink);}
+  .refresh-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink);}
+
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;}
+  .search-input{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-family:inherit;font-size:13.5px;background:var(--card);}
+  .dur-group{display:flex;gap:6px;}
+  .dur-btn{border:1px solid var(--border);background:var(--card);padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink-soft);}
+  .dur-btn.active{border:2px solid var(--blue);color:var(--blue);}
+  .custom-range{display:none;gap:8px;align-items:center;margin-top:-4px;}
+  .custom-range.open{display:flex;}
+  .custom-range input[type=date]{padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:13px;}
+  .custom-range button{border:1px solid var(--border);background:var(--card);padding:8px 14px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+
+  .metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:22px;}
+  @media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr);}}
+  .metric-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+  .metric-card .label{font-size:12px;color:var(--ink-soft);margin:0 0 6px;}
+  .metric-card .value{font-size:22px;font-weight:700;font-family:'Manrope',sans-serif;margin:0;}
+
+  .section-title{font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;margin:0 0 10px;}
+  .chart-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:24px;position:relative;height:200px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  thead th{text-align:left;font-size:11.5px;color:var(--ink-soft);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border);background:#FAFBFC;}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--border);}
+  tbody tr:last-child td{border-bottom:none;}
+  td.num, th.num{text-align:right;}
+
+  .empty{text-align:center;padding:36px 16px;color:var(--ink-soft);font-size:13.5px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Shop analytics</h1>
+      <p id="shopLabel">Loading shop...</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="back-btn" id="backBtn">← Back</button>
+      <button class="refresh-btn" id="refreshBtn">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <input type="text" class="search-input" id="searchInput" placeholder="Search product...">
+    <div class="dur-group">
+      <button class="dur-btn active" data-range="7">7 days</button>
+      <button class="dur-btn" data-range="30">30 days</button>
+      <button class="dur-btn" data-range="custom">Custom</button>
+    </div>
+  </div>
+  <div class="custom-range" id="customRange">
+    <input type="date" id="fromDate">
+    <span style="font-size:13px;color:var(--ink-soft);">to</span>
+    <input type="date" id="toDate">
+    <button id="applyCustom">Apply</button>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <p class="label">Total views</p>
+      <p class="value" id="mViews">0</p>
+    </div>
+    <div class="metric-card">
+      <p class="label">Calls</p>
+      <p class="value" id="mCalls">0</p>
+    </div>
+    <div class="metric-card">
+      <p class="label">WhatsApp</p>
+      <p class="value" id="mWhatsapp">0</p>
+    </div>
+    <div class="metric-card">
+      <p class="label">Avg rating</p>
+      <p class="value" id="mRating">0.0</p>
+    </div>
+    <div class="metric-card">
+      <p class="label">Total reviews</p>
+      <p class="value" id="mReviews">0</p>
+    </div>
+  </div>
+
+  <div class="section-title">Views over time</div>
+  <div class="chart-box">
+    <canvas id="trendChart"></canvas>
+  </div>
+
+  <div class="section-title">Per-product performance</div>
+  <div id="tableWrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th class="num">Views</th>
+          <th class="num">Calls</th>
+          <th class="num">WhatsApp</th>
+        </tr>
+      </thead>
+      <tbody id="prodBody"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+  const API_BASE = "https://attendence-backend-c50y.onrender.com";
+  const $ = id => document.getElementById(id);
+
+  const loginData = JSON.parse(localStorage.getItem('loginData') || '{}');
+  const shopId = loginData.shop_id;
+  const shopName = loginData.shop_name || shopId || 'your shop';
+
+  if (!shopId) {
+    document.body.innerHTML = '<div class="wrap"><div class="empty">Not logged in. Please log in again.</div></div>';
+  } else {
+    $('shopLabel').textContent = shopId + ' · ' + shopName;
+  }
+
+  let currentRange = '7';
+  let customFrom = '';
+  let customTo = '';
+  let allProducts = [];
+  let trendChart = null;
+
+  function fmtDate(d){
+    return d.toISOString().slice(0,10);
+  }
+
+  function getDateRange(){
+    if (currentRange === 'custom') {
+      return { from: customFrom, to: customTo };
+    }
+    const days = Number(currentRange);
+    const to = new Date();
+    const from = new Date();
+    from.setDate(from.getDate() - (days - 1));
+    return { from: fmtDate(from), to: fmtDate(to) };
+  }
+
+  async function loadAnalytics(){
+    if (!shopId) return;
+    const { from, to } = getDateRange();
+    if (currentRange === 'custom' && (!from || !to)) return;
+
+    let url = `${API_BASE}/api/marketplace/analytics?shopId=${encodeURIComponent(shopId)}`;
+    if (from && to) url += `&from=${from}&to=${to}`;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed');
+
+      $('mViews').textContent = data.totals.views;
+      $('mCalls').textContent = data.totals.calls;
+      $('mWhatsapp').textContent = data.totals.whatsapp;
+      $('mRating').textContent = data.avgRating;
+      $('mReviews').textContent = data.totalReviews;
+
+      allProducts = data.perProduct || [];
+      renderTable(allProducts);
+      renderChart(data.trend || []);
+    } catch (e) {
+      $('tableWrap').innerHTML = '<div class="empty">Could not load analytics. Tap Refresh to try again.</div>';
+    }
+  }
+
+  function renderTable(rows){
+    const q = $('searchInput').value.trim().toLowerCase();
+    const filtered = q ? rows.filter(r => (r.product_name || '').toLowerCase().includes(q)) : rows;
+    if (filtered.length === 0) {
+      $('prodBody').innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);padding:20px;">No products match.</td></tr>';
+      return;
+    }
+    $('prodBody').innerHTML = filtered.map(r => `
+      <tr>
+        <td>${r.product_name || '—'}</td>
+        <td class="num">${r.views || 0}</td>
+        <td class="num">${r.calls || 0}</td>
+        <td class="num">${r.whatsapp || 0}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderChart(trend){
+    const labels = trend.map(t => t.day);
+    const values = trend.map(t => Number(t.views));
+    if (trendChart) trendChart.destroy();
+    const ctx = $('trendChart').getContext('2d');
+    trendChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          borderColor: '#1F9D6E',
+          backgroundColor: 'rgba(31,157,110,0.12)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(128,128,128,0.15)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  document.querySelectorAll('.dur-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentRange = btn.dataset.range;
+      $('customRange').classList.toggle('open', currentRange === 'custom');
+      if (currentRange !== 'custom') loadAnalytics();
+    });
+  });
+
+  $('applyCustom').addEventListener('click', () => {
+    customFrom = $('fromDate').value;
+    customTo = $('toDate').value;
+    if (!customFrom || !customTo) return;
+    loadAnalytics();
+  });
+
+  $('searchInput').addEventListener('input', () => renderTable(allProducts));
+  $('refreshBtn').addEventListener('click', loadAnalytics);
+  $('backBtn').addEventListener('click', () => {
+    const isNursery = (shopId || '').toUpperCase().startsWith('NUR');
+    window.location.href = isNursery ? 'nursery-owner-home.html' : 'owner-home.html';
+  });
+
+  loadAnalytics();
+</script>
+</body>
+</html>
