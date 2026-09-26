@@ -259,18 +259,27 @@ router.get("/analytics", async (req, res) => {
       [shopId]
     );
 
-    const [perProduct] = await pool.query(
-      `SELECT barcode, product_name,
-         SUM(event_type = 'view') AS views,
-         SUM(event_type = 'call') AS calls,
-         SUM(event_type = 'whatsapp') AS whatsapp
-       FROM marketplace_events
-       WHERE shop_id = ?${dateClause}
-       GROUP BY barcode, product_name
-       ORDER BY views DESC`,
-      params
-    );
+        const perProductParams = [shopId, shopId];
+    if (from && to) perProductParams.push(from, to);
 
+    const [perProduct] = await pool.query(
+      `SELECT me.barcode, me.product_name,
+         SUM(me.event_type = 'view') AS views,
+         SUM(me.event_type = 'call') AS calls,
+         SUM(me.event_type = 'whatsapp') AS whatsapp,
+         pr.rating, pr.rating_count
+       FROM marketplace_events me
+       LEFT JOIN (
+         SELECT barcode, MAX(rating) AS rating, MAX(rating_count) AS rating_count
+         FROM stock_live_status
+         WHERE shop_id = ?
+         GROUP BY barcode
+       ) pr ON me.barcode = pr.barcode
+       WHERE me.shop_id = ?${dateClause}
+       GROUP BY me.barcode, me.product_name, pr.rating, pr.rating_count
+       ORDER BY views DESC`,
+      perProductParams
+    );
     const [trend] = await pool.query(
       `SELECT DATE(created_at) AS day, SUM(event_type = 'view') AS views
        FROM marketplace_events
