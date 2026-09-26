@@ -14,7 +14,7 @@ async function getShopLocations(conn, shopId) {
 
 router.get('/products', async (req, res) => {
   try {
-        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
     const [rows] = await pool.query(
       'SELECT DISTINCT product_name FROM sales WHERE shop_id = ? ORDER BY product_name',
@@ -30,7 +30,7 @@ router.get('/products', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const { emp_id, product, from, to, location } = req.query;
-       if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
     let query = `
       SELECT s.product_name, s.quantity, s.total_amount, s.payment_mode, s.batch_no,
@@ -54,13 +54,13 @@ router.get('/', async (req, res) => {
       params.push(location);
     }
     if (from) {
-  query += ' AND s.created_at >= ?';
-  params.push(`${from} 00:00:00`);
-}
-if (to) {
-  query += ' AND s.created_at <= ?';
-  params.push(`${to} 23:59:59`);
-}
+      query += ' AND s.created_at >= ?';
+      params.push(`${from} 00:00:00`);
+    }
+    if (to) {
+      query += ' AND s.created_at <= ?';
+      params.push(`${to} 23:59:59`);
+    }
     query += ' ORDER BY s.created_at DESC';
     const [rows] = await pool.query(query, params);
     const formatted = rows.map(r => ({
@@ -83,26 +83,25 @@ if (to) {
 
 // ============================================================
 // GET /api/sales/product/:barcode
-// FIX (Full Sharing bug): previously always checked/returned
-// j1_available or j2_available even for Full Sharing batches,
-// which are two independent (wrong) pools. Now: for a batch
-// whose split_mode is 'Full Sharing', the single shared
-// available_qty column is used instead, for both J1 and J2.
-// Split/Manual batches are unaffected (still use j1/j2_available).
+// Supports location = a real location code, OR 'ALL' (nursery
+// owner combined view): for 'ALL', sls.available_qty already
+// holds the total across every location (it's decremented on
+// every sale regardless of split mode), so no per-location join
+// filter is needed — we just read available_qty directly.
 // ============================================================
 router.get('/product/:barcode', async (req, res) => {
   try {
-    const { barcode } = req.params;    
+    const { barcode } = req.params;
     if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
     const location = (req.query.location || '').trim().toUpperCase();
 
-        const shopLocations = await getShopLocations(pool, shopId);
-    if (!shopLocations.includes(location)) {
+    const shopLocations = await getShopLocations(pool, shopId);
+    const isAll = location === 'ALL';
+    if (!isAll && !shopLocations.includes(location)) {
       return res.status(400).json({ error: 'Valid location for this shop is required' });
     }
 
-    // Available qty per batch for THIS location (from stock_location_split)
     const [rows] = await pool.query(
       `SELECT sls.barcode, sls.batch_info, sls.product_name, sls.kgs_ltr, sls.selling_price,
               sls.purchasing_price, sls.expire_date, sls.split_mode, sls.available_qty,
@@ -113,17 +112,15 @@ router.get('/product/:barcode', async (req, res) => {
         AND sp.shop_id = sls.shop_id AND sp.location_code = ?
        WHERE sls.barcode = ? AND sls.shop_id = ? AND sls.batch_status = 'ACTIVE'
        ORDER BY sls.expire_date ASC`,
-      [location, barcode, shopId]
+      [isAll ? null : location, barcode, shopId]
     );
 
-    // Compute the correct "available" per batch depending on its split_mode,
-    // then drop batches that have nothing left.
     const usable = rows
       .map(r => ({
         ...r,
-        available: r.split_mode === 'Full Sharing'
+        available: (isAll || r.split_mode === 'Full Sharing')
           ? Number(r.available_qty)
-                    : (Number(r.loc_available) || 0)
+          : (Number(r.loc_available) || 0)
       }))
       .filter(r => r.available > 0);
 
@@ -138,7 +135,7 @@ router.get('/product/:barcode', async (req, res) => {
         barcode: usable[0].barcode,
         product_name: usable[0].product_name,
         kgs_ltr: usable[0].kgs_ltr,
-                selling_price: Number(usable[0].selling_price),
+        selling_price: Number(usable[0].selling_price),
         discount_percent: Number(usable[0].discount_percent) || 0,
         total_available: totalAvailable,
         batches: usable.map(r => ({
@@ -173,14 +170,14 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
     }
 
     try {
-            await sendInvoiceEmail(custRows[0].gmail, {
+      await sendInvoiceEmail(custRows[0].gmail, {
         invoiceNo,
         customerName: custRows[0].customer_name,
         customerPhone: customerMobile,
         paymentMode,
         items: savedRows,
         grandTotal,
-                paidAmount,
+        paidAmount,
         due,
         oldDue,
         appliedOldDue
@@ -204,39 +201,21 @@ async function sendInvoiceEmailInBackground(shopId, invoiceNo, customerMobile, s
 
 // ============================================================
 // POST /api/sales/checkout
-// FIX (Full Sharing bug):
-//  - OLD: always selected/checked/deducted j1_available or
-//    j2_available depending on which location was selling.
-//    For Full Sharing batches this meant J1 and J2 each had
-//    their OWN 10 units to sell from, instead of one shared
-//    pool of 10 -> combined sales could exceed real stock
-//    (e.g. 10 total but 11 sold -> available_qty went to -1).
-//  - NEW: for a batch whose split_mode = 'Full Sharing', the
-//    single shared available_qty column is what gets checked
-//    (must be > 0) and deducted, regardless of whether the
-//    sale is happening at J1 or J2. Because this happens
-//    inside the same row-locked (FOR UPDATE) transaction,
-//    two locations selling the last shared unit at the same
-//    time can no longer both succeed.
-//  - Split/Manual batches are unaffected: they still use their
-//    own j1_available / j2_available column as before.
 //
-// DUE/CREDIT FEATURE (updated):
-//  - Body may include: paid_amount (number or null/undefined =
-//    "fully paid"), apply_old_due (boolean — kept for
-//    backward-compatibility with the frontend, but no longer
-//    controls whether old due is included below).
-//  - effective_total = grand_total + old_due
-//    (old due/credit from customers.due_amount is now ALWAYS
-//    folded into the bill automatically, so it can never be
-//    silently lost even if the cashier forgets to click
-//    "Add Due" on the frontend.)
-//  - new_due = effective_total - paid_amount (finalPaid)
-//  - paid_amount + due are stamped onto every sales row of this
-//    invoice, and customers.due_amount is updated to new_due.
+// Supports location = a real location code, OR 'ALL' (nursery
+// owner combined selling): for 'ALL', a batch's takeQty is
+// spread across whichever locations actually have stock for
+// that batch (largest available first), each recorded as its
+// own sales row (split_side = that location) and deducted from
+// stock_location_split / j1_available / j2_available correctly.
+// Full Sharing batches are unaffected either way — they always
+// deduct the single shared available_qty column.
+//
+// DUE/CREDIT: old due/credit from customers.due_amount is
+// always folded into the effective total automatically.
 // ============================================================
 router.post('/checkout', async (req, res) => {
-    const conn = await pool.getConnection();
+  const conn = await pool.getConnection();
   try {
     if (!req.body.shop_id) {
       conn.release();
@@ -246,8 +225,9 @@ router.post('/checkout', async (req, res) => {
     const location = (req.body.location || '').trim().toUpperCase();
     const { sold_by, payment_mode, customer_mobile, items, paid_amount, apply_old_due, client_ref } = req.body;
 
-        const shopLocations = await getShopLocations(conn, shopId);
-    if (!shopLocations.includes(location)) {
+    const shopLocations = await getShopLocations(conn, shopId);
+    const isAllLocation = location === 'ALL';
+    if (!isAllLocation && !shopLocations.includes(location)) {
       conn.release();
       return res.status(400).json({ error: 'Valid location for this shop is required' });
     }
@@ -299,14 +279,13 @@ router.post('/checkout', async (req, res) => {
         });
       }
     }
-        // Old backup column (only exists for J1 / J2). Other locations use the new table only.
-    const oldCol = location === 'J1' ? 'j1_available' : (location === 'J2' ? 'j2_available' : null);
+
     const invoiceNo = 'INV' + Date.now();
     const savedRows = [];
 
     await conn.beginTransaction();
 
-        for (const item of items) {
+    for (const item of items) {
       const { barcode, quantity, discount, discount_percent } = item;
       let remainingQty = Number(quantity);
       const itemDiscount = Number(discount) || 0;
@@ -327,22 +306,39 @@ router.post('/checkout', async (req, res) => {
         [barcode, shopId]
       );
 
-            // This location's own stock per batch (from stock_location_split), row-locked too
-      const [locRows] = await conn.query(
-        `SELECT batch_no, available_qty FROM stock_location_split
-         WHERE barcode = ? AND shop_id = ? AND location_code = ?
-         FOR UPDATE`,
-        [barcode, shopId, location]
-      );
+      // For ALL: lock every location's row for this barcode (no location_code
+      // filter), grouped per batch, so we can deduct across multiple locations.
+      const [locRows] = isAllLocation
+        ? await conn.query(
+            `SELECT batch_no, location_code, available_qty FROM stock_location_split
+             WHERE barcode = ? AND shop_id = ? FOR UPDATE`,
+            [barcode, shopId]
+          )
+        : await conn.query(
+            `SELECT batch_no, available_qty FROM stock_location_split
+             WHERE barcode = ? AND shop_id = ? AND location_code = ? FOR UPDATE`,
+            [barcode, shopId, location]
+          );
+
       const locAvail = {};
-      locRows.forEach(r => { locAvail[r.batch_no] = Number(r.available_qty) || 0; });
+      const locSplitsByBatch = {};
+      locRows.forEach(r => {
+        if (isAllLocation) {
+          if (!locSplitsByBatch[r.batch_no]) locSplitsByBatch[r.batch_no] = [];
+          locSplitsByBatch[r.batch_no].push({ location_code: r.location_code, available_qty: Number(r.available_qty) || 0 });
+        } else {
+          locAvail[r.batch_no] = Number(r.available_qty) || 0;
+        }
+      });
 
       const batches = rawBatches
         .map(b => ({
           ...b,
           available: b.split_mode === 'Full Sharing'
             ? Number(b.available_qty)
-            : (locAvail[b.batch_info] || 0)
+            : (isAllLocation
+                ? (locSplitsByBatch[b.batch_info] || []).reduce((s, x) => s + x.available_qty, 0)
+                : (locAvail[b.batch_info] || 0))
         }))
         .filter(b => b.available > 0);
 
@@ -366,60 +362,92 @@ router.post('/checkout', async (req, res) => {
         discountLeft -= sliceDiscount;
         qtyLeftForDiscount -= takeQty;
 
-        const totalAmount = (sellingPrice * takeQty) - sliceDiscount;
-        const profit = ((sellingPrice - purchasePrice) * takeQty) - sliceDiscount;
+        // Sub-chunks: which location(s) this batch's takeQty is deducted from.
+        // Single-location sale / Full Sharing: one chunk. ALL: split across
+        // whichever locations have stock for this batch (largest first).
+        let subChunks;
+        if (batch.split_mode === 'Full Sharing' || !isAllLocation) {
+          subChunks = [{ location_code: location, qty: takeQty }];
+        } else {
+          subChunks = [];
+          let left = takeQty;
+          const locsForBatch = (locSplitsByBatch[batch.batch_info] || [])
+            .slice().sort((a, b) => b.available_qty - a.available_qty);
+          for (const lc of locsForBatch) {
+            if (left <= 0) break;
+            const use = Math.min(left, lc.available_qty);
+            if (use <= 0) continue;
+            subChunks.push({ location_code: lc.location_code, qty: use });
+            lc.available_qty -= use;
+            left -= use;
+          }
+        }
 
-                await conn.query(
-          `INSERT INTO sales
-            (invoice_no, sale_date, barcode, batch_no, split_side, product_name, quantity, units,
-             selling_price, purchase_price, discount, discount_percent, total_amount, profit, payment_mode,
-             sold_by, created_at, status, shop_id, customer_mobile)
-           VALUES (?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), 'Completed', ?, ?)`,
-          [invoiceNo, barcode, batch.batch_info, location, batch.product_name, takeQty,
-           batch.kgs_ltr || '', sellingPrice, purchasePrice, sliceDiscount, itemDiscountPct, totalAmount, profit,
-           payment_mode || null, sold_by, shopId, customer_mobile || null]
-        );
+        let discLeftForBatch = sliceDiscount;
+        let qtyLeftForBatchDiscount = takeQty;
 
-        if (batch.split_mode === 'Full Sharing') {
-          // Shared pool: only the single shared column is deducted.
+        for (const chunk of subChunks) {
+          const chunkQty = chunk.qty;
+          if (chunkQty <= 0) continue;
+          const chunkDiscount = qtyLeftForBatchDiscount > 0
+            ? Math.round((discLeftForBatch * (chunkQty / qtyLeftForBatchDiscount)) * 100) / 100
+            : 0;
+          discLeftForBatch -= chunkDiscount;
+          qtyLeftForBatchDiscount -= chunkQty;
+
+          const chunkAmount = (sellingPrice * chunkQty) - chunkDiscount;
+          const chunkProfit = ((sellingPrice - purchasePrice) * chunkQty) - chunkDiscount;
+
           await conn.query(
-            `UPDATE stock_live_status
-             SET available_qty = available_qty - ?
-             WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-            [takeQty, barcode, batch.batch_info, shopId]
+            `INSERT INTO sales
+              (invoice_no, sale_date, barcode, batch_no, split_side, product_name, quantity, units,
+               selling_price, purchase_price, discount, discount_percent, total_amount, profit, payment_mode,
+               sold_by, created_at, status, shop_id, customer_mobile)
+             VALUES (?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), 'Completed', ?, ?)`,
+            [invoiceNo, barcode, batch.batch_info, chunk.location_code, batch.product_name, chunkQty,
+             batch.kgs_ltr || '', sellingPrice, purchasePrice, chunkDiscount, itemDiscountPct, chunkAmount, chunkProfit,
+             payment_mode || null, sold_by, shopId, customer_mobile || null]
           );
-                } else {
-          // Split/Manual: deduct the overall total (+ old backup column for J1/J2)
-          if (oldCol) {
-            await conn.query(
-              `UPDATE stock_live_status
-               SET ${oldCol} = ${oldCol} - ?,
-                   available_qty = available_qty - ?
-               WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-              [takeQty, takeQty, barcode, batch.batch_info, shopId]
-            );
-          } else {
+
+          if (batch.split_mode === 'Full Sharing') {
             await conn.query(
               `UPDATE stock_live_status
                SET available_qty = available_qty - ?
                WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
-              [takeQty, barcode, batch.batch_info, shopId]
+              [chunkQty, barcode, batch.batch_info, shopId]
+            );
+          } else {
+            const chunkOldCol = chunk.location_code === 'J1' ? 'j1_available' : (chunk.location_code === 'J2' ? 'j2_available' : null);
+            if (chunkOldCol) {
+              await conn.query(
+                `UPDATE stock_live_status
+                 SET ${chunkOldCol} = ${chunkOldCol} - ?,
+                     available_qty = available_qty - ?
+                 WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+                [chunkQty, chunkQty, barcode, batch.batch_info, shopId]
+              );
+            } else {
+              await conn.query(
+                `UPDATE stock_live_status
+                 SET available_qty = available_qty - ?
+                 WHERE barcode = ? AND batch_info = ? AND shop_id = ?`,
+                [chunkQty, barcode, batch.batch_info, shopId]
+              );
+            }
+            await conn.query(
+              `UPDATE stock_location_split
+               SET available_qty = available_qty - ?
+               WHERE barcode = ? AND batch_no = ? AND shop_id = ? AND location_code = ?`,
+              [chunkQty, barcode, batch.batch_info, shopId, chunk.location_code]
             );
           }
-          // Deduct this location's row in the new table
-          await conn.query(
-            `UPDATE stock_location_split
-             SET available_qty = available_qty - ?
-             WHERE barcode = ? AND batch_no = ? AND shop_id = ? AND location_code = ?`,
-            [takeQty, barcode, batch.batch_info, shopId, location]
-          );
-        }
 
-        savedRows.push({
-  barcode, batch_info: batch.batch_info, product_name: batch.product_name,
-  quantity: takeQty, selling_price: sellingPrice, discount: sliceDiscount,
-  total_amount: totalAmount, product_image: batch.Product_Image || null
-});
+          savedRows.push({
+            barcode, batch_info: batch.batch_info, product_name: batch.product_name,
+            quantity: chunkQty, selling_price: sellingPrice, discount: chunkDiscount,
+            total_amount: chunkAmount, product_image: batch.Product_Image || null
+          });
+        }
 
         remainingQty -= takeQty;
       }
@@ -441,20 +469,14 @@ router.post('/checkout', async (req, res) => {
       }
     }
 
-    // Old due/credit is now ALWAYS folded into the effective total
-    // automatically (no longer gated behind apply_old_due), so it can
-    // never be silently overwritten/lost if the cashier forgets to
-    // click "Add Due" on the frontend.
     const effectiveTotal = grandTotal + oldDue;
     const finalPaid = (paid_amount === null || paid_amount === undefined || paid_amount === '')
       ? effectiveTotal
       : Number(paid_amount);
     const newDue = Math.round((effectiveTotal - finalPaid) * 100) / 100;
 
-    // Stamp paid_amount + due (invoice-level) onto every item row of this
-    // sale, same pattern already used for payment_mode.
     await conn.query(
-           `UPDATE sales SET paid_amount = ?, due = ?, client_ref = ? WHERE invoice_no = ? AND shop_id = ?`,
+      `UPDATE sales SET paid_amount = ?, due = ?, client_ref = ? WHERE invoice_no = ? AND shop_id = ?`,
       [finalPaid, newDue, clientRef, invoiceNo, shopId]
     );
 
@@ -495,7 +517,7 @@ router.post('/checkout', async (req, res) => {
 router.get('/email-status/:invoice_no', async (req, res) => {
   try {
     const { invoice_no } = req.params;
-        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
     const [rows] = await pool.query(
       `SELECT email_status FROM sales WHERE invoice_no = ? AND shop_id = ? LIMIT 1`,
@@ -508,21 +530,14 @@ router.get('/email-status/:invoice_no', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch email status' });
   }
 });
-// ============================================================
-// Add this route into your existing routes/sales.js
-// (paste it above the line: module.exports = router;)
-// ============================================================
 
 router.get('/analytics', async (req, res) => {
   try {
-        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
     const { from, to, emp_id } = req.query;
 
     // ---- Shared WHERE clause, reused by every query below ----
-    // Every query in this route starts from this SAME filter, so shop_id
-    // (and date/staff filters, if given) apply identically everywhere —
-    // no query can accidentally skip the shop scoping.
     let where = ' WHERE shop_id = ? ';
     const baseParams = [shopId];
 
@@ -647,4 +662,5 @@ router.get('/analytics', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch sales analytics' });
   }
 });
+
 module.exports = router;
