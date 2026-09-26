@@ -529,5 +529,19 @@ router.post('/force-reset', async (req, res) => {
   await advanceTurn(shop_id);
   res.json({ success: true });
 });
+router.get('/invoice-toggle/:shop_id', async (req, res) => {
+  const { shop_id } = req.params;
+  const [rows] = await db.query(
+    `SELECT invoice_queue_enabled FROM shop_info WHERE shop_id = ?`, [shop_id]
+  );
+  res.json({ enabled: rows.length ? !!rows[0].invoice_queue_enabled : true });
+});
 
+router.post('/invoice-toggle', async (req, res) => {
+  const { shop_id, enabled } = req.body;
+  await db.query(
+    `UPDATE shop_info SET invoice_queue_enabled = ? WHERE shop_id = ?`, [enabled, shop_id]
+  );
+  res.json({ success: true });
+});
 module.exports = router;
