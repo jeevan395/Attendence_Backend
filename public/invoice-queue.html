@@ -332,29 +332,27 @@
 
       // ---------------- Shift timer (same source as employee-home.html) ----------------
       (function shiftTimerMini(){
-        fetch(`${API_BASE}/api/stock/today-shift?emp_id=${loginData.emp_id}`)
-          .then(res => res.json())
-          .then(info => {
-            if (!info.first_login) return;
-            const firstLogin = new Date(info.first_login);
-            document.getElementById('shiftSinceMini').textContent = firstLogin.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+  fetch(`${API_BASE}/api/stock/today-shift?emp_id=${loginData.emp_id}`)
+    .then(res => res.json())
+    .then(info => {
+      if (!info.first_login) return;
+      const sinceTime = new Date(info.open_login_time || info.first_login);
+      document.getElementById('shiftSinceMini').textContent = sinceTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
-            const closedSeconds = info.closed_seconds || 0;
-            const openLoginTime = info.open_login_time ? new Date(info.open_login_time) : null;
-            function nowIST(){ return new Date(Date.now() + (5.5 * 60 * 60 * 1000)); }
+      const closedSeconds = info.closed_seconds || 0;
+      const openLoginTime = info.open_login_time ? new Date(info.open_login_time) : null;
 
-            function update(){
-              let totalSeconds = closedSeconds;
-              if (openLoginTime) totalSeconds += Math.max(0, Math.floor((nowIST() - openLoginTime) / 1000));
-              const totalMinutes = Math.floor(totalSeconds / 60);
-              document.getElementById('shiftDurationMini').textContent = Math.floor(totalMinutes / 60) + 'h ' + (totalMinutes % 60) + 'm';
-            }
-            update();
-            setInterval(update, 1000);
-          })
-          .catch(() => {});
-      })();
-
+      function update(){
+        let totalSeconds = closedSeconds;
+        if (openLoginTime) totalSeconds += Math.max(0, Math.floor((Date.now() - openLoginTime) / 1000));
+        const totalMinutes = Math.floor(totalSeconds / 60);
+        document.getElementById('shiftDurationMini').textContent = Math.floor(totalMinutes / 60) + 'h ' + (totalMinutes % 60) + 'm';
+      }
+      update();
+      setInterval(update, 1000);
+    })
+    .catch(() => {});
+})();
       const toastEl = document.getElementById('toast');
       function showToast(msg) {
         toastEl.textContent = msg;
