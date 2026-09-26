@@ -142,10 +142,16 @@ router.post("/", async (req, res) => {
   try {
         if (!req.body.shop_id) { conn.release(); return res.status(400).json({ error: "shop_id is required" }); }
     const shopId = req.body.shop_id.trim().toUpperCase();
-    const {
+        const {
       barcode, product_name, quantity, purchasing_price, selling_price,
-      batch_no, units, manufacturing_date, expire_date, split_mode, j1, j2
+      batch_no, units, manufacturing_date, split_mode, j1, j2
     } = req.body;
+    let { expire_date } = req.body;
+
+    const isNursery = shopId.startsWith('NUR');
+    if (isNursery && !expire_date) {
+      expire_date = '2099-12-31'; // nursery plants: no real expiry needed
+    }
 
     // ---- Required field validation ----
     const required = { barcode, product_name, quantity, purchasing_price, selling_price, batch_no, expire_date, split_mode };
