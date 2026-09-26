@@ -534,7 +534,7 @@
     const token = ++searchToken;
     const product = $('searchInput').value.trim();
     if (!silent) $('resultsLabel').textContent = "Searching...";
-    let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}`;
+    let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}&shopType=products`;
     if (product) url += `&product=${encodeURIComponent(product)}`;
     if (myLat && myLng) url += `&lat=${myLat}&lng=${myLng}`;
     if (maxDistance) url += `&maxDistance=${maxDistance}`;
