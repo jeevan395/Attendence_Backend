@@ -86,15 +86,42 @@ router.post('/upload-image', upload.single('image'), async (req, res) => {
   }
 });
 
+// POST /api/products/upload-video -> uploads a video file to Cloudinary, returns URL
+router.post('/upload-video', upload.single('video'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No video file provided' });
+    }
+    const shopId = (req.body.shop_id || '').trim().toUpperCase();
+    const barcode = (req.body.barcode || 'product_' + Date.now()).trim();
+
+    const uploadResult = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { folder: shopId, public_id: barcode + '_video', resource_type: 'video', overwrite: true, invalidate: true },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      );
+      stream.end(req.file.buffer);
+    });
+
+    res.json({ url: uploadResult.secure_url });
+  } catch (err) {
+    console.error('Error uploading video:', err);
+    res.status(500).json({ error: 'Video upload failed' });
+  }
+});
+
 // POST /api/products   -> add or update a product (same logic as VBA PushProductToTiDB)
 router.post('/', async (req, res) => {
   const conn = await pool.getConnection();
   try {
         if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.body.shop_id.trim().toUpperCase();
-        const {
+    const {
       barcode, product_name, units, full_name,
-      purchasing_price, selling_price, product_image, extra_images
+      purchasing_price, selling_price, product_image, extra_images, product_video
     } = req.body;
     const category = (req.body.category || '').trim() || null;
     const discountPercent = Math.min(100, Math.max(0, parseFloat(req.body.discount_percent) || 0));
@@ -113,10 +140,10 @@ router.post('/', async (req, res) => {
     const recordExists = existingRows.length > 0;
     const old = recordExists ? existingRows[0] : null;
 
-        await conn.query(
+                await conn.query(
       `INSERT INTO product_info
-        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, discount_percent, shop_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, discount_percent, shop_id, product_video)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
         product_name=VALUES(product_name),
         units=VALUES(units),
@@ -127,8 +154,9 @@ router.post('/', async (req, res) => {
         extra_images=VALUES(extra_images),
         category=VALUES(category),
         discount_percent=VALUES(discount_percent),
-        shop_id=VALUES(shop_id)`,
-      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), category, discountPercent, shopId]
+        shop_id=VALUES(shop_id),
+        product_video=VALUES(product_video)`,
+      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), category, discountPercent, shopId, product_video || '']
     );
     await conn.query(
       `UPDATE stock_live_status SET category = ?, discount_percent = ? WHERE barcode = ? AND shop_id = ?`,
