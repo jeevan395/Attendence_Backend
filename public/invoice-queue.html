@@ -514,7 +514,7 @@
         return num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
       }
 
-                 function buildWhatsappMessage(inv) {
+                       function buildWhatsappMessage(inv) {
         const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
         const shopName = loginData.shop_name || 'Devi Paper Plates';
 
@@ -526,7 +526,7 @@
           const amt = fmtNum(item.total_amount);
           let name = item.product_name || '';
           if (name.length > NAME_LIMIT) name = name.slice(0, NAME_LIMIT) + '...';
-          itemLines.push(`${idx + 1}      ${qty}     ₹${price}      ₹${amt}     ${name}`);
+          itemLines.push(`${idx + 1}    ${qty}*${price}   ₹${amt}    ${name}`);
         });
 
         const lines = [];
@@ -538,7 +538,7 @@
         lines.push(`Mobile    : ${inv.customer_mobile || '-'}`);
         lines.push('---------------------');
         lines.push('');
-        lines.push('*SNo   Qty   Price   Total   Name*');
+        lines.push('*S   Q*P   Amt   Name*');
         lines.push('');
         itemLines.forEach((line, i) => {
           lines.push(line);
