@@ -33,8 +33,8 @@ router.get("/search", async (req, res) => {
       WHERE sls.available_qty > 0
         AND sls.batch_status = 'ACTIVE'
         AND si.status = 'active'
-        AND si.marketplace_status = 'active'
-                AND sls.expire_date >= CURDATE()
+               AND si.marketplace_status = 'active'
+                AND (sls.shop_id LIKE 'NUR%' OR sls.expire_date >= CURDATE())
     `;
     const params = [];
     if (product) {
