@@ -299,6 +299,21 @@ router.get('/status/:shop_id', async (req, res) => {
   if (!req.auth || req.auth.shop_id !== shop_id.toUpperCase()) {
     return res.status(403).json({ error: 'Not allowed for this shop' });
   }
+    const [chk] = await db.query(`SELECT invoice_queue_enabled FROM shop_info WHERE shop_id = ?`, [shop_id]);
+  const queueEnabled = !chk.length || chk[0].invoice_queue_enabled !== 0;
+
+  if (!queueEnabled) {
+    return res.json({
+      enabled: false,
+      current_employee_id: null,
+      turn_ends_at: null,
+      is_unlimited: false,
+      emergency_pending_for: null,
+      emergency_expires_at: null,
+      emergency_active_for: null,
+      queue: [],
+    });
+  }
   const state = getShopState(shop_id);
   const enriched = await getEnrichedEmployees(shop_id);
 
@@ -338,6 +353,7 @@ router.get('/status/:shop_id', async (req, res) => {
   });
 
   res.json({
+    enabled: true,
     current_employee_id: state.currentEmployeeId,
     turn_ends_at: state.turnEndsAt,
     is_unlimited: !!state.isUnlimited,
