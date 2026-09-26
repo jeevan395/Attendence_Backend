@@ -15,9 +15,9 @@ cloudinary.config({
 // GET /api/products?shop_id=BSS001   -> list all products for this shop
 router.get('/', async (req, res) => {
   try {
-        if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
-        const [rows] = await pool.query(
+    const [rows] = await pool.query(
       `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
        FROM product_info
        WHERE shop_id = ?
@@ -34,13 +34,37 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/products/search?shop_id=BSS001&q=sahoo  -> search by name OR barcode, case-insensitive
+router.get('/search', async (req, res) => {
+  try {
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
+    const q = (req.query.q || '').trim();
+    if (!q) return res.json([]);
+    const like = `%${q}%`;
+    const [rows] = await pool.query(
+      `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
+       FROM product_info
+       WHERE shop_id = ? AND (LOWER(product_name) LIKE LOWER(?) OR LOWER(full_name) LIKE LOWER(?) OR LOWER(barcode) LIKE LOWER(?))
+       ORDER BY product_name ASC
+       LIMIT 20`,
+      [shopId, like, like, like]
+    );
+    rows.forEach(r => { r.extra_images = r.extra_images ? JSON.parse(r.extra_images) : []; });
+    res.json(rows);
+  } catch (err) {
+    console.error('Error searching products:', err);
+    res.status(500).json({ error: 'Failed to search products' });
+  }
+});
+
 // POST /api/products/upload-image   -> uploads an image file to Cloudinary, returns URL
 router.post('/upload-images', upload.array('images', 5), async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: 'No images provided' });
     }
-        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.body.shop_id.trim().toUpperCase();
     const barcode = (req.body.barcode || 'product_' + Date.now()).trim();
 
@@ -60,6 +84,7 @@ router.post('/upload-images', upload.array('images', 5), async (req, res) => {
     res.status(500).json({ error: 'Image upload failed' });
   }
 });
+
 router.post('/upload-image', upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
@@ -117,7 +142,7 @@ router.post('/upload-video', upload.single('video'), async (req, res) => {
 router.post('/', async (req, res) => {
   const conn = await pool.getConnection();
   try {
-        if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.body.shop_id.trim().toUpperCase();
     const {
       barcode, product_name, units, full_name,
@@ -140,7 +165,7 @@ router.post('/', async (req, res) => {
     const recordExists = existingRows.length > 0;
     const old = recordExists ? existingRows[0] : null;
 
-                await conn.query(
+    await conn.query(
       `INSERT INTO product_info
         (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, discount_percent, shop_id, product_video)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -166,7 +191,7 @@ router.post('/', async (req, res) => {
       `UPDATE stock_live_status SET product_name = ?, Product_Image = ? WHERE barcode = ? AND shop_id = ?`,
       [product_name, product_image ? JSON.stringify(product_image) : null, barcode, shopId]
     );
-        if (Number(selling_price) > 0) {
+    if (Number(selling_price) > 0) {
       await conn.query(
         `UPDATE stock_entries se
          JOIN stock_live_status sls
@@ -213,7 +238,7 @@ router.post('/', async (req, res) => {
 router.delete('/:barcode', async (req, res) => {
   const conn = await pool.getConnection();
   try {
-       if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
     const barcode = req.params.barcode;
 
@@ -252,22 +277,18 @@ router.delete('/:barcode', async (req, res) => {
   }
 });
 
-// ============================================================
-// ADD THIS ROUTE INTO YOUR EXISTING routes/products.js
-// Paste it BEFORE the line: module.exports = router;
-// ============================================================
-
-// GET /api/products/:barcode?shop_id=BSS001  -> look up ONE product by barcode
+// GET /api/products/:barcode?shop_id=BSS001  -> look up ONE product by barcode (case-insensitive)
 // Used by the Stock Entries page to auto-fill product details when a barcode is typed
 router.get('/:barcode', async (req, res) => {
-  try {    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
-    const shopId = req.query.shop_id.trim().toUpperCase(); 
+  try {
+    if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
+    const shopId = req.query.shop_id.trim().toUpperCase();
     const barcode = req.params.barcode.trim();
 
-        const [rows] = await pool.query(
+    const [rows] = await pool.query(
       `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
        FROM product_info
-       WHERE barcode = ? AND shop_id = ?`,
+       WHERE LOWER(barcode) = LOWER(?) AND shop_id = ?`,
       [barcode, shopId]
     );
 
@@ -283,6 +304,7 @@ router.get('/:barcode', async (req, res) => {
     res.status(500).json({ error: 'Failed to look up product' });
   }
 });
+
 // POST /api/products/clothing-batch -> creates one product_info row per size+color variant
 router.post('/clothing-batch', async (req, res) => {
   const conn = await pool.getConnection();
@@ -340,4 +362,5 @@ router.post('/clothing-batch', async (req, res) => {
     res.status(500).json({ error: err.message || 'Failed to save clothing product' });
   }
 });
+
 module.exports = router;
