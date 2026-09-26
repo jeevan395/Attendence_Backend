@@ -512,23 +512,14 @@
         const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
         const shopName = loginData.shop_name || 'Devi Paper Plates';
 
-        const NAME_WIDTH = 16;
-        function padRight(str, len) {
-          str = String(str);
-          return str.length >= len ? str.slice(0, len) : str + ' '.repeat(len - str.length);
-        }
-        const itemLines = [];
+                const itemLines = [];
         (inv.items || []).forEach((item, idx) => {
-          const sno = String(idx + 1).padStart(2, ' ');
-          const qp = `${item.quantity}*${item.selling_price}`;
+          const sno = idx + 1;
+          const name = item.product_name || '';
+          const qp = `${item.quantity} x ₹${item.selling_price}`;
           const amt = `₹${item.total_amount}`;
-          let name = item.product_name || '';
-          if (name.length <= NAME_WIDTH) {
-            itemLines.push(`${sno} ${padRight(name, NAME_WIDTH)} ${padRight(qp, 8)} ${amt}`);
-          } else {
-            itemLines.push(`${sno} ${padRight(name.slice(0, NAME_WIDTH), NAME_WIDTH)} ${padRight(qp, 8)} ${amt}`);
-            itemLines.push(`   ${name.slice(NAME_WIDTH)}`);
-          }
+          itemLines.push(`${sno}. ${name}`);
+          itemLines.push(`    ${qp} = ${amt}`);
         });
 
         const lines = [];
@@ -539,9 +530,7 @@
         lines.push(`Date       : ${date}`);
         lines.push(`Mobile    : ${inv.customer_mobile || '-'}`);
         lines.push('====');
-        lines.push('```');
         lines.push(...itemLines);
-        lines.push('```');
         lines.push('====');
         if (inv.discount && Number(inv.discount) > 0) {
           lines.push(`Total Discount : ₹${Number(inv.discount).toFixed(2)}`);
@@ -549,8 +538,8 @@
         lines.push(`*Grand Total : ₹${inv.total_amount}*`);
         lines.push('');
         lines.push('Invoice PDF has been shared to your Email.');
-lines.push('Thank you for shopping with us. 😊✨');
-lines.push('Visit Again!');
+        lines.push(`Thank you for shopping with us. \u{1F60A}\u2728`);
+        lines.push('Visit Again!');
         return lines.join('\n');
       }
 
