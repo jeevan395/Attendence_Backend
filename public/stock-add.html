@@ -144,7 +144,13 @@
   .barcode-row input{flex:1;}
   .scan-btn{width:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:16px;color:var(--ink-soft);flex-shrink:0;}
   .cam-icon-btn{width:42px;border:none;border-radius:8px;background:var(--ink);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
-
+  .search-results{border:1px solid var(--line);border-radius:8px;margin-top:6px;max-height:220px;overflow-y:auto;display:none;background:var(--surface);}
+.search-results.show{display:block;}
+.search-result-item{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px;}
+.search-result-item:last-child{border-bottom:none;}
+.search-result-item:hover{background:var(--bg);}
+.search-result-item b{display:block;font-size:13.5px;}
+.search-result-item span{font-size:11.5px;color:var(--ink-soft);font-family:var(--mono);}
   .lookup-card{border-radius:10px;padding:14px;margin-bottom:18px;display:none;}
   .lookup-card.found{background:var(--green-bg);border:1px solid #CDE7D5;display:flex;gap:12px;}
   .lookup-card.notfound{background:var(--amber-bg);border:1px solid #F0DCC0;display:block;}
@@ -287,15 +293,16 @@
 
       <div id="addModeSection">
         <div class="section-label">1. Find the product</div>
-        <div class="field">
-          <label>Barcode</label>
+                <div class="field">
+          <label>Barcode or Product Name</label>
           <div class="barcode-row">
-            <input id="barcodeInput" placeholder="Scan or type barcode, then press Enter" onkeyup="if(event.key==='Enter') lookupBarcode()">
+            <input id="barcodeInput" placeholder="Type barcode or name, then press Enter" oninput="onProductSearchInput()" onkeyup="if(event.key==='Enter') lookupBarcode()">
             <button class="cam-icon-btn" title="Scan with camera" onclick="openCamera('barcodeInput')">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
             </button>
             <button class="scan-btn" title="Look up" onclick="lookupBarcode()">🔍</button>
           </div>
+          <div class="search-results" id="searchResults"></div>
         </div>
 
         <div class="lookup-card found" id="foundCard">
@@ -806,10 +813,42 @@ if (IS_NURSERY) {
     document.getElementById('overlay').classList.remove('show');
   }
 
-  // ---------------- Barcode lookup (Product Info) ----------------
+    // ---------------- Barcode / Name lookup (Product Info) ----------------
+  let searchDebounce = null;
+
+  function onProductSearchInput(){
+    const q = document.getElementById('barcodeInput').value.trim();
+    clearTimeout(searchDebounce);
+    const box = document.getElementById('searchResults');
+    if(!q){ box.classList.remove('show'); box.innerHTML=''; return; }
+    searchDebounce = setTimeout(async () => {
+      try{
+        const res = await fetch(`${API_BASE}/products/search?shop_id=${SHOP_ID}&q=${encodeURIComponent(q)}`);
+        const list = await res.json();
+        if(!Array.isArray(list) || list.length === 0){ box.classList.remove('show'); box.innerHTML=''; return; }
+        box.innerHTML = list.map(p => `
+          <div class="search-result-item" onclick="selectSearchResult('${p.barcode}')">
+            <b>${p.product_name||''}</b>
+            <span>${p.barcode||''} ${p.units ? '· '+p.units : ''}</span>
+          </div>
+        `).join('');
+        box.classList.add('show');
+      }catch(err){ console.error('Product search failed', err); }
+    }, 300);
+  }
+
+  function selectSearchResult(barcode){
+    document.getElementById('barcodeInput').value = barcode;
+    document.getElementById('searchResults').classList.remove('show');
+    document.getElementById('searchResults').innerHTML = '';
+    lookupBarcode();
+  }
+
   function resetLookup(){
     document.getElementById('foundCard').style.display='none';
     document.getElementById('notfoundCard').style.display='none';
+    const box = document.getElementById('searchResults');
+    if(box){ box.classList.remove('show'); box.innerHTML=''; }
   }
 
   let lookedUpProduct = null;
@@ -828,6 +867,7 @@ if (IS_NURSERY) {
       const data = await res.json();
       if(data.found){
         lookedUpProduct = data.product;
+        document.getElementById('barcodeInput').value = data.product.barcode;
         document.getElementById('foundCard').style.display='flex';
         document.getElementById('foundThumb').style.backgroundImage = `url('${data.product.product_image||''}')`;
         document.getElementById('foundName').textContent = data.product.product_name + (data.product.units ? " (" + data.product.units + ")" : '');
@@ -840,7 +880,6 @@ if (IS_NURSERY) {
       console.error('Barcode lookup failed', err);
     }
   }
-
   async function saveNewProduct(){
     const code = document.getElementById('barcodeInput').value.trim();
     const name = document.getElementById('newName').value.trim();
