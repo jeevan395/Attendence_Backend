@@ -714,6 +714,7 @@ const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
         document.getElementById('statProductsSold').textContent = data.productsSoldToday;
         document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
         document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.totalStaff;
+document.querySelector('.stat-box.stat-orange').style.display = data.totalStaff === 0 ? 'none' : 'flex';
         document.getElementById('statExpiring').textContent = data.batchesExpiring;
 
         document.getElementById('plRevenue').textContent = '₹' + data.plRevenue.toLocaleString('en-IN');
