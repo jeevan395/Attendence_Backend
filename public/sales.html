@@ -301,7 +301,7 @@
 <div class="confirm-banner" id="confirmBanner"></div>
 
 <div class="header">
-  <button class="back-btn" onclick="location.href='employee-home.html'" aria-label="Back">
+  <button class="back-btn" onclick="location.href=(loginData.role==='Owner')?'nursery-owner-home.html':'employee-home.html'" aria-label="Back">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 18l-6-6 6-6"/></svg>
   </button>
   <div>
