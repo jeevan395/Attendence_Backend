@@ -230,7 +230,7 @@
 
   <div class="topbar">
     <div class="brand">
-      <div class="back-btn" onclick="window.location.href='owner-home.html'">←</div>
+      <div class="back-btn" onclick="window.location.href=(localStorage.getItem('loginData') && JSON.parse(localStorage.getItem('loginData')).shop_id||'').toUpperCase().startsWith('NUR') ? 'nursery-owner-home.html' : 'owner-home.html'">←</div>
       <div class="brand-mark" id="brandMark">--</div>
       <div>
         <div class="brand-name">Stock Entries</div>
