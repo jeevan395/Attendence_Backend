@@ -638,7 +638,7 @@ document.getElementById('statUnits').innerHTML = formatIndianNumber(unitsTotal) 
         <td class="mono">${Number(e.selling_price||0).toFixed(2)}</td>
         <td class="mono">${expiryText(e)}</td>
                         <td><span class="split-mode">${e.split_mode||''}</span><span class="split-count">${(e.splits||[]).length} locations</span></td>
-        <td><div class="avail-cell"><span><b>${Number(e.available_qty)||0}</b> ${e.split_mode==='Full Sharing'?'shared':'available'}</span><button class="view-btn" onclick="openLocModal(${e.sno})">View</button></div></td>
+        <td><div class="avail-cell"><span><b>${formatIndianNumber(e.available_qty)}</b>${Number(e.available_qty)>=1000?' ('+formatShort(e.available_qty)+')':''} ${e.split_mode==='Full Sharing'?'shared':'available'}</span><button class="view-btn" onclick="openLocModal(${e.sno})">View</button></div></td>
 
         <td>${pillHtml(st)}</td>
         <td><div class="row-actions">
@@ -664,7 +664,7 @@ document.getElementById('statUnits').innerHTML = formatIndianNumber(unitsTotal) 
           <div class="row-btns">${extraActionsHtml(e, st)}</div>
         </div>
                 <div class="row-right">
-          <p class="row-qty ${st.toLowerCase()}">${Number(e.available_qty)||0} / ${Number(e.quantity)||0}</p>
+          <p class="row-qty ${st.toLowerCase()}">${formatIndianNumber(e.available_qty)} / ${formatIndianNumber(e.quantity)}</p>
           <p class="row-status">${statusLabel}</p>
           <button class="row-del" onclick="event.stopPropagation(); deleteEntry(${e.sno})">🗑</button>
         </div>
