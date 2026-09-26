@@ -286,6 +286,17 @@
         </div>
       </div>
 
+            <div class="field full">
+        <label>Extra Images (up to 5)</label>
+        <div class="image-upload">
+          <div class="image-preview" id="extraImagesPreview" style="width:auto; gap:6px; display:flex;">
+            <span style="font-size:12px; color:#9ca3af;">No extra images</span>
+          </div>
+          <div class="image-upload-text" id="extraImagesText"><b>Click to upload</b> up to 5 images</div>
+          <input type="file" id="fExtraImages" accept="image/*" multiple>
+        </div>
+      </div>
+
       <div class="field full">
         <label>Plant Video (optional)</label>
         <div class="image-upload">
@@ -377,6 +388,7 @@ const STOCK_API = `${API_BASE}/stock`;
   let editingBarcode = null;
   let uploadedImageUrl = '';
   let uploadedVideoUrl = '';
+  let uploadedExtraImages = [];
   let indoorOutdoor = 'Indoor';
 
   function showToast(msg) {
@@ -470,8 +482,12 @@ const STOCK_API = `${API_BASE}/stock`;
     document.getElementById('fImageFile').value = '';
     document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
     document.getElementById('imageUploadText').innerHTML = '<b>Click to upload</b> a photo';
-    document.getElementById('fVideoFile').value = '';
+        document.getElementById('fVideoFile').value = '';
     document.getElementById('videoUploadText').innerHTML = '<b>Click to upload</b> a video';
+    uploadedExtraImages = [];
+    document.getElementById('fExtraImages').value = '';
+    document.getElementById('extraImagesPreview').innerHTML = '<span style="font-size:12px; color:#9ca3af;">No extra images</span>';
+    document.getElementById('extraImagesText').innerHTML = '<b>Click to upload</b> up to 5 images';
   }
 
   window.openEdit = function(barcode) {
@@ -490,13 +506,27 @@ document.getElementById('fPotSize').value = p.pot_size || '';
 document.getElementById('fCareNotes').value = p.care_notes || '';
 indoorOutdoor = p.indoor_outdoor || 'Indoor';
 document.querySelectorAll('#ioSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === indoorOutdoor));    // Opening stock only applies at creation time; editing changes go through Stock page.
-    if (uploadedImageUrl) {
+        if (uploadedImageUrl) {
       document.getElementById('imagePreview').innerHTML = `<img src="${uploadedImageUrl}">`;
       document.getElementById('imageUploadText').innerHTML = '<b>Click to change</b> photo';
     }
+    uploadedExtraImages = p.extra_images || [];
+    renderExtraImagesPreview();
     openModal();
   };
 
+  function renderExtraImagesPreview(){
+    const box = document.getElementById('extraImagesPreview');
+    if (uploadedExtraImages.length === 0) {
+      box.innerHTML = '<span style="font-size:12px; color:#9ca3af;">No extra images</span>';
+      document.getElementById('extraImagesText').innerHTML = '<b>Click to upload</b> up to 5 images';
+      return;
+    }
+    box.innerHTML = uploadedExtraImages.map(url =>
+      `<img src="${url}" style="width:44px; height:44px; border-radius:8px; object-fit:cover;">`
+    ).join('');
+    document.getElementById('extraImagesText').innerHTML = `<b>${uploadedExtraImages.length} image(s)</b> — click to replace all`;
+  }
   window.deletePlant = async function(barcode) {
     if (!confirm('Delete this plant? This cannot be undone.')) return;
     try {
@@ -541,6 +571,31 @@ document.querySelectorAll('#ioSeg button').forEach(b => b.classList.toggle('on',
       }
     } catch (err) {
       document.getElementById('imageUploadText').innerHTML = 'Upload failed. Try again.';
+      console.error(err);
+    }
+  });
+
+    // Extra images upload
+  document.getElementById('fExtraImages').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files).slice(0, 5);
+    if (files.length === 0) return;
+    const tempId = editingBarcode || ('plant_' + Date.now());
+    document.getElementById('extraImagesText').innerHTML = 'Uploading...';
+    const formData = new FormData();
+    files.forEach(f => formData.append('images', f));
+    formData.append('barcode', tempId);
+    formData.append('shop_id', SHOP_ID);
+    try {
+      const res = await fetch(`${PRODUCTS_API}/upload-images`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.urls) {
+        uploadedExtraImages = data.urls;
+        renderExtraImagesPreview();
+      } else {
+        document.getElementById('extraImagesText').innerHTML = 'Upload failed. Try again.';
+      }
+    } catch (err) {
+      document.getElementById('extraImagesText').innerHTML = 'Upload failed. Try again.';
       console.error(err);
     }
   });
@@ -604,8 +659,9 @@ document.querySelectorAll('#ioSeg button').forEach(b => b.classList.toggle('on',
         selling_price: sellPrice,
         indoor_outdoor: indoorOutdoor,
         care_notes: careNotes,
-        product_image: uploadedImageUrl,
-        product_video: uploadedVideoUrl
+                product_image: uploadedImageUrl,
+        product_video: uploadedVideoUrl,
+        extra_images: uploadedExtraImages
       };
       const res1 = await fetch(PRODUCTS_API, {
         method: 'POST',
