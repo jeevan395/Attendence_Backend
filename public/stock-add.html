@@ -426,6 +426,17 @@
 </div>
 
 <script>
+  function formatIndianNumber(n){
+  n = Number(n)||0;
+  return n.toLocaleString('en-IN');
+}
+function formatShort(n){
+  n = Number(n)||0;
+  if(n >= 10000000) return (n/10000000).toFixed(2).replace(/\.00$/,'') + 'Cr';
+  if(n >= 100000) return (n/100000).toFixed(2).replace(/\.00$/,'') + 'L';
+  if(n >= 1000) return (n/1000).toFixed(2).replace(/\.00$/,'') + 'K';
+  return String(n);
+}
   const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
 
   // ---- Dynamic shop_id from login data (was hardcoded to 'BSS001' before) ----
@@ -568,7 +579,8 @@ if (IS_NURSERY) {
 
     // stats (computed from full dataset, not filtered)
     document.getElementById('statTotal').textContent = stockData.length;
-    document.getElementById('statUnits').textContent = stockData.reduce((s,e)=>s+(Number(e.available_qty)||0),0);
+    const unitsTotal = stockData.reduce((s,e)=>s+(Number(e.available_qty)||0),0);
+document.getElementById('statUnits').innerHTML = formatIndianNumber(unitsTotal) + (unitsTotal>=1000 ? ` <span style="font-size:13px;color:var(--ink-soft);font-weight:500;">(${formatShort(unitsTotal)})</span>` : '');
     document.getElementById('statExpiring').textContent = stockData.filter(e=>statusOf(e)==='Expiring').length;
     document.getElementById('statSold').textContent = stockData.filter(e=>statusOf(e)==='Sold').length;
 
