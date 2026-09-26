@@ -230,7 +230,13 @@
           </button>
         </div>
       </div>
-
+          <div class="field full">
+        <label>Plant Video (optional)</label>
+        <div class="image-upload">
+          <div class="image-upload-text" id="videoUploadText"><b>Click to upload</b> a video</div>
+          <input type="file" id="fVideoFile" accept="video/*">
+        </div>
+      </div>
       <div class="field full">
         <label>Plant Name</label>
         <input type="text" id="fPlantName" placeholder="e.g. Money Plant">
@@ -303,9 +309,9 @@
   if (!loginData.shop_id) { window.location.href = 'index.html'; }
   const SHOP_ID = (loginData.shop_id || '').toUpperCase();
 
-  let uploadedImageUrl = '';
+    let uploadedImageUrl = '';
+  let uploadedVideoUrl = '';
   let indoorOutdoor = 'Indoor';
-
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -347,6 +353,29 @@
   }
   document.getElementById('fImageFile').addEventListener('change', (e) => handlePhotoFile(e.target.files[0]));
   document.getElementById('fCameraFile').addEventListener('change', (e) => handlePhotoFile(e.target.files[0]));
+  
+  async function handleVideoFile(file) {
+    if (!file) return;
+    document.getElementById('videoUploadText').innerHTML = 'Uploading video...';
+    const formData = new FormData();
+    formData.append('video', file);
+    formData.append('shop_id', SHOP_ID);
+    formData.append('barcode', 'plant_' + Date.now());
+    try {
+      const res = await fetch(`${PRODUCTS_API}/upload-video`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.url) {
+        uploadedVideoUrl = data.url;
+        document.getElementById('videoUploadText').innerHTML = '<b>Video uploaded ✓</b> Click to change';
+      } else {
+        document.getElementById('videoUploadText').innerHTML = 'Upload failed. Try again.';
+      }
+    } catch (err) {
+      document.getElementById('videoUploadText').innerHTML = 'Upload failed. Try again.';
+      console.error(err);
+    }
+  }
+  document.getElementById('fVideoFile').addEventListener('change', (e) => handleVideoFile(e.target.files[0]));
 
   document.getElementById('btnCancel').addEventListener('click', () => {
     window.location.href = 'nursery-owner-home.html';
@@ -380,9 +409,10 @@
         pot_size: potSize,
         purchasing_price: purchPrice,
         selling_price: sellPrice,
-        indoor_outdoor: indoorOutdoor,
+                indoor_outdoor: indoorOutdoor,
         care_notes: careNotes,
-        product_image: uploadedImageUrl
+        product_image: uploadedImageUrl,
+        product_video: uploadedVideoUrl
       };
       const res1 = await fetch(PRODUCTS_API, {
         method: 'POST',
