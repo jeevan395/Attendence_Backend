@@ -22,10 +22,10 @@ router.get("/search", async (req, res) => {
         let query = `
             SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
              sls.Product_Image, sls.shop_id, sls.barcode, sls.category,
-             sls.rating, sls.rating_count, sls.comments, sls.discount_percent,
+                          sls.rating, sls.rating_count, sls.comments, sls.discount_percent,
              si.shop_name, si.address,
              si.latitude, si.longitude,
-             pi.extra_images
+             pi.extra_images, pi.product_video
       FROM stock_live_status sls
       JOIN shop_info si ON sls.shop_id = si.shop_id
       LEFT JOIN product_info pi ON sls.barcode = pi.barcode AND sls.shop_id = pi.shop_id
