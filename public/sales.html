@@ -595,32 +595,37 @@ function pollEmailStatus(invoiceNo, attempt){
 
   // ---------------- Load product catalog for name search ----------------
   function loadCatalog(){
-    fetch(`${API_BASE}/api/stock?shop_id=${SHOP_ID}`)
-      .then(res => res.json())
-      .then(rows => {
-        const map = {};
-        (rows || []).forEach(r => {
-          const isFullSharing = r.split_mode === 'Full Sharing';
-                    const mySplit = (r.splits || []).find(s => String(s.location_code).toUpperCase() === LOCATION);
-          const avail = isFullSharing
-            ? Number(r.available_qty)
-            : (mySplit ? Number(mySplit.available_qty) || 0 : 0);
-          if (avail <= 0) return;
-          if (!map[r.barcode] || Number(r.selling_price) < map[r.barcode].selling_price) {
-            map[r.barcode] = {
-              barcode: r.barcode,
-              product_name: r.product_name,
-              selling_price: Number(r.selling_price),
-              available: avail
-            };
-          } else {
-            map[r.barcode].available += avail;
-          }
-        });
-        productCatalog = Object.values(map);
-      })
-      .catch(() => { productCatalog = []; });
-  }
+  fetch(`${API_BASE}/api/stock?shop_id=${SHOP_ID}`)
+    .then(res => res.json())
+    .then(rows => {
+      const map = {};
+      (rows || []).forEach(r => {
+        const isFullSharing = r.split_mode === 'Full Sharing';
+        let avail;
+        if (isFullSharing) {
+          avail = Number(r.available_qty);
+        } else if (LOCATION === 'ALL') {
+          avail = (r.splits || []).reduce((sum, s) => sum + (Number(s.available_qty) || 0), 0);
+        } else {
+          const mySplit = (r.splits || []).find(s => String(s.location_code).toUpperCase() === LOCATION);
+          avail = mySplit ? Number(mySplit.available_qty) || 0 : 0;
+        }
+        if (avail <= 0) return;
+        if (!map[r.barcode] || Number(r.selling_price) < map[r.barcode].selling_price) {
+          map[r.barcode] = {
+            barcode: r.barcode,
+            product_name: r.product_name,
+            selling_price: Number(r.selling_price),
+            available: avail
+          };
+        } else {
+          map[r.barcode].available += avail;
+        }
+      });
+      productCatalog = Object.values(map);
+    })
+    .catch(() => { productCatalog = []; });
+}
   loadCatalog();
 
   // ---------------- Barcode / name input ----------------
