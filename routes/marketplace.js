@@ -206,4 +206,95 @@ router.post("/rate", async (req, res) => {
     res.status(500).json({ error: "Failed to submit rating" });
   }
 });
+// POST /api/marketplace/track -> log a view/call/whatsapp event
+router.post("/track", async (req, res) => {
+  try {
+    const { shopId, barcode, productName, eventType } = req.body;
+    if (!shopId || !barcode || !eventType) {
+      return res.status(400).json({ error: "shopId, barcode and eventType are required" });
+    }
+    if (!['view', 'call', 'whatsapp'].includes(eventType)) {
+      return res.status(400).json({ error: "Invalid eventType" });
+    }
+    await pool.query(
+      `INSERT INTO marketplace_events (shop_id, barcode, product_name, event_type) VALUES (?, ?, ?, ?)`,
+      [shopId, barcode, productName || null, eventType]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Error in marketplace track:", err);
+    res.status(500).json({ error: "Failed to log event" });
+  }
+});
+
+// GET /api/marketplace/analytics?shopId=&from=&to= -> shop-level + per-product stats
+router.get("/analytics", async (req, res) => {
+  try {
+    const { shopId, from, to } = req.query;
+    if (!shopId) return res.status(400).json({ error: "shopId required" });
+
+    let dateClause = "";
+    const params = [shopId];
+    if (from && to) {
+      dateClause = " AND created_at >= ? AND created_at < DATE_ADD(?, INTERVAL 1 DAY)";
+      params.push(from, to);
+    }
+
+    const [totals] = await pool.query(
+      `SELECT
+         SUM(event_type = 'view') AS total_views,
+         SUM(event_type = 'call') AS total_calls,
+         SUM(event_type = 'whatsapp') AS total_whatsapp
+       FROM marketplace_events
+       WHERE shop_id = ?${dateClause}`,
+      params
+    );
+
+    const [ratingRows] = await pool.query(
+      `SELECT
+         SUM(rating * rating_count) / NULLIF(SUM(rating_count), 0) AS avg_rating,
+         SUM(rating_count) AS total_reviews
+       FROM stock_live_status
+       WHERE shop_id = ? AND batch_status = 'ACTIVE'`,
+      [shopId]
+    );
+
+    const [perProduct] = await pool.query(
+      `SELECT barcode, product_name,
+         SUM(event_type = 'view') AS views,
+         SUM(event_type = 'call') AS calls,
+         SUM(event_type = 'whatsapp') AS whatsapp
+       FROM marketplace_events
+       WHERE shop_id = ?${dateClause}
+       GROUP BY barcode, product_name
+       ORDER BY views DESC`,
+      params
+    );
+
+    const [trend] = await pool.query(
+      `SELECT DATE(created_at) AS day, SUM(event_type = 'view') AS views
+       FROM marketplace_events
+       WHERE shop_id = ?${dateClause}
+       GROUP BY DATE(created_at)
+       ORDER BY day ASC`,
+      params
+    );
+
+    res.json({
+      totals: {
+        views: Number(totals[0].total_views) || 0,
+        calls: Number(totals[0].total_calls) || 0,
+        whatsapp: Number(totals[0].total_whatsapp) || 0
+      },
+      avgRating: ratingRows[0].avg_rating ? Number(ratingRows[0].avg_rating).toFixed(1) : "0.0",
+      totalReviews: Number(ratingRows[0].total_reviews) || 0,
+      perProduct,
+      trend
+    });
+  } catch (err) {
+    console.error("Error in marketplace analytics:", err);
+    res.status(500).json({ error: "Failed to fetch analytics" });
+  }
+});
+
 module.exports = router;
