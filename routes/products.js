@@ -18,7 +18,7 @@ router.get('/', async (req, res) => {
     if (!req.query.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.query.shop_id.trim().toUpperCase();
     const [rows] = await pool.query(
-      `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
+      `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, stage, pot_size, indoor_outdoor, care_notes
        FROM product_info
        WHERE shop_id = ?
        ORDER BY product_name ASC`,
@@ -33,7 +33,6 @@ router.get('/', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch products' });
   }
 });
-
 // GET /api/products/search?shop_id=BSS001&q=sahoo  -> search by name OR barcode, case-insensitive
 router.get('/search', async (req, res) => {
   try {
@@ -144,9 +143,10 @@ router.post('/', async (req, res) => {
   try {
     if (!req.body.shop_id) return res.status(400).json({ error: 'shop_id is required' });
     const shopId = req.body.shop_id.trim().toUpperCase();
-    const {
+        const {
       barcode, product_name, units, full_name,
-      purchasing_price, selling_price, product_image, extra_images, product_video
+      purchasing_price, selling_price, product_image, extra_images, product_video,
+      stage, pot_size, indoor_outdoor, care_notes
     } = req.body;
     const category = (req.body.category || '').trim() || null;
     const discountPercent = Math.min(100, Math.max(0, parseFloat(req.body.discount_percent) || 0));
@@ -165,10 +165,10 @@ router.post('/', async (req, res) => {
     const recordExists = existingRows.length > 0;
     const old = recordExists ? existingRows[0] : null;
 
-    await conn.query(
+        await conn.query(
       `INSERT INTO product_info
-        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, discount_percent, shop_id, product_video)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, discount_percent, shop_id, product_video, stage, pot_size, indoor_outdoor, care_notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
         product_name=VALUES(product_name),
         units=VALUES(units),
@@ -180,8 +180,12 @@ router.post('/', async (req, res) => {
         category=VALUES(category),
         discount_percent=VALUES(discount_percent),
         shop_id=VALUES(shop_id),
-        product_video=VALUES(product_video)`,
-      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), category, discountPercent, shopId, product_video || '']
+        product_video=VALUES(product_video),
+        stage=VALUES(stage),
+        pot_size=VALUES(pot_size),
+        indoor_outdoor=VALUES(indoor_outdoor),
+        care_notes=VALUES(care_notes)`,
+      [barcode, product_name, units || '', full_name || '', purchasing_price || 0, selling_price || 0, product_image || '', JSON.stringify(extra_images || []), category, discountPercent, shopId, product_video || '', stage || null, pot_size || null, indoor_outdoor || null, care_notes || '']
     );
     await conn.query(
       `UPDATE stock_live_status SET category = ?, discount_percent = ? WHERE barcode = ? AND shop_id = ?`,
@@ -286,7 +290,7 @@ router.get('/:barcode', async (req, res) => {
     const barcode = req.params.barcode.trim();
 
     const [rows] = await pool.query(
-      `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category
+      `SELECT discount_percent, barcode, product_name, units, full_name, purchasing_price, selling_price, product_image, extra_images, category, stage, pot_size, indoor_outdoor, care_notes
        FROM product_info
        WHERE LOWER(barcode) = LOWER(?) AND shop_id = ?`,
       [barcode, shopId]
@@ -295,7 +299,6 @@ router.get('/:barcode', async (req, res) => {
     if (rows.length === 0) {
       return res.status(404).json({ found: false, error: 'Product not found in Product Info' });
     }
-
     const product = rows[0];
     product.extra_images = product.extra_images ? JSON.parse(product.extra_images) : [];
     res.json({ found: true, product });
