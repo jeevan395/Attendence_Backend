@@ -367,8 +367,9 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  const PRODUCTS_API = '/api/products';
-  const STOCK_API = '/api/stock';
+  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+const PRODUCTS_API = `${API_BASE}/products`;
+const STOCK_API = `${API_BASE}/stock`;
   let loginData = {};
   try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
   if (!loginData.shop_id) { window.location.href = 'index.html'; }
