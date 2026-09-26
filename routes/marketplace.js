@@ -25,7 +25,8 @@ router.get("/search", async (req, res) => {
                           sls.rating, sls.rating_count, sls.comments, sls.discount_percent,
              si.shop_name, si.address,
              si.latitude, si.longitude,
-             pi.extra_images, pi.product_video
+                          pi.extra_images, pi.product_video,
+             pi.stage, pi.pot_size, pi.indoor_outdoor, pi.care_notes
       FROM stock_live_status sls
       JOIN shop_info si ON sls.shop_id = si.shop_id
       LEFT JOIN product_info pi ON sls.barcode = pi.barcode AND sls.shop_id = pi.shop_id
