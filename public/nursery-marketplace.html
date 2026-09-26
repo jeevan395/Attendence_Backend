@@ -290,10 +290,24 @@
     return '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r);
   }
 
-  async function getJSON(url){
+   async function getJSON(url){
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
+  }
+
+  function trackEvent(eventType){
+    if (!selectedResult) return;
+    fetch(`${API_BASE}/api/marketplace/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        shopId: selectedResult.shop_id,
+        barcode: selectedResult.barcode,
+        productName: selectedResult.product_name,
+        eventType
+      })
+    }).catch(() => {});
   }
 
   /* ---------- Location ---------- */
@@ -538,7 +552,8 @@
   function openDetail(i){
     const r = currentResults[i];
     if (!r) return;
-    selectedResult = r;
+        selectedResult = r;
+    trackEvent('view');
 
     detailImages = [safeImg(r.Product_Image), ...(Array.isArray(r.extra_images) ? r.extra_images.map(safeImg) : [])].filter(u => u);
     if (detailImages.length === 0) detailImages = [''];
@@ -717,14 +732,16 @@
       const phone = digits(c.contact_number);
       $('d-owner').textContent = c.owner_name || '';
       $('d-phone').textContent = c.contact_number || '';
-      $('d-call').href = `tel:${phone}`;
+            $('d-call').href = `tel:${phone}`;
+      $('d-call').addEventListener('click', () => trackEvent('call'), { once: true });
 
       const waMsg = encodeURIComponent(`Hi, is ${selectedResult.product_name} available?`);
       const waNumber = `91${phone}`;
       const msgBtn = $('d-msg');
       msgBtn.href = `https://wa.me/${waNumber}?text=${waMsg}`;
-      msgBtn.onclick = function(e){
+            msgBtn.onclick = function(e){
         e.preventDefault();
+        trackEvent('whatsapp');
         const now = Date.now();
         window.location.href = `whatsapp://send?phone=${waNumber}&text=${waMsg}`;
         setTimeout(() => { if (Date.now() - now < 1500) window.open(`https://wa.me/${waNumber}?text=${waMsg}`, '_blank'); }, 1000);
