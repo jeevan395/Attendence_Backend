@@ -507,19 +507,43 @@
           });
       }
 
-      // ---------- WhatsApp message (matches original Excel/VBA cmdWhatsappExport_Click format) ----------
+            // ---------- WhatsApp message (matches original Excel/VBA cmdWhatsappExport_Click format) ----------
+      function fmtNum(n) {
+        const num = Number(n);
+        if (isNaN(num)) return String(n);
+        return num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      }
+
       function buildWhatsappMessage(inv) {
         const date = inv.sale_date ? new Date(inv.sale_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
         const shopName = loginData.shop_name || 'Devi Paper Plates';
 
-                const itemLines = [];
+        const NAME_WIDTH = 14;
+        // Only ever pads/wraps the NAME column — numbers are NEVER
+        // sliced, so a long qty*price/amount can never get cut mid-digit.
+        function padName(str, len) {
+          str = String(str);
+          return str.length >= len ? str : str + ' '.repeat(len - str.length);
+        }
+        function padNum(str, len) {
+          str = String(str);
+          return str.length >= len ? str : str + ' '.repeat(len - str.length);
+        }
+
+        const itemLines = [];
+        itemLines.push(`SNo Item Name${' '.repeat(NAME_WIDTH - 9)}Q*P      Amt`);
         (inv.items || []).forEach((item, idx) => {
-          const sno = idx + 1;
+          const sno = String(idx + 1).padStart(2, ' ');
+          const qty = fmtNum(item.quantity);
+          const price = fmtNum(item.selling_price);
+          const amt = fmtNum(item.total_amount);
+          const qp = `${qty}*${price}`;
           const name = item.product_name || '';
-          const qp = `${item.quantity} x ₹${item.selling_price}`;
-          const amt = `₹${item.total_amount}`;
-          itemLines.push(`${sno}. ${name}`);
-          itemLines.push(`    ${qp} = ${amt}`);
+          const firstLine = name.length <= NAME_WIDTH ? name : name.slice(0, NAME_WIDTH);
+          itemLines.push(`${sno} ${padName(firstLine, NAME_WIDTH)} ${padNum(qp, 8)} ${amt}`);
+          if (name.length > NAME_WIDTH) {
+            itemLines.push(`   ${name.slice(NAME_WIDTH)}`);
+          }
         });
 
         const lines = [];
@@ -530,19 +554,20 @@
         lines.push(`Date       : ${date}`);
         lines.push(`Mobile    : ${inv.customer_mobile || '-'}`);
         lines.push('====');
+        lines.push('```');
         lines.push(...itemLines);
+        lines.push('```');
         lines.push('====');
         if (inv.discount && Number(inv.discount) > 0) {
-          lines.push(`Total Discount : ₹${Number(inv.discount).toFixed(2)}`);
+          lines.push(`Total Discount : ₹${fmtNum(inv.discount)}`);
         }
-        lines.push(`*Grand Total : ₹${inv.total_amount}*`);
+        lines.push(`*Grand Total : ₹${fmtNum(inv.total_amount)}*`);
         lines.push('');
         lines.push('Invoice PDF has been shared to your Email.');
         lines.push(`Thank you for shopping with us. \u{1F60A}\u2728`);
         lines.push('Visit Again!');
         return lines.join('\n');
       }
-
       function quickWhatsapp(invoiceNo, mobile) {
         if (!isMyTurn) {
           showToast('Not your turn yet');
