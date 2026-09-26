@@ -224,8 +224,10 @@ async function endEmergencyAndResume(shop_id) {
 // ---------- TICK ----------
 
 async function tickShop(shop_id) {
-  const state = getShopState(shop_id);
+  const [chk] = await db.query(`SELECT invoice_queue_enabled FROM shop_info WHERE shop_id = ?`, [shop_id]);
+  if (chk.length && chk[0].invoice_queue_enabled === 0) return;
 
+  const state = getShopState(shop_id);
   // Emergency REQUEST timeout
   if (state.emergencyPendingEmpId && state.emergencyExpiresAt && new Date() >= state.emergencyExpiresAt) {
     await db.query(`UPDATE employees SET emergency_status = 'none' WHERE emp_id = ?`, [state.emergencyPendingEmpId]);
