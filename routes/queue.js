@@ -302,7 +302,12 @@ router.get('/status/:shop_id', async (req, res) => {
     const [chk] = await db.query(`SELECT invoice_queue_enabled FROM shop_info WHERE shop_id = ?`, [shop_id]);
   const queueEnabled = !chk.length || chk[0].invoice_queue_enabled !== 0;
 
-  if (!queueEnabled) {
+    if (!queueEnabled) {
+    const enrichedOff = await getEnrichedEmployees(shop_id);
+    const queueOff = enrichedOff.map(e => ({
+      emp_id: e.emp_id, emp_name: e.emp_name, pending: e.pending,
+      is_current_turn: false, is_unlimited: false, wait_seconds: null,
+    }));
     return res.json({
       enabled: false,
       current_employee_id: null,
@@ -311,7 +316,7 @@ router.get('/status/:shop_id', async (req, res) => {
       emergency_pending_for: null,
       emergency_expires_at: null,
       emergency_active_for: null,
-      queue: [],
+      queue: queueOff,
     });
   }
   const state = getShopState(shop_id);
