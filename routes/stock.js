@@ -148,14 +148,12 @@ router.post("/", async (req, res) => {
     } = req.body;
     let { expire_date } = req.body;
 
-    const isNursery = shopId.startsWith('NUR');
-    if (isNursery && !expire_date) {
-      expire_date = '2099-12-31'; // nursery plants: no real expiry needed
-    }
+        const isNursery = shopId.startsWith('NUR');
 
     // ---- Required field validation ----
-    const required = { barcode, product_name, quantity, purchasing_price, selling_price, batch_no, expire_date, split_mode };
-    const missing = Object.entries(required)
+        const required = isNursery
+      ? { barcode, product_name, quantity, purchasing_price, selling_price, batch_no, split_mode }
+      : { barcode, product_name, quantity, purchasing_price, selling_price, batch_no, expire_date, split_mode };    const missing = Object.entries(required)
       .filter(([, v]) => v === undefined || v === null || v === "")
       .map(([k]) => k);
 
