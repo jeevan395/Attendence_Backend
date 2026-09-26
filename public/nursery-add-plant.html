@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Add Plant</title>
+<title>Plants</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@
     color: var(--ink);
     padding: 18px;
   }
-  .wrap { max-width: 560px; margin: 0 auto; }
+  .wrap { max-width: 760px; margin: 0 auto; }
 
   .topbar {
     display: flex;
@@ -51,24 +51,141 @@
     text-decoration: none;
   }
 
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .search-box {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .search-box input {
+    border: none;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    width: 100%;
+    background: none;
+  }
+  .btn-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .plant-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .plant-row {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .plant-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .plant-info { flex: 1; min-width: 0; }
+  .plant-name {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+    font-size: 13.5px;
+    margin: 0 0 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .plant-meta {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .cat-badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .plant-price { text-align: right; margin-right: 6px; }
+  .price-sell {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--green-dark);
+  }
+  .price-buy { font-size: 10.5px; color: var(--ink-soft); }
+  .row-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: none;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn.edit { background: var(--blue-bg); color: var(--blue-ink); }
+  .icon-btn.del { background: var(--red-bg); color: var(--red-ink); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 13px; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 22, 26, 0.45);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+
   .form-card {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 16px;
     padding: 18px;
+    max-width: 520px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
   }
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+  .form-card h2 {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    margin: 0 0 14px;
   }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .field { display: flex; flex-direction: column; gap: 5px; }
   .field.full { grid-column: 1 / -1; }
-  .field label {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--ink-soft);
-  }
+  .field label { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
   .field input, .field select, .field textarea {
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -81,125 +198,45 @@
   }
   .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--green); }
   .field textarea { resize: vertical; min-height: 64px; font-family: 'Inter', sans-serif; }
+  .field input:disabled { background: var(--bg); color: var(--ink-soft); }
 
-  /* Indoor/Outdoor segmented control */
-  .seg {
-    display: flex;
-    background: var(--bg);
-    border-radius: 10px;
-    padding: 3px;
-    gap: 3px;
-  }
+  .seg { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; gap: 3px; }
   .seg button {
-    flex: 1;
-    border: none;
-    background: none;
-    padding: 8px;
-    border-radius: 8px;
-    font-family: 'Inter', sans-serif;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--ink-soft);
-    cursor: pointer;
+    flex: 1; border: none; background: none; padding: 8px; border-radius: 8px;
+    font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 600;
+    color: var(--ink-soft); cursor: pointer;
   }
-  .seg button.on {
-    background: white;
-    color: var(--green-dark);
-    border: 1px solid var(--line);
-  }
+  .seg button.on { background: white; color: var(--green-dark); border: 1px solid var(--line); }
 
-  /* Photo upload */
   .image-upload {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    border: 1px dashed var(--line);
-    border-radius: 12px;
-    padding: 12px;
-    position: relative;
+    display: flex; align-items: center; gap: 12px;
+    border: 1px dashed var(--line); border-radius: 12px; padding: 12px; position: relative;
   }
   .image-preview {
-    width: 56px;
-    height: 56px;
-    border-radius: 10px;
-    background: var(--bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--ink-soft);
-    flex-shrink: 0;
-    overflow: hidden;
+    width: 52px; height: 52px; border-radius: 10px; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-soft); flex-shrink: 0; overflow: hidden;
   }
   .image-preview img { width: 100%; height: 100%; object-fit: cover; }
   .image-upload-text { font-size: 12px; color: var(--ink-soft); flex: 1; }
   .image-upload-text b { color: var(--ink); font-weight: 600; }
-  .image-upload input[type=file] {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .cam-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: var(--green);
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    position: relative;
-  }
-  .cam-btn input[type=file] {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
+  .image-upload input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 18px;
-  }
+  .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   .btn-cancel {
-    background: var(--bg);
-    color: var(--ink-soft);
-    border: none;
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
+    background: var(--bg); color: var(--ink-soft); border: none;
+    border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 13px; cursor: pointer;
   }
   .btn-save {
-    background: var(--green);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    padding: 10px 18px;
-    font-weight: 700;
-    font-size: 13px;
-    cursor: pointer;
+    background: var(--green); color: white; border: none;
+    border-radius: 10px; padding: 10px 18px; font-weight: 700; font-size: 13px; cursor: pointer;
   }
   .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
 
   .toast {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--ink);
-    color: white;
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    display: none;
-    z-index: 200;
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: white; padding: 10px 18px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; display: none; z-index: 200;
   }
   .toast.show { display: block; }
 </style>
@@ -209,34 +246,59 @@
 <div class="wrap">
 
   <div class="topbar">
-    <h1>Add Plant</h1>
+    <h1>Plants</h1>
     <a class="back" href="nursery-owner-home.html">&larr; Back to Home</a>
   </div>
 
+  <div class="toolbar">
+    <div class="search-box">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2">
+        <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input type="text" id="searchInput" placeholder="Search by name or barcode">
+    </div>
+    <button class="btn-add" id="btnAdd">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      Add Plant
+    </button>
+  </div>
+
+  <div class="plant-list" id="plantList">
+    <div class="empty-state">Loading plants...</div>
+  </div>
+
+</div>
+
+<!-- Add/Edit Plant modal -->
+<div class="modal-overlay" id="modalOverlay">
   <div class="form-card">
+    <h2 id="formTitle">Add New Plant</h2>
     <div class="form-grid">
 
       <div class="field full">
         <label>Plant Photo</label>
         <div class="image-upload">
           <div class="image-preview" id="imagePreview">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
           </div>
           <div class="image-upload-text" id="imageUploadText"><b>Click to upload</b> a photo</div>
           <input type="file" id="fImageFile" accept="image/*">
-          <button type="button" class="cam-btn" aria-label="Take photo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <input type="file" id="fCameraFile" accept="image/*" capture="environment">
-          </button>
         </div>
       </div>
-          <div class="field full">
+
+      <div class="field full">
         <label>Plant Video (optional)</label>
         <div class="image-upload">
           <div class="image-upload-text" id="videoUploadText"><b>Click to upload</b> a video</div>
           <input type="file" id="fVideoFile" accept="video/*">
         </div>
       </div>
+
+      <div class="field full">
+        <label>Barcode</label>
+        <input type="text" id="fBarcode" placeholder="Auto-filled" disabled>
+      </div>
+
       <div class="field full">
         <label>Plant Name</label>
         <input type="text" id="fPlantName" placeholder="e.g. Money Plant">
@@ -270,7 +332,7 @@
         <input type="text" id="fSellPrice" inputmode="decimal" placeholder="0.00">
       </div>
 
-            <div class="field">
+      <div class="field">
         <label>Opening Stock</label>
         <input type="number" id="fOpeningStock" min="0" placeholder="e.g. 20">
       </div>
@@ -280,7 +342,7 @@
         <input type="date" id="fExpiryDate">
       </div>
 
-      <div class="field">
+      <div class="field full">
         <label>Indoor / Outdoor</label>
         <div class="seg" id="ioSeg">
           <button type="button" data-v="Indoor" class="on">Indoor</button>
@@ -295,13 +357,11 @@
       </div>
 
     </div>
-
     <div class="form-actions">
       <button class="btn-cancel" id="btnCancel">Cancel</button>
       <button class="btn-save" id="btnSave">Save Plant</button>
     </div>
   </div>
-
 </div>
 
 <div class="toast" id="toast"></div>
@@ -314,9 +374,12 @@
   if (!loginData.shop_id) { window.location.href = 'index.html'; }
   const SHOP_ID = (loginData.shop_id || '').toUpperCase();
 
-    let uploadedImageUrl = '';
+  let allPlants = [];
+  let editingBarcode = null;
+  let uploadedImageUrl = '';
   let uploadedVideoUrl = '';
   let indoorOutdoor = 'Indoor';
+
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -332,10 +395,134 @@
     document.querySelectorAll('#ioSeg button').forEach(b => b.classList.toggle('on', b === btn));
   });
 
-  // Photo upload (shared handler for gallery + camera capture buttons)
-  async function handlePhotoFile(file) {
+  function renderPlants(plants) {
+    const list = document.getElementById('plantList');
+    if (plants.length === 0) {
+      list.innerHTML = '<div class="empty-state">No plants yet. Click "Add Plant" to add your first one.</div>';
+      return;
+    }
+    list.innerHTML = plants.map(p => `
+      <div class="plant-row">
+        <img class="plant-thumb" src="${p.product_image || ''}" onerror="this.style.visibility='hidden'">
+        <div class="plant-info">
+          <p class="plant-name">${p.full_name || p.product_name}</p>
+          <p class="plant-meta">${p.barcode} ${p.units ? '· ' + p.units : ''}</p>
+          ${p.category ? `<span class="cat-badge">${p.category}</span>` : ''}
+        </div>
+        <div class="plant-price">
+          <p class="price-sell">₹${Number(p.selling_price).toFixed(2)}</p>
+          <p class="price-buy">buy ₹${Number(p.purchasing_price).toFixed(2)}</p>
+        </div>
+        <div class="row-actions">
+          <button class="icon-btn edit" onclick="openEdit('${p.barcode}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button class="icon-btn del" onclick="deletePlant('${p.barcode}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function loadPlants() {
+    try {
+      const res = await fetch(`${PRODUCTS_API}?shop_id=${SHOP_ID}`);
+      allPlants = await res.json();
+      if (!Array.isArray(allPlants)) allPlants = [];
+      renderPlants(allPlants);
+    } catch (err) {
+      document.getElementById('plantList').innerHTML = '<div class="empty-state">Failed to load plants. Check your connection.</div>';
+      console.error(err);
+    }
+  }
+
+  function filterPlants(){
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const filtered = allPlants.filter(p =>
+      (p.product_name || '').toLowerCase().includes(q) ||
+      (p.barcode || '').toLowerCase().includes(q) ||
+      (p.full_name || '').toLowerCase().includes(q)
+    );
+    renderPlants(filtered);
+  }
+  document.getElementById('searchInput').addEventListener('input', filterPlants);
+
+  function openModal() { document.getElementById('modalOverlay').classList.add('open'); }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); resetForm(); }
+
+  function resetForm() {
+    editingBarcode = null;
+    uploadedImageUrl = '';
+    uploadedVideoUrl = '';
+    indoorOutdoor = 'Indoor';
+    document.getElementById('formTitle').textContent = 'Add New Plant';
+    document.getElementById('fBarcode').value = '';
+    document.getElementById('fPlantName').value = '';
+    document.getElementById('fStage').value = '';
+    document.getElementById('fPotSize').value = '';
+    document.getElementById('fPurchPrice').value = '';
+    document.getElementById('fSellPrice').value = '';
+    document.getElementById('fOpeningStock').value = '';
+    document.getElementById('fExpiryDate').value = '';
+    document.getElementById('fCareNotes').value = '';
+    document.getElementById('fOpeningStock').disabled = false;
+    document.querySelectorAll('#ioSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === 'Indoor'));
+    document.getElementById('fImageFile').value = '';
+    document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
+    document.getElementById('imageUploadText').innerHTML = '<b>Click to upload</b> a photo';
+    document.getElementById('fVideoFile').value = '';
+    document.getElementById('videoUploadText').innerHTML = '<b>Click to upload</b> a video';
+  }
+
+  window.openEdit = function(barcode) {
+    const p = allPlants.find(x => x.barcode === barcode);
+    if (!p) return;
+    resetForm();
+    editingBarcode = barcode;
+    uploadedImageUrl = p.product_image || '';
+    document.getElementById('formTitle').textContent = 'Edit Plant';
+    document.getElementById('fBarcode').value = p.barcode;
+    document.getElementById('fPlantName').value = p.product_name || '';
+    document.getElementById('fPurchPrice').value = p.purchasing_price || '';
+    document.getElementById('fSellPrice').value = p.selling_price || '';
+    // Opening stock only applies at creation time; editing changes go through Stock page.
+    document.getElementById('fOpeningStock').disabled = true;
+    document.getElementById('fOpeningStock').placeholder = 'Use Stock page to adjust';
+    if (uploadedImageUrl) {
+      document.getElementById('imagePreview').innerHTML = `<img src="${uploadedImageUrl}">`;
+      document.getElementById('imageUploadText').innerHTML = '<b>Click to change</b> photo';
+    }
+    openModal();
+  };
+
+  window.deletePlant = async function(barcode) {
+    if (!confirm('Delete this plant? This cannot be undone.')) return;
+    try {
+      const res = await fetch(`${PRODUCTS_API}/${encodeURIComponent(barcode)}?shop_id=${SHOP_ID}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Plant deleted');
+        loadPlants();
+      } else {
+        showToast('Delete failed');
+      }
+    } catch (err) {
+      showToast('Delete failed');
+      console.error(err);
+    }
+  };
+
+  document.getElementById('btnAdd').addEventListener('click', () => { resetForm(); openModal(); });
+  document.getElementById('btnCancel').addEventListener('click', closeModal);
+  document.getElementById('modalOverlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  // Photo upload
+  document.getElementById('fImageFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
     if (!file) return;
-    const tempId = 'plant_' + Date.now();
+    const tempId = editingBarcode || ('plant_' + Date.now());
     document.getElementById('imageUploadText').innerHTML = 'Uploading...';
     const formData = new FormData();
     formData.append('image', file);
@@ -355,17 +542,18 @@
       document.getElementById('imageUploadText').innerHTML = 'Upload failed. Try again.';
       console.error(err);
     }
-  }
-  document.getElementById('fImageFile').addEventListener('change', (e) => handlePhotoFile(e.target.files[0]));
-  document.getElementById('fCameraFile').addEventListener('change', (e) => handlePhotoFile(e.target.files[0]));
-  
-  async function handleVideoFile(file) {
+  });
+
+  // Video upload
+  document.getElementById('fVideoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
     if (!file) return;
+    const tempId = editingBarcode || ('plant_' + Date.now());
     document.getElementById('videoUploadText').innerHTML = 'Uploading video...';
     const formData = new FormData();
     formData.append('video', file);
     formData.append('shop_id', SHOP_ID);
-    formData.append('barcode', 'plant_' + Date.now());
+    formData.append('barcode', tempId);
     try {
       const res = await fetch(`${PRODUCTS_API}/upload-video`, { method: 'POST', body: formData });
       const data = await res.json();
@@ -379,16 +567,11 @@
       document.getElementById('videoUploadText').innerHTML = 'Upload failed. Try again.';
       console.error(err);
     }
-  }
-  document.getElementById('fVideoFile').addEventListener('change', (e) => handleVideoFile(e.target.files[0]));
-
-  document.getElementById('btnCancel').addEventListener('click', () => {
-    window.location.href = 'nursery-owner-home.html';
   });
 
   let isSaving = false;
 
-document.getElementById('btnSave').addEventListener('click', async () => {
+  document.getElementById('btnSave').addEventListener('click', async () => {
     if (isSaving) return;
     isSaving = true;
 
@@ -402,7 +585,7 @@ document.getElementById('btnSave').addEventListener('click', async () => {
 
     if (!plantName) { showToast('Plant Name is required'); isSaving = false; return; }
 
-    const barcode = 'PLT' + Date.now();
+    const barcode = editingBarcode || ('PLT' + Date.now());
 
     const btn = document.getElementById('btnSave');
     btn.disabled = true;
@@ -431,7 +614,8 @@ document.getElementById('btnSave').addEventListener('click', async () => {
       const data1 = await res1.json();
       if (!res1.ok) throw new Error(data1.error || 'Could not save plant');
 
-      if (openingStock > 0) {
+      // Opening stock only created for a brand-new plant
+      if (!editingBarcode && openingStock > 0) {
         const stockPayload = {
           shop_id: SHOP_ID,
           barcode,
@@ -439,7 +623,7 @@ document.getElementById('btnSave').addEventListener('click', async () => {
           quantity: openingStock,
           purchasing_price: purchPrice,
           selling_price: sellPrice,
-                    batch_no: barcode,
+          batch_no: barcode,
           expire_date: document.getElementById('fExpiryDate').value || null,
           split_mode: 'Full Sharing'
         };
@@ -452,16 +636,26 @@ document.getElementById('btnSave').addEventListener('click', async () => {
         if (!res2.ok) throw new Error(data2.error || 'Plant saved, but opening stock failed');
       }
 
-      showToast('Plant added');
-      setTimeout(() => { window.location.href = 'nursery-owner-home.html'; }, 900);
+      showToast(editingBarcode ? 'Plant updated' : 'Plant added');
+      closeModal();
+      loadPlants();
     } catch (err) {
       showToast(err.message || 'Save failed');
       console.error(err);
+    } finally {
       btn.disabled = false;
       btn.textContent = 'Save Plant';
       isSaving = false;
     }
   });
+
+  loadPlants();
+  const scrollBtn = document.createElement('button');
+  scrollBtn.innerHTML = '↑';
+  scrollBtn.style.cssText = 'display:none; position:fixed; bottom:30px; right:25px; z-index:999; width:45px; height:45px; border-radius:50%; border:none; background:#16a34a; color:white; font-size:20px; cursor:pointer;';
+  document.body.appendChild(scrollBtn);
+  window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
+  scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 </script>
 
 </body>
