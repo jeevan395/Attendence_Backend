@@ -802,10 +802,12 @@
             function updateTurnBanner() {
         const banner = document.getElementById('turnBanner');
         const textEl = document.getElementById('turnBannerText');
-        if (isMyTurn && isUnlimitedTurn && !turnEndsAt) {
+                if (isMyTurn && isUnlimitedTurn && !turnEndsAt) {
           banner.className = 'turn-banner mine';
           textEl.textContent = "Rotation is off — you can send anytime.";
-          document.getElementById('turnTimerPill').style.display = 'none';
+          const pill = document.getElementById('turnTimerPill');
+          pill.style.display = 'inline-block';
+          pill.textContent = 'Open for All';
           return;
         }
         if (isMyTurn) {
