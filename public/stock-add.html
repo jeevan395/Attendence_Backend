@@ -472,7 +472,14 @@ if (IS_NURSERY) {
     recalcSplit();
   }
 
-  function renderSplitBoxes(){
+    function renderSplitBoxes(){
+    const modeField = document.getElementById('splitMode').closest('.field');
+    if (shopLocations.length <= 1) {
+      modeField.style.display = 'none';
+      document.getElementById('splitMode').value = 'Equally';
+    } else {
+      modeField.style.display = '';
+    }
     const cols = shopLocations.length > 2 ? '1fr 1fr 1fr' : '1fr 1fr';
     document.getElementById('splitBoxes').innerHTML =
       `<div style="display:grid;grid-template-columns:${cols};gap:12px;">` +
