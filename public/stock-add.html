@@ -638,8 +638,7 @@ document.getElementById('statUnits').innerHTML = formatIndianNumber(unitsTotal) 
         <td class="mono">${Number(e.selling_price||0).toFixed(2)}</td>
         <td class="mono">${expiryText(e)}</td>
                         <td><span class="split-mode">${e.split_mode||''}</span><span class="split-count">${(e.splits||[]).length} locations</span></td>
-        <td><div class="avail-cell"><span><b>${formatIndianNumber(e.available_qty)}</b>${Number(e.available_qty)>=1000?' ('+formatShort(e.available_qty)+')':''}</span>${(e.splits||[]).length > 1 ? `<button class="view-btn" onclick="openLocModal(${e.sno})">View</button>` : ''}</div></td>
-
+        <td><div class="avail-cell"><span><b>${formatIndianNumber(e.available_qty)}</b>${Number(e.available_qty)>=1000?' ('+formatShort(e.available_qty)+')':''}</span><button class="view-btn" onclick="openLocModal(${e.sno})">View</button></div></td>
         <td>${pillHtml(st)}</td>
         <td><div class="row-actions">
           ${extraActionsHtml(e, st)}
