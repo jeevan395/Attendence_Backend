@@ -423,12 +423,17 @@
       if (!res1.ok) throw new Error(data1.error || 'Could not save plant');
 
       // Step 2: create opening stock batch, only if a quantity was entered
-      if (openingStock > 0) {
+            if (openingStock > 0) {
         const stockPayload = {
           shop_id: SHOP_ID,
           barcode,
+          product_name: plantName,
           quantity: openingStock,
-          purchasing_price: purchPrice
+          purchasing_price: purchPrice,
+          selling_price: sellPrice,
+          batch_no: barcode,
+          expire_date: '2099-12-31',
+          split_mode: 'Full Sharing'
         };
         const res2 = await fetch(STOCK_API, {
           method: 'POST',
