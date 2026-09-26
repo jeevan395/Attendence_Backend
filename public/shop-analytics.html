@@ -108,11 +108,13 @@
   <div id="tableWrap">
     <table>
       <thead>
-        <tr>
+                <tr>
           <th>Product</th>
           <th class="num">Views</th>
           <th class="num">Calls</th>
           <th class="num">WhatsApp</th>
+          <th class="num">Rating</th>
+          <th class="num">Reviews</th>
         </tr>
       </thead>
       <tbody id="prodBody"></tbody>
@@ -185,15 +187,17 @@
     const q = $('searchInput').value.trim().toLowerCase();
     const filtered = q ? rows.filter(r => (r.product_name || '').toLowerCase().includes(q)) : rows;
     if (filtered.length === 0) {
-      $('prodBody').innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);padding:20px;">No products match.</td></tr>';
+      $('prodBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);padding:20px;">No products match.</td></tr>';
       return;
     }
-    $('prodBody').innerHTML = filtered.map(r => `
+        $('prodBody').innerHTML = filtered.map(r => `
       <tr>
         <td>${r.product_name || '—'}</td>
         <td class="num">${r.views || 0}</td>
         <td class="num">${r.calls || 0}</td>
         <td class="num">${r.whatsapp || 0}</td>
+        <td class="num">${r.rating ? Number(r.rating).toFixed(1) : '—'}</td>
+                <td class="num">${r.rating_count || 0}</td>
       </tr>
     `).join('');
   }
