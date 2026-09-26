@@ -842,6 +842,11 @@ function formatTurnRemaining() {
 }
 
 function paintTimerBadge() {
+  if (isMyTurn && isUnlimitedTurn && !turnEndsAt) {
+    badge.style.display = 'inline-block';
+    badge.textContent = 'Open for All';
+    return;
+  }
   if (!isMyTurn && !isUnlimitedTurn && myPending <= 0) {
     badge.style.display = 'none';
     return;
@@ -852,20 +857,21 @@ function paintTimerBadge() {
         function poll() {
           fetch(`https://attendence-backend-c50y.onrender.com/api/queue/status/${data.shop_id}`)
             .then(res => res.json())
-            .then(status => {
-              isMyTurn = String(status.current_employee_id) === String(data.emp_id);
-isUnlimitedTurn = !!status.is_unlimited;
-turnEndsAt = status.turn_ends_at ? new Date(status.turn_ends_at) : null;
-
+                        .then(status => {
+              isMyTurn = status.enabled === false ? true : (String(status.current_employee_id) === String(data.emp_id));
+isUnlimitedTurn = status.enabled === false ? true : !!status.is_unlimited;
+turnEndsAt = status.enabled === false ? null : (status.turn_ends_at ? new Date(status.turn_ends_at) : null);
 const mine = (status.queue || []).find(q => String(q.emp_id) === String(data.emp_id));
 myPending = mine ? mine.pending : 0;
 myWaitSeconds = mine && mine.wait_seconds != null ? mine.wait_seconds : null;
 
-if (isMyTurn) {
+if (status.enabled === false) {
+  tile.classList.remove('pulsing');
+  sub.textContent = 'Open for all';
+} else if (isMyTurn) {
   tile.classList.add('pulsing');
   const pending = myPending;
-  sub.textContent = pending + ' to send';
-                if (!wasMyTurn) {
+  sub.textContent = pending + ' to send';                if (!wasMyTurn) {
                   showQueueToast(`Your turn — ${pending} invoices to send`);
                 }
               } else {
