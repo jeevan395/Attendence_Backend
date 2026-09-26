@@ -427,6 +427,16 @@
   const loginData = getLoginData();
     if (!loginData.shop_id) { window.location.href = 'index.html'; }
   const SHOP_ID = (loginData.shop_id || '').toUpperCase();
+  const IS_NURSERY = SHOP_ID.startsWith('NUR');
+if (IS_NURSERY) {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelector('.toolbar-scan-btn')?.remove();
+    document.querySelector('.cam-icon-btn')?.remove();
+    document.getElementById('cameraModal')?.remove();
+    document.getElementById('mfgInput').closest('.field').querySelector('label').textContent = 'Manufacturing Date (optional)';
+    document.getElementById('expInput').closest('.field').querySelector('label').textContent = 'Expiry Date (optional)';
+  });
+}
   document.getElementById('shopIdLabel').textContent = SHOP_ID;   const shopNameForInitials = loginData.shop_name || SHOP_ID || 'Shop';   const initials = shopNameForInitials.trim().split(/\s+/).map(w => w[0]).join('').substring(0,2).toUpperCase();   document.getElementById('brandMark').textContent = initials || '--';
 
   let stockData = [];
