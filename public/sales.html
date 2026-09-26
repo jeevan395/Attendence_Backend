@@ -84,6 +84,13 @@
   .qty-stepper { display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
   .qty-stepper button { width:30px; height:30px; border:none; background:var(--green-soft); color:var(--green-dark); font-size:15px; font-weight:700; cursor:pointer; }
   .qty-stepper span { width:34px; text-align:center; font-size:13px; font-weight:700; }
+  .qty-stepper input.qty-input {
+  width: 44px; text-align: center; font-size: 13px; font-weight: 700;
+  border: none; background: none; font-family: inherit; padding: 0;
+  -moz-appearance: textfield;
+}
+.qty-stepper input.qty-input::-webkit-outer-spin-button,
+.qty-stepper input.qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .discount-input-wrap { display:flex; align-items:center; gap:5px; }
   .discount-input-wrap label { font-size:11px; color:var(--ink-soft); }
   .discount-input-wrap input { width:56px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); font-size:12.5px; font-family:inherit; }
@@ -955,7 +962,7 @@ if (!started) {
           <div class="cart-item-controls">
             <div class="qty-stepper">
               <button onclick="changeQty(${idx}, -1)">−</button>
-              <span>${item.quantity}</span>
+             <input type="number" min="1" max="${item.total_available}" value="${item.quantity}" class="qty-input" onchange="setQty(${idx}, this.value)" onclick="this.select()">
               <button onclick="changeQty(${idx}, 1)">+</button>
             </div>
             <div class="discount-input-wrap">
@@ -984,6 +991,17 @@ if (!started) {
     item.quantity = newQty;
     renderCart();
   }
+  function setQty(idx, value){
+  const item = cart[idx];
+  let v = parseInt(value, 10);
+  if (!v || v <= 0) { removeItem(idx); return; }
+  if (v > item.total_available) {
+    showBanner('✕ Only ' + item.total_available + ' left of ' + item.product_name, 'fail');
+    v = item.total_available;
+  }
+  item.quantity = v;
+  renderCart();
+}
 
   function changeDiscount(idx, value){
     let v = Number(value) || 0;
