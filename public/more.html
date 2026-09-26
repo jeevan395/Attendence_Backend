@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>More</title>
+<style>
+body{font-family:sans-serif;background:#f5f6f5;padding:20px;}
+.card{background:#fff;border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:center;max-width:400px;margin:auto;}
+.switch{position:relative;width:42px;height:24px;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:#d3d1c7;border-radius:24px;transition:.2s;}
+.slider::before{content:"";position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;}
+input:checked + .slider{background:#16a34a;}
+input:checked + .slider::before{transform:translateX(18px);}
+</style></head>
+<body>
+<h3>More</h3>
+<div class="card">
+  <span>Send Invoices Feature</span>
+  <label class="switch">
+    <input type="checkbox" id="invoiceToggle">
+    <span class="slider"></span>
+  </label>
+</div>
+<script>
+const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+let loginData = JSON.parse(localStorage.getItem('loginData') || '{}');
+const toggle = document.getElementById('invoiceToggle');
+
+fetch(`${API_BASE}/queue/invoice-toggle/${loginData.shop_id}`)
+  .then(r => r.json()).then(d => toggle.checked = d.enabled);
+
+toggle.addEventListener('change', () => {
+  fetch(`${API_BASE}/queue/invoice-toggle`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ shop_id: loginData.shop_id, enabled: toggle.checked })
+  });
+});
+</script>
+</body></html>
