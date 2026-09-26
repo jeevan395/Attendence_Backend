@@ -866,8 +866,9 @@ myWaitSeconds = mine && mine.wait_seconds != null ? mine.wait_seconds : null;
 
 if (status.enabled === false) {
   tile.classList.remove('pulsing');
-  sub.textContent = 'Open for all';
-} else if (isMyTurn) {
+  sub.textContent = myPending > 0 ? myPending + ' to send' : 'Open for all';
+}
+else if (isMyTurn) {
   tile.classList.add('pulsing');
   const pending = myPending;
   sub.textContent = pending + ' to send';
