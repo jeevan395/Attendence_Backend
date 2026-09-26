@@ -83,8 +83,8 @@
   .img-dots span.active{background:var(--orange);}
   .thumb-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
   .thumb-row img{width:52px;height:52px;object-fit:cover;border:1px solid var(--line);border-radius:6px;cursor:pointer;}
-  .thumb-row img.active{border-color:var(--orange);border-width:2px;}
-
+    .thumb-row img.active{border-color:var(--orange);border-width:2px;}
+  .thumb-row .video-thumb.active{border-color:var(--orange);border-width:2px;}
   .d-name{font-size:21px;font-weight:600;margin:0 0 6px;}
   .d-rating{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
   .d-rating .star-row{color:var(--star);font-size:16px;letter-spacing:1px;}
@@ -307,8 +307,9 @@
   let maxDistance = null;
   let selectedShopId = null;
   let selectedResult = null;
-  let detailImages = [];
+    let detailImages = [];
   let detailImgIndex = 0;
+  let detailVideoUrl = '';
   let searchToken = 0;
     let currentCategory = "All";
   let pickedStars = 0;
@@ -573,14 +574,19 @@
     if (!r) return;
     selectedResult = r;
 
-    detailImages = [safeImg(r.Product_Image), ...(Array.isArray(r.extra_images) ? r.extra_images.map(safeImg) : [])].filter(u => u);
+        detailImages = [safeImg(r.Product_Image), ...(Array.isArray(r.extra_images) ? r.extra_images.map(safeImg) : [])].filter(u => u);
     if (detailImages.length === 0) detailImages = [''];
     detailImgIndex = 0;
+    detailVideoUrl = safeImg(r.product_video || '');
 
-    $('thumbRow').innerHTML = detailImages.map((u, idx) =>
+        let thumbHtml = detailImages.map((u, idx) =>
       `<img src="${esc(u)}" class="${idx === 0 ? 'active' : ''}" data-idx="${idx}">`
     ).join('');
-    document.querySelectorAll('.thumb-row img').forEach(t => {
+    if (detailVideoUrl) {
+      thumbHtml += `<div class="video-thumb" data-idx="${detailImages.length}" style="width:52px;height:52px;border-radius:6px;border:1px solid var(--line);cursor:pointer;background:#111;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">▶</div>`;
+    }
+    $('thumbRow').innerHTML = thumbHtml;
+    document.querySelectorAll('.thumb-row [data-idx]').forEach(t => {
       t.addEventListener('click', () => { detailImgIndex = Number(t.dataset.idx); renderDetailImage(); });
     });
 
@@ -686,22 +692,45 @@
       btn.textContent = 'Submit';
     }
   });
+   function totalSlides(){ return detailImages.length + (detailVideoUrl ? 1 : 0); }
+  function isVideoSlide(idx){ return detailVideoUrl && idx === detailImages.length; }
+
   function renderDetailImage(){
     const dImg = $('d-img');
-    dImg.dataset.retry = "0";
-    dImg.onerror = () => handleImgError(dImg);
-    dImg.src = detailImages[detailImgIndex] || '';
-    $('imgPrev').style.display = detailImages.length > 1 ? 'flex' : 'none';
-    $('imgNext').style.display = detailImages.length > 1 ? 'flex' : 'none';
-    const dots = $('imgDots');
-    dots.innerHTML = detailImages.length > 1
-      ? detailImages.map((_, idx) => `<span class="${idx === detailImgIndex ? 'active' : ''}"></span>`).join('')
-      : '';
-    document.querySelectorAll('.thumb-row img').forEach((t, idx) => t.classList.toggle('active', idx === detailImgIndex));
-  }
-  $('imgPrev').addEventListener('click', () => { detailImgIndex = (detailImgIndex - 1 + detailImages.length) % detailImages.length; renderDetailImage(); });
-  $('imgNext').addEventListener('click', () => { detailImgIndex = (detailImgIndex + 1) % detailImages.length; renderDetailImage(); });
+    let dVideo = document.getElementById('d-video');
+    if (!dVideo) {
+      dVideo = document.createElement('video');
+      dVideo.id = 'd-video';
+      dVideo.controls = true;
+      dVideo.style.cssText = 'width:100%;height:340px;object-fit:contain;display:none;background:#000;';
+      dImg.insertAdjacentElement('afterend', dVideo);
+    }
 
+    if (isVideoSlide(detailImgIndex)) {
+      dImg.style.display = 'none';
+      dVideo.style.display = 'block';
+      dVideo.src = detailVideoUrl;
+      dVideo.pause();
+    } else {
+      dVideo.pause();
+      dVideo.style.display = 'none';
+      dImg.style.display = 'block';
+      dImg.dataset.retry = "0";
+      dImg.onerror = () => handleImgError(dImg);
+      dImg.src = detailImages[detailImgIndex] || '';
+    }
+
+    const n = totalSlides();
+    $('imgPrev').style.display = n > 1 ? 'flex' : 'none';
+    $('imgNext').style.display = n > 1 ? 'flex' : 'none';
+    const dots = $('imgDots');
+    dots.innerHTML = n > 1
+      ? Array.from({length: n}, (_, idx) => `<span class="${idx === detailImgIndex ? 'active' : ''}"></span>`).join('')
+      : '';
+    document.querySelectorAll('.thumb-row [data-idx]').forEach((t, idx) => t.classList.toggle('active', idx === detailImgIndex));
+  }
+  $('imgPrev').addEventListener('click', () => { const n = totalSlides(); detailImgIndex = (detailImgIndex - 1 + n) % n; renderDetailImage(); });
+  $('imgNext').addEventListener('click', () => { const n = totalSlides(); detailImgIndex = (detailImgIndex + 1) % n; renderDetailImage(); });
   /* ---------- Contact ---------- */
   $('contact-btn').addEventListener('click', async () => {
     if (!selectedResult) return;
