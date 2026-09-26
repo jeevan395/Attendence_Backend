@@ -38,7 +38,7 @@ async function pendingCount(shop_id, emp_id) {
   const [rows] = await db.query(
     `SELECT COUNT(DISTINCT invoice_no) as cnt FROM sales
      WHERE sold_by = ? AND shop_id = ?
-       AND (whatsapp_status != 'delivered' OR email_status IN ('pending','sent'))
+       AND (whatsapp_status != 'delivered' OR email_status = 'pending')
        AND hidden_from_queue = FALSE`,
     [emp_id, shop_id]
   );
@@ -389,7 +389,7 @@ router.get('/my-invoices/:shop_id/:emp_id', async (req, res) => {
      LEFT JOIN product_info p
        ON p.barcode = s.barcode AND p.shop_id = s.shop_id
      WHERE s.sold_by = ? AND s.shop_id = ?
-       AND (s.whatsapp_status != 'delivered' OR s.email_status IN ('pending','sent'))
+              AND (s.whatsapp_status != 'delivered' OR s.email_status = 'pending')
        AND s.hidden_from_queue = FALSE
      ORDER BY s.invoice_no ASC, s.sale_id ASC`,
     [emp_id, shop_id]
