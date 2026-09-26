@@ -306,11 +306,38 @@ document.getElementById('btnPassword').onclick = async () => {
     const data = await res.json();
     if (!res.ok) { document.getElementById('err2Text').textContent = data.error; document.getElementById('err2').classList.add('show'); return; }
     loginData = data;
-       if (data.role === 'Owner') {
-  loginData.login_time = new Date().toISOString();
-  localStorage.setItem('loginData', JSON.stringify(loginData));
+      if (data.role === 'Owner') {
   const isNursery = (data.shop_id || '').toUpperCase().startsWith('NUR');
-  window.location.href = isNursery ? 'nursery-owner-home.html' : 'owner-home.html';
+  if (!isNursery) {
+    loginData.login_time = new Date().toISOString();
+    localStorage.setItem('loginData', JSON.stringify(loginData));
+    window.location.href = 'owner-home.html';
+    return;
+  }
+  // Nursery owner: check locations before proceeding
+  const locRes = await fetch(`${GATE_API_BASE}/api/stock/locations?shop_id=${encodeURIComponent(data.shop_id)}`);
+  const locJson = await locRes.json();
+  const locs = Array.isArray(locJson.data) ? locJson.data : [];
+  if (locs.length <= 1) {
+    loginData.location = locs.length === 1 ? locs[0].location_code : 'ALL';
+    loginData.login_time = new Date().toISOString();
+    localStorage.setItem('loginData', JSON.stringify(loginData));
+    window.location.href = 'nursery-owner-home.html';
+    return;
+  }
+  // 2+ locations: show location step with "All" option
+  const locSelect = document.getElementById('locInput');
+  locSelect.innerHTML = '<option value="">Select</option><option value="ALL">All (combined stock)</option>';
+  locs.forEach(l => {
+    const opt = document.createElement('option');
+    opt.value = l.location_code;
+    opt.textContent = l.location_name ? `${l.location_code} - ${l.location_name}` : l.location_code;
+    locSelect.appendChild(opt);
+  });
+  document.getElementById('businessDisplay').textContent = data.shop_name;
+  document.getElementById('step2Card').style.display = 'none';
+  document.getElementById('step3Card').style.display = 'block';
+  window._ownerLoginPending = { loginData, isNursery: true };
 } else {
       // Load this shop's locations from the database
       const locRes = await fetch(`${GATE_API_BASE}/api/stock/locations?shop_id=${encodeURIComponent(data.shop_id)}`);
@@ -342,6 +369,16 @@ document.getElementById('btnLocation').onclick = async () => {
   const location = document.getElementById('locInput').value;
   document.getElementById('err3').classList.remove('show');
   if (!location) { document.getElementById('err3Text').textContent = 'Select a location'; document.getElementById('err3').classList.add('show'); return; }
+
+  // Owner path: skip verify-location (owner isn't tied to one location), just save and go
+  if (window._ownerLoginPending) {
+    loginData.location = location;
+    loginData.login_time = new Date().toISOString();
+    localStorage.setItem('loginData', JSON.stringify(loginData));
+    window.location.href = 'nursery-owner-home.html';
+    return;
+  }
+
   try {
     const res = await fetch(`${GATE_API_BASE}/api/stock/verify-location`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -359,7 +396,6 @@ window.location.href = isNursery ? 'nursery-employee-home.html' : 'employee-home
     document.getElementById('err3').classList.add('show');
   }
 };
-
 // ---- Back buttons ----
 document.getElementById('backToStep1').onclick = () => {
   document.getElementById('err2').classList.remove('show');
