@@ -499,11 +499,17 @@
   let loginData = {};
   try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
   if (!loginData.emp_id) { window.location.href = 'index.html'; }
-  if (loginData.role === 'Owner') {
+  const isNurseryOwner = loginData.role === 'Owner' && String(loginData.shop_id || '').toUpperCase().startsWith('NUR');
+
+if (loginData.role === 'Owner' && !isNurseryOwner) {
   window.location.href = 'owner-home.html';
 }
 
-    if (!loginData.shop_id || !loginData.location) { window.location.href = 'index.html'; }
+if (isNurseryOwner && !loginData.location) {
+  loginData.location = 'MAIN'; // Step 2 will refine this
+}
+
+if (!loginData.shop_id || !loginData.location) { window.location.href = 'index.html'; }
   const SHOP_ID = loginData.shop_id || '';
   const LOCATION = (loginData.location || '').toUpperCase();
     document.getElementById('empLine').textContent = loginData.emp_name + ' · ' + loginData.emp_id;
