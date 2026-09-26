@@ -270,9 +270,14 @@
         <input type="text" id="fSellPrice" inputmode="decimal" placeholder="0.00">
       </div>
 
-      <div class="field">
+            <div class="field">
         <label>Opening Stock</label>
         <input type="number" id="fOpeningStock" min="0" placeholder="e.g. 20">
+      </div>
+
+      <div class="field">
+        <label>Expiry Date (optional)</label>
+        <input type="date" id="fExpiryDate">
       </div>
 
       <div class="field">
@@ -434,8 +439,8 @@ document.getElementById('btnSave').addEventListener('click', async () => {
           quantity: openingStock,
           purchasing_price: purchPrice,
           selling_price: sellPrice,
-          batch_no: barcode,
-          expire_date: '2099-12-31',
+                    batch_no: barcode,
+          expire_date: document.getElementById('fExpiryDate').value || null,
           split_mode: 'Full Sharing'
         };
         const res2 = await fetch(STOCK_API, {
