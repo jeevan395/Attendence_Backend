@@ -146,7 +146,8 @@ router.post("/", async (req, res) => {
       barcode, product_name, quantity, purchasing_price, selling_price,
       batch_no, units, manufacturing_date, split_mode, j1, j2
     } = req.body;
-    let { expire_date } = req.body;
+        let { expire_date } = req.body;
+    if (!expire_date) expire_date = null;
 
         const isNursery = shopId.startsWith('NUR');
 
