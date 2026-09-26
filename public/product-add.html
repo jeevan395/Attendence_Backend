@@ -530,7 +530,7 @@
           <input type="file" id="fImageFile" accept="image/*">
         </div>
       </div>
-      <div class="field full">
+            <div class="field full">
         <label>Extra Images (up to 5)</label>
         <div class="image-upload">
           <div class="image-preview" id="extraImagesPreview" style="width:auto; gap:6px; display:flex;">
@@ -538,6 +538,13 @@
           </div>
           <div class="image-upload-text" id="extraImagesText"><b>Click to upload</b> up to 5 images</div>
           <input type="file" id="fExtraImages" accept="image/*" multiple>
+        </div>
+      </div>
+      <div class="field full">
+        <label>Product Video (optional)</label>
+        <div class="image-upload">
+          <div class="image-upload-text" id="videoUploadText"><b>Click to upload</b> a video</div>
+          <input type="file" id="fVideoFile" accept="video/*">
         </div>
       </div>
     </div>
@@ -584,7 +591,8 @@
     let allProducts = [];
   let editingBarcode = null;
   let uploadedImageUrl = '';
-    let uploadedExtraImages = [];
+      let uploadedExtraImages = [];
+  let uploadedVideoUrl = '';
 
   // ---- Category auto-suggest (owner can always change it) ----
   let catTouched = false;
@@ -806,12 +814,14 @@
         document.getElementById('fImageFile').value = '';
     document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
     document.getElementById('imageUploadText').innerHTML = '<b>Click to upload</b> an image';
-    uploadedExtraImages = [];
+        uploadedExtraImages = [];
     document.getElementById('fExtraImages').value = '';
     document.getElementById('extraImagesPreview').innerHTML = '<span style="font-size:12px; color:#9ca3af;">No extra images</span>';
     document.getElementById('extraImagesText').innerHTML = '<b>Click to upload</b> up to 5 images';
+    uploadedVideoUrl = '';
+    document.getElementById('fVideoFile').value = '';
+    document.getElementById('videoUploadText').innerHTML = '<b>Click to upload</b> a video';
   }
-
   window.openEdit = function(barcode) {
     const p = allProducts.find(x => x.barcode === barcode);
     if (!p) return;
@@ -833,8 +843,10 @@
       document.getElementById('imagePreview').innerHTML = `<img src="${uploadedImageUrl}">`;
       document.getElementById('imageUploadText').innerHTML = '<b>Click to change</b> image';
     }
-    uploadedExtraImages = p.extra_images || [];
+        uploadedExtraImages = p.extra_images || [];
     renderExtraImagesPreview();
+    uploadedVideoUrl = p.product_video || '';
+    document.getElementById('videoUploadText').innerHTML = uploadedVideoUrl ? '<b>Click to change</b> video (video uploaded)' : '<b>Click to upload</b> a video';
     openModal();
   };
 
@@ -916,11 +928,36 @@
       if (data.urls) {
         uploadedExtraImages = data.urls;
         renderExtraImagesPreview();
-      } else {
+            } else {
         document.getElementById('extraImagesText').innerHTML = 'Upload failed. Try again.';
       }
     } catch (err) {
       document.getElementById('extraImagesText').innerHTML = 'Upload failed. Try again.';
+      console.error(err);
+    }
+  });
+  document.getElementById('fVideoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const barcode = document.getElementById('fBarcode').value.trim() || 'temp_' + Date.now();
+
+    document.getElementById('videoUploadText').innerHTML = 'Uploading...';
+    const formData = new FormData();
+    formData.append('video', file);
+    formData.append('shop_id', SHOP_ID);
+    formData.append('barcode', barcode);
+
+    try {
+      const res = await fetch(`${API_BASE}/upload-video`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.url) {
+        uploadedVideoUrl = data.url;
+        document.getElementById('videoUploadText').innerHTML = '<b>Click to change</b> video (video uploaded)';
+      } else {
+        document.getElementById('videoUploadText').innerHTML = 'Upload failed. Try again.';
+      }
+    } catch (err) {
+      document.getElementById('videoUploadText').innerHTML = 'Upload failed. Try again.';
       console.error(err);
     }
   });
@@ -946,8 +983,9 @@
             selling_price: parseFloat(document.getElementById('fSellPrice').value) || 0,
             product_image: uploadedImageUrl,
             category: document.getElementById('fCategory').value,
-      discount_percent: parseFloat(document.getElementById('fDiscount').value) || 0,
-      extra_images: uploadedExtraImages
+            discount_percent: parseFloat(document.getElementById('fDiscount').value) || 0,
+      extra_images: uploadedExtraImages,
+      product_video: uploadedVideoUrl
     };
 
     const btn = document.getElementById('btnSave');
