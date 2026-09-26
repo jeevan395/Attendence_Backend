@@ -317,10 +317,7 @@
         </select>
       </div>
 
-      <div class="field">
-        <label>Pot Size</label>
-        <input type="text" id="fPotSize" placeholder="e.g. 6 inch">
-      </div>
+     
 
       <div class="field">
         <label>Purchasing Price</label>
@@ -332,11 +329,7 @@
         <input type="text" id="fSellPrice" inputmode="decimal" placeholder="0.00">
       </div>
 
-      <div class="field">
-        <label>Opening Stock</label>
-        <input type="number" id="fOpeningStock" min="0" placeholder="e.g. 20">
-      </div>
-
+      
       <div class="field">
         <label>Expiry Date (optional)</label>
         <input type="date" id="fExpiryDate">
@@ -464,10 +457,10 @@ const STOCK_API = `${API_BASE}/stock`;
     document.getElementById('fPotSize').value = '';
     document.getElementById('fPurchPrice').value = '';
     document.getElementById('fSellPrice').value = '';
-    document.getElementById('fOpeningStock').value = '';
+    
     document.getElementById('fExpiryDate').value = '';
     document.getElementById('fCareNotes').value = '';
-    document.getElementById('fOpeningStock').disabled = false;
+    
     document.querySelectorAll('#ioSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === 'Indoor'));
     document.getElementById('fImageFile').value = '';
     document.getElementById('imagePreview').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
@@ -486,10 +479,12 @@ const STOCK_API = `${API_BASE}/stock`;
     document.getElementById('fBarcode').value = p.barcode;
     document.getElementById('fPlantName').value = p.product_name || '';
     document.getElementById('fPurchPrice').value = p.purchasing_price || '';
-    document.getElementById('fSellPrice').value = p.selling_price || '';
-    // Opening stock only applies at creation time; editing changes go through Stock page.
-    document.getElementById('fOpeningStock').disabled = true;
-    document.getElementById('fOpeningStock').placeholder = 'Use Stock page to adjust';
+document.getElementById('fSellPrice').value = p.selling_price || '';
+document.getElementById('fStage').value = p.stage || '';
+document.getElementById('fPotSize').value = p.pot_size || '';
+document.getElementById('fCareNotes').value = p.care_notes || '';
+indoorOutdoor = p.indoor_outdoor || 'Indoor';
+document.querySelectorAll('#ioSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === indoorOutdoor));    // Opening stock only applies at creation time; editing changes go through Stock page.
     if (uploadedImageUrl) {
       document.getElementById('imagePreview').innerHTML = `<img src="${uploadedImageUrl}">`;
       document.getElementById('imageUploadText').innerHTML = '<b>Click to change</b> photo';
@@ -581,7 +576,7 @@ const STOCK_API = `${API_BASE}/stock`;
     const potSize = document.getElementById('fPotSize').value.trim();
     const purchPrice = parseFloat(document.getElementById('fPurchPrice').value) || 0;
     const sellPrice = parseFloat(document.getElementById('fSellPrice').value) || 0;
-    const openingStock = parseInt(document.getElementById('fOpeningStock').value, 10) || 0;
+    
     const careNotes = document.getElementById('fCareNotes').value.trim();
 
     if (!plantName) { showToast('Plant Name is required'); isSaving = false; return; }
