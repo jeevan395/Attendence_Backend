@@ -171,7 +171,7 @@ tr:last-child td{border-bottom:none;}
             <div class="field"><label>longitude</label><input id="nLng" placeholder="80.2707"></div>
           </div>
           <div class="field"><label>max_locations</label><input id="nMaxLoc" type="number" value="1"></div>
-          <div class="field"><label>max_employees</label><input id="nMaxEmp" type="number" value="3"></div>
+          <div class="field"><label>max_employees</label><input id="nMaxEmp" type="number" value="1"></div>
         </div>
         <button class="btn pri" id="addBizBtn">Add business</button>
       </div>
@@ -179,7 +179,7 @@ tr:last-child td{border-bottom:none;}
       <div class="panel">
         <h3>All businesses</h3>
         <table>
-          <thead><tr><th>shop_id</th><th>shop_name</th><th>owner_name</th><th>status</th><th>marketplace</th><th>limits</th></tr></thead>
+          <thead><tr><th>shop_id</th><th>shop_name</th><th>owner_name</th><th>status</th><th>marketplace</th><th>limits</th><th></th></tr></thead>
           <tbody id="bizTableBody"><tr><td colspan="6">Loading…</td></tr></tbody>
         </table>
       </div>
@@ -330,7 +330,7 @@ async function loadBusinesses(){
 
 function renderBusinesses(){
   const body = document.getElementById('bizTableBody');
-  if (!businesses.length) { body.innerHTML = '<tr><td colspan="6">No businesses yet.</td></tr>'; return; }
+  if (!businesses.length) { body.innerHTML = '<tr><td colspan="7">No businesses yet.</td></tr>'; return; }
   body.innerHTML = businesses.map(b => `
     <tr>
       <td>${b.shop_id}</td>
@@ -339,6 +339,7 @@ function renderBusinesses(){
       <td><button class="toggle ${b.status==='active'?'on':''}" data-shop="${b.shop_id}" data-field="status"><span class="dot"></span></button></td>
       <td><button class="toggle ${b.marketplace_status==='active'?'on':''}" data-shop="${b.shop_id}" data-field="marketplace_status"><span class="dot"></span></button></td>
       <td>${b.max_locations||0} loc · ${b.max_employees||0} emp</td>
+      <td><button class="btn sm" style="color:var(--red);" data-del="${b.shop_id}">Delete</button></td>
     </tr>
   `).join('');
 
@@ -361,6 +362,37 @@ function renderBusinesses(){
       } catch (e) { showMsg('bizMsg', 'Server error', 'error'); }
     };
   });
+
+  body.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = async () => {
+      const shopId = btn.dataset.del;
+      if (!confirm(`Delete business ${shopId}? This cannot be undone.`)) return;
+      if (!confirm(`Are you absolutely sure? All data for ${shopId} will be permanently removed.`)) return;
+      try {
+        const res = await fetch(`${API}/business-delete`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shop_id: shopId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) { showMsg('bizMsg', data.message || 'Could not delete business', 'error'); return; }
+        showMsg('bizMsg', `${shopId} deleted`, 'success');
+        loadBusinesses();
+      } catch (e) { showMsg('bizMsg', 'Server error', 'error'); }
+    };
+  });
+}
+
+function validateBizForm(body){
+  if (!body.shop_id) return 'shop_id is required';
+  if (!body.shop_name) return 'shop_name is required';
+  if (!body.owner_name) return 'owner_name is required';
+  if (!body.address) return 'address is required';
+  if (!/^[0-9]{10}$/.test(body.contact_number)) return 'contact_number must be exactly 10 digits (numbers only)';
+  if (body.latitude === '' || isNaN(Number(body.latitude))) return 'latitude must be a valid number';
+  if (body.longitude === '' || isNaN(Number(body.longitude))) return 'longitude must be a valid number';
+  if (!Number.isInteger(Number(body.max_locations)) || Number(body.max_locations) < 1) return 'max_locations must be a whole number, minimum 1';
+  if (!Number.isInteger(Number(body.max_employees)) || Number(body.max_employees) < 1) return 'max_employees must be a whole number, minimum 1';
+  return null;
 }
 
 document.getElementById('addBizBtn').onclick = async () => {
@@ -375,7 +407,8 @@ document.getElementById('addBizBtn').onclick = async () => {
     max_locations: document.getElementById('nMaxLoc').value,
     max_employees: document.getElementById('nMaxEmp').value
   };
-  if (!body.shop_id || !body.shop_name) { showMsg('bizMsg', 'shop_id and shop_name are required', 'error'); return; }
+  const err = validateBizForm(body);
+  if (err) { showMsg('bizMsg', err, 'error'); return; }
   if (!confirm(`Add new business "${body.shop_name}" (${body.shop_id})?`)) return;
   try {
     const res = await fetch(`${API}/business-add`, {
@@ -385,10 +418,11 @@ document.getElementById('addBizBtn').onclick = async () => {
     if (!res.ok || !data.success) { showMsg('bizMsg', data.message || 'Could not add business', 'error'); return; }
     showMsg('bizMsg', `Business ${data.shop_id} added`, 'success');
     ['nShopId','nShopName','nOwnerName','nContact','nAddress','nLat','nLng'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('nMaxLoc').value = 1;
+    document.getElementById('nMaxEmp').value = 1;
     loadBusinesses();
   } catch (e) { showMsg('bizMsg', 'Server error', 'error'); }
 };
-
 /* ---------------- SHOP SELECT DROPDOWNS ---------------- */
 function fillShopSelects(){
   ['locShopSelect','empShopSelect'].forEach(id => {
