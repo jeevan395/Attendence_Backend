@@ -184,7 +184,7 @@ tr:last-child td{border-bottom:none;}
       <div class="panel">
         <h3>Add a business</h3>
         <p class="hint">shop_id entered manually — no auto-generation.</p>
-        <div class="grid2" style="margin-bottom:12px;">
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
           <div class="field"><label>shop_id</label><input id="nShopId" placeholder="BSS004"><div class="field-err" id="e_nShopId"></div></div>
           <div class="field"><label>shop_name</label><input id="nShopName" placeholder="Blue Fin Aquarium"><div class="field-err" id="e_nShopName"></div></div>
           <div class="field"><label>owner_name</label><input id="nOwnerName"><div class="field-err" id="e_nOwnerName"></div></div>
@@ -285,7 +285,24 @@ tr:last-child td{border-bottom:none;}
 
   </div>
 </div>
-
+<div class="modal-overlay" id="editOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:22px;width:420px;max-width:92vw;max-height:88vh;overflow-y:auto;">
+    <h3 style="margin:0 0 14px;">Edit business</h3>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
+      <div class="field"><label>shop_name</label><input id="eShopName"></div>
+      <div class="field"><label>owner_name</label><input id="eOwnerName"></div>
+      <div class="field"><label>contact_number</label><input id="eContact"></div>
+      <div class="field"><label>whatsapp_number</label><input id="eWhatsapp"></div>
+      <div class="field"><label>address</label><input id="eAddress"></div>
+      <div class="field"><label>latitude</label><input id="eLat"></div>
+      <div class="field"><label>longitude</label><input id="eLng"></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn pri" id="updateBizBtn">Update business</button>
+      <button class="btn sm" id="cancelEditBtn">Cancel</button>
+    </div>
+  </div>
+</div>
 <script>
 const API = "https://attendence-backend-c50y.onrender.com/api/admin";
 let mobileNumber = "", adminData = {};
@@ -567,9 +584,15 @@ whatsapp_number: document.getElementById('nWhatsapp').value.trim(),
   } catch (e) { showMsg('bizMsg', 'Server error', 'error'); }
 };
 /* ---------------- SHOP SELECT DROPDOWNS ---------------- */
-  document.getElementById('cancelEditBtn').onclick = () => {
+    document.getElementById('cancelEditBtn').onclick = () => {
   document.getElementById('editOverlay').style.display = 'none';
 };
+
+document.getElementById('editOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'editOverlay') {
+    document.getElementById('editOverlay').style.display = 'none';
+  }
+});
 
 document.getElementById('updateBizBtn').onclick = async () => {
   const body = {
@@ -751,25 +774,5 @@ document.getElementById('passInput').addEventListener('keyup', e => {
   } catch(e){}
 })();
 </script>
-<div class="modal-overlay" id="editOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:16px;padding:22px;width:420px;max-width:92vw;max-height:88vh;overflow-y:auto;">
-    <h3 style="margin:0 0 14px;">Edit business</h3>
-    <div class="grid2" style="margin-bottom:12px;">
-      <div class="field"><label>shop_name</label><input id="eShopName"></div>
-      <div class="field"><label>owner_name</label><input id="eOwnerName"></div>
-      <div class="field"><label>contact_number</label><input id="eContact"></div>
-      <div class="field"><label>whatsapp_number</label><input id="eWhatsapp"></div>
-      <div class="field"><label>address</label><input id="eAddress"></div>
-      <div class="grid2">
-        <div class="field"><label>latitude</label><input id="eLat"></div>
-        <div class="field"><label>longitude</label><input id="eLng"></div>
-      </div>
-    </div>
-    <div style="display:flex;gap:10px;">
-      <button class="btn pri" id="updateBizBtn">Update business</button>
-      <button class="btn sm" id="cancelEditBtn">Cancel</button>
-    </div>
-  </div>
-</div>
 </body>
 </html>
