@@ -308,7 +308,7 @@
 <div class="confirm-banner" id="confirmBanner"></div>
 
 <div class="header">
-  <button class="back-btn" onclick="location.href=(loginData.role==='Owner')?'nursery-owner-home.html':'employee-home.html'" aria-label="Back">
+  <button class="back-btn" onclick="handleSalesBack()" aria-label="Back">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 18l-6-6 6-6"/></svg>
   </button>
   <div>
@@ -521,8 +521,21 @@ if (!loginData.shop_id || !loginData.location) { window.location.href = 'index.h
   const LOCATION = (loginData.location || '').toUpperCase();
     document.getElementById('empLine').textContent = loginData.emp_name + ' · ' + loginData.emp_id;
   document.getElementById('invShopName').textContent = loginData.shop_name || 'My Shop';
-  document.getElementById('locBadge').textContent = 'Location: ' + LOCATION;
+    document.getElementById('locBadge').textContent = 'Location: ' + LOCATION;
 
+  function handleSalesBack(){
+    if (localStorage.getItem('quickSaleActive') === 'true') {
+      const backup = localStorage.getItem('ownerLoginDataBackup');
+      const returnPage = localStorage.getItem('quickSaleReturnPage') || 'owner-home.html';
+      localStorage.removeItem('quickSaleActive');
+      localStorage.removeItem('ownerLoginDataBackup');
+      localStorage.removeItem('quickSaleReturnPage');
+      if (backup) localStorage.setItem('loginData', backup);
+      window.location.href = returnPage;
+    } else {
+      window.location.href = (loginData.role === 'Owner') ? 'nursery-owner-home.html' : 'employee-home.html';
+    }
+  }
   // ---------------- Shift timer (same source as employee-home.html) ----------------
   (function shiftTimerMini(){
     fetch(`${API_BASE}/api/stock/today-shift?emp_id=${loginData.emp_id}`)
