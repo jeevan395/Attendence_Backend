@@ -110,6 +110,20 @@ tr:last-child td{border-bottom:none;}
 .msg.show{display:block;} .msg.error{background:var(--red-soft);color:var(--red);} .msg.success{background:var(--green-soft);color:var(--green-dark);}
 
 .shop-select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;background:var(--bg);margin-bottom:14px;-webkit-appearance:none;appearance:none;}
+
+.csel{position:relative;margin-bottom:14px;}
+.csel-trigger{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-family:inherit;font-size:13.5px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.csel-trigger.placeholder{color:var(--ink-soft);}
+.csel-trigger svg{width:16px;height:16px;stroke:var(--ink-soft);transition:transform .15s;flex:none;margin-left:8px;}
+.csel.open .csel-trigger{border-color:var(--green);}
+.csel.open .csel-trigger svg{transform:rotate(180deg);}
+.csel-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:260px;overflow-y:auto;z-index:50;display:none;padding:4px;}
+.csel.open .csel-list{display:block;}
+.csel-search{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:13px;background:var(--bg);margin-bottom:4px;box-sizing:border-box;}
+.csel-search:focus{outline:none;border-color:var(--green);background:#fff;}
+.csel-opts{max-height:200px;overflow-y:auto;}.csel-opt{padding:10px 12px;border-radius:7px;font-size:13.5px;cursor:pointer;}
+.csel-opt:hover{background:var(--bg);}
+.csel-opt.selected{background:var(--green-soft);color:var(--green-dark);font-weight:600;}
 .count-box{display:inline-flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-size:13px;color:var(--ink-soft);}
 .count-box b{font-size:15px;color:var(--ink);}
 .limit-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:16px;}
@@ -204,7 +218,17 @@ tr:last-child td{border-bottom:none;}
       <div class="msg" id="locMsg"></div>
       <div class="panel">
         <h3>Select a business</h3>
-        <select class="shop-select" id="locShopSelect"><option value="">Choose a business…</option></select>
+                       <div class="csel" id="locShopCsel">
+          <div class="csel-trigger placeholder" id="locShopTrigger">
+            <span id="locShopLabel">Choose a business…</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6"/></svg>
+          </div>
+          <div class="csel-list" id="locShopList">
+            <input type="text" class="csel-search" id="locShopSearch" placeholder="Search…">
+            <div class="csel-opts" id="locShopOpts"></div>
+          </div>
+        </div>
+        <select class="shop-select" id="locShopSelect" style="display:none;"><option value="">Choose a business…</option></select>
 
         <div id="locContent" style="display:none;">
           <p class="hint">Admin sets the allowed count only. Owner adds actual locations.</p>
@@ -229,8 +253,17 @@ tr:last-child td{border-bottom:none;}
       <div class="msg" id="empMsg"></div>
       <div class="panel">
         <h3>Select a business</h3>
-        <select class="shop-select" id="empShopSelect"><option value="">Choose a business…</option></select>
-
+                        <div class="csel" id="empShopCsel">
+          <div class="csel-trigger placeholder" id="empShopTrigger">
+            <span id="empShopLabel">Choose a business…</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6"/></svg>
+          </div>
+          <div class="csel-list" id="empShopList">
+            <input type="text" class="csel-search" id="empShopSearch" placeholder="Search…">
+            <div class="csel-opts" id="empShopOpts"></div>
+          </div>
+        </div>
+        <select class="shop-select" id="empShopSelect" style="display:none;"><option value="">Choose a business…</option></select>
         <div id="empContent" style="display:none;">
           <p class="hint">Admin sets the allowed count only. Owner adds actual employees.</p>
           <div class="limit-row">
@@ -520,7 +553,58 @@ function fillShopSelects(){
       businesses.map(b => `<option value="${b.shop_id}">${b.shop_id} — ${b.shop_name}</option>`).join('');
     if (current) sel.value = current;
   });
+  buildCsel('locShopSelect','locShopList','locShopTrigger','locShopLabel','locShopCsel');
+  buildCsel('empShopSelect','empShopList','empShopTrigger','empShopLabel','empShopCsel');
 }
+
+function buildCsel(selectId, listId, triggerId, labelId, cselId){
+  const sel = document.getElementById(selectId);
+  const trigger = document.getElementById(triggerId);
+  const label = document.getElementById(labelId);
+  const csel = document.getElementById(cselId);
+  const searchId = listId.replace('List','Search');
+  const optsId = listId.replace('List','Opts');
+  const search = document.getElementById(searchId);
+  const opts = document.getElementById(optsId);
+
+  const allOpts = Array.from(sel.options).filter(o => o.value !== '');
+
+  function renderOpts(){
+    const q = search.value.trim().toLowerCase();
+    let matches = q ? allOpts.filter(o => o.textContent.toLowerCase().includes(q)) : allOpts;
+    if (q) matches = matches.slice(0, 5);
+    opts.innerHTML = matches.length
+      ? matches.map(o => `<div class="csel-opt${o.value===sel.value?' selected':''}" data-v="${o.value}">${o.textContent}</div>`).join('')
+      : '<div class="csel-opt" style="color:var(--ink-soft);cursor:default;">No matches</div>';
+    opts.querySelectorAll('.csel-opt[data-v]').forEach(opt => {
+      opt.onclick = () => {
+        sel.value = opt.dataset.v;
+        sel.dispatchEvent(new Event('change'));
+        buildCsel(selectId, listId, triggerId, labelId, cselId);
+        csel.classList.remove('open');
+      };
+    });
+  }
+
+  label.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : 'Choose a business…';
+  trigger.classList.toggle('placeholder', !sel.value);
+  search.value = '';
+  renderOpts();
+
+  search.oninput = renderOpts;
+  search.onclick = e => e.stopPropagation();
+
+  trigger.onclick = () => {
+    csel.classList.toggle('open');
+    if (csel.classList.contains('open')) setTimeout(() => search.focus(), 0);
+  };
+}
+document.addEventListener('click', e => {
+  ['locShopCsel','empShopCsel'].forEach(id => {
+    const c = document.getElementById(id);
+    if (c && !c.contains(e.target)) c.classList.remove('open');
+  });
+});
 
 /* ---------------- LOCATIONS ---------------- */
 document.getElementById('locShopSelect').onchange = async (e) => {
