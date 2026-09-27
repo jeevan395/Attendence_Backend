@@ -22,8 +22,11 @@ body{background:var(--bg);font-family:'Inter',sans-serif;color:var(--ink);}
 
 /* ---------- LOGIN GATE ---------- */
 #gate{
-  height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  min-height:100vh;
+  min-height:100svh; /* small viewport height: shrinks with the keyboard instead of fighting it */
+  display:flex;align-items:center;justify-content:center;padding:24px;
   background:linear-gradient(160deg,#12151c,#1A1D24 55%,#12151c);
+  box-sizing:border-box;
 }
 .gate-card{
   width:100%;max-width:380px;background:#fff;border-radius:20px;padding:36px 30px;
@@ -301,11 +304,23 @@ function startDashboard(){
 }
 
 document.querySelectorAll('.tab').forEach(t => {
-  t.onclick = () => {
+  t.onclick = async () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
     document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
     t.classList.add('active');
     document.getElementById('v-' + t.dataset.v).classList.add('active');
+
+    // Always pull fresh data from the DB when opening Locations/Employees,
+    // so stale typed values never linger after switching tabs.
+    await loadBusinesses();
+    if (t.dataset.v === 'locations') {
+      const sel = document.getElementById('locShopSelect');
+      if (sel.value) sel.dispatchEvent(new Event('change'));
+    }
+    if (t.dataset.v === 'employees') {
+      const sel = document.getElementById('empShopSelect');
+      if (sel.value) sel.dispatchEvent(new Event('change'));
+    }
   };
 });
 
@@ -529,19 +544,6 @@ document.getElementById('passInput').addEventListener('keyup', e => {
     if (saved && saved.emp_id) { adminData = saved; startDashboard(); }
   } catch(e){}
 })();
-</script>
-  <script>
-function adjustForKeyboard(){
-  if(!window.visualViewport) return;
-  const vv = window.visualViewport;
-  document.getElementById('gate').style.height = vv.height + 'px';
-  window.scrollTo(0, 0);
-}
-if(window.visualViewport){
-  window.visualViewport.addEventListener('resize', adjustForKeyboard);
-  window.visualViewport.addEventListener('scroll', adjustForKeyboard);
-}
-adjustForKeyboard();
 </script>
 </body>
 </html>
