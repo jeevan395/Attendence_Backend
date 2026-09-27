@@ -82,6 +82,7 @@ app.use('/api/owner-home-summary', require('./routes/owner-home'));
 app.use('/api/products', require('./routes/products'));
 const marketplaceRoutes = require('./routes/marketplace');
 app.use('/api/marketplace', marketplaceRoutes);
+app.use('/api/whatsapp', require('./routes/whatsapp'));
 
 // ---- Shop ID check (added directly here, no separate route file) ----
 const shopPool = mysql.createPool({
