@@ -530,5 +530,18 @@ document.getElementById('passInput').addEventListener('keyup', e => {
   } catch(e){}
 })();
 </script>
+  <script>
+function adjustForKeyboard(){
+  if(!window.visualViewport) return;
+  const vv = window.visualViewport;
+  document.getElementById('gate').style.height = vv.height + 'px';
+  window.scrollTo(0, 0);
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', adjustForKeyboard);
+  window.visualViewport.addEventListener('scroll', adjustForKeyboard);
+}
+adjustForKeyboard();
+</script>
 </body>
 </html>
