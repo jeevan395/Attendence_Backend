@@ -77,20 +77,41 @@
 (function(){
   const btn = document.getElementById('adminBtn');
   const HOLD_MS = 600;
-  let timer = null;
+  const TAP_WINDOW_MS = 800;
+  let holdTimer = null;
+  let tapCount = 0;
+  let tapTimer = null;
 
-  function start(e){
-    timer = setTimeout(() => { window.location.href = 'admin.html'; }, HOLD_MS);
-  }
-  function cancel(){
-    if (timer) { clearTimeout(timer); timer = null; }
+  function goAdmin(){
+    window.location.href = 'admin.html';
   }
 
-  btn.addEventListener('mousedown', start);
-  btn.addEventListener('touchstart', start, {passive:true});
+  function startHold(){
+    holdTimer = setTimeout(goAdmin, HOLD_MS);
+  }
+  function cancelHold(){
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  }
+
+  function registerTap(){
+    tapCount++;
+    if (tapCount === 1) {
+      tapTimer = setTimeout(() => { tapCount = 0; }, TAP_WINDOW_MS);
+    }
+    if (tapCount >= 3) {
+      clearTimeout(tapTimer);
+      tapCount = 0;
+      goAdmin();
+    }
+  }
+
+  btn.addEventListener('mousedown', startHold);
+  btn.addEventListener('touchstart', startHold, {passive:true});
   ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev =>
-    btn.addEventListener(ev, cancel)
+    btn.addEventListener(ev, cancelHold)
   );
+
+  btn.addEventListener('click', registerTap);
 })();
 </script>
 </body>
