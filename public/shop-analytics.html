@@ -46,6 +46,10 @@
   td.num, th.num{text-align:right;}
 
   .empty{text-align:center;padding:36px 16px;color:var(--ink-soft);font-size:13.5px;}
+
+  .sort-arrow{cursor:pointer;font-size:11px;color:var(--ink-faint);margin-left:4px;user-select:none;}
+  .sort-arrow.active{color:var(--blue);}
+  thead th[data-col]{cursor:default;white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -108,13 +112,13 @@
   <div id="tableWrap">
     <table>
       <thead>
-                <tr>
-          <th>Product</th>
-          <th class="num">Views</th>
-          <th class="num">Calls</th>
-          <th class="num">WhatsApp</th>
-          <th class="num">Rating</th>
-          <th class="num">Reviews</th>
+        <tr>
+          <th data-col="product">Product <span class="sort-arrow" data-col="product">↑</span></th>
+          <th class="num" data-col="views">Views <span class="sort-arrow" data-col="views">↑</span></th>
+          <th class="num" data-col="calls">Calls <span class="sort-arrow" data-col="calls">↑</span></th>
+          <th class="num" data-col="whatsapp">WhatsApp <span class="sort-arrow" data-col="whatsapp">↑</span></th>
+          <th class="num" data-col="rating">Rating <span class="sort-arrow" data-col="rating">↑</span></th>
+          <th class="num" data-col="reviews">Reviews <span class="sort-arrow" data-col="reviews">↑</span></th>
         </tr>
       </thead>
       <tbody id="prodBody"></tbody>
@@ -140,6 +144,9 @@
   let customTo = '';
   let allProducts = [];
   let trendChart = null;
+  let sortCol = null;
+  let sortDir = 'asc';
+  let lastData = null;
 
   function fmtDate(d){
     return d.toISOString().slice(0,10);
@@ -169,12 +176,7 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
 
-      $('mViews').textContent = data.totals.views;
-      $('mCalls').textContent = data.totals.calls;
-      $('mWhatsapp').textContent = data.totals.whatsapp;
-      $('mRating').textContent = data.avgRating;
-      $('mReviews').textContent = data.totalReviews;
-
+      lastData = data;
       allProducts = data.perProduct || [];
       renderTable(allProducts);
       renderChart(data.trend || []);
@@ -183,29 +185,113 @@
     }
   }
 
-  function renderTable(rows){
-    const q = $('searchInput').value.trim().toLowerCase();
-    const filtered = q ? rows.filter(r => (r.product_name || '').toLowerCase().includes(q)) : rows;
-    if (filtered.length === 0) {
-      $('prodBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);padding:20px;">No products match.</td></tr>';
-      return;
-    }
-        $('prodBody').innerHTML = filtered.map(r => `
-      <tr>
-        <td>${r.product_name || '—'}</td>
-        <td class="num">${r.views || 0}</td>
-        <td class="num">${r.calls || 0}</td>
-        <td class="num">${r.whatsapp || 0}</td>
-        <td class="num">${r.rating ? Number(r.rating).toFixed(1) : '—'}</td>
-                <td class="num">${r.rating_count || 0}</td>
-      </tr>
-    `).join('');
+  function sortRows(rows){
+    if (!sortCol) return rows;
+    const keyMap = { product:'product_name', views:'views', calls:'calls', whatsapp:'whatsapp', rating:'rating', reviews:'rating_count' };
+    const key = keyMap[sortCol];
+    return [...rows].sort((a,b) => {
+      let av = a[key], bv = b[key];
+      if (sortCol === 'product') { av = (av||'').toLowerCase(); bv = (bv||'').toLowerCase(); }
+      else { av = Number(av)||0; bv = Number(bv)||0; }
+      if (av < bv) return sortDir === 'asc' ? -1 : 1;
+      if (av > bv) return sortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
   }
 
+  function renderTable(rows){
+    const q = $('searchInput').value.trim().toLowerCase();
+    let filtered = q ? rows.filter(r => (r.product_name || '').toLowerCase().includes(q)) : rows;
+    filtered = sortRows(filtered);
+
+    if (filtered.length === 0) {
+      $('prodBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);padding:20px;">No products match.</td></tr>';
+    } else {
+      $('prodBody').innerHTML = filtered.map(r => `
+        <tr>
+          <td>${r.product_name || '—'}</td>
+          <td class="num">${r.views || 0}</td>
+          <td class="num">${r.calls || 0}</td>
+          <td class="num">${r.whatsapp || 0}</td>
+          <td class="num">${r.rating ? Number(r.rating).toFixed(1) : '—'}</td>
+          <td class="num">${r.rating_count || 0}</td>
+        </tr>
+      `).join('');
+    }
+    renderFilteredMetrics(filtered, q);
+  }
+
+  function renderFilteredMetrics(filteredRows, q){
+    if (!lastData) return;
+    if (!q) {
+      $('mViews').textContent = lastData.totals.views;
+      $('mCalls').textContent = lastData.totals.calls;
+      $('mWhatsapp').textContent = lastData.totals.whatsapp;
+      $('mRating').textContent = lastData.avgRating;
+      $('mReviews').textContent = lastData.totalReviews;
+      return;
+    }
+    const sum = k => filteredRows.reduce((s,r) => s + (Number(r[k])||0), 0);
+    const rated = filteredRows.filter(r => Number(r.rating) > 0);
+    const avgRating = rated.length ? (rated.reduce((s,r)=>s+Number(r.rating),0)/rated.length).toFixed(1) : '0.0';
+    $('mViews').textContent = sum('views');
+    $('mCalls').textContent = sum('calls');
+    $('mWhatsapp').textContent = sum('whatsapp');
+    $('mRating').textContent = avgRating;
+    $('mReviews').textContent = sum('rating_count');
+  }
+
+  document.querySelector('thead').addEventListener('click', (e) => {
+    const th = e.target.closest('[data-col]');
+    if (!th) return;
+    const col = th.dataset.col;
+    sortDir = (sortCol === col) ? (sortDir === 'asc' ? 'desc' : 'asc') : 'asc';
+    sortCol = col;
+    document.querySelectorAll('.sort-arrow').forEach(a => { a.classList.remove('active'); a.textContent = '↑'; });
+    const arrow = document.querySelector(`.sort-arrow[data-col="${col}"]`);
+    arrow.classList.add('active');
+    arrow.textContent = sortDir === 'asc' ? '↑' : '↓';
+    renderTable(allProducts);
+  });
+
+  function formatCompact(v){
+    const n = Number(v) || 0, abs = Math.abs(n);
+    if (abs >= 10000000) return (n/10000000).toFixed(2).replace(/\.00$/,'') + 'Cr';
+    if (abs >= 100000) return (n/100000).toFixed(2).replace(/\.00$/,'') + 'L';
+    if (abs >= 1000) return (n/1000).toFixed(2).replace(/\.00$/,'') + 'K';
+    return String(n);
+  }
+
+  const viewsDataLabelPlugin = {
+    id: 'viewsDataLabelPlugin',
+    afterDatasetsDraw(chart){
+      const { ctx } = chart;
+      chart.data.datasets.forEach((dataset, i) => {
+        const meta = chart.getDatasetMeta(i);
+        meta.data.forEach((point, idx) => {
+          ctx.save();
+          ctx.font = '600 10px Inter, sans-serif';
+          ctx.fillStyle = '#1F9D6E';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(formatCompact(dataset.data[idx]), point.x, point.y - 6);
+          ctx.restore();
+        });
+      });
+    }
+  };
+
   function renderChart(trend){
-    const labels = trend.map(t => t.day);
+    const labels = trend.map(t => new Date(t.day).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }));
     const values = trend.map(t => Number(t.views));
-    if (trendChart) trendChart.destroy();
+
+    if (trendChart) {
+      trendChart.data.labels = labels;
+      trendChart.data.datasets[0].data = values;
+      trendChart.update('none');
+      return;
+    }
+
     const ctx = $('trendChart').getContext('2d');
     trendChart = new Chart(ctx, {
       type: 'line',
@@ -223,12 +309,14 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
         plugins: { legend: { display: false } },
         scales: {
-          y: { beginAtZero: true, grid: { color: 'rgba(128,128,128,0.15)' } },
+          y: { display: false, grid: { display: false } },
           x: { grid: { display: false } }
         }
-      }
+      },
+      plugins: [viewsDataLabelPlugin]
     });
   }
 
