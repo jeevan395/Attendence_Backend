@@ -509,8 +509,7 @@ async function saveModal(){
   $('mSave').textContent='Saving…'; $('mSave').disabled=true;
   try{
     // duplicate phone check
-    var chkUrl=API_BASE+'/stock/staff-check-phone?contact_no='+p+(editId?'&except_emp_id='+encodeURIComponent(editId):'');
-    var chkRes=await fetch(chkUrl); var chk=await chkRes.json();
+    var chkUrl=API_BASE+'/stock/staff-check-phone?contact_no='+p+'&shop_id='+SHOP_ID+(editId?'&except_emp_id='+encodeURIComponent(editId):'');    var chkRes=await fetch(chkUrl); var chk=await chkRes.json();
     if(chk.exists){
       $('fPhone').classList.add('bad'); $('ePhone').textContent='This mobile number is already registered';
       $('mSave').textContent='Save'; $('mSave').disabled=false; return;
