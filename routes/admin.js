@@ -53,7 +53,7 @@ router.post("/verify-password", async (req, res) => {
 router.get("/businesses", async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT shop_id, shop_name, owner_name, contact_number, address, latitude, longitude,
+      `SELECT shop_id, shop_name, owner_name, contact_number, whatsapp_number, address, latitude, longitude,
               status, marketplace_status, max_locations, max_employees, invoice_queue_enabled
        FROM shop_info ORDER BY shop_id`
     );
@@ -290,5 +290,21 @@ router.post("/business-delete", async (req, res) => {
     res.status(500).json({ success: false, message: "Could not delete business" });
   }
 });
+router.post("/business-update", async (req, res) => {
+  try {
+    const { shop_id, shop_name, owner_name, contact_number, whatsapp_number, address, latitude, longitude } = req.body;
+    const id = String(shop_id || "").trim().toUpperCase();
+    if (!id) return res.status(400).json({ success: false, message: "shop_id required" });
 
+    await pool.query(
+      `UPDATE shop_info SET shop_name=?, owner_name=?, contact_number=?, whatsapp_number=?, address=?, latitude=?, longitude=?
+       WHERE shop_id=?`,
+      [shop_name, owner_name, contact_number, whatsapp_number || null, address, latitude, longitude, id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error("business-update error:", err);
+    res.status(500).json({ success: false, message: "Could not update business" });
+  }
+});
 module.exports = router;
