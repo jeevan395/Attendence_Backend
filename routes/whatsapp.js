@@ -6,6 +6,7 @@ const express = require('express');
 const router = express.Router();
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
+const pool = require('../db/pool');
 
 const clients = {};   // shop_id -> Client instance
 const state = {};     // shop_id -> { status, qr, ready }
@@ -32,10 +33,35 @@ function initClient(shopId) {
     s.ready = false;
   });
 
-  client.on('ready', () => {
-    s.status = 'ready';
-    s.ready = true;
-    s.qr = null;
+  client.on('ready', async () => {
+    try {
+      const connectedNumber = client.info.wid.user; // digits only, e.g. 9199xxxxxxx
+      const [rows] = await pool.query(
+        `SELECT whatsapp_number FROM shop_info WHERE shop_id = ?`,
+        [shopId]
+      );
+      const savedNumber = rows.length ? String(rows[0].whatsapp_number || '').replace(/\D/g, '') : '';
+      const connectedLast10 = connectedNumber.slice(-10);
+      const savedLast10 = savedNumber.slice(-10);
+
+      if (!savedLast10 || connectedLast10 !== savedLast10) {
+        s.status = 'number_mismatch';
+        s.ready = false;
+        s.qr = null;
+        s.connectedNumber = connectedNumber;
+        s.expectedNumber = savedNumber;
+        await client.logout().catch(() => {});
+        delete clients[shopId];
+        return;
+      }
+
+      s.status = 'ready';
+      s.ready = true;
+      s.qr = null;
+    } catch (err) {
+      s.status = 'error';
+      s.ready = false;
+    }
   });
 
   client.on('disconnected', () => {
@@ -70,7 +96,13 @@ router.post('/start/:shop_id', (req, res) => {
 
 router.get('/status/:shop_id', (req, res) => {
   const s = getState(req.params.shop_id.trim().toUpperCase());
-  res.json({ status: s.status, qr: s.qr, ready: s.ready });
+  res.json({
+    status: s.status,
+    qr: s.qr,
+    ready: s.ready,
+    connected_number: s.connectedNumber || null,
+    expected_number: s.expectedNumber || null
+  });
 });
 
 router.post('/send', async (req, res) => {
