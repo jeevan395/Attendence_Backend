@@ -108,6 +108,7 @@
   <div class="section-title">Views over time</div>
   <div class="chart-box">
     <svg id="trendSvg" viewBox="0 0 640 160" preserveAspectRatio="none" style="width:100%;height:160px;" role="img" aria-label="Views over time">
+      <path id="trendArea" fill="rgba(59,111,217,0.08)" stroke="none"></path>
       <polyline id="trendLine" fill="none" stroke="#3b6fd9" stroke-width="2"></polyline>
       <g id="trendDots"></g>
       <g id="trendValueLabels"></g>
@@ -307,7 +308,10 @@
       return { x, y, v };
     });
 
-    line.setAttribute('points', pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '));
+        line.setAttribute('points', pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '));
+    const areaPath = 'M' + pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' L')
+      + ` L${pts[pts.length-1].x.toFixed(1)},${h-pad} L${pts[0].x.toFixed(1)},${h-pad} Z`;
+    $('trendArea').setAttribute('d', areaPath);
     dotsG.innerHTML = '';
     valLabelsG.innerHTML = '';
 
