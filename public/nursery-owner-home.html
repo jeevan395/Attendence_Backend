@@ -1355,7 +1355,7 @@ const line = document.getElementById('salesLine');
         .then(r => r.json())
         .then(data => {
           const list = document.getElementById('empPickerList');
-          const staff = data.staff || [];
+                    const staff = (data.staff || []).filter(e => !e.logged_in);
           if(!staff.length){
             list.innerHTML = '<p style="padding:12px 4px;font-size:13px;color:var(--ink-soft);">No employees found.</p>';
           } else {
