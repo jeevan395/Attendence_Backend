@@ -182,10 +182,11 @@ tr:last-child td{border-bottom:none;}
       <div class="msg" id="bizMsg"></div>
 
       <div class="panel">
-        <h3>Add a business</h3>
-        <p class="hint">shop_id entered manually — no auto-generation.</p>
-        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
-          <div class="field"><label>shop_id</label><input id="nShopId" placeholder="BSS004"><div class="field-err" id="e_nShopId"></div></div>
+  <h3>Add a business</h3>
+  <p class="hint">shop_id entered manually — no auto-generation.</p>
+  <button class="btn sm" id="toggleAddFormBtn" style="margin-bottom:12px;">+ Add business</button>
+  <div id="addBizForm" style="display:none;">
+  <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">          <div class="field"><label>shop_id</label><input id="nShopId" placeholder="BSS004"><div class="field-err" id="e_nShopId"></div></div>
           <div class="field"><label>shop_name</label><input id="nShopName" placeholder="Blue Fin Aquarium"><div class="field-err" id="e_nShopName"></div></div>
           <div class="field"><label>owner_name</label><input id="nOwnerName"><div class="field-err" id="e_nOwnerName"></div></div>
           <div class="field"><label>contact_number</label><input id="nContact"><div class="field-err" id="e_nContact"></div></div>
@@ -199,8 +200,9 @@ tr:last-child td{border-bottom:none;}
           <div class="field"><label>max_employees</label><input id="nMaxEmp" type="number" value="1"><div class="field-err" id="e_nMaxEmp"></div></div>
           <div class="field"><label>Owner ID (must start with OWR)</label><input id="nOwnerEmpId" placeholder="OWR004"><div class="field-err" id="e_nOwnerEmpId"></div></div>
           <div class="field"><label>Owner password</label><input id="nOwnerPassword" type="text"><div class="field-err" id="e_nOwnerPassword"></div></div>
-        </div>
+                </div>
         <button class="btn pri" id="addBizBtn">Add business</button>
+  </div>
       </div>
 
      <div class="panel">
@@ -304,6 +306,13 @@ tr:last-child td{border-bottom:none;}
   </div>
 </div>
 <script>
+  document.getElementById('toggleAddFormBtn').onclick = () => {
+  const form = document.getElementById('addBizForm');
+  const btn = document.getElementById('toggleAddFormBtn');
+  const isOpen = form.style.display === 'block';
+  form.style.display = isOpen ? 'none' : 'block';
+  btn.textContent = isOpen ? '+ Add business' : '− Hide form';
+};
 const API = "https://attendence-backend-c50y.onrender.com/api/admin";
 let mobileNumber = "", adminData = {};
   let editingShopId = null;
