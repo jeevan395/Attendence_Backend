@@ -1,0 +1,199 @@
+const express = require("express");
+const router = express.Router();
+const pool = require("../db/pool");
+
+// ============================================================
+// ADMIN LOGIN: STEP 1 - check mobile -> return name (role must be Admin)
+// ============================================================
+router.post("/check-mobile", async (req, res) => {
+  try {
+    const { contact_no } = req.body;
+    if (!contact_no) return res.status(400).json({ error: "Mobile number required" });
+
+    const [rows] = await pool.query(
+      `SELECT emp_id, emp_name FROM employees WHERE contact_no = ? AND role = 'Admin' AND is_deleted = 0`,
+      [contact_no]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: "Mobile number not found" });
+
+    res.json({ emp_name: rows[0].emp_name });
+  } catch (err) {
+    console.error("admin check-mobile error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ============================================================
+// ADMIN LOGIN: STEP 2 - check emp_id + password
+// ============================================================
+router.post("/verify-password", async (req, res) => {
+  try {
+    const { contact_no, emp_id, password } = req.body;
+    if (!contact_no || !emp_id || !password) {
+      return res.status(400).json({ error: "Missing fields" });
+    }
+
+    const [rows] = await pool.query(
+      `SELECT emp_id, emp_name FROM employees
+       WHERE contact_no = ? AND emp_id = ? AND password = ? AND role = 'Admin' AND is_deleted = 0`,
+      [contact_no, emp_id, password]
+    );
+    if (rows.length === 0) return res.status(401).json({ error: "Invalid EMP ID or password" });
+
+    res.json({ success: true, emp_id: rows[0].emp_id, emp_name: rows[0].emp_name });
+  } catch (err) {
+    console.error("admin verify-password error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ============================================================
+// GET /api/admin/businesses -> all shops (shop_info)
+// ============================================================
+router.get("/businesses", async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT shop_id, shop_name, owner_name, contact_number, address, latitude, longitude,
+              status, marketplace_status, max_locations, max_employees, invoice_queue_enabled
+       FROM shop_info ORDER BY shop_id`
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error("admin businesses error:", err);
+    res.status(500).json({ success: false, message: "Could not load businesses" });
+  }
+});
+
+// ============================================================
+// POST /api/admin/business-add
+// ============================================================
+router.post("/business-add", async (req, res) => {
+  try {
+    const {
+      shop_id, shop_name, owner_name, contact_number, address,
+      latitude, longitude, max_locations, max_employees
+    } = req.body;
+
+    if (!shop_id || !shop_name) {
+      return res.status(400).json({ success: false, message: "shop_id and shop_name are required" });
+    }
+    const id = String(shop_id).trim().toUpperCase();
+
+    const [dup] = await pool.query(`SELECT shop_id FROM shop_info WHERE shop_id = ?`, [id]);
+    if (dup.length) return res.status(409).json({ success: false, message: "shop_id already exists" });
+
+    await pool.query(
+      `INSERT INTO shop_info
+        (shop_id, shop_name, owner_name, contact_number, address, latitude, longitude,
+         status, marketplace_status, max_locations, max_employees)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 'active', ?, ?)`,
+      [id, shop_name, owner_name || null, contact_number || null, address || null,
+       latitude || null, longitude || null, max_locations || 1, max_employees || 3]
+    );
+    res.json({ success: true, shop_id: id });
+  } catch (err) {
+    console.error("business-add error:", err);
+    res.status(500).json({ success: false, message: "Could not add business" });
+  }
+});
+
+// ============================================================
+// POST /api/admin/business-toggle
+// body: shop_id, field ('status' | 'marketplace_status'), value ('active' | 'inactive')
+// ============================================================
+router.post("/business-toggle", async (req, res) => {
+  try {
+    const { shop_id, field, value } = req.body;
+    if (!shop_id || !["status", "marketplace_status"].includes(field) || !["active", "inactive"].includes(value)) {
+      return res.status(400).json({ success: false, message: "Invalid request" });
+    }
+    const id = String(shop_id).trim().toUpperCase();
+    await pool.query(`UPDATE shop_info SET ${field} = ? WHERE shop_id = ?`, [value, id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("business-toggle error:", err);
+    res.status(500).json({ success: false, message: "Could not update status" });
+  }
+});
+
+// ============================================================
+// POST /api/admin/business-set-limit
+// body: shop_id, field ('max_locations' | 'max_employees'), value (number)
+// Blocks reducing below current usage (server-side safety net).
+// ============================================================
+router.post("/business-set-limit", async (req, res) => {
+  try {
+    const { shop_id, field, value } = req.body;
+    if (!shop_id || !["max_locations", "max_employees"].includes(field)) {
+      return res.status(400).json({ success: false, message: "Invalid request" });
+    }
+    const id = String(shop_id).trim().toUpperCase();
+    const n = Number(value);
+    if (isNaN(n) || n < 0) return res.status(400).json({ success: false, message: "Invalid number" });
+
+    let currentCount = 0;
+    if (field === "max_locations") {
+      const [rows] = await pool.query(`SELECT COUNT(*) AS c FROM locations WHERE shop_id = ?`, [id]);
+      currentCount = rows[0].c;
+    } else {
+      const [rows] = await pool.query(
+        `SELECT COUNT(*) AS c FROM employees WHERE shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL) AND (role IS NULL OR role <> 'Owner')`,
+        [id]
+      );
+      currentCount = rows[0].c;
+    }
+    if (n < currentCount) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot set below ${currentCount} — that many are already in use.`
+      });
+    }
+
+    await pool.query(`UPDATE shop_info SET ${field} = ? WHERE shop_id = ?`, [n, id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("business-set-limit error:", err);
+    res.status(500).json({ success: false, message: "Could not update limit" });
+  }
+});
+
+// ============================================================
+// GET /api/admin/business-locations?shop_id=BSS001 -> view only
+// ============================================================
+router.get("/business-locations", async (req, res) => {
+  try {
+    const id = String(req.query.shop_id || "").trim().toUpperCase();
+    if (!id) return res.status(400).json({ success: false, message: "shop_id required" });
+    const [rows] = await pool.query(
+      `SELECT location_code, location_name, address FROM locations WHERE shop_id = ? ORDER BY location_code`,
+      [id]
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error("business-locations error:", err);
+    res.status(500).json({ success: false, message: "Could not load locations" });
+  }
+});
+
+// ============================================================
+// GET /api/admin/business-employees?shop_id=BSS001 -> view only
+// Only 4 columns: name, role, phone, status
+// ============================================================
+router.get("/business-employees", async (req, res) => {
+  try {
+    const id = String(req.query.shop_id || "").trim().toUpperCase();
+    if (!id) return res.status(400).json({ success: false, message: "shop_id required" });
+    const [rows] = await pool.query(
+      `SELECT emp_name, role, contact_no, status FROM employees
+       WHERE shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL) AND (role IS NULL OR role <> 'Owner')
+       ORDER BY emp_name`,
+      [id]
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error("business-employees error:", err);
+    res.status(500).json({ success: false, message: "Could not load employees" });
+  }
+});
+
+module.exports = router;
