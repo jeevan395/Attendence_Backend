@@ -1066,6 +1066,11 @@ router.get("/staff-list", async (req, res) => {
     const shopId = (req.query.shop_id || "").trim().toUpperCase();
     if (!shopId) return res.status(400).json({ success: false, message: "shop_id required" });
 
+    const [shopRows] = await pool.query(
+      `SELECT max_employees FROM shop_info WHERE shop_id = ?`, [shopId]
+    );
+    const maxEmployees = shopRows.length ? Number(shopRows[0].max_employees) || 0 : 0;
+
     const [emps] = await pool.query(
       `SELECT emp_id, emp_name, contact_no, gmail, role, working_as, is_logged_in
        FROM employees
@@ -1115,8 +1120,8 @@ router.get("/staff-list", async (req, res) => {
       };
     });
 
-    const li = staff.filter(s => s.logged_in).length;
-    res.json({ success: true, staff, counts: { total: staff.length, logged_in: li, logged_out: staff.length - li } });
+        const li = staff.filter(s => s.logged_in).length;
+    res.json({ success: true, staff, max_employees: maxEmployees, counts: { total: staff.length, logged_in: li, logged_out: staff.length - li } });
   } catch (err) {
     console.error("staff-list error:", err);
     res.status(500).json({ success: false, message: "Could not load staff" });
@@ -1245,11 +1250,20 @@ router.post("/staff-add", async (req, res) => {
     const b = readStaffBody(req.body);
     if (!b.shopId) return res.status(400).json({ success: false, message: "shop_id required" });
 
-    const errors = validateStaff(b, true);
+        const errors = validateStaff(b, true);
     if (Object.keys(errors).length) return sendValidationError(res, errors);
 
-    const [dup] = await pool.query(`SELECT emp_id, is_deleted FROM employees WHERE contact_no = ? AND shop_id = ? LIMIT 1`, [b.phone, b.shopId]);
-if (dup.length && Number(dup[0].is_deleted) === 0) {
+    const [shopRows] = await pool.query(`SELECT max_employees FROM shop_info WHERE shop_id = ?`, [b.shopId]);
+    const maxEmployees = shopRows.length ? Number(shopRows[0].max_employees) || 0 : 0;
+    const [countRows] = await pool.query(
+      `SELECT COUNT(*) AS c FROM employees WHERE shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL) AND (role IS NULL OR role <> 'Owner')`,
+      [b.shopId]
+    );
+    if (countRows[0].c >= maxEmployees) {
+      return res.status(400).json({ success: false, message: `Employee limit reached (${maxEmployees}). Contact support to increase it.` });
+    }
+
+    const [dup] = await pool.query(`SELECT emp_id, is_deleted FROM employees WHERE contact_no = ? AND shop_id = ? LIMIT 1`, [b.phone, b.shopId]);if (dup.length && Number(dup[0].is_deleted) === 0) {
   return res.status(409).json({
     success: false,
     message: "This mobile number is already registered",
