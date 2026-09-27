@@ -1,301 +1,989 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shop Analytics — LocalMart</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap');
-  :root{
-    --bg:#F4F5F7; --card:#FFFFFF; --ink:#1A1D24; --ink-soft:#667085; --ink-faint:#98A2B3;
-    --border:#E4E7EC; --green:#1F9D6E; --blue:#3b6fd9; --orange:#D9642F; --radius:14px;
-  }
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
-  .wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px;}
-  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap;}
-  header h1{font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;margin:0;}
-  header p{margin:2px 0 0;font-size:12.5px;color:var(--ink-soft);}
-  .back-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink);}
-  .refresh-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink);}
 
-  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;}
-  .search-input{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-family:inherit;font-size:13.5px;background:var(--card);}
-  .dur-group{display:flex;gap:6px;}
-  .dur-btn{border:1px solid var(--border);background:var(--card);padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink-soft);}
-  .dur-btn.active{border:2px solid var(--blue);color:var(--blue);}
-  .custom-range{display:none;gap:8px;align-items:center;margin-top:-4px;}
-  .custom-range.open{display:flex;}
-  .custom-range input[type=date]{padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:13px;}
-  .custom-range button{border:1px solid var(--border);background:var(--card);padding:8px 14px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Owner Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="html5-qrcode.min.js"></script>
+    <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #0f7c39;
+      --green-soft: #e8f7ee;
+      --bg: #f5f6f5;
+      --card: #ffffff;
+      --ink: #14161a;
+      --ink-soft: #6b7280;
+      --line: #eceeec;
+      --radius: 14px;
 
-  .metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:22px;}
-  @media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr);}}
-  .metric-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
-  .metric-card .label{font-size:12px;color:var(--ink-soft);margin:0 0 6px;}
-  .metric-card .value{font-size:22px;font-weight:700;font-family:'Manrope',sans-serif;margin:0;}
+      --blue-bg: #eef4ff;
+      --blue-ink: #3b6fd9;
+      --orange-bg: #fff6ec;
+      --orange-ink: #d98a3d;
+      --purple-bg: #f7f1fd;
+      --purple-ink: #9a5fd6;
+      --red-bg: #fdefef;
+      --red-ink: #d9605f;
 
-  .section-title{font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;margin:0 0 10px;}
-  .chart-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:24px;}
-  #chartLabels{display:flex;justify-content:space-between;margin-top:6px;}
-  #chartLabels span{font-size:10px;color:var(--ink-soft);}
+      --content-max: 1180px;
+    }
 
-  #tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
-  table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
-  thead th{text-align:left;font-size:11.5px;color:var(--ink-soft);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border);background:#FAFBFC;white-space:nowrap;}
-  tbody td{padding:10px 12px;border-bottom:1px solid var(--border);}
-  tbody tr:last-child td{border-bottom:none;}
-  td.num, th.num{text-align:right;}
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); }
+    a { text-decoration: none; color: inherit; }
 
-  .empty{text-align:center;padding:36px 16px;color:var(--ink-soft);font-size:13.5px;}
+    .app { display: flex; min-height: 100vh; }
 
-  .sort-arrow{cursor:pointer;font-size:11px;color:var(--ink-faint);margin-left:4px;user-select:none;}
-  .sort-arrow.active{color:var(--blue);}
-  thead th[data-col]{cursor:default;}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>Shop analytics</h1>
-      <p id="shopLabel">Loading shop...</p>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button class="back-btn" id="backBtn">← Back</button>
-      <button class="refresh-btn" id="refreshBtn">↻ Refresh</button>
-    </div>
-  </header>
+    .sidebar {
+      display: none; flex-direction: column; width: 220px; flex-shrink: 0;
+      background: var(--card); border-right: 1px solid var(--line); padding: 22px 14px;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .sidebar .brand { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; padding: 0 10px 20px; }
+    .sidebar .nav-item {
+      display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 2px;
+    }
+    .sidebar .nav-item.active { background: var(--green-soft); color: var(--green-dark); }
+    .sidebar .nav-item svg { flex-shrink: 0; }
 
-  <div class="controls">
-    <input type="text" class="search-input" id="searchInput" placeholder="Search product...">
-    <div class="dur-group">
-      <button class="dur-btn active" data-range="7">7 days</button>
-      <button class="dur-btn" data-range="30">30 days</button>
-      <button class="dur-btn" data-range="custom">Custom</button>
-    </div>
-  </div>
-  <div class="custom-range" id="customRange">
-    <input type="date" id="fromDate">
-    <span style="font-size:13px;color:var(--ink-soft);">to</span>
-    <input type="date" id="toDate">
-    <button id="applyCustom">Apply</button>
-  </div>
+    .main { flex: 1; min-width: 0; padding-bottom: 82px; }
+    .content { max-width: var(--content-max); margin: 0 auto; padding: 0 0 24px; }
 
-  <div class="metrics">
-    <div class="metric-card">
-      <p class="label">Total views</p>
-      <p class="value" id="mViews">0</p>
-    </div>
-    <div class="metric-card">
-      <p class="label">Calls</p>
-      <p class="value" id="mCalls">0</p>
-    </div>
-    <div class="metric-card">
-      <p class="label">WhatsApp</p>
-      <p class="value" id="mWhatsapp">0</p>
-    </div>
-    <div class="metric-card">
-      <p class="label">Avg rating</p>
-      <p class="value" id="mRating">0.0</p>
-    </div>
-    <div class="metric-card">
-      <p class="label">Total reviews</p>
-      <p class="value" id="mReviews">0</p>
-    </div>
-  </div>
+    .header { background: var(--card); padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .greeting-label { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 2px; }
+    .biz-name { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 19px; margin: 0; line-height: 1.25; }
+    .owner-line { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+    .shop-badge {
+      background: var(--green-soft); color: var(--green-dark); font-size: 12px; font-weight: 700;
+      padding: 6px 10px; border-radius: 8px; white-space: nowrap; height: fit-content;
+    }
 
-  <div class="section-title">Views over time</div>
-  <div class="chart-box">
-    <svg id="trendSvg" viewBox="0 0 640 160" preserveAspectRatio="none" style="width:100%;height:160px;" role="img" aria-label="Views over time">
-      <polyline id="trendLine" fill="none" stroke="#3b6fd9" stroke-width="2"></polyline>
-      <g id="trendDots"></g>
-      <g id="trendValueLabels"></g>
-    </svg>
-    <div id="chartLabels"></div>
-  </div>
+    .search-row { display: flex; gap: 8px; margin-top: 14px; position: relative; }
+    .search-box {
+      flex: 1; max-width: 520px; display: flex; align-items: center; gap: 8px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
+    }
+    .search-box input { border: none; background: none; outline: none; font-family: 'Inter', sans-serif; font-size: 14px; width: 100%; color: var(--ink); }
+    .search-box svg { flex-shrink: 0; color: var(--ink-soft); }
+    .scan-btn {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--green);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: none; cursor: pointer;
+    }
 
-  <div class="section-title">Per-product performance</div>
-  <div id="tableWrap">
-    <table>
-      <thead>
-        <tr>
-          <th data-col="product">Product <span class="sort-arrow" data-col="product">↑</span></th>
-          <th class="num" data-col="views">👁 <span class="sort-arrow" data-col="views">↑</span></th>
-          <th class="num" data-col="calls">📞 <span class="sort-arrow" data-col="calls">↑</span></th>
-          <th class="num" data-col="whatsapp">💬 <span class="sort-arrow" data-col="whatsapp">↑</span></th>
-          <th class="num" data-col="rating">⭐ <span class="sort-arrow" data-col="rating">↑</span></th>
-          <th class="num" data-col="reviews">🗨 <span class="sort-arrow" data-col="reviews">↑</span></th>
-        </tr>
-      </thead>
-      <tbody id="prodBody"></tbody>
-    </table>
-  </div>
+    .section { padding: 16px 18px 0; }
+    .section-title {
+      font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14.5px; margin: 0 0 10px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-title .sub { font-family: 'Inter', sans-serif; font-weight: 500; font-size: 11.5px; color: var(--ink-soft); }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .stat-box { border-radius: 13px; padding: 11px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .stat-icon {
+      width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.65);
+    }
+    .stat-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+    .stat-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; line-height: 1; white-space: nowrap; }
+    .stat-label { font-size: 10.5px; font-weight: 600; opacity: 0.85; line-height: 1.25; }
+
+    .stat-blue { background: var(--blue-bg); }
+    .stat-blue .stat-value, .stat-blue .stat-label { color: var(--blue-ink); }
+    .stat-orange { background: var(--orange-bg); }
+    .stat-orange .stat-value, .stat-orange .stat-label { color: var(--orange-ink); }
+    .stat-purple { background: var(--purple-bg); }
+    .stat-purple .stat-value, .stat-purple .stat-label { color: var(--purple-ink); }
+    .stat-red { background: var(--red-bg); }
+    .stat-red .stat-value, .stat-red .stat-label { color: var(--red-ink); }
+
+    .pl-rows { display: flex; flex-direction: column; gap: 11px; }
+    .pl-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .pl-row .lbl { color: var(--ink-soft); }
+    .pl-row .val { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14px; }
+    .pl-divider { height: 1px; background: var(--line); margin: 2px 0; }
+    .pl-net { display: flex; justify-content: space-between; align-items: center; }
+    .pl-net .lbl { font-weight: 700; font-size: 13.5px; color: var(--ink); }
+    .pl-net-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 17px; color: var(--green-dark); }
+    .pl-stacked-wrap { margin-top: 14px; }
+    .pl-stacked-bar { display: flex; width: 100%; height: 14px; border-radius: 999px; overflow: hidden; background: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,0.04); }
+    .seg-cogs { background: linear-gradient(90deg, #f7b26b, #f0955b); }
+    .seg-net { background: linear-gradient(90deg, #6fce8a, #3fae63); }
+    .pl-legend { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #444; }
+    .pl-legend .item { display: flex; align-items: center; gap: 5px; }
+    .pl-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+    .pl-legend .pct { color: #666; margin-left: 3px; }
+    .pl-note {
+      margin-top: 12px; background: linear-gradient(135deg, #eafaf0, #f2fbf5); color: #3a8a56;
+      font-size: 11px; padding: 9px 11px; border-radius: 10px; line-height: 1.4; border: 1px solid #dcf3e3;
+    }
+
+    .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .action-tile {
+      border-radius: 14px; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center;
+      gap: 8px; text-align: center; border: none; cursor: pointer; font-family: inherit;
+    }
+    .action-icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.65); }
+    .action-label { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+    .act-green { background: var(--green-soft); }
+    .act-green .action-label { color: var(--green-dark); }
+    .act-blue { background: var(--blue-bg); }
+    .act-blue .action-label { color: var(--blue-ink); }
+    .act-orange { background: var(--orange-bg); }
+    .act-orange .action-label { color: var(--orange-ink); }
+    .act-purple { background: var(--purple-bg); }
+    .act-purple .action-label { color: var(--purple-ink); }
+    .act-teal { background: #e6f7f5; }
+    .act-teal .action-label { color: #12897d; }
+    .act-red { background: var(--red-bg); }
+    .act-red .action-label { color: var(--red-ink); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--line);
+      display: flex; justify-content: space-around; padding: 9px 4px 10px; z-index: 50;
+    }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 10.5px; font-weight: 600; }
+    .nav-item.active { color: var(--green); }
+
+    @media (min-width:640px) {
+      .stat-grid { grid-template-columns: repeat(4, 1fr); }
+      .action-grid { grid-template-columns: repeat(5, 1fr); }
+      .content { padding-bottom: 0; }
+    }
+    @media (min-width:1024px) {
+      .sidebar { display: flex; }
+      .main { padding-bottom: 0; }
+      .bottom-nav { display: none; }
+      .header { padding: 22px 32px 18px; border-radius: 0; }
+      .section { padding: 20px 32px 0; }
+      .search-box { max-width: 420px; }
+    }
+
+    /* -------- Product detail search result panel -------- */
+    .result-panel { display: none; margin-top: 14px; }
+    .result-panel.show { display: block; }
+    .result-not-found {
+      background: var(--orange-bg); color: var(--orange-ink); font-size: 13px; padding: 12px 14px;
+      border-radius: 10px; margin-top: 14px; display: none;
+    }
+    .result-not-found.show { display: block; }
+    .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .result-head { display: flex; gap: 14px; align-items: center; padding: 16px 18px; background: var(--bg); }
+    .result-thumb {
+      width: 60px; height: 60px; border-radius: 12px; background-size: cover; background-position: center;
+      background-color: var(--line); flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .result-info { flex: 1; min-width: 0; }
+    .result-name { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 15.5px; margin: 0; }
+    .result-barcode { font-size: 12px; color: var(--ink-soft); margin: 3px 0 0; font-family: monospace; }
+    .result-tags { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+    .result-tag { font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+    .result-tag.expiring { background: var(--red-bg); color: var(--red-ink); }
+    .result-tag.fast { background: var(--blue-bg); color: var(--blue-ink); }
+    .result-body { padding: 16px 18px; }
+    .result-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .result-stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+    .result-stat .rs-label { font-size: 11px; color: var(--ink-soft); margin: 0; }
+    .result-stat .rs-value { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 16px; margin: 3px 0 0; }
+    .insight-box {
+      margin-top: 14px; background: var(--blue-bg); border-radius: 10px; padding: 10px 12px;
+      display: flex; gap: 10px; align-items: flex-start; font-size: 12px;
+    }
+    .insight-box .it { font-weight: 700; color: var(--blue-ink); margin: 0; font-size: 12.5px; }
+    .insight-box .id { color: var(--ink-soft); margin: 3px 0 0; font-size: 11.5px; }
+    .batch-list { margin-top: 14px; }
+    .batch-list .bl-title { font-size: 12px; color: var(--ink-soft); margin: 0 0 6px; font-weight: 600; }
+    .batch-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
+      background: var(--bg); border-radius: 8px; margin-bottom: 6px; font-size: 12.5px;
+    }
+    .batch-row .b-code { font-family: monospace; }
+    .batch-row .b-days.warn { color: var(--orange-ink); }
+    .batch-row .b-days.ok { color: var(--green-dark); }
+    .batch-row .b-days.bad { color: var(--red-ink); }
+
+    .chart-section { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .chart-head p { font-size: 13px; color: var(--ink-soft); margin: 0; }
+    .range-input-row { display: flex; align-items: center; gap: 6px; }
+    .range-input-row input {
+      width: 70px; font-size: 12px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px;
+      font-family: 'Inter', sans-serif; background: var(--bg);
+    }
+    .range-input-row button {
+      font-size: 11.5px; padding: 7px 12px; border-radius: 8px; border: none; background: var(--ink);
+      color: #fff; font-weight: 600; cursor: pointer;
+    }
+    #chartLabels { display: flex; justify-content: space-between; margin-top: 6px; }
+    #chartLabels span { font-size: 10px; color: var(--ink-soft); }
+    .range-caption { font-size: 11px; color: var(--ink-soft); margin: 6px 0 14px; }
+
+    .totals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .totals-grid .t-box { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+    .totals-grid .t-box .t-label { font-size: 11px; color: var(--ink-soft); margin: 0; }
+    .totals-grid .t-box .t-value { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 15px; margin: 3px 0 0; }
+    .totals-grid .t-box.profit .t-value { color: var(--green-dark); }
+
+    .result-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 16px; }
+    .result-actions button {
+      font-size: 13px; font-weight: 700; padding: 11px; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--card); cursor: pointer; color: var(--ink);
+    }
+    .result-actions button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    /* -------- Camera scan modal (same as stock-add.html) -------- */
+    .cam-overlay { display: none; position: fixed; inset: 0; background: transparent; z-index: 300; pointer-events: none; }
+    .cam-overlay.show { display: flex; }
+    .cam-sheet { background: var(--card); width: 380px; max-width: 94vw; border-radius: 18px; padding: 14px; position: absolute; cursor: move; pointer-events: auto; box-shadow: 0 10px 34px rgba(0,0,0,0.28); border: 1px solid var(--line); }
+    .cam-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cam-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+    .cam-close { background: var(--bg); border: none; width: 30px; height: 30px; border-radius: 9px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
+    #reader-wrap { width: 100%; height: 230px; border-radius: 12px; overflow: hidden; margin: 0 auto; position: relative; background: #111; }
+    #reader { width: 100%; height: 230px; margin: 0; position: relative; background: #111; }
+    #reader video { object-fit: cover; position: relative !important; z-index: 1 !important; display: block !important; width: 100% !important; height: 100% !important; }
+    #reader-wrap .scan-target { position: absolute !important; left: 6px !important; right: 6px !important; top: 50% !important; transform: translateY(-50%) !important; width: auto !important; height: 180px !important; border: 2px solid #ffffff !important; border-radius: 10px !important; pointer-events: none !important; z-index: 20 !important; box-sizing: border-box !important; }
+    #reader__scan_region { border: none !important; }
+    #reader__scan_region img { display: none !important; }
+    #reader__dashboard_section_csr, #reader__dashboard { display: none !important; }
+    #qr-shaded-region { display: none !important; }
+    .cam-controls { display: flex; gap: 8px; margin-top: 10px; }
+    .cam-btn { flex: 1; padding: 11px; border-radius: 12px; border: none; font-weight: 700; font-size: 12.5px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .cam-btn.flash { background: var(--green); color: #fff; }
+    .cam-btn.switch { background: #fff; color: var(--blue-ink); border: 1.5px solid var(--blue-ink); }
+    .scan-status { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 10px; }
+
+    </style>
+  </head>
+
+  <body>
+    <div class="app">
+
+      <nav class="sidebar">
+  <p class="brand" id="sidebarBrand">Loading...</p>
+  <a class="nav-item active" href="#">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
+    Home
+  </a>
+  <a class="nav-item" href="stock-add.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg>
+    Stock
+  </a>
+    <a class="nav-item" href="staff.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+    Staff
+  </a>
+  <a class="nav-item" href="manage-locations.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+    Locations
+  </a>
+  <a class="nav-item" href="more.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
+    More
+  </a>
+</nav>
+      <div class="main">
+        <div class="content">
+
+          <div class="header">
+            <div class="header-top">
+              <div>
+                <p class="greeting-label" id="greetingLabel">Good afternoon,</p>
+                <p class="biz-name" id="bizNameHeader">Loading...</p>
+                <p class="owner-line" id="ownerLine">Owner</p>
+              </div>
+              <div>
+                <span class="shop-badge" id="shopIdBadge">—</span>
+                <button onclick="doLogout()" style="margin-left:8px;background:#fdefef;color:#d9605f;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Logout</button>
+              </div>
+            </div>
+            <div class="search-row">
+              <div class="search-box">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                <input type="text" id="productSearchInput" placeholder="Search product or scan barcode" onkeyup="if(event.key==='Enter'){ document.getElementById('suggestBox').style.display='none'; searchProduct(); }">
+              </div>
+              <div id="suggestBox" style="display:none; position:absolute; top:100%; left:0; background:#fff; border:1px solid #eceeec; border-radius:10px; margin-top:4px; width:100%; max-width:520px; z-index:50; box-shadow:0 4px 12px rgba(0,0,0,0.08); max-height:220px; overflow-y:auto;"></div>
+              <button class="scan-btn" aria-label="Scan barcode" onclick="openCamera()">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
+              </button>
+            </div>
+
+            <div class="result-not-found" id="notFoundBox">Product not found. Try a different search term or barcode.</div>
+
+            <div class="result-panel" id="resultPanel">
+              <div class="result-card">
+                <div class="result-head">
+                  <div class="result-thumb" id="rThumb"></div>
+                  <div class="result-info">
+                    <p class="result-name" id="rName">—</p>
+                    <p class="result-barcode" id="rBarcode">—</p>
+                    <div class="result-tags" id="rTags"></div>
+                  </div>
+                </div>
+                <div class="result-body">
+                  <div class="result-stats">
+                    <div class="result-stat"><p class="rs-label">Stock left</p><p class="rs-value" id="rStock">—</p></div>
+                    <div class="result-stat"><p class="rs-label">Sold today</p><p class="rs-value" id="rSoldToday">—</p></div>
+                    <div class="result-stat"><p class="rs-label">Purchase / Sell</p><p class="rs-value" id="rPrices" style="font-size:13.5px;">—</p></div>
+                    <div class="result-stat"><p class="rs-label">By location</p><p class="rs-value" id="rSplit" style="font-size:13.5px;">—</p></div>
+                  </div>
+
+                  <div class="insight-box" id="insightBox" style="display:none;">
+                    <div>
+                      <p class="it" id="insightTitle">—</p>
+                      <p class="id" id="insightDesc">—</p>
+                    </div>
+                  </div>
+
+                  <div class="batch-list" id="batchList" style="display:none;">
+                    <p class="bl-title">Batches</p>
+                    <div id="batchRows"></div>
+                  </div>
+
+                  <div class="chart-section">
+                    <div class="chart-head">
+                      <p>Units sold</p>
+                      <div class="range-input-row">
+                        <input type="number" id="rangeDaysInput" min="1" placeholder="Days">
+                        <button onclick="loadSalesChart()">Go</button>
+                      </div>
+                    </div>
+                    <svg id="salesChart" viewBox="0 0 320 140" preserveAspectRatio="none" style="width:100%;height:140px;" role="img" aria-label="Units sold over selected range">
+                      <polyline id="salesLine" fill="none" stroke="#3b6fd9" stroke-width="2"></polyline>
+                      <g id="salesDots"></g>
+                      <g id="salesValueLabels"></g>
+                    </svg>
+                    <div id="chartLabels"></div>
+                    <p class="range-caption" id="rangeCaption">Showing last 7 days</p>
+
+                    <div class="totals-grid">
+                      <div class="t-box"><p class="t-label">Total units sold</p><p class="t-value" id="tUnits">—</p></div>
+                      <div class="t-box"><p class="t-label">Revenue generated</p><p class="t-value" id="tRevenue">—</p></div>
+                      <div class="t-box"><p class="t-label">Cost of units sold</p><p class="t-value" id="tCost">—</p></div>
+                      <div class="t-box profit"><p class="t-label">Profit earned</p><p class="t-value" id="tProfit">—</p></div>
+                    </div>
+                  </div>
+
+                  <div class="result-actions">
+                    <button class="primary" onclick="goToStockAdd()">Add stock</button>
+                    <button onclick="goToStockAdd()">Edit product</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <p class="section-title">Today's activity <span class="sub">Sample data</span></p>
+            <div class="stat-grid">
+
+              <div class="stat-box stat-blue">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" /><path d="M4 6v12a2 2 0 0 0 2 2h14v-4" /></svg>
+                </div>
+                <div class="stat-row">
+                  <p class="stat-label">Products sold today</p>
+                  <p class="stat-value" id="statProductsSold">0</p>
+                </div>
+              </div>
+
+              <div class="stat-box stat-orange">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 11l-2 2-1-1" /></svg>
+                </div>
+                <div class="stat-row">
+                  <p class="stat-label">Staff logged in / total staff</p>
+                  <p class="stat-value" id="statStaffAttendance">0 / 0</p>
+                </div>
+              </div>
+
+              <div class="stat-box stat-purple">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg>
+                </div>
+                <div class="stat-row">
+                  <p class="stat-label">Unique customers today</p>
+                  <p class="stat-value" id="statUniqueCustomers">0</p>
+                </div>
+              </div>
+
+              <div class="stat-box stat-red">
+                <div class="stat-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z" /></svg>
+                </div>
+                <div class="stat-row">
+                  <p class="stat-label">Batches expiring in 10 days</p>
+                  <p class="stat-value" id="statExpiring">0</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="section">
+            <p class="section-title">Profit &amp; Loss <span class="sub">Today</span></p>
+            <div class="pl-card">
+              <div class="pl-rows">
+                <div class="pl-row"><span class="lbl">Sales revenue</span><span class="val" id="plRevenue">₹0</span></div>
+                <div class="pl-row"><span class="lbl">Cost of goods sold</span><span class="val" id="plCogs">₹0</span></div>
+                <div class="pl-divider"></div>
+                <div class="pl-net"><span class="lbl">Net profit</span><span class="pl-net-value" id="plNet">₹0</span></div>
+              </div>
+
+              <div class="pl-stacked-wrap">
+                <div class="pl-stacked-bar">
+                  <div class="seg-cogs" id="plBarCogs" style="width:0%"></div>
+                  <div class="seg-net" id="plBarNet" style="width:0%"></div>
+                </div>
+                <div class="pl-legend">
+                  <span class="item"><span class="dot" style="background:#f0955b"></span>COGS<span class="pct" id="plPctCogs"></span></span>
+                  <span class="item"><span class="dot" style="background:#3fae63"></span>Profit<span class="pct" id="plPctNet"></span></span>
+                </div>
+              </div>
+
+              <div class="pl-note">
+                Based only on today's completed sales — updates live as sales come in.
+              </div>
+            </div>
+          </div>
+
+          <div class="section" style="padding-bottom:20px;">
+            <p class="section-title">Quick actions</p>
+            <div class="action-grid">
+
+              <button class="action-tile act-green" onclick="location.href='product-add.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f7c39" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></div>
+                <p class="action-label">Add Product</p>
+              </button>
+
+              <button class="action-tile act-blue" onclick="location.href='stock-add.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg></div>
+                <p class="action-label">Add Stock</p>
+              </button>
+
+              <button class="action-tile act-orange" onclick="location.href='sales-analytics.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 14l3-4 3 3 5-7" /></svg></div>
+                <p class="action-label">Sales</p>
+              </button>
+
+              <button class="action-tile act-purple" onclick="location.href='customers.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a5fd6" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg></div>
+                <p class="action-label">Customers</p>
+              </button>
+
+                           <button class="action-tile act-blue" onclick="location.href='manage-locations.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b6fd9" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg></div>
+                <p class="action-label">Locations</p>
+              </button>
+
+              <button class="action-tile act-teal" onclick="location.href='shop-analytics.html'">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#12897d" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 12l3 3 6-6" /><circle cx="9" cy="9" r="1.5"/></svg></div>
+                <p class="action-label">Analytics</p>
+              </button>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item active">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
+          Home
+        </div>
+        <div class="nav-item" onclick="location.href='stock-add.html'">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg>
+          Stock
+        </div>
+        <div class="nav-item" onclick="location.href='manage-locations.html'">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+          Locations
+        </div>
+        <div class="nav-item" onclick="location.href='staff.html'">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+          Staff
+        </div>
+        <div class="nav-item" onclick="location.href='more.html'">
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
+  More
 </div>
+
+    </div>
+
+    <!-- Camera scan modal -->
+    <div class="cam-overlay" id="cameraModal">
+      <div class="cam-sheet">
+        <div class="cam-head">
+          <h3 id="modalDragHandle" style="cursor:move;">✥ Scan barcode</h3>
+          <button class="cam-close" onclick="closeCamera()" aria-label="Close">✕</button>
+        </div>
+        <div id="reader-wrap">
+          <div id="reader"></div>
+          <div class="scan-target"></div>
+        </div>
+        <div class="cam-controls">
+          <button id="flashBtn" class="cam-btn flash" onclick="toggleFlash()" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+            <span id="flashBtnLabel">Flash</span>
+          </button>
+          <button id="switchCamBtn" class="cam-btn switch" onclick="switchCamera()">Switch camera</button>
+        </div>
+        <p class="scan-status" id="scanStatus">Point at a barcode</p>
+      </div>
+    </div>
+    <!-- Emergency approval modal -->
+    <div class="cam-overlay" id="emergencyModal">
+      <div class="cam-sheet" style="cursor:default; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);">
+        <div class="cam-head">
+          <h3 style="cursor:default;">Emergency request</h3>
+        </div>
+        <p style="font-size:13.5px; color:var(--ink); margin:0 0 16px;">
+          <span id="emgEmpName">Employee</span> needs to leave urgently. Approve priority turn?
+        </p>
+        <div class="cam-controls">
+          <button class="cam-btn flash" onclick="respondEmergency(true)">Approve</button>
+          <button class="cam-btn switch" onclick="respondEmergency(false)">Reject</button>
+        </div>
+      </div>
+    </div>
 <script>
-  const API_BASE = "https://attendence-backend-c50y.onrender.com";
-  const $ = id => document.getElementById(id);
+  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
 
-  const loginData = JSON.parse(localStorage.getItem('loginData') || '{}');
-  const shopId = loginData.shop_id;
-  const shopName = loginData.shop_name || shopId || 'your shop';
+  // ---- Dynamic shop_id from login data, never hardcoded ----
+  function getLoginData(){
+    try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
+    catch(e){ return {}; }
+  }
+  let loginData = getLoginData();
+if (!loginData.shop_id) {
+  // Retry once after a short delay — handles rare timing lag right after login
+  setTimeout(() => {
+    loginData = getLoginData();
+    if (!loginData.shop_id) {
+      alert('Session expired. Please log in again.');
+      window.location.href = 'index.html';
+    }
+  }, 150);
+}
+const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
+  // ---- Heartbeat: tell server we're still active, every 1 min ----
+(function heartbeat() {
+  if (!loginData.emp_id) return;
 
-  if (!shopId) {
-    document.body.innerHTML = '<div class="wrap"><div class="empty">Not logged in. Please log in again.</div></div>';
-  } else {
-    $('shopLabel').textContent = shopId + ' · ' + shopName;
+  function sendPing() {
+    fetch(`${API_BASE}/heartbeat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emp_id: loginData.emp_id })
+    }).catch(() => {});
   }
 
-  let currentRange = '7';
-  let customFrom = '';
-  let customTo = '';
-  let allProducts = [];
-  let sortCol = null;
-  let sortDir = 'asc';
-  let lastData = null;
+  sendPing();
+  setInterval(sendPing, 60 * 1000);
+})();
+    document.getElementById('shopIdBadge').textContent = SHOP_ID;
+  document.getElementById('sidebarBrand').textContent = loginData.shop_name || 'My Shop';
+  document.getElementById('bizNameHeader').textContent = loginData.shop_name || 'My Shop';
+  document.getElementById('ownerLine').textContent =
+    (loginData.emp_name || 'Owner') + ' · ' + (loginData.role || 'Owner');
+  // ---- Time-based greeting in IST ----
+  function getISTHour() {
+    const parts = new Intl.DateTimeFormat('en-IN', {
+      hour: 'numeric',
+      hour12: false,
+      timeZone: 'Asia/Kolkata'
+    }).formatToParts(new Date());
+    const h = parseInt(parts.find(p => p.type === 'hour').value, 10);
+    return h % 24;
+  }
+
+  function updateGreeting() {
+    const h = getISTHour();
+    let text;
+    if (h >= 0 && h < 12) text = 'Good morning,';
+    else if (h >= 12 && h < 17) text = 'Good afternoon,';
+    else if (h >= 17 && h < 21) text = 'Good evening,';
+    else text = 'Good night,';
+    document.getElementById('greetingLabel').textContent = text;
+  }
+
+  updateGreeting();
+  setInterval(updateGreeting, 60 * 1000);
+
+  let currentProduct = null; // holds looked-up product+stock data
+
+
+  document.addEventListener('DOMContentLoaded', loadOwnerHome);
+
+  let suggestTimer = null;
+
+  document.getElementById('productSearchInput').addEventListener('input', function(){
+    clearTimeout(suggestTimer);
+    const text = this.value.trim();
+    const box = document.getElementById('suggestBox');
+
+    if(text.length < 2){
+      box.style.display = 'none';
+      return;
+    }
+
+    suggestTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(text)}`);
+        const rows = await res.json();
+        if(!Array.isArray(rows) || rows.length === 0){
+          box.style.display = 'none';
+          return;
+        }
+
+        const uniqueNames = [...new Set(rows.map(r => r.product_name))];
+
+        box.innerHTML = uniqueNames.map(name =>
+          `<div style="padding:10px 14px; cursor:pointer; font-size:13.5px;" onclick="pickSuggestion('${name.replace(/'/g,"\\'")}')">${name}</div>`
+        ).join('');
+        box.style.display = 'block';
+      } catch(err){
+        console.error('Suggestion fetch failed', err);
+      }
+    }, 300);
+  });
+
+  // Hide suggestions once user clicks anywhere outside the search row
+  document.addEventListener('click', function(e){
+    const box = document.getElementById('suggestBox');
+    const row = document.querySelector('.search-row');
+    if(box.style.display === 'block' && row && !row.contains(e.target)){
+      box.style.display = 'none';
+    }
+  });
+
+  function pickSuggestion(name){
+    document.getElementById('productSearchInput').value = name;
+    document.getElementById('suggestBox').style.display = 'none';
+    searchProduct();
+  }
+
+  function loadOwnerHome() {
+    fetch(`${API_BASE}/owner-home-summary?shop_id=${SHOP_ID}`, { cache: 'no-store' })
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('statProductsSold').textContent = data.productsSoldToday;
+        document.getElementById('statUniqueCustomers').textContent = data.uniqueCustomersToday;
+        document.getElementById('statStaffAttendance').textContent = data.loggedIn + ' / ' + data.totalStaff;
+        document.getElementById('statExpiring').textContent = data.batchesExpiring;
+
+        document.getElementById('plRevenue').textContent = '₹' + data.plRevenue.toLocaleString('en-IN');
+        document.getElementById('plCogs').textContent = '₹' + data.plCogs.toLocaleString('en-IN');
+        document.getElementById('plNet').textContent = '₹' + data.plNet.toLocaleString('en-IN');
+
+        const revenue = data.plRevenue || 0;
+        const cogsPct = revenue > 0 ? Math.round((data.plCogs / revenue) * 100) : 0;
+        const netPct = revenue > 0 ? 100 - cogsPct : 0;
+
+        document.getElementById('plBarCogs').style.width = cogsPct + '%';
+        document.getElementById('plBarNet').style.width = netPct + '%';
+        document.getElementById('plPctCogs').textContent = ' ' + cogsPct + '%';
+        document.getElementById('plPctNet').textContent = ' ' + netPct + '%';
+      })
+      .catch(err => console.error('Failed to load owner home summary:', err));
+  }
+
+  async function doLogout(){
+    if(loginData.role === 'Employee'){
+      try{
+        await fetch(`${API_BASE}/stock/logout`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ emp_id: loginData.emp_id })
+        });
+      }catch(e){ console.error('Logout call failed', e); }
+    }
+    localStorage.removeItem('loginData');
+    window.location.href = 'index.html';
+  }
+
+  // ================= Product search / detail panel =================
+
+  function daysLeft(expireDate){
+    if(!expireDate) return null;
+    const d = new Date(expireDate);
+    const now = new Date();
+    return Math.floor((d - now) / (1000*60*60*24));
+  }
+
+  // Human-friendly countdown: 1 Yr 2 M 4 D  /  3 M 5 D  /  4 D 10 Hrs  /  10 Hrs
+  function humanizeTimeLeft(expireDate){
+    if(!expireDate) return '—';
+    const end = new Date(expireDate);
+    const now = new Date();
+    if(end - now <= 0) return 'Expired';
+
+    let years = end.getFullYear() - now.getFullYear();
+    let months = end.getMonth() - now.getMonth();
+    let days = end.getDate() - now.getDate();
+    let hours = end.getHours() - now.getHours();
+
+    if(hours < 0){
+      hours += 24;
+      days -= 1;
+    }
+    if(days < 0){
+      const prevMonthLastDay = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+      days += prevMonthLastDay;
+      months -= 1;
+    }
+    if(months < 0){
+      months += 12;
+      years -= 1;
+    }
+
+    if(years >= 1){
+      return `${years} Yr ${months} M ${days} D`;
+    } else if(months >= 1){
+      return `${months} M ${days} D`;
+    } else if(days >= 1){
+      return `${days} D ${hours} Hrs`;
+    } else {
+      return `${hours} Hrs`;
+    }
+  }
+
+  async function searchProduct(){
+    const term = document.getElementById('productSearchInput').value.trim();
+    document.getElementById('suggestBox').style.display = 'none';
+    document.getElementById('notFoundBox').classList.remove('show');
+    document.getElementById('resultPanel').classList.remove('show');
+    if(!term) return;
+
+    try {
+      // Step 1: try direct barcode lookup first (products API keyed by exact barcode)
+      let productInfo = null;
+      let barcode = term;
+
+      const prodRes = await fetch(`${API_BASE}/products/${encodeURIComponent(term)}?shop_id=${SHOP_ID}`);
+      if(prodRes.ok){
+        const prodData = await prodRes.json();
+        if(prodData.found){ productInfo = prodData.product; barcode = prodData.product.barcode; }
+      }
+
+      // Step 2: if not found by barcode, search stock entries by product name to find the barcode
+      let stockRows = [];
+      const stockRes = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(term)}`);
+      if(stockRes.ok){
+        stockRows = await stockRes.json();
+        if(!Array.isArray(stockRows)) stockRows = [];
+      }
+
+      if(!productInfo && stockRows.length === 0){
+        document.getElementById('notFoundBox').classList.add('show');
+        return;
+      }
+
+      if(!productInfo && stockRows.length > 0){
+        barcode = stockRows[0].barcode;
+        // fetch product info for this real barcode too, for accurate image/prices
+        const prodRes2 = await fetch(`${API_BASE}/products/${encodeURIComponent(barcode)}?shop_id=${SHOP_ID}`);
+        if(prodRes2.ok){
+          const prodData2 = await prodRes2.json();
+          if(prodData2.found) productInfo = prodData2.product;
+        }
+      }
+
+      // if productInfo found but no stock rows yet, fetch stock filtered by its barcode
+      if(stockRows.length === 0 && barcode){
+        const stockRes2 = await fetch(`${API_BASE}/stock?shop_id=${SHOP_ID}&search=${encodeURIComponent(barcode)}`);
+        if(stockRes2.ok){
+          const rows2 = await stockRes2.json();
+          if(Array.isArray(rows2)) stockRows = rows2.filter(r => r.barcode === barcode);
+        }
+      } else {
+        stockRows = stockRows.filter(r => r.barcode === barcode);
+      }
+
+      renderResult(barcode, productInfo, stockRows);
+      await loadSalesChart();
+
+    } catch(err){
+      console.error('Product search failed', err);
+      document.getElementById('notFoundBox').classList.add('show');
+      document.getElementById('notFoundBox').textContent = 'Could not reach the server. Check your connection.';
+    }
+  }
+
+  function renderResult(barcode, productInfo, stockRows){
+    const name = productInfo ? productInfo.product_name : (stockRows[0] ? stockRows[0].product_name : 'Unknown product');
+    const image = productInfo ? productInfo.product_image : (stockRows[0] ? stockRows[0].Product_Image : '');
+    const sellPrice = productInfo ? Number(productInfo.selling_price) : (stockRows[0] ? Number(stockRows[0].selling_price) : 0);
+    const purchasePrice = productInfo ? Number(productInfo.purchasing_price) : (stockRows[0] ? Number(stockRows[0].purchasing_price) : 0);
+
+        const totalAvailable = stockRows.reduce((s,r)=> s + (Number(r.available_qty)||0), 0);
+    const locTotals = {};
+    stockRows.forEach(r => {
+      (r.splits || []).forEach(sp => {
+        locTotals[sp.location_code] = (locTotals[sp.location_code] || 0) + (Number(sp.available_qty) || 0);
+      });
+    });
+    currentProduct = { barcode, name, sellPrice, purchasePrice };
+
+    document.getElementById('rThumb').style.backgroundImage = image ? `url('${image}')` : '';
+    document.getElementById('rName').textContent = name;
+    document.getElementById('rBarcode').textContent = barcode;
+    document.getElementById('rStock').textContent = totalAvailable + ' units';
+    document.getElementById('rPrices').textContent = `₹${purchasePrice.toFixed(2)} / ₹${sellPrice.toFixed(2)}`;
+        document.getElementById('rSplit').textContent = Object.keys(locTotals).length
+      ? Object.entries(locTotals).map(([c,q]) => `${c}:${q}`).join(', ')
+      : '—';
+    document.getElementById('rSoldToday').textContent = '—'; // filled by loadSalesChart
+
+    // tags: expiring soon if any active batch expiring within 7 days
+    const tagsEl = document.getElementById('rTags');
+    tagsEl.innerHTML = '';
+    const expiringSoon = stockRows.some(r => {
+      const dl = daysLeft(r.expire_date);
+      return dl !== null && dl >= 0 && dl <= 7 && r.batch_status !== 'REMOVED';
+    });
+    if(expiringSoon){
+      tagsEl.innerHTML += '<span class="result-tag expiring">Expiring soon</span>';
+    }
+
+    // batch list
+    const batchListEl = document.getElementById('batchList');
+    const batchRowsEl = document.getElementById('batchRows');
+    if(stockRows.length > 0){
+      batchListEl.style.display = 'block';
+      batchRowsEl.innerHTML = stockRows.map(r => {
+        const dl = daysLeft(r.expire_date);
+        let cls = 'ok', txt = humanizeTimeLeft(r.expire_date);
+        if(dl !== null && dl < 0){ cls = 'bad'; txt = 'Expired'; }
+        else if(dl !== null && dl <= 7){ cls = 'warn'; }
+        return `<div class="batch-row">
+          <span class="b-code">${r.batch_no}</span>
+          <span>${Number(r.available_qty)||0} left</span>
+          <span class="b-days ${cls}">${txt}</span>
+        </div>`;
+      }).join('');
+    } else {
+      batchListEl.style.display = 'none';
+    }
+
+    document.getElementById('resultPanel').classList.add('show');
+  }
+
+  function goToStockAdd(){
+    if(currentProduct && currentProduct.barcode){
+      window.location.href = `stock-add.html?barcode=${encodeURIComponent(currentProduct.barcode)}`;
+    } else {
+      window.location.href = 'stock-add.html';
+    }
+  }
+
+  // ================= Sales chart: real data from /api/sales =================
 
   const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   function fmtDate(d){
-    return d.toISOString().slice(0,10);
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
   }
 
-  function getDateRange(){
-    if (currentRange === 'custom') {
-      return { from: customFrom, to: customTo };
-    }
-    const days = Number(currentRange);
-    const to = new Date();
-    const from = new Date();
-    from.setDate(from.getDate() - (days - 1));
-    return { from: fmtDate(from), to: fmtDate(to) };
-  }
+  async function loadSalesChart(){
+    if(!currentProduct) return;
+    let n = parseInt(document.getElementById('rangeDaysInput').value, 10);
+    if(!n || n < 1) n = 7;
 
-  async function loadAnalytics(){
-    if (!shopId) return;
-    const { from, to } = getDateRange();
-    if (currentRange === 'custom' && (!from || !to)) return;
-
-    let url = `${API_BASE}/api/marketplace/analytics?shopId=${encodeURIComponent(shopId)}`;
-    if (from && to) url += `&from=${from}&to=${to}`;
+    const today = new Date();
+    const fromDate = new Date(today);
+    fromDate.setDate(fromDate.getDate() - (n - 1));
 
     try {
-      const res = await fetch(url);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      const res = await fetch(`${API_BASE}/sales?shop_id=${SHOP_ID}&product=${encodeURIComponent(currentProduct.name)}&from=${fmtDate(fromDate)}&to=${fmtDate(today)}`);
+      const json = await res.json();
+      const rows = Array.isArray(json.data) ? json.data : [];
 
-      lastData = data;
-      allProducts = data.perProduct || [];
-      renderTable(allProducts);
-      renderChart(data.trend || []);
-    } catch (e) {
-      $('tableWrap').innerHTML = '<div class="empty">Could not load analytics. Tap Refresh to try again.</div>';
+      // bucket rows into groups depending on n (days / months / years)
+      let mode, buckets, labels;
+      if(n <= 7){
+        mode = 'days';
+        buckets = []; labels = [];
+        for(let i=n-1;i>=0;i--){
+          const d = new Date(today); d.setDate(d.getDate()-i);
+          buckets.push({ key: fmtDate(d), qty: 0, revenue: 0, cost: 0 });
+          labels.push(dayNames[d.getDay()]);
+        }
+        rows.forEach(r => {
+          const key = fmtDate(new Date(r.dateTime));
+          const b = buckets.find(x => x.key === key);
+          if(b){ b.qty += r.quantity; b.revenue += r.totalAmount; b.cost += (currentProduct.purchasePrice * r.quantity); }
+        });
+      } else if(n <= 365){
+        mode = 'months';
+        const months = Math.max(2, Math.round(n/30));
+        buckets = []; labels = [];
+        for(let j=months-1;j>=0;j--){
+          const d = new Date(today); d.setMonth(d.getMonth()-j);
+          buckets.push({ key: d.getFullYear()+'-'+d.getMonth(), qty: 0, revenue: 0, cost: 0 });
+          labels.push(monthNames[d.getMonth()]);
+        }
+        rows.forEach(r => {
+          const d = new Date(r.dateTime);
+          const key = d.getFullYear()+'-'+d.getMonth();
+          const b = buckets.find(x => x.key === key);
+          if(b){ b.qty += r.quantity; b.revenue += r.totalAmount; b.cost += (currentProduct.purchasePrice * r.quantity); }
+        });
+      } else {
+        mode = 'years';
+        const years = Math.max(2, Math.round(n/365));
+        buckets = []; labels = [];
+        for(let k=years-1;k>=0;k--){
+          const d = new Date(today); d.setFullYear(d.getFullYear()-k);
+          buckets.push({ key: String(d.getFullYear()), qty: 0, revenue: 0, cost: 0 });
+          labels.push(String(d.getFullYear()));
+        }
+        rows.forEach(r => {
+          const key = String(new Date(r.dateTime).getFullYear());
+          const b = buckets.find(x => x.key === key);
+          if(b){ b.qty += r.quantity; b.revenue += r.totalAmount; b.cost += (currentProduct.purchasePrice * r.quantity); }
+        });
+      }
+
+      renderChart(buckets, labels, n);
+
+      // "sold today" from raw rows
+      const todayStr = fmtDate(today);
+      const soldToday = rows.filter(r => fmtDate(new Date(r.dateTime)) === todayStr)
+                             .reduce((s,r)=> s + r.quantity, 0);
+      document.getElementById('rSoldToday').textContent = soldToday + ' units';
+
+    } catch(err){
+      console.error('Sales chart load failed', err);
     }
   }
 
-  function sortRows(rows){
-    if (!sortCol) return rows;
-    const keyMap = { product:'product_name', views:'views', calls:'calls', whatsapp:'whatsapp', rating:'rating', reviews:'rating_count' };
-    const key = keyMap[sortCol];
-    return [...rows].sort((a,b) => {
-      let av = a[key], bv = b[key];
-      if (sortCol === 'product') { av = (av||'').toLowerCase(); bv = (bv||'').toLowerCase(); }
-      else { av = Number(av)||0; bv = Number(bv)||0; }
-      if (av < bv) return sortDir === 'asc' ? -1 : 1;
-      if (av > bv) return sortDir === 'asc' ? 1 : -1;
-      return 0;
-    });
-  }
+  function renderChart(buckets, labels, n){
+    const dotsG = document.getElementById('salesDots');
+    const valLabelsG = document.getElementById('salesValueLabels');
+    const chartLabelsEl = document.getElementById('chartLabels');
+    const captionEl = document.getElementById('rangeCaption');
 
-  function renderTable(rows){
-    const q = $('searchInput').value.trim().toLowerCase();
-    let filtered = q ? rows.filter(r => (r.product_name || '').toLowerCase().includes(q)) : rows;
-    filtered = sortRows(filtered);
-
-    if (filtered.length === 0) {
-      $('prodBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);padding:20px;">No products match.</td></tr>';
-    } else {
-      $('prodBody').innerHTML = filtered.map(r => `
-        <tr>
-          <td>${r.product_name || '—'}</td>
-          <td class="num">${r.views || 0}</td>
-          <td class="num">${r.calls || 0}</td>
-          <td class="num">${r.whatsapp || 0}</td>
-          <td class="num">${r.rating ? Number(r.rating).toFixed(1) : '—'}</td>
-          <td class="num">${r.rating_count || 0}</td>
-        </tr>
-      `).join('');
-    }
-    renderFilteredMetrics(filtered, q);
-  }
-
-  function renderFilteredMetrics(filteredRows, q){
-    if (!lastData) return;
-    if (!q) {
-      $('mViews').textContent = lastData.totals.views;
-      $('mCalls').textContent = lastData.totals.calls;
-      $('mWhatsapp').textContent = lastData.totals.whatsapp;
-      $('mRating').textContent = lastData.avgRating;
-      $('mReviews').textContent = lastData.totalReviews;
-      return;
-    }
-    const sum = k => filteredRows.reduce((s,r) => s + (Number(r[k])||0), 0);
-    const rated = filteredRows.filter(r => Number(r.rating) > 0);
-    const avgRating = rated.length ? (rated.reduce((s,r)=>s+Number(r.rating),0)/rated.length).toFixed(1) : '0.0';
-    $('mViews').textContent = sum('views');
-    $('mCalls').textContent = sum('calls');
-    $('mWhatsapp').textContent = sum('whatsapp');
-    $('mRating').textContent = avgRating;
-    $('mReviews').textContent = sum('rating_count');
-  }
-
-  document.querySelector('thead').addEventListener('click', (e) => {
-    const th = e.target.closest('[data-col]');
-    if (!th) return;
-    const col = th.dataset.col;
-    sortDir = (sortCol === col) ? (sortDir === 'asc' ? 'desc' : 'asc') : 'asc';
-    sortCol = col;
-    document.querySelectorAll('.sort-arrow').forEach(a => { a.classList.remove('active'); a.textContent = '↑'; });
-    const arrow = document.querySelector(`.sort-arrow[data-col="${col}"]`);
-    arrow.classList.add('active');
-    arrow.textContent = sortDir === 'asc' ? '↑' : '↓';
-    renderTable(allProducts);
-  });
-
-  // ---------------- Chart: raw SVG, styled like owner-home.html ----------------
-  function renderChart(trend){
-    // trend: [{ day: 'YYYY-MM-DD', views: n }, ...]
-    const n = Number(currentRange) || trend.length || 7;
-    let labels, data;
-
-    if (n <= 7) {
-      labels = trend.map(t => dayNames[new Date(t.day).getDay()]);
-      data = trend.map(t => Number(t.views) || 0);
-    } else {
-      // bucket by month for 30-day / custom ranges
-      const buckets = {};
-      const order = [];
-      trend.forEach(t => {
-        const d = new Date(t.day);
-        const key = d.getFullYear() + '-' + d.getMonth();
-        if (!(key in buckets)) { buckets[key] = 0; order.push(key); }
-        buckets[key] += Number(t.views) || 0;
-      });
-      labels = order.map(key => monthNames[Number(key.split('-')[1])]);
-      data = order.map(key => buckets[key]);
-    }
-
-    if (data.length === 0) { data = [0]; labels = ['']; }
-
-    const svgEl = $('trendSvg');
-    const w = svgEl.clientWidth || 640;
-    const h = 160, pad = 8, topPad = 24;
-    svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    const line = $('trendLine');
-    const dotsG = $('trendDots');
-    const valLabelsG = $('trendValueLabels');
-
+    const data = buckets.map(b => b.qty);
+const svgEl = document.getElementById('salesChart');
+const w = svgEl.clientWidth || 320;
+const h = 140, pad = 8, topPad = 22;
+svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+const line = document.getElementById('salesLine');
     const max = Math.max.apply(null, data.concat([1]));
     const min = Math.min.apply(null, data.concat([0]));
     const range = (max - min) || 1;
@@ -313,7 +1001,7 @@
 
     const showEvery = data.length <= 14 ? 1 : Math.ceil(data.length / 10);
     pts.forEach((p,i) => {
-      if (i % showEvery !== 0 && i !== pts.length-1) return;
+      if(i % showEvery !== 0 && i !== pts.length-1) return;
       const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
       c.setAttribute('cx', p.x.toFixed(1));
       c.setAttribute('cy', p.y.toFixed(1));
@@ -325,41 +1013,331 @@
       t.setAttribute('x', p.x.toFixed(1));
       t.setAttribute('y', (p.y - 7).toFixed(1));
       t.setAttribute('text-anchor', 'middle');
-      t.setAttribute('font-size', '12');
+      t.setAttribute('font-size', '13');
       t.setAttribute('fill', '#3b6fd9');
       t.textContent = p.v;
       valLabelsG.appendChild(t);
     });
 
-    $('chartLabels').innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+    chartLabelsEl.innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+
+    let modeText;
+    if(n <= 7) modeText = `Showing last ${n} days`;
+    else if(n <= 365) modeText = `Showing by month over ${n} days`;
+    else modeText = `Showing by year over ${n} days`;
+    captionEl.textContent = modeText;
+
+    const totalUnits = buckets.reduce((s,b)=> s + b.qty, 0);
+    const totalRevenue = buckets.reduce((s,b)=> s + b.revenue, 0);
+    const totalCost = buckets.reduce((s,b)=> s + b.cost, 0);
+    const totalProfit = totalRevenue - totalCost;
+
+    document.getElementById('tUnits').textContent = totalUnits + ' units';
+    document.getElementById('tRevenue').textContent = '₹' + Math.round(totalRevenue).toLocaleString('en-IN');
+    document.getElementById('tCost').textContent = '₹' + Math.round(totalCost).toLocaleString('en-IN');
+    document.getElementById('tProfit').textContent = '₹' + Math.round(totalProfit).toLocaleString('en-IN');
+
+    // insight box: compare first half vs second half of range
+    const insightBox = document.getElementById('insightBox');
+    if(data.length >= 4){
+      const mid = Math.floor(data.length/2);
+      const firstHalf = data.slice(0, mid).reduce((a,b)=>a+b,0);
+      const secondHalf = data.slice(mid).reduce((a,b)=>a+b,0);
+      if(firstHalf > 0){
+        const pctChange = Math.round(((secondHalf - firstHalf) / firstHalf) * 100);
+        if(Math.abs(pctChange) >= 10){
+          insightBox.style.display = 'flex';
+          document.getElementById('insightTitle').textContent = pctChange > 0 ? 'Sells faster than usual' : 'Sales slowing down';
+          document.getElementById('insightDesc').textContent =
+            `Selling ${Math.abs(pctChange)}% ${pctChange > 0 ? 'faster' : 'slower'} in the recent half of this period compared to the earlier half.`;
+        } else {
+          insightBox.style.display = 'none';
+        }
+      } else {
+        insightBox.style.display = 'none';
+      }
+    } else {
+      insightBox.style.display = 'none';
+    }
   }
 
-  document.querySelectorAll('.dur-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentRange = btn.dataset.range;
-      $('customRange').classList.toggle('open', currentRange === 'custom');
-      if (currentRange !== 'custom') loadAnalytics();
+  // ================= Camera scan (same logic as stock-add.html) =================
+  let html5QrCode = null;
+  let lastScannedCode = null;
+  let lastScanTime = 0;
+  let usingFacingMode = 'environment';
+  let flashOn = false;
+  let cameraList = [];
+  let cameraStarting = false;
+
+  const scanConfig = {
+    fps: 10,
+    qrbox: { width: 320, height: 180 },
+    disableFlip: false,
+    useBarCodeDetectorIfSupported: false,
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.CODE_93,
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.ITF,
+      Html5QrcodeSupportedFormats.CODABAR,
+      Html5QrcodeSupportedFormats.QR_CODE
+    ]
+  };
+
+  function chooseCameraDeviceId(devices, facing){
+    if (!devices || !devices.length) return null;
+    const list = devices.filter(d => d && (d.kind === 'videoinput' || !d.kind));
+    if (!list.length) return null;
+    if (facing === 'environment') {
+      const back = list.find(d => /back|rear|environment|world/i.test(d.label || ''));
+      if (back) return back.deviceId || back.id;
+      return list[list.length - 1].deviceId || list[list.length - 1].id;
+    } else {
+      const front = list.find(d => /front|user|facetime/i.test(d.label || ''));
+      if (front) return front.deviceId || front.id;
+      return list[0].deviceId || list[0].id;
+    }
+  }
+
+  async function getRealCameraList(){
+    let warmStream = null;
+    try { warmStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+    catch (e) { throw e; }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      cameraList = devices.filter(d => d.kind === 'videoinput');
+      return cameraList;
+    } finally {
+      if (warmStream) warmStream.getTracks().forEach(t => t.stop());
+    }
+  }
+
+  function openCamera(){
+    document.getElementById('cameraModal').classList.add('show');
+    document.getElementById('scanStatus').textContent = 'Requesting camera access...';
+    usingFacingMode = 'environment';
+    startCameraByFacing(usingFacingMode);
+  }
+
+  async function tryStartWithConstraint(constraint){
+    html5QrCode = new Html5Qrcode('reader');
+    await html5QrCode.start(
+      constraint,
+      scanConfig,
+      (decodedText) => {
+        const code = String(decodedText || '').trim();
+        if (!code) return;
+        const now = Date.now();
+        if (code === lastScannedCode && (now - lastScanTime) < 1800) return;
+        lastScannedCode = code;
+        lastScanTime = now;
+        document.getElementById('productSearchInput').value = code;
+        if (navigator.vibrate) navigator.vibrate(80);
+        closeCamera();
+        searchProduct();
+      },
+      () => {}
+    );
+  }
+
+  async function startCameraByFacing(facing){
+    if (cameraStarting) return;
+    cameraStarting = true;
+    try {
+      if (html5QrCode) {
+        try { await html5QrCode.stop(); } catch (e) {}
+        try { html5QrCode.clear(); } catch (e) {}
+        html5QrCode = null;
+      }
+      document.getElementById('scanStatus').textContent = 'Starting camera...';
+      document.getElementById('flashBtn').style.display = 'none';
+      flashOn = false;
+      updateFlashButton();
+
+      let started = false;
+      try { await tryStartWithConstraint({ facingMode: { exact: facing } }); started = true; }
+      catch (e1) { console.warn('exact facingMode failed:', e1); }
+
+      if (!started) {
+        try { await tryStartWithConstraint({ facingMode: facing }); started = true; }
+        catch (e2) { console.warn('facingMode failed:', e2); }
+      }
+
+      if (!started) {
+        let devices = cameraList;
+        if (!devices || !devices.length) devices = await getRealCameraList();
+        const deviceId = chooseCameraDeviceId(devices, facing);
+        if (!deviceId) throw new Error('No camera found');
+        await tryStartWithConstraint({ deviceId: { exact: deviceId } });
+        started = true;
+      }
+
+      document.getElementById('scanStatus').textContent = 'Point at a barcode';
+
+      try {
+        const caps = html5QrCode.getRunningTrackCapabilities();
+        if (caps && caps.torch) {
+          html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
+        document.getElementById('flashBtn').style.display = (caps && caps.torch) ? 'flex' : 'none';
+      } catch (e) {}
+
+      try { cameraList = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); }
+      catch (e) {}
+
+    } catch (err) {
+      console.error('Barcode camera start failed:', err);
+      document.getElementById('scanStatus').textContent = 'Camera could not start. Check camera permission and try again.';
+    } finally {
+      cameraStarting = false;
+    }
+  }
+
+  async function switchCamera(){
+    usingFacingMode = usingFacingMode === 'environment' ? 'user' : 'environment';
+    await startCameraByFacing(usingFacingMode);
+  }
+
+  function updateFlashButton(){
+    const btn = document.getElementById('flashBtn');
+    const label = document.getElementById('flashBtnLabel');
+    if (!btn || !label) return;
+    label.textContent = flashOn ? 'Flash on' : 'Flash';
+  }
+
+  function toggleFlash(){
+    if (!html5QrCode) return;
+    const nextState = !flashOn;
+    html5QrCode.applyVideoConstraints({ advanced: [{ torch: nextState }] })
+      .then(() => { flashOn = nextState; updateFlashButton(); })
+      .catch((e) => {
+        console.error('Torch toggle failed:', e);
+        document.getElementById('scanStatus').textContent = 'Flash not supported on this camera.';
+      });
+  }
+
+  // Draggable camera popup (same pattern as stock-add.html) — this was missing before,
+  // which is why the popup couldn't be moved and covered the header/background.
+  (function makeDraggable(){
+    const sheet = document.querySelector('.cam-sheet');
+    const handle = document.getElementById('modalDragHandle');
+    let isDown = false, offsetX = 0, offsetY = 0;
+    sheet.style.left = '50%';
+    sheet.style.top = '50%';
+    sheet.style.transform = 'translate(-50%, -50%)';
+
+    function start(x, y){
+      isDown = true;
+      const rect = sheet.getBoundingClientRect();
+      offsetX = x - rect.left;
+      offsetY = y - rect.top;
+      sheet.style.transform = 'none';
+    }
+    function move(x, y){
+      if (!isDown) return;
+      sheet.style.left = (x - offsetX) + 'px';
+      sheet.style.top = (y - offsetY) + 'px';
+    }
+    function end(){ isDown = false; }
+
+    handle.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
+    document.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+    document.addEventListener('mouseup', end);
+    handle.addEventListener('touchstart', (e) => { const t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchmove', (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('touchend', end);
+  })();
+
+  function closeCamera(){
+    flashOn = false;
+    updateFlashButton();
+    if (html5QrCode){
+      html5QrCode.stop().then(() => { html5QrCode.clear(); html5QrCode = null; }).catch(()=>{ html5QrCode = null; });
+    }
+    document.getElementById('cameraModal').classList.remove('show');
+  }
+    // ================= Emergency approval polling =================
+  let emergencyModalShown = false;
+
+  function pollEmergencyRequest(){
+    fetch(`${API_BASE}/queue/emergency-request/${SHOP_ID}`)
+      .then(r => r.json())
+      .then(data => {
+        if(data.pending && !emergencyModalShown){
+          emergencyModalShown = true;
+          document.getElementById('emgEmpName').textContent = data.employee ? data.employee.emp_name : 'Employee';
+          document.getElementById('emergencyModal').classList.add('show');
+          window.__emgEmpId = data.employee ? data.employee.emp_id : null;
+        } else if(!data.pending && emergencyModalShown){
+          emergencyModalShown = false;
+          document.getElementById('emergencyModal').classList.remove('show');
+        }
+      })
+      .catch(()=>{});
+  }
+
+  function respondEmergency(approved){
+    fetch(`${API_BASE}/queue/emergency-respond`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ shop_id: SHOP_ID, emp_id: window.__emgEmpId, approved })
+    }).finally(() => {
+      emergencyModalShown = false;
+      document.getElementById('emergencyModal').classList.remove('show');
     });
-  });
+  }
 
-  $('applyCustom').addEventListener('click', () => {
-    customFrom = $('fromDate').value;
-    customTo = $('toDate').value;
-    if (!customFrom || !customTo) return;
-    loadAnalytics();
-  });
+  setInterval(pollEmergencyRequest, 5000);
+  loadOwnerHome();
+  setInterval(loadOwnerHome, 5000);
 
-  $('searchInput').addEventListener('input', () => renderTable(allProducts));
-  $('refreshBtn').addEventListener('click', loadAnalytics);
-  $('backBtn').addEventListener('click', () => {
-    const isNursery = (shopId || '').toUpperCase().startsWith('NUR');
-    window.location.href = isNursery ? 'nursery-owner-home.html' : 'owner-home.html';
-  });
+  const scrollBtn = document.createElement('button');
+  scrollBtn.innerHTML = '↑';
+  scrollBtn.style.cssText = 'display:none; position:fixed; bottom:30px; right:25px; z-index:999; width:45px; height:45px; border-radius:50%; border:none; background:#16a34a; color:white; font-size:20px; cursor:pointer;';
+  document.body.appendChild(scrollBtn);
+  window.addEventListener('scroll', () => { scrollBtn.style.display = window.scrollY > 200 ? 'block' : 'none'; });
+  scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  // ================= Auto-logout after 5 min inactivity =================
+  // FIX (mobile): mobile browsers pause setInterval when the screen locks
+  // or the tab is backgrounded, so the old code never caught real idle time.
+  // Now: elapsed time is checked the instant the tab/app becomes visible
+  // again, using a timestamp persisted in localStorage.
+  
+    (function () {
+  const INACTIVITY_LIMIT_MS = 5 * 60 * 1000;
+  const STORAGE_KEY = 'lastActivityTs';
+  let loggedOutAlready = false;
 
-    loadAnalytics();
-    setInterval(loadAnalytics, 3000);
+  function resetTimer() {
+    localStorage.setItem(STORAGE_KEY, String(Date.now()));
+  }
+
+  async function checkInactivity() {
+    if (loggedOutAlready) return;
+    const lastActivity = Number(localStorage.getItem(STORAGE_KEY)) || Date.now();
+    const idleTime = Date.now() - lastActivity;
+    if (idleTime >= INACTIVITY_LIMIT_MS) {
+      loggedOutAlready = true;
+      try { await doLogout(); } catch (e) { window.location.href = 'index.html'; }
+    }
+  }
+
+  resetTimer();
+  ['mousemove','mousedown','keydown','scroll','touchstart','click']
+    .forEach(evt => document.addEventListener(evt, resetTimer, { passive: true }));
+
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkInactivity(); });
+  window.addEventListener('focus', checkInactivity);
+  window.addEventListener('pageshow', checkInactivity);
+  checkInactivity();
+  setInterval(checkInactivity, 5000);
+})();
 </script>
-</body>
+  </body>
+
 </html>
