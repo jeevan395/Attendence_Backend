@@ -10,6 +10,7 @@ const liveRoutes = require('./routes/live');
 const testRoutes = require('./routes/test');
 const salesRoutes = require('./routes/sales');
 const stockRoutes = require('./routes/stock');
+const adminRoutes = require('./routes/admin');
 const { startWatcher } = require('./sockets/watcher');
 
 const app = express();
@@ -34,7 +35,8 @@ const OPEN_PATHS = [
   '/marketplace',
   '/stock/check-mobile',
   '/stock/verify-password',
-  '/stock/logout'
+  '/stock/logout',
+  '/admin'
 ];
 
 function requireLogin(req, res, next) {
@@ -73,6 +75,7 @@ app.use('/api/live', liveRoutes);
 app.use('/api/test', testRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/stock', stockRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/queue', require('./routes/queue'));
 app.use('/api/heartbeat', require('./routes/heartbeat'));
 app.use('/api/owner-home-summary', require('./routes/owner-home'));
