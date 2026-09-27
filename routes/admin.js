@@ -71,11 +71,11 @@ router.get("/businesses", async (req, res) => {
 // ============================================================
 router.post("/business-add", async (req, res) => {
   try {
-    const {
-      shop_id, shop_name, owner_name, contact_number, address,
-      latitude, longitude, max_locations, max_employees,
-      owner_emp_id, owner_password
-    } = req.body;
+   const {
+  shop_id, shop_name, owner_name, contact_number, whatsapp_number, address,
+  latitude, longitude, max_locations, max_employees,
+  owner_emp_id, owner_password
+} = req.body;
 
     if (!shop_id) {
       return res.status(400).json({ success: false, field: "shop_id", message: "shop_id is required" });
@@ -147,12 +147,12 @@ router.post("/business-add", async (req, res) => {
     // may register more than one business with the same phone number.
 
     await pool.query(
-      `INSERT INTO shop_info
-        (shop_id, shop_name, owner_name, contact_number, address, latitude, longitude,
-         status, marketplace_status, max_locations, max_employees)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 'active', ?, ?)`,
-      [id, shop_name, owner_name, contactStr, address, latitude, longitude, maxLoc, maxEmp]
-    );
+  `INSERT INTO shop_info
+    (shop_id, shop_name, owner_name, contact_number, whatsapp_number, address, latitude, longitude,
+     status, marketplace_status, max_locations, max_employees)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 'active', ?, ?)`,
+  [id, shop_name, owner_name, contactStr, whatsapp_number || null, address, latitude, longitude, maxLoc, maxEmp]
+);
 
     // Create the owner's login in the employees table
     await pool.query(
