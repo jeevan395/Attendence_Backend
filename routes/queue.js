@@ -305,9 +305,10 @@ router.get('/status/:shop_id', async (req, res) => {
     if (!queueEnabled) {
     const enrichedOff = await getEnrichedEmployees(shop_id);
     const queueOff = enrichedOff.map(e => ({
-      emp_id: e.emp_id, emp_name: e.emp_name, pending: e.pending,
-      is_current_turn: false, is_unlimited: false, wait_seconds: null,
-    }));
+  emp_id: e.emp_id, emp_name: e.emp_name, pending: e.pending,
+  is_current_turn: false, is_unlimited: false, wait_seconds: null,
+  skip_me: !!e.skip_me
+}));
     return res.json({
       enabled: false,
       current_employee_id: null,
