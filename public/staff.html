@@ -32,9 +32,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .nav:hover{background:#f0f2f1}
 .nav.on{background:var(--green-l);color:var(--green-d)}
 
-.main{flex:1;min-width:0;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line)}
-.top h1{font-size:20px;font-weight:600;line-height:1.2}
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line)}.top h1{font-size:20px;font-weight:600;line-height:1.2}
 .top small{color:var(--ink2);font-size:12.5px}
 .topRight{display:flex;align-items:center;gap:10px}
 .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;font-weight:500;font-size:13.5px;border:1px solid var(--line);background:#fff}
@@ -53,7 +52,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .box.b2{background:var(--green-l);color:var(--green-d)}
 .box.b3{background:var(--grey-l);color:#454d48}
 
-.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar{flex:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line)}
 .srch{flex:1;min-width:190px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 12px;color:var(--ink3)}
 .srch input{flex:1;border:0;outline:0;font:inherit;padding:10px 0;background:transparent;color:var(--ink)}
 .srch:focus-within{border-color:var(--green)}
@@ -145,7 +144,8 @@ td{padding:8px 4px;border-bottom:1px solid #f0f2f1}
   .side{width:100%;flex-direction:row;padding:6px;border-right:0;border-top:1px solid var(--line);justify-content:space-around}
   .brand{display:none}
   .nav{flex:1;padding:7px 0}
-  .top{padding:12px 14px}.top h1{font-size:17px}
+    .top{padding:12px 14px}.top h1{font-size:17px}
+  .bar{padding:10px 12px}
   .scroll{padding:14px 12px 24px}
   .sum{gap:8px}.box{padding:11px 12px}.box b{font-size:22px}
   .btn span.t{display:none}
@@ -191,29 +191,29 @@ td{padding:8px 4px;border-bottom:1px solid #f0f2f1}
         <button class="btn pri" id="addBtn"><svg class="i"><use href="#i-plus"/></svg><span class="t">Add employee</span></button>
         <button class="btn dng" id="logoutBtn"><svg class="i"><use href="#i-out"/></svg><span class="t">Logout</span></button>
       </div>
-    </header>
+        </header>
+
+    <div class="bar">
+      <label class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="text" placeholder="Search name or EMP ID" aria-label="Search staff"></label>
+      <div class="chips" id="chips">
+        <button class="chip on" data-f="all">All</button>
+        <button class="chip" data-f="in">Logged in</button>
+        <button class="chip" data-f="out">Logged out</button>
+      </div>
+    </div>
 
     <div class="scroll">
-            <div class="sum">
+      <div class="sum">
         <div class="box b1"><small>Total staff</small><b id="sTot">0</b></div>
         <div class="box b2"><small>Logged in now</small><b id="sIn">0</b></div>
         <div class="box b3"><small>Logged out</small><b id="sOut">0</b></div>
       </div>
       <div class="hintbox" id="empLimitBox" style="margin-bottom:14px;"></div>
-      <div class="bar">
-        <label class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="text" placeholder="Search name or EMP ID" aria-label="Search staff"></label>
-        <div class="chips" id="chips">
-          <button class="chip on" data-f="all">All</button>
-          <button class="chip" data-f="in">Logged in</button>
-          <button class="chip" data-f="out">Logged out</button>
-        </div>
-      </div>
 
       <div class="grid" id="grid"><div class="loading">Loading staff…</div></div>
     </div>
   </div>
 </div>
-
 <div class="ov" id="ov"></div>
 
 <aside class="drawer" id="drawer" aria-label="Staff details">
