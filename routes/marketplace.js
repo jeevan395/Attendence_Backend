@@ -19,14 +19,15 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 router.get("/search", async (req, res) => {
   try {
     const { product, lat, lng, minPrice, maxPrice, maxDistance, sort, shopId, shopType } = req.query;
-        let query = `
+    let query = `
             SELECT sls.product_name, sls.batch_info, sls.selling_price, sls.expire_date,
              sls.Product_Image, sls.shop_id, sls.barcode, sls.category,
-                          sls.rating, sls.rating_count, sls.comments, sls.discount_percent,
+             sls.discount_percent,
              si.shop_name, si.address,
              si.latitude, si.longitude,
-                          pi.extra_images, pi.product_video,
-             pi.stage, pi.pot_size, pi.indoor_outdoor, pi.care_notes
+             pi.extra_images, pi.product_video,
+             pi.stage, pi.pot_size, pi.indoor_outdoor, pi.care_notes,
+             pi.rating, pi.rating_count, pi.comments
       FROM stock_live_status sls
       JOIN shop_info si ON sls.shop_id = si.shop_id
       LEFT JOIN product_info pi ON sls.barcode = pi.barcode AND sls.shop_id = pi.shop_id
@@ -162,19 +163,20 @@ router.get("/contact", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch contact" });
   }
 });
+
 // POST /api/marketplace/rate  -> add a rating + optional comment for a product
+// Now stored in product_info (survives batch delete/add), not stock_live_status.
 router.post("/rate", async (req, res) => {
   try {
-    const { shopId, barcode, batchInfo, rating, name, text } = req.body;
+    const { shopId, barcode, rating, name, text } = req.body;
     if (!shopId || !barcode || !rating) {
       return res.status(400).json({ error: "shopId, barcode and rating are required" });
     }
     const stars = Number(rating);
     if (stars < 1 || stars > 5) return res.status(400).json({ error: "Rating must be 1-5" });
 
-    // update every batch row of this product for this shop (rating is per-product, not per-batch)
     const [rows] = await pool.query(
-      `SELECT batch_info, rating, rating_count, comments FROM stock_live_status
+      `SELECT rating, rating_count, comments FROM product_info
        WHERE barcode = ? AND shop_id = ?`,
       [barcode, shopId]
     );
@@ -194,7 +196,7 @@ router.post("/rate", async (req, res) => {
     const commentsJson = JSON.stringify(comments);
 
     await pool.query(
-      `UPDATE stock_live_status
+      `UPDATE product_info
        SET rating = ?, rating_count = ?, comments = ?
        WHERE barcode = ? AND shop_id = ?`,
       [newAvg.toFixed(1), newCount, commentsJson, barcode, shopId]
@@ -206,6 +208,7 @@ router.post("/rate", async (req, res) => {
     res.status(500).json({ error: "Failed to submit rating" });
   }
 });
+
 // POST /api/marketplace/track -> log a view/call/whatsapp event
 router.post("/track", async (req, res) => {
   try {
@@ -254,8 +257,8 @@ router.get("/analytics", async (req, res) => {
       `SELECT
          SUM(rating * rating_count) / NULLIF(SUM(rating_count), 0) AS avg_rating,
          SUM(rating_count) AS total_reviews
-       FROM stock_live_status
-       WHERE shop_id = ? AND batch_status = 'ACTIVE'`,
+       FROM product_info
+       WHERE shop_id = ?`,
       [shopId]
     );
 
@@ -270,10 +273,9 @@ router.get("/analytics", async (req, res) => {
          pr.rating, pr.rating_count
        FROM marketplace_events me
        LEFT JOIN (
-         SELECT barcode, MAX(rating) AS rating, MAX(rating_count) AS rating_count
-         FROM stock_live_status
+         SELECT barcode, rating, rating_count
+         FROM product_info
          WHERE shop_id = ?
-         GROUP BY barcode
        ) pr ON me.barcode = pr.barcode
        WHERE me.shop_id = ?${dateClause}
        GROUP BY me.barcode, me.product_name, pr.rating, pr.rating_count
