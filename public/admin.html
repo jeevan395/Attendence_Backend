@@ -81,6 +81,10 @@ body{background:var(--bg);font-family:'Inter',sans-serif;color:var(--ink);}
 .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;font-weight:600;}
 .field input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;background:var(--bg);}
 .field input:focus{outline:none;border-color:var(--green);background:#fff;}
+.field input.err{border-color:var(--red);background:var(--red-soft);}
+.field input.err:focus{border-color:var(--red);}
+.field-err{color:var(--red);font-size:11.5px;margin:5px 0 0;display:none;}
+.field-err.show{display:block;}
 .btn{border:none;border-radius:8px;padding:10px 16px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;}
 .btn.pri{background:var(--green);color:#fff;}
 .btn.pri:hover{background:var(--green-dark);}
@@ -164,17 +168,17 @@ tr:last-child td{border-bottom:none;}
         <h3>Add a business</h3>
         <p class="hint">shop_id entered manually — no auto-generation.</p>
         <div class="grid2" style="margin-bottom:12px;">
-          <div class="field"><label>shop_id</label><input id="nShopId" placeholder="BSS004"></div>
-          <div class="field"><label>shop_name</label><input id="nShopName" placeholder="Blue Fin Aquarium"></div>
-          <div class="field"><label>owner_name</label><input id="nOwnerName"></div>
-          <div class="field"><label>contact_number</label><input id="nContact"></div>
-          <div class="field"><label>address</label><input id="nAddress"></div>
+          <div class="field"><label>shop_id</label><input id="nShopId" placeholder="BSS004"><div class="field-err" id="e_nShopId"></div></div>
+          <div class="field"><label>shop_name</label><input id="nShopName" placeholder="Blue Fin Aquarium"><div class="field-err" id="e_nShopName"></div></div>
+          <div class="field"><label>owner_name</label><input id="nOwnerName"><div class="field-err" id="e_nOwnerName"></div></div>
+          <div class="field"><label>contact_number</label><input id="nContact"><div class="field-err" id="e_nContact"></div></div>
+          <div class="field"><label>address</label><input id="nAddress"><div class="field-err" id="e_nAddress"></div></div>
           <div class="grid2">
-            <div class="field"><label>latitude</label><input id="nLat" placeholder="13.0827"></div>
-            <div class="field"><label>longitude</label><input id="nLng" placeholder="80.2707"></div>
+            <div class="field"><label>latitude</label><input id="nLat" placeholder="13.0827"><div class="field-err" id="e_nLat"></div></div>
+            <div class="field"><label>longitude</label><input id="nLng" placeholder="80.2707"><div class="field-err" id="e_nLng"></div></div>
           </div>
-          <div class="field"><label>max_locations</label><input id="nMaxLoc" type="number" value="1"></div>
-          <div class="field"><label>max_employees</label><input id="nMaxEmp" type="number" value="1"></div>
+          <div class="field"><label>max_locations</label><input id="nMaxLoc" type="number" value="1"><div class="field-err" id="e_nMaxLoc"></div></div>
+          <div class="field"><label>max_employees</label><input id="nMaxEmp" type="number" value="1"><div class="field-err" id="e_nMaxEmp"></div></div>
         </div>
         <button class="btn pri" id="addBizBtn">Add business</button>
       </div>
@@ -397,20 +401,66 @@ function renderBusinesses(){
   });
 }
 
+const BIZ_FIELD_TO_INPUT = {
+  shop_id: 'nShopId', shop_name: 'nShopName', owner_name: 'nOwnerName',
+  contact_number: 'nContact', address: 'nAddress', latitude: 'nLat',
+  longitude: 'nLng', max_locations: 'nMaxLoc', max_employees: 'nMaxEmp'
+};
+
+function clearBizFieldErrors(){
+  Object.values(BIZ_FIELD_TO_INPUT).forEach(inputId => {
+    document.getElementById(inputId).classList.remove('err');
+    const errEl = document.getElementById('e_' + inputId);
+    errEl.textContent = '';
+    errEl.classList.remove('show');
+  });
+}
+
+function showBizFieldError(field, message){
+  const inputId = BIZ_FIELD_TO_INPUT[field];
+  if (!inputId) { showMsg('bizMsg', message, 'error'); return; }
+  document.getElementById(inputId).classList.add('err');
+  const errEl = document.getElementById('e_' + inputId);
+  errEl.textContent = message;
+  errEl.classList.add('show');
+}
+
 function validateBizForm(body){
-  if (!body.shop_id) return 'shop_id is required';
-  if (!body.shop_name) return 'shop_name is required';
-  if (!body.owner_name) return 'owner_name is required';
-  if (!body.address) return 'address is required';
-  if (!/^[0-9]{10}$/.test(body.contact_number)) return 'contact_number must be exactly 10 digits (numbers only)';
-  if (body.latitude === '' || isNaN(Number(body.latitude))) return 'latitude must be a valid number';
-  if (body.longitude === '' || isNaN(Number(body.longitude))) return 'longitude must be a valid number';
-  if (!Number.isInteger(Number(body.max_locations)) || Number(body.max_locations) < 1) return 'max_locations must be a whole number, minimum 1';
-  if (!Number.isInteger(Number(body.max_employees)) || Number(body.max_employees) < 1) return 'max_employees must be a whole number, minimum 1';
+  if (!body.shop_id) return { field: 'shop_id', message: 'shop_id is required' };
+  if (!body.shop_name) return { field: 'shop_name', message: 'shop_name is required' };
+  if (!body.owner_name) return { field: 'owner_name', message: 'owner_name is required' };
+  if (!body.address) return { field: 'address', message: 'address is required' };
+
+  const contact = body.contact_number || '';
+  if (contact.length === 0) {
+    return { field: 'contact_number', message: 'contact_number is required' };
+  } else if (!/^[0-9]+$/.test(contact)) {
+    return { field: 'contact_number', message: 'contact_number must contain digits only' };
+  } else if (contact.length < 10) {
+    return { field: 'contact_number', message: `Only ${contact.length} digits entered — needs exactly 10` };
+  } else if (contact.length > 10) {
+    return { field: 'contact_number', message: `${contact.length} digits entered — exceeds 10, remove ${contact.length - 10}` };
+  }
+
+  if (body.latitude === '' || isNaN(Number(body.latitude))) return { field: 'latitude', message: 'latitude must be a valid number' };
+  if (body.longitude === '' || isNaN(Number(body.longitude))) return { field: 'longitude', message: 'longitude must be a valid number' };
+  if (!Number.isInteger(Number(body.max_locations)) || Number(body.max_locations) < 1) return { field: 'max_locations', message: 'Must be a whole number, minimum 1' };
+  if (!Number.isInteger(Number(body.max_employees)) || Number(body.max_employees) < 1) return { field: 'max_employees', message: 'Must be a whole number, minimum 1' };
   return null;
 }
 
+// Clear a field's red-error state as soon as the person edits it
+Object.values(BIZ_FIELD_TO_INPUT).forEach(inputId => {
+  document.getElementById(inputId).addEventListener('input', () => {
+    document.getElementById(inputId).classList.remove('err');
+    const errEl = document.getElementById('e_' + inputId);
+    errEl.textContent = '';
+    errEl.classList.remove('show');
+  });
+});
+
 document.getElementById('addBizBtn').onclick = async () => {
+  clearBizFieldErrors();
   const body = {
     shop_id: document.getElementById('nShopId').value.trim(),
     shop_name: document.getElementById('nShopName').value.trim(),
@@ -423,14 +473,18 @@ document.getElementById('addBizBtn').onclick = async () => {
     max_employees: document.getElementById('nMaxEmp').value
   };
   const err = validateBizForm(body);
-  if (err) { showMsg('bizMsg', err, 'error'); return; }
+  if (err) { showBizFieldError(err.field, err.message); return; }
   if (!confirm(`Add new business "${body.shop_name}" (${body.shop_id})?`)) return;
   try {
     const res = await fetch(`${API}/business-add`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
     const data = await res.json();
-    if (!res.ok || !data.success) { showMsg('bizMsg', data.message || 'Could not add business', 'error'); return; }
+    if (!res.ok || !data.success) {
+      if (data.field) { showBizFieldError(data.field, data.message || 'Invalid value'); }
+      else { showMsg('bizMsg', data.message || 'Could not add business', 'error'); }
+      return;
+    }
     showMsg('bizMsg', `Business ${data.shop_id} added`, 'success');
     ['nShopId','nShopName','nOwnerName','nContact','nAddress','nLat','nLng'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('nMaxLoc').value = 1;
