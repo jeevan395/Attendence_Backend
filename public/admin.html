@@ -475,7 +475,19 @@ document.getElementById('empSaveBtn').onclick = async () => {
 };
 
 /* ---------------- AUTO-RESUME SESSION ---------------- */
-(function(){
+/* ---------------- ENTER KEY SUPPORT ---------------- */
+document.getElementById('mobileInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') document.getElementById('btnMobile').click();
+});
+document.getElementById('empIdInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') document.getElementById('btnLogin').click();
+});
+document.getElementById('passInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') document.getElementById('btnLogin').click();
+});
+
+/* ---------------- AUTO-RESUME SESSION ---------------- */
+  (function(){
   try {
     const saved = JSON.parse(localStorage.getItem('adminData') || 'null');
     if (saved && saved.emp_id) { adminData = saved; startDashboard(); }
