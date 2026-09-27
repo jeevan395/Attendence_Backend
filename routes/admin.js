@@ -73,7 +73,8 @@ router.post("/business-add", async (req, res) => {
   try {
     const {
       shop_id, shop_name, owner_name, contact_number, address,
-      latitude, longitude, max_locations, max_employees
+      latitude, longitude, max_locations, max_employees,
+      owner_emp_id, owner_password
     } = req.body;
 
     if (!shop_id) {
@@ -112,12 +113,38 @@ router.post("/business-add", async (req, res) => {
     if (!Number.isInteger(maxEmp) || maxEmp < 1) {
       return res.status(400).json({ success: false, field: "max_employees", message: "max_employees must be a whole number, minimum 1" });
     }
+    // Owner account validation
+    const ownerEmpId = String(owner_emp_id || "").trim().toUpperCase();
+    const ownerPassword = String(owner_password || "").trim();
+    if (!ownerEmpId) {
+      return res.status(400).json({ success: false, field: "owner_emp_id", message: "Owner EMP ID is required" });
+    }
+    if (!ownerEmpId.startsWith("OWR")) {
+      return res.status(400).json({ success: false, field: "owner_emp_id", message: "Owner EMP ID must start with OWR" });
+    }
+    if (!ownerPassword) {
+      return res.status(400).json({ success: false, field: "owner_password", message: "Owner password is required" });
+    }
+
     const id = String(shop_id).trim().toUpperCase();
 
     const [dupShop] = await pool.query(`SELECT shop_id FROM shop_info WHERE shop_id = ?`, [id]);
     if (dupShop.length) {
       return res.status(409).json({ success: false, field: "shop_id", message: "This shop_id already exists" });
     }
+
+    // emp_id and password must be unique across ALL shops, not just this one
+    const [dupEmpId] = await pool.query(`SELECT emp_id FROM employees WHERE emp_id = ?`, [ownerEmpId]);
+    if (dupEmpId.length) {
+      return res.status(409).json({ success: false, field: "owner_emp_id", message: "This Owner EMP ID is already used somewhere else" });
+    }
+    const [dupPassword] = await pool.query(`SELECT emp_id FROM employees WHERE password = ?`, [ownerPassword]);
+    if (dupPassword.length) {
+      return res.status(409).json({ success: false, field: "owner_password", message: "This password is already used by another account — choose a different one" });
+    }
+
+    // Note: contact_number duplicates are allowed on purpose — the same owner
+    // may register more than one business with the same phone number.
 
     await pool.query(
       `INSERT INTO shop_info
@@ -126,7 +153,16 @@ router.post("/business-add", async (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 'active', ?, ?)`,
       [id, shop_name, owner_name, contactStr, address, latitude, longitude, maxLoc, maxEmp]
     );
-    res.json({ success: true, shop_id: id });
+
+    // Create the owner's login in the employees table
+    await pool.query(
+      `INSERT INTO employees
+        (emp_id, emp_name, contact_no, role, password, status, is_deleted, shop_id)
+       VALUES (?, ?, ?, 'Owner', ?, 'LOGOUT', 0, ?)`,
+      [ownerEmpId, owner_name, contactStr, ownerPassword, id]
+    );
+
+    res.json({ success: true, shop_id: id, owner_emp_id: ownerEmpId });
   } catch (err) {
     console.error("business-add error:", err);
     // Surface duplicate-key errors from MySQL as a field-specific message when possible
