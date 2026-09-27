@@ -1220,11 +1220,13 @@ router.get("/staff-check-phone", async (req, res) => {
   try {
     const phone = String(req.query.contact_no || "").trim();
     const exceptEmp = String(req.query.except_emp_id || "").trim();
+    const shopId = String(req.query.shop_id || "").trim().toUpperCase();
     if (!PHONE_RE.test(phone)) return res.json({ success: true, valid: false, exists: false });
+    if (!shopId) return res.status(400).json({ success: false, message: "shop_id required" });
 
     const [rows] = await pool.query(
-     `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? AND (is_deleted = 0 OR is_deleted IS NULL) LIMIT 1`,
-      [phone, exceptEmp]
+     `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? AND shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL) LIMIT 1`,
+      [phone, exceptEmp, shopId]
     );
     res.json({ success: true, valid: true, exists: rows.length > 0 });
   } catch (err) {
@@ -1246,8 +1248,7 @@ router.post("/staff-add", async (req, res) => {
     const errors = validateStaff(b, true);
     if (Object.keys(errors).length) return sendValidationError(res, errors);
 
-    const [dup] = await pool.query(`SELECT emp_id, is_deleted FROM employees WHERE contact_no = ? LIMIT 1`, [b.phone]);
-
+    const [dup] = await pool.query(`SELECT emp_id, is_deleted FROM employees WHERE contact_no = ? AND shop_id = ? LIMIT 1`, [b.phone, b.shopId]);
 if (dup.length && Number(dup[0].is_deleted) === 0) {
   return res.status(409).json({
     success: false,
@@ -1317,9 +1318,9 @@ router.post("/staff-edit", async (req, res) => {
     if (String(emp[0].role || "").toLowerCase() === "owner")
       return res.status(403).json({ success: false, message: "Owner cannot be edited here" });
 
-    const [dup] = await pool.query(
-      `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? AND (is_deleted = 0 OR is_deleted IS NULL) LIMIT 1`,
-      [b.phone, b.empId]
+   const [dup] = await pool.query(
+      `SELECT emp_id FROM employees WHERE contact_no = ? AND emp_id <> ? AND shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL) LIMIT 1`,
+      [b.phone, b.empId, b.shopId]
     );
     if (dup.length) {
       return res.status(409).json({
