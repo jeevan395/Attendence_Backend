@@ -179,6 +179,8 @@ tr:last-child td{border-bottom:none;}
           </div>
           <div class="field"><label>max_locations</label><input id="nMaxLoc" type="number" value="1"><div class="field-err" id="e_nMaxLoc"></div></div>
           <div class="field"><label>max_employees</label><input id="nMaxEmp" type="number" value="1"><div class="field-err" id="e_nMaxEmp"></div></div>
+          <div class="field"><label>Owner EMP ID (must start with OWR)</label><input id="nOwnerEmpId" placeholder="OWR004"><div class="field-err" id="e_nOwnerEmpId"></div></div>
+          <div class="field"><label>Owner password</label><input id="nOwnerPassword" type="text"><div class="field-err" id="e_nOwnerPassword"></div></div>
         </div>
         <button class="btn pri" id="addBizBtn">Add business</button>
       </div>
@@ -404,7 +406,8 @@ function renderBusinesses(){
 const BIZ_FIELD_TO_INPUT = {
   shop_id: 'nShopId', shop_name: 'nShopName', owner_name: 'nOwnerName',
   contact_number: 'nContact', address: 'nAddress', latitude: 'nLat',
-  longitude: 'nLng', max_locations: 'nMaxLoc', max_employees: 'nMaxEmp'
+  longitude: 'nLng', max_locations: 'nMaxLoc', max_employees: 'nMaxEmp',
+  owner_emp_id: 'nOwnerEmpId', owner_password: 'nOwnerPassword'
 };
 
 function clearBizFieldErrors(){
@@ -446,6 +449,11 @@ function validateBizForm(body){
   if (body.longitude === '' || isNaN(Number(body.longitude))) return { field: 'longitude', message: 'longitude must be a valid number' };
   if (!Number.isInteger(Number(body.max_locations)) || Number(body.max_locations) < 1) return { field: 'max_locations', message: 'Must be a whole number, minimum 1' };
   if (!Number.isInteger(Number(body.max_employees)) || Number(body.max_employees) < 1) return { field: 'max_employees', message: 'Must be a whole number, minimum 1' };
+
+  if (!body.owner_emp_id) return { field: 'owner_emp_id', message: 'Owner EMP ID is required' };
+  if (!body.owner_emp_id.toUpperCase().startsWith('OWR')) return { field: 'owner_emp_id', message: 'Owner EMP ID must start with OWR' };
+  if (!body.owner_password) return { field: 'owner_password', message: 'Owner password is required' };
+
   return null;
 }
 
@@ -470,7 +478,9 @@ document.getElementById('addBizBtn').onclick = async () => {
     latitude: document.getElementById('nLat').value.trim(),
     longitude: document.getElementById('nLng').value.trim(),
     max_locations: document.getElementById('nMaxLoc').value,
-    max_employees: document.getElementById('nMaxEmp').value
+    max_employees: document.getElementById('nMaxEmp').value,
+    owner_emp_id: document.getElementById('nOwnerEmpId').value.trim(),
+    owner_password: document.getElementById('nOwnerPassword').value.trim()
   };
   const err = validateBizForm(body);
   if (err) { showBizFieldError(err.field, err.message); return; }
@@ -486,7 +496,7 @@ document.getElementById('addBizBtn').onclick = async () => {
       return;
     }
     showMsg('bizMsg', `Business ${data.shop_id} added`, 'success');
-    ['nShopId','nShopName','nOwnerName','nContact','nAddress','nLat','nLng'].forEach(id => document.getElementById(id).value = '');
+    ['nShopId','nShopName','nOwnerName','nContact','nAddress','nLat','nLng','nOwnerEmpId','nOwnerPassword'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('nMaxLoc').value = 1;
     document.getElementById('nMaxEmp').value = 1;
     loadBusinesses();
