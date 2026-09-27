@@ -470,9 +470,14 @@
                 <p class="action-label">Add Stock</p>
               </button>
 
-              <button class="action-tile act-orange" onclick="location.href='sales-analytics.html'">
+                            <button class="action-tile act-orange" onclick="location.href='sales-analytics.html'">
                 <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d98a3d" stroke-width="2"><path d="M3 3v18h18" /><path d="M7 14l3-4 3 3 5-7" /></svg></div>
                 <p class="action-label">Sales</p>
+              </button>
+
+              <button class="action-tile act-green" onclick="openSalesEmployeePicker()">
+                <div class="action-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f7c39" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" /></svg></div>
+                <p class="action-label">Sell Product</p>
               </button>
 
               <button class="action-tile act-purple" onclick="location.href='customers.html'">
@@ -541,6 +546,17 @@
         <p class="scan-status" id="scanStatus">Point at a barcode</p>
       </div>
     </div>
+        <!-- Sales employee picker modal -->
+    <div class="cam-overlay" id="empPickerModal">
+      <div class="cam-sheet" style="cursor:default; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);">
+        <div class="cam-head">
+          <h3 style="cursor:default;">Select employee</h3>
+          <button class="cam-close" onclick="closeEmpPicker()" aria-label="Close">✕</button>
+        </div>
+        <div id="empPickerList" style="max-height:300px; overflow-y:auto;"></div>
+      </div>
+    </div>
+
     <!-- Emergency approval modal -->
     <div class="cam-overlay" id="emergencyModal">
       <div class="cam-sheet" style="cursor:default; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);">
@@ -1261,6 +1277,43 @@ const line = document.getElementById('salesLine');
     }
     document.getElementById('cameraModal').classList.remove('show');
   }
+        // ================= Sales: employee picker (no password) =================
+    function openSalesEmployeePicker(){
+      fetch(`${API_BASE}/stock/staff-list?shop_id=${SHOP_ID}`)
+        .then(r => r.json())
+        .then(data => {
+          const list = document.getElementById('empPickerList');
+          const staff = data.staff || [];
+          if(!staff.length){
+            list.innerHTML = '<p style="padding:12px 4px;font-size:13px;color:var(--ink-soft);">No employees found.</p>';
+          } else {
+            list.innerHTML = staff.map(e => `
+              <div onclick="pickSalesEmployee('${e.emp_id}','${(e.name||'').replace(/'/g,"\\'")}','${e.role||''}')"
+                   style="padding:12px 8px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px;">
+                ${e.name} <span style="color:var(--ink-soft);font-size:12px;">(${e.emp_id})</span>
+              </div>`).join('');
+          }
+          document.getElementById('empPickerModal').classList.add('show');
+        })
+        .catch(() => alert('Could not load employee list'));
+    }
+
+    function closeEmpPicker(){
+      document.getElementById('empPickerModal').classList.remove('show');
+    }
+
+    function pickSalesEmployee(empId, empName, role){
+      localStorage.setItem('ownerLoginDataBackup', JSON.stringify(loginData));
+      localStorage.setItem('quickSaleActive', 'true');
+      localStorage.setItem('quickSaleReturnPage', 'owner-home.html');
+      const quickData = {
+        shop_id: SHOP_ID, shop_name: loginData.shop_name,
+        emp_id: empId, emp_name: empName, role: role || 'Employee', location: 'ALL'
+      };
+      localStorage.setItem('loginData', JSON.stringify(quickData));
+      window.location.href = 'sales.html';
+    }
+
     // ================= Emergency approval polling =================
   let emergencyModalShown = false;
 
