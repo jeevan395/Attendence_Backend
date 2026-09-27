@@ -75,11 +75,12 @@
       <button class="dur-btn" data-range="custom">Custom</button>
     </div>
   </div>
-  <div class="custom-range" id="customRange">
+   <div class="custom-range" id="customRange">
     <input type="date" id="fromDate">
     <span style="font-size:13px;color:var(--ink-soft);">to</span>
     <input type="date" id="toDate">
     <button id="applyCustom">Apply</button>
+    <button id="clearCustom">Clear</button>
   </div>
 
   <div class="metrics">
@@ -155,11 +156,19 @@
   let sortDir = 'asc';
   let lastData = null;
 
-  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   function fmtDate(d){
     return d.toISOString().slice(0,10);
+  }
+
+  function formatCompact(v){
+    const n = Number(v) || 0, abs = Math.abs(n);
+    if (abs >= 10000000) return (n/10000000).toFixed(2).replace(/\.00$/,'') + 'Cr';
+    if (abs >= 100000) return (n/100000).toFixed(2).replace(/\.00$/,'') + 'L';
+    if (abs >= 1000) return (n/1000).toFixed(2).replace(/\.00$/,'') + 'K';
+    return String(n);
   }
 
   function getDateRange(){
@@ -219,12 +228,12 @@
     } else {
       $('prodBody').innerHTML = filtered.map(r => `
         <tr>
-          <td>${r.product_name || '—'}</td>
-          <td class="num">${r.views || 0}</td>
-          <td class="num">${r.calls || 0}</td>
-          <td class="num">${r.whatsapp || 0}</td>
+                 <td>${r.product_name || '—'}</td>
+          <td class="num">${formatCompact(r.views || 0)}</td>
+          <td class="num">${formatCompact(r.calls || 0)}</td>
+          <td class="num">${formatCompact(r.whatsapp || 0)}</td>
           <td class="num">${r.rating ? Number(r.rating).toFixed(1) : '—'}</td>
-          <td class="num">${r.rating_count || 0}</td>
+          <td class="num">${formatCompact(r.rating_count || 0)}</td>
         </tr>
       `).join('');
     }
@@ -233,26 +242,25 @@
 
   function renderFilteredMetrics(filteredRows, q){
     if (!lastData) return;
-    if (!q) {
-      $('mViews').textContent = lastData.totals.views;
-      $('mCalls').textContent = lastData.totals.calls;
-      $('mWhatsapp').textContent = lastData.totals.whatsapp;
+        if (!q) {
+      $('mViews').textContent = formatCompact(lastData.totals.views);
+      $('mCalls').textContent = formatCompact(lastData.totals.calls);
+      $('mWhatsapp').textContent = formatCompact(lastData.totals.whatsapp);
       $('mRating').textContent = lastData.avgRating;
-      $('mReviews').textContent = lastData.totalReviews;
+      $('mReviews').textContent = formatCompact(lastData.totalReviews);
       return;
     }
     const sum = k => filteredRows.reduce((s,r) => s + (Number(r[k])||0), 0);
     const rated = filteredRows.filter(r => Number(r.rating) > 0);
     const avgRating = rated.length ? (rated.reduce((s,r)=>s+Number(r.rating),0)/rated.length).toFixed(1) : '0.0';
-    $('mViews').textContent = sum('views');
-    $('mCalls').textContent = sum('calls');
-    $('mWhatsapp').textContent = sum('whatsapp');
+    $('mViews').textContent = formatCompact(sum('views'));
+    $('mCalls').textContent = formatCompact(sum('calls'));
+    $('mWhatsapp').textContent = formatCompact(sum('whatsapp'));
     $('mRating').textContent = avgRating;
-    $('mReviews').textContent = sum('rating_count');
+        $('mReviews').textContent = formatCompact(sum('rating_count'));
   }
 
-  document.querySelector('thead').addEventListener('click', (e) => {
-    const th = e.target.closest('[data-col]');
+  document.querySelector('thead').addEventListener('click', (e) => {    const th = e.target.closest('[data-col]');
     if (!th) return;
     const col = th.dataset.col;
     sortDir = (sortCol === col) ? (sortDir === 'asc' ? 'desc' : 'asc') : 'asc';
@@ -330,10 +338,9 @@
       t.setAttribute('y', (p.y - 7).toFixed(1));
       t.setAttribute('text-anchor', 'middle');
       t.setAttribute('font-size', '12');
-      t.setAttribute('fill', '#3b6fd9');
-      t.textContent = p.v;
-      valLabelsG.appendChild(t);
-    });
+           t.setAttribute('fill', '#3b6fd9');
+      t.textContent = formatCompact(p.v);
+      valLabelsG.appendChild(t);    });
 
     $('chartLabels').innerHTML = labels.map(l => `<span>${l}</span>`).join('');
   }
@@ -348,13 +355,17 @@
     });
   });
 
-  $('applyCustom').addEventListener('click', () => {
-    customFrom = $('fromDate').value;
-    customTo = $('toDate').value;
-    if (!customFrom || !customTo) return;
+    $('clearCustom').addEventListener('click', () => {
+    customFrom = '';
+    customTo = '';
+    $('fromDate').value = '';
+    $('toDate').value = '';
+    document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.dur-btn[data-range="7"]').classList.add('active');
+    currentRange = '7';
+    $('customRange').classList.remove('open');
     loadAnalytics();
   });
-
   $('searchInput').addEventListener('input', () => renderTable(allProducts));
   $('refreshBtn').addEventListener('click', loadAnalytics);
   $('backBtn').addEventListener('click', () => {
