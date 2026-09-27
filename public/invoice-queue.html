@@ -838,7 +838,11 @@
         fetch(`${API_BASE}/api/queue/status/${loginData.shop_id}`)
           .then(res => res.json())
           .then(status => {
-                        const nowMyTurn = status.enabled === false ? true : (String(status.current_employee_id) === String(loginData.emp_id));
+                        const myQueueEntry = (status.queue || []).find(e => String(e.emp_id) === String(loginData.emp_id));
+const mySkipMe = myQueueEntry ? !!myQueueEntry.skip_me : false;
+const nowMyTurn = status.enabled === false
+  ? !mySkipMe
+  : (String(status.current_employee_id) === String(loginData.emp_id));
             isMyTurn = nowMyTurn;
 
             isUnlimitedTurn = status.enabled === false ? true : !!status.is_unlimited;
