@@ -194,12 +194,12 @@ td{padding:8px 4px;border-bottom:1px solid #f0f2f1}
     </header>
 
     <div class="scroll">
-      <div class="sum">
+            <div class="sum">
         <div class="box b1"><small>Total staff</small><b id="sTot">0</b></div>
         <div class="box b2"><small>Logged in now</small><b id="sIn">0</b></div>
         <div class="box b3"><small>Logged out</small><b id="sOut">0</b></div>
       </div>
-
+      <div class="hintbox" id="empLimitBox" style="margin-bottom:14px;"></div>
       <div class="bar">
         <label class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="text" placeholder="Search name or EMP ID" aria-label="Search staff"></label>
         <div class="chips" id="chips">
@@ -276,8 +276,8 @@ document.getElementById('logoutBtn').onclick = doLogout;
 
 var COLORS=['#2563eb','#b45309','#7c3aed','#0f766e','#be185d','#4d7c0f'];
 var staff=[];
+var maxEmployees=0;
 var filter='all', query='', openId=null, editId=null;
-
 function esc(s){var d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
 function ini(n){var p=String(n||'?').trim().split(/\s+/);return (p[0][0]+(p[1]?p[1][0]:'')).toUpperCase()}
 function col(s){var i=staff.indexOf(s);return COLORS[(i<0?staff.length:i)%COLORS.length]}
@@ -301,7 +301,8 @@ async function loadStaff(showLoading){
   try{
     var res = await fetch(API_BASE + '/stock/staff-list?shop_id=' + SHOP_ID);
     var json = await res.json();
-    if(!json.success){ $('grid').innerHTML='<div class="empty">Could not load staff.</div>'; return; }
+        if(!json.success){ $('grid').innerHTML='<div class="empty">Could not load staff.</div>'; return; }
+    maxEmployees = Number(json.max_employees) || 0;
     staff = (json.staff || []).map(function(r){
       return {
         id: r.emp_id, name: r.name, role: r.role,
@@ -326,8 +327,14 @@ async function loadStaff(showLoading){
 function render(){
   var tot=staff.length,li=staff.filter(isIn).length;
   $('sTot').textContent=tot;$('sIn').textContent=li;$('sOut').textContent=tot-li;
-  var list=staff.filter(function(s){
-    if(filter==='in'&&!isIn(s))return false;
+  var limBox=$('empLimitBox');
+  var atLimit = maxEmployees > 0 && tot >= maxEmployees;
+  limBox.className = 'hintbox' + (atLimit ? ' err' : '');
+  limBox.textContent = maxEmployees > 0 ? (tot + ' of ' + maxEmployees + ' staff used') : '';
+  limBox.style.display = maxEmployees > 0 ? 'block' : 'none';
+  $('addBtn').disabled = atLimit;
+  $('addBtn').style.opacity = atLimit ? '0.5' : '1';
+  var list=staff.filter(function(s){    if(filter==='in'&&!isIn(s))return false;
     if(filter==='out'&&isIn(s))return false;
     var q=query.toLowerCase();
     return !q||s.name.toLowerCase().indexOf(q)>-1||s.id.toLowerCase().indexOf(q)>-1;
