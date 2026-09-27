@@ -64,7 +64,7 @@ router.get("/search", async (req, res) => {
     // parse extra_images JSON for each row
         rows.forEach(row => {
       row.extra_images = row.extra_images ? JSON.parse(row.extra_images) : [];
-            row.comments = row.comments ? JSON.parse(row.comments) : [];
+      row.comments = row.comments || [];
       row.discount_percent = Number(row.discount_percent) || 0;
       row.final_price = Math.round(Number(row.selling_price) * (1 - row.discount_percent / 100) * 100) / 100;
     });
@@ -188,7 +188,7 @@ router.post("/rate", async (req, res) => {
     const newCount = oldCount + 1;
     const newAvg = ((oldAvg * oldCount) + stars) / newCount;
 
-    let comments = existing.comments ? JSON.parse(existing.comments) : [];
+    let comments = existing.comments || [];
     if (text && text.trim()) {
       comments.unshift({ name: (name || 'Anonymous').trim(), rating: stars, text: text.trim() });
       comments = comments.slice(0, 50); // keep latest 50
