@@ -74,8 +74,24 @@ router.post("/business-add", async (req, res) => {
       latitude, longitude, max_locations, max_employees
     } = req.body;
 
-    if (!shop_id || !shop_name) {
-      return res.status(400).json({ success: false, message: "shop_id and shop_name are required" });
+    if (!shop_id || !shop_name || !owner_name || !address) {
+      return res.status(400).json({ success: false, message: "shop_id, shop_name, owner_name and address are required" });
+    }
+    if (!/^[0-9]{10}$/.test(String(contact_number || ""))) {
+      return res.status(400).json({ success: false, message: "contact_number must be exactly 10 digits" });
+    }
+    if (latitude === undefined || latitude === "" || isNaN(Number(latitude))) {
+      return res.status(400).json({ success: false, message: "latitude must be a valid number" });
+    }
+    if (longitude === undefined || longitude === "" || isNaN(Number(longitude))) {
+      return res.status(400).json({ success: false, message: "longitude must be a valid number" });
+    }
+    const maxLoc = Number(max_locations), maxEmp = Number(max_employees);
+    if (!Number.isInteger(maxLoc) || maxLoc < 1) {
+      return res.status(400).json({ success: false, message: "max_locations must be a whole number, minimum 1" });
+    }
+    if (!Number.isInteger(maxEmp) || maxEmp < 1) {
+      return res.status(400).json({ success: false, message: "max_employees must be a whole number, minimum 1" });
     }
     const id = String(shop_id).trim().toUpperCase();
 
@@ -87,8 +103,7 @@ router.post("/business-add", async (req, res) => {
         (shop_id, shop_name, owner_name, contact_number, address, latitude, longitude,
          status, marketplace_status, max_locations, max_employees)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 'active', ?, ?)`,
-      [id, shop_name, owner_name || null, contact_number || null, address || null,
-       latitude || null, longitude || null, max_locations || 1, max_employees || 3]
+      [id, shop_name, owner_name, contact_number, address, latitude, longitude, maxLoc, maxEmp]
     );
     res.json({ success: true, shop_id: id });
   } catch (err) {
@@ -193,6 +208,25 @@ router.get("/business-employees", async (req, res) => {
   } catch (err) {
     console.error("business-employees error:", err);
     res.status(500).json({ success: false, message: "Could not load employees" });
+  }
+});
+
+// ============================================================
+// POST /api/admin/business-delete
+// ============================================================
+router.post("/business-delete", async (req, res) => {
+  try {
+    const id = String(req.body.shop_id || "").trim().toUpperCase();
+    if (!id) return res.status(400).json({ success: false, message: "shop_id required" });
+
+    const [rows] = await pool.query(`SELECT shop_id FROM shop_info WHERE shop_id = ?`, [id]);
+    if (!rows.length) return res.status(404).json({ success: false, message: "Business not found" });
+
+    await pool.query(`DELETE FROM shop_info WHERE shop_id = ?`, [id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("business-delete error:", err);
+    res.status(500).json({ success: false, message: "Could not delete business" });
   }
 });
 
