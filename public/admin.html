@@ -289,6 +289,7 @@ tr:last-child td{border-bottom:none;}
 <script>
 const API = "https://attendence-backend-c50y.onrender.com/api/admin";
 let mobileNumber = "", adminData = {};
+  let editingShopId = null;
 let businesses = [];
 
 /* ---------------- LOGIN ---------------- */
@@ -403,7 +404,10 @@ function renderBusinesses(){
       <td><button class="toggle ${b.status==='active'?'on':''}" data-shop="${b.shop_id}" data-field="status"><span class="dot"></span></button></td>
       <td><button class="toggle ${b.marketplace_status==='active'?'on':''}" data-shop="${b.shop_id}" data-field="marketplace_status"><span class="dot"></span></button></td>
       <td>${b.max_locations||0} loc · ${b.max_employees||0} emp</td>
-      <td><button class="btn sm" style="color:var(--red);" data-del="${b.shop_id}">Delete</button></td>
+      <td>
+  <button class="btn sm" data-edit="${b.shop_id}">Edit</button>
+  <button class="btn sm" style="color:var(--red);" data-del="${b.shop_id}">Delete</button>
+</td>
     </tr>
   `).join('');
 
@@ -427,7 +431,7 @@ function renderBusinesses(){
     };
   });
 
-  body.querySelectorAll('[data-del]').forEach(btn => {
+    body.querySelectorAll('[data-del]').forEach(btn => {
     btn.onclick = async () => {
       const shopId = btn.dataset.del;
       if (!confirm(`Delete business ${shopId}? This cannot be undone.`)) return;
@@ -442,6 +446,22 @@ function renderBusinesses(){
         showMsg('bizMsg', `${shopId} deleted`, 'success');
         loadBusinesses();
       } catch (e) { showMsg('bizMsg', 'Server error', 'error'); }
+    };
+  });
+
+  body.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.onclick = () => {
+      const b = businesses.find(x => x.shop_id === btn.dataset.edit);
+      if (!b) return;
+      editingShopId = b.shop_id;
+      document.getElementById('eShopName').value = b.shop_name || '';
+      document.getElementById('eOwnerName').value = b.owner_name || '';
+      document.getElementById('eContact').value = b.contact_number || '';
+      document.getElementById('eWhatsapp').value = b.whatsapp_number || '';
+      document.getElementById('eAddress').value = b.address || '';
+      document.getElementById('eLat').value = b.latitude || '';
+      document.getElementById('eLng').value = b.longitude || '';
+      document.getElementById('editOverlay').style.display = 'flex';
     };
   });
 }
@@ -547,6 +567,33 @@ whatsapp_number: document.getElementById('nWhatsapp').value.trim(),
   } catch (e) { showMsg('bizMsg', 'Server error', 'error'); }
 };
 /* ---------------- SHOP SELECT DROPDOWNS ---------------- */
+  document.getElementById('cancelEditBtn').onclick = () => {
+  document.getElementById('editOverlay').style.display = 'none';
+};
+
+document.getElementById('updateBizBtn').onclick = async () => {
+  const body = {
+    shop_id: editingShopId,
+    shop_name: document.getElementById('eShopName').value.trim(),
+    owner_name: document.getElementById('eOwnerName').value.trim(),
+    contact_number: document.getElementById('eContact').value.trim(),
+    whatsapp_number: document.getElementById('eWhatsapp').value.trim(),
+    address: document.getElementById('eAddress').value.trim(),
+    latitude: document.getElementById('eLat').value.trim(),
+    longitude: document.getElementById('eLng').value.trim()
+  };
+  try {
+    const res = await fetch(`${API}/business-update`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) { showMsg('bizMsg', data.message || 'Could not update', 'error'); return; }
+    document.getElementById('editOverlay').style.display = 'none';
+    showMsg('bizMsg', '✓ Successfully updated', 'success');
+    loadBusinesses();
+  } catch (e) { showMsg('bizMsg', 'Server error', 'error'); }
+};
 function fillShopSelects(){
   ['locShopSelect','empShopSelect'].forEach(id => {
     const sel = document.getElementById(id);
@@ -704,5 +751,25 @@ document.getElementById('passInput').addEventListener('keyup', e => {
   } catch(e){}
 })();
 </script>
+<div class="modal-overlay" id="editOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:22px;width:420px;max-width:92vw;max-height:88vh;overflow-y:auto;">
+    <h3 style="margin:0 0 14px;">Edit business</h3>
+    <div class="grid2" style="margin-bottom:12px;">
+      <div class="field"><label>shop_name</label><input id="eShopName"></div>
+      <div class="field"><label>owner_name</label><input id="eOwnerName"></div>
+      <div class="field"><label>contact_number</label><input id="eContact"></div>
+      <div class="field"><label>whatsapp_number</label><input id="eWhatsapp"></div>
+      <div class="field"><label>address</label><input id="eAddress"></div>
+      <div class="grid2">
+        <div class="field"><label>latitude</label><input id="eLat"></div>
+        <div class="field"><label>longitude</label><input id="eLng"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn pri" id="updateBizBtn">Update business</button>
+      <button class="btn sm" id="cancelEditBtn">Cancel</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
