@@ -678,6 +678,57 @@ router.post("/verify-location", async (req, res) => {
 });
 
 // ============================================================
+// POST /api/stock/quick-login (Owner only, no password)
+// body: shop_id, emp_id, location_code (optional, default ALL)
+// Used when owner picks an employee for a quick sale.
+// ============================================================
+router.post("/quick-login", async (req, res) => {
+  try {
+    const { shop_id, emp_id, location_code } = req.body;
+    if (!shop_id || !emp_id) return res.status(400).json({ error: "shop_id and emp_id required" });
+
+    const [empRows] = await pool.query(
+      `SELECT emp_id, emp_name, is_logged_in FROM employees
+       WHERE emp_id = ? AND shop_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)`,
+      [emp_id, shop_id]
+    );
+    if (empRows.length === 0) return res.status(404).json({ error: "Employee not found" });
+
+    const loc = (location_code || "ALL").trim().toUpperCase();
+
+    const [lock] = await pool.query(
+      `UPDATE employees
+       SET working_as = ?, is_logged_in = 1, status = 'LOGIN', last_ping_at = NOW()
+       WHERE emp_id = ? AND (is_logged_in = 0 OR is_logged_in IS NULL)`,
+      [loc, emp_id]
+    );
+    if (lock.affectedRows === 0) {
+      return res.status(403).json({ error: "This employee is already logged in elsewhere" });
+    }
+
+    await pool.query(
+      `UPDATE sessions
+       SET logout_time = NOW(),
+           duration_seconds = TIMESTAMPDIFF(SECOND, login_time, NOW()),
+           duration_display = SEC_TO_TIME(TIMESTAMPDIFF(SECOND, login_time, NOW()))
+       WHERE emp_id = ? AND logout_time IS NULL`,
+      [emp_id]
+    );
+
+    await pool.query(
+      `INSERT INTO sessions (emp_id, emp_name, login_date, login_time, shop_id)
+       SELECT emp_id, emp_name, DATE(NOW()), NOW(), shop_id FROM employees WHERE emp_id = ?`,
+      [emp_id]
+    );
+
+    res.json({ success: true, message: "Quick login successful" });
+  } catch (err) {
+    console.error("quick-login error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ============================================================
 // LOGOUT (Employee only)
 // FIX: close ALL open sessions for this employee (not just the
 // latest one), so a stray duplicate open session can never be
