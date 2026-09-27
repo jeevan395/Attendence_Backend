@@ -109,7 +109,7 @@ tr:last-child td{border-bottom:none;}
 .msg{font-size:12.5px;padding:9px 12px;border-radius:8px;margin-bottom:12px;display:none;}
 .msg.show{display:block;} .msg.error{background:var(--red-soft);color:var(--red);} .msg.success{background:var(--green-soft);color:var(--green-dark);}
 
-.shop-select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;background:var(--bg);margin-bottom:14px;}
+.shop-select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;background:var(--bg);margin-bottom:14px;-webkit-appearance:none;appearance:none;}
 .count-box{display:inline-flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-size:13px;color:var(--ink-soft);}
 .count-box b{font-size:15px;color:var(--ink);}
 .limit-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:16px;}
@@ -212,11 +212,13 @@ tr:last-child td{border-bottom:none;}
             <div class="field"><label>max_locations</label><input id="locMaxInput" type="number"></div>
             <button class="btn pri" id="locSaveBtn">Save limit</button>
           </div>
-          <p class="hint">Locations (view only):</p>
+                    <p class="hint">Locations (view only):</p>
+          <div class="table-scroll">
           <table>
             <thead><tr><th>Code</th><th>Name</th><th>Address</th></tr></thead>
             <tbody id="locTableBody"></tbody>
           </table>
+          </div>
           <div class="count-box" style="margin-top:12px;"><b id="locUsedCount">0</b>&nbsp;of&nbsp;<b id="locMaxCount">0</b>&nbsp;used</div>
         </div>
       </div>
@@ -235,11 +237,13 @@ tr:last-child td{border-bottom:none;}
             <div class="field"><label>max_employees</label><input id="empMaxInput" type="number"></div>
             <button class="btn pri" id="empSaveBtn">Save limit</button>
           </div>
-          <p class="hint">Employees (view only):</p>
+                   <p class="hint">Employees (view only):</p>
+          <div class="table-scroll">
           <table>
             <thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Status</th></tr></thead>
             <tbody id="empTableBody"></tbody>
           </table>
+          </div>
           <div class="count-box" style="margin-top:12px;"><b id="empUsedCount">0</b>&nbsp;of&nbsp;<b id="empMaxCount">0</b>&nbsp;used</div>
         </div>
       </div>
