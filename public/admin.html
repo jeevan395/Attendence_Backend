@@ -189,6 +189,7 @@ tr:last-child td{border-bottom:none;}
           <div class="field"><label>shop_name</label><input id="nShopName" placeholder="Blue Fin Aquarium"><div class="field-err" id="e_nShopName"></div></div>
           <div class="field"><label>owner_name</label><input id="nOwnerName"><div class="field-err" id="e_nOwnerName"></div></div>
           <div class="field"><label>contact_number</label><input id="nContact"><div class="field-err" id="e_nContact"></div></div>
+          <div class="field"><label>whatsapp_number</label><input id="nWhatsapp" placeholder="9652489XXX"><div class="field-err" id="e_nWhatsapp"></div></div>
           <div class="field"><label>address</label><input id="nAddress"><div class="field-err" id="e_nAddress"></div></div>
           <div class="grid2">
             <div class="field"><label>latitude</label><input id="nLat" placeholder="13.0827"><div class="field-err" id="e_nLat"></div></div>
@@ -447,7 +448,7 @@ function renderBusinesses(){
 
 const BIZ_FIELD_TO_INPUT = {
   shop_id: 'nShopId', shop_name: 'nShopName', owner_name: 'nOwnerName',
-  contact_number: 'nContact', address: 'nAddress', latitude: 'nLat',
+  contact_number: 'nContact', whatsapp_number: 'nWhatsapp', address: 'nAddress', latitude: 'nLat',
   longitude: 'nLng', max_locations: 'nMaxLoc', max_employees: 'nMaxEmp',
   owner_emp_id: 'nOwnerEmpId', owner_password: 'nOwnerPassword'
 };
@@ -515,7 +516,8 @@ document.getElementById('addBizBtn').onclick = async () => {
     shop_id: document.getElementById('nShopId').value.trim(),
     shop_name: document.getElementById('nShopName').value.trim(),
     owner_name: document.getElementById('nOwnerName').value.trim(),
-    contact_number: document.getElementById('nContact').value.trim(),
+  contact_number: document.getElementById('nContact').value.trim(),
+whatsapp_number: document.getElementById('nWhatsapp').value.trim(),
     address: document.getElementById('nAddress').value.trim(),
     latitude: document.getElementById('nLat').value.trim(),
     longitude: document.getElementById('nLng').value.trim(),
@@ -538,7 +540,7 @@ document.getElementById('addBizBtn').onclick = async () => {
       return;
     }
     showMsg('bizMsg', `Business ${data.shop_id} added`, 'success');
-    ['nShopId','nShopName','nOwnerName','nContact','nAddress','nLat','nLng','nOwnerEmpId','nOwnerPassword'].forEach(id => document.getElementById(id).value = '');
+    ['nShopId','nShopName','nOwnerName','nContact','nWhatsapp','nAddress','nLat','nLng','nOwnerEmpId','nOwnerPassword'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('nMaxLoc').value = 1;
     document.getElementById('nMaxEmp').value = 1;
     loadBusinesses();
