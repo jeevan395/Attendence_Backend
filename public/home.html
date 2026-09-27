@@ -24,7 +24,8 @@
   .admin-btn{
     display:flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line);
     border-radius:20px; padding:6px 12px; font-size:11.5px; font-weight:600; color:var(--ink-soft);
-    cursor:pointer; opacity:.8; text-decoration:none;
+    cursor:pointer; opacity:.8; text-decoration:none; font-family:inherit;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
   }
   .admin-btn:hover{ opacity:1; }
 
@@ -56,7 +57,7 @@
 <body>
 
   <div class="topbar">
-    <a class="admin-btn" href="admin.html">⚙ Admin</a>
+    <button class="admin-btn" id="adminBtn" type="button">⚙ Admin</button>
   </div>
 
   <div class="choices">
@@ -72,5 +73,25 @@
     </a>
   </div>
 
+<script>
+(function(){
+  const btn = document.getElementById('adminBtn');
+  const HOLD_MS = 600;
+  let timer = null;
+
+  function start(e){
+    timer = setTimeout(() => { window.location.href = 'admin.html'; }, HOLD_MS);
+  }
+  function cancel(){
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+
+  btn.addEventListener('mousedown', start);
+  btn.addEventListener('touchstart', start, {passive:true});
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev =>
+    btn.addEventListener(ev, cancel)
+  );
+})();
+</script>
 </body>
 </html>
