@@ -119,15 +119,6 @@ router.post("/business-add", async (req, res) => {
       return res.status(409).json({ success: false, field: "shop_id", message: "This shop_id already exists" });
     }
 
-    // Check if this contact number is already registered to an existing employee/owner
-    const [dupContact] = await pool.query(
-      `SELECT emp_id FROM employees WHERE contact_no = ? AND (is_deleted = 0 OR is_deleted IS NULL)`,
-      [contactStr]
-    );
-    if (dupContact.length) {
-      return res.status(409).json({ success: false, field: "contact_number", message: "This contact number is already registered to another user" });
-    }
-
     await pool.query(
       `INSERT INTO shop_info
         (shop_id, shop_name, owner_name, contact_number, address, latitude, longitude,
