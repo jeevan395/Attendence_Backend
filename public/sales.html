@@ -523,13 +523,24 @@ if (!loginData.shop_id || !loginData.location) { window.location.href = 'index.h
   document.getElementById('invShopName').textContent = loginData.shop_name || 'My Shop';
     document.getElementById('locBadge').textContent = 'Location: ' + LOCATION;
 
-  function handleSalesBack(){
+    async function handleSalesBack(){
     if (localStorage.getItem('quickSaleActive') === 'true') {
+      const quickEmpId = loginData.emp_id;
       const backup = localStorage.getItem('ownerLoginDataBackup');
       const returnPage = localStorage.getItem('quickSaleReturnPage') || 'owner-home.html';
       localStorage.removeItem('quickSaleActive');
       localStorage.removeItem('ownerLoginDataBackup');
       localStorage.removeItem('quickSaleReturnPage');
+
+      // Log the borrowed employee out for real before restoring owner
+      try {
+        await fetch(`${API_BASE}/api/stock/logout`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ emp_id: quickEmpId })
+        });
+      } catch(e) {}
+
       if (backup) localStorage.setItem('loginData', backup);
       window.location.href = returnPage;
     } else {
