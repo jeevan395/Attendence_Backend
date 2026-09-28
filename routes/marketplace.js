@@ -1,6 +1,171 @@
 const express = require("express");
+const crypto = require("crypto");
+const { promisify } = require("util");
 const router = express.Router();
 const pool = require("../db/pool");
+
+const scrypt = promisify(crypto.scrypt);
+
+// ============================================================
+// Customer login helpers
+// ============================================================
+async function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = (await scrypt(password, salt, 64)).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+async function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored || "").split(":");
+  if (!salt || !hash) return false;
+  const test = await scrypt(password, salt, 64);
+  const real = Buffer.from(hash, "hex");
+  return test.length === real.length && crypto.timingSafeEqual(test, real);
+}
+
+async function createSession(userId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  await pool.query(`DELETE FROM market_sessions WHERE expires_at < NOW()`);
+  await pool.query(
+    `INSERT INTO market_sessions (token, user_id, expires_at)
+     VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 3 DAY))`,
+    [token, userId]
+  );
+  return token;
+}
+
+function fieldErr(res, status, field, message) {
+  return res.status(status).json({ success: false, field, message });
+}
+
+function mobileError(mobile) {
+  if (!mobile) return "Enter your mobile number";
+  if (!/^[0-9]+$/.test(mobile)) return "Mobile number can only contain digits";
+  if (mobile.length < 10) return `Only ${mobile.length} digits entered. It needs exactly 10.`;
+  if (mobile.length > 10) return `${mobile.length} digits entered. Remove ${mobile.length - 10} to make it 10.`;
+  return null;
+}
+
+// Blocks a route unless the request has a valid, unexpired login token
+async function requireLogin(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+    if (!token) return res.status(401).json({ error: "Login required" });
+
+    const [rows] = await pool.query(
+      `SELECT u.id, u.name, u.mobile
+       FROM market_sessions s
+       JOIN market_users u ON u.id = s.user_id
+       WHERE s.token = ? AND s.expires_at > NOW()`,
+      [token]
+    );
+    if (!rows.length) return res.status(401).json({ error: "Session expired" });
+
+    req.user = rows[0];
+    req.token = token;
+    next();
+  } catch (err) {
+    console.error("requireLogin error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+}
+
+// ============================================================
+// POST /api/marketplace/register
+// ============================================================
+router.post("/register", async (req, res) => {
+  try {
+    const name = String(req.body.name || "").trim();
+    const mobile = String(req.body.mobile || "").replace(/\s/g, "");
+    const password = String(req.body.password || "");
+
+    if (!name) return fieldErr(res, 400, "name", "Enter your name");
+    const mErr = mobileError(mobile);
+    if (mErr) return fieldErr(res, 400, "mobile", mErr);
+    if (password.length < 6) return fieldErr(res, 400, "password", "Password needs at least 6 characters");
+
+    const [dup] = await pool.query(`SELECT id FROM market_users WHERE mobile = ?`, [mobile]);
+    if (dup.length) return fieldErr(res, 409, "mobile", "This number already has an account. Use Log in instead.");
+
+    const [result] = await pool.query(
+      `INSERT INTO market_users (name, mobile, password_hash) VALUES (?, ?, ?)`,
+      [name, mobile, await hashPassword(password)]
+    );
+    const token = await createSession(result.insertId);
+    res.json({ success: true, token, name, days: 3 });
+  } catch (err) {
+    console.error("market register error:", err);
+    if (err && err.code === "ER_DUP_ENTRY") {
+      return fieldErr(res, 409, "mobile", "This number already has an account. Use Log in instead.");
+    }
+    res.status(500).json({ success: false, message: "Could not create account" });
+  }
+});
+
+// ============================================================
+// POST /api/marketplace/login
+// ============================================================
+router.post("/login", async (req, res) => {
+  try {
+    const mobile = String(req.body.mobile || "").replace(/\s/g, "");
+    const password = String(req.body.password || "");
+
+    const mErr = mobileError(mobile);
+    if (mErr) return fieldErr(res, 400, "mobile", mErr);
+    if (!password) return fieldErr(res, 400, "password", "Enter your password");
+
+    const [rows] = await pool.query(
+      `SELECT id, name, password_hash FROM market_users WHERE mobile = ?`,
+      [mobile]
+    );
+    if (!rows.length) return fieldErr(res, 404, "mobile", "No account found for this number. Create an account first.");
+
+    const ok = await verifyPassword(password, rows[0].password_hash);
+    if (!ok) return fieldErr(res, 401, "password", "That password is not right. Try again.");
+
+    const token = await createSession(rows[0].id);
+    res.json({ success: true, token, name: rows[0].name, days: 3 });
+  } catch (err) {
+    console.error("market login error:", err);
+    res.status(500).json({ success: false, message: "Could not log in" });
+  }
+});
+
+// ============================================================
+// GET /api/marketplace/me  -> is this token still valid?
+// ============================================================
+router.get("/me", requireLogin, async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT TIMESTAMPDIFF(SECOND, NOW(), expires_at) AS seconds_left
+       FROM market_sessions WHERE token = ?`,
+      [req.token]
+    );
+    res.json({
+      success: true,
+      name: req.user.name,
+      mobile: req.user.mobile,
+      secondsLeft: rows.length ? Number(rows[0].seconds_left) : 0
+    });
+  } catch (err) {
+    console.error("market me error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ============================================================
+// POST /api/marketplace/logout  -> deletes this device's token only
+// ============================================================
+router.post("/logout", requireLogin, async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM market_sessions WHERE token = ?`, [req.token]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("market logout error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 
 // Haversine formula - distance in km between two lat/long points
 function getDistanceKm(lat1, lon1, lat2, lon2) {
@@ -146,8 +311,8 @@ router.get("/shop-suggest", async (req, res) => {
   }
 });
 
-// Owner contact - GET /api/marketplace/contact?shopId=
-router.get("/contact", async (req, res) => {
+// Owner contact - GET /api/marketplace/contact?shopId=   (LOGIN REQUIRED)
+router.get("/contact", requireLogin, async (req, res) => {
   try {
     const { shopId } = req.query;
     if (!shopId) return res.status(400).json({ error: "shopId required" });
@@ -164,11 +329,11 @@ router.get("/contact", async (req, res) => {
   }
 });
 
-// POST /api/marketplace/rate  -> add a rating + optional comment for a product
-// Now stored in product_info (survives batch delete/add), not stock_live_status.
-router.post("/rate", async (req, res) => {
+// POST /api/marketplace/rate  -> add a rating + optional comment   (LOGIN REQUIRED)
+// Reviewer name now comes from the logged-in account.
+router.post("/rate", requireLogin, async (req, res) => {
   try {
-    const { shopId, barcode, rating, name, text } = req.body;
+    const { shopId, barcode, rating, text } = req.body;
     if (!shopId || !barcode || !rating) {
       return res.status(400).json({ error: "shopId, barcode and rating are required" });
     }
@@ -190,7 +355,7 @@ router.post("/rate", async (req, res) => {
 
     let comments = existing.comments || [];
     if (text && text.trim()) {
-      comments.unshift({ name: (name || 'Anonymous').trim(), rating: stars, text: text.trim() });
+      comments.unshift({ name: req.user.name, rating: stars, text: text.trim() });
       comments = comments.slice(0, 50); // keep latest 50
     }
     const commentsJson = JSON.stringify(comments);
