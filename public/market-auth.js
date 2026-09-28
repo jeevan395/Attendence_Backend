@@ -10,6 +10,7 @@
 
   var origFetch = window.fetch.bind(window);
   var gate, tab = 'create', mode = 'main', attempts = 0;
+  var pending = null;
 
   function apiPath(input) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -220,7 +221,12 @@
         set(NAME_KEY, x.d.name);
         set(SEEN_KEY, '1');
         closeGate();
-alert('Login OK, going home'); window.location.href = '/home.html';
+        renderLogout();
+        if (pending) {
+          var cb = pending;
+          pending = null;
+          cb();
+        }
       })
       .catch(function () { fail('password', 'Could not reach the server. Check your connection.'); })
       .then(function () { btn.disabled = false; btn.textContent = label; });
@@ -273,12 +279,13 @@ alert('Login OK, going home'); window.location.href = '/home.html';
       })
       .catch(function () { /* offline: keep the login, try again later */ });
   }
-var pending = null;
-window.requireLogin = function (cb) {
-  if (get(TOKEN_KEY)) { cb(); return; }
-  pending = cb;
-  openGate(get(SEEN_KEY) ? 'login' : 'create', '');
-};
+
+  window.requireLogin = function (cb) {
+    if (get(TOKEN_KEY)) { cb(); return; }
+    pending = cb;
+    openGate(get(SEEN_KEY) ? 'login' : 'create', '');
+  };
+
   function init() {
     var st = document.createElement('style');
     st.textContent = CSS;
