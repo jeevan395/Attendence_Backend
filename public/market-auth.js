@@ -220,9 +220,7 @@
         set(NAME_KEY, x.d.name);
         set(SEEN_KEY, '1');
         closeGate();
-renderLogout();
-if (pending) { var f = pending; pending = null; f(); }
-else { window.location.href = 'home.html'; }
+alert('Login OK, going home'); window.location.href = '/home.html';
       })
       .catch(function () { fail('password', 'Could not reach the server. Check your connection.'); })
       .then(function () { btn.disabled = false; btn.textContent = label; });
