@@ -472,5 +472,29 @@ router.get("/analytics", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch analytics" });
   }
 });
+// ============================================================
+// POST /api/marketplace/reset-password  (NO OTP - simple version)
+// PASTE THIS ABOVE THE LINE:  module.exports = router;
+// ============================================================
+router.post("/reset-password", async (req, res) => {
+  try {
+    const mobile = String(req.body.mobile || "").replace(/\s/g, "");
+    const password = String(req.body.password || "");
 
+    const mErr = mobileError(mobile);
+    if (mErr) return fieldErr(res, 400, "mobile", mErr);
+    if (password.length < 6) return fieldErr(res, 400, "newpw", "Password needs at least 6 characters");
+
+    const [rows] = await pool.query(`SELECT id FROM market_users WHERE mobile = ?`, [mobile]);
+    if (!rows.length) return fieldErr(res, 404, "mobile", "No account found for this number.");
+
+    await pool.query(`UPDATE market_users SET password_hash = ? WHERE id = ?`, [await hashPassword(password), rows[0].id]);
+    await pool.query(`DELETE FROM market_sessions WHERE user_id = ?`, [rows[0].id]);
+
+    res.json({ success: true, message: "Password changed successfully" });
+  } catch (err) {
+    console.error("market reset error:", err);
+    res.status(500).json({ success: false, message: "Could not change password" });
+  }
+});
 module.exports = router;
