@@ -221,6 +221,7 @@
         set(SEEN_KEY, '1');
         closeGate();
         renderLogout();
+        if (pending) { var f = pending; pending = null; f(); }
       })
       .catch(function () { fail('password', 'Could not reach the server. Check your connection.'); })
       .then(function () { btn.disabled = false; btn.textContent = label; });
@@ -265,7 +266,7 @@
   // Checks with the server that this device's login is still valid
   function check() {
     var t = get(TOKEN_KEY);
-    if (!t) { if (!gate.classList.contains('open')) openGate(get(SEEN_KEY) ? 'login' : 'create', ''); return; }
+    if (!t) return;
     origFetch(API + 'me', { headers: { Authorization: 'Bearer ' + t } })
       .then(function (r) {
         if (r.status === 401) { sessionEnded('Your 3 days are up. Please log in again.'); return; }
@@ -273,7 +274,12 @@
       })
       .catch(function () { /* offline: keep the login, try again later */ });
   }
-
+var pending = null;
+window.requireLogin = function (cb) {
+  if (get(TOKEN_KEY)) { cb(); return; }
+  pending = cb;
+  openGate(get(SEEN_KEY) ? 'login' : 'create', '');
+};
   function init() {
     var st = document.createElement('style');
     st.textContent = CSS;
@@ -288,7 +294,7 @@
     $('maReset').onclick = doReset;
     $('maForgot').onclick = showReset;
     $('maBackLogin').onclick = function () { setTab('login'); };
-    $('maBack').onclick = function () { window.location.href = 'home.html'; };
+    $('maBack').onclick = function () { pending = null; closeGate(); };
     ['maName', 'maMob', 'maPw', 'maNew', 'maRe'].forEach(function (id) {
       $(id).addEventListener('input', function () {
         var p = this.closest('.ma-f'); if (p) p.classList.remove('bad');
