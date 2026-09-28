@@ -56,10 +56,12 @@
     '.ma-fine{font-size:12px;color:#565959;text-align:center;margin:12px 0 0}' +
     '.ma-user{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:13px}' +
     '.ma-user button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:16px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}' +
+    '.ma-back{background:none;border:0;padding:0 0 12px;font:inherit;font-size:13.5px;font-weight:600;color:#565959;cursor:pointer}' +
     '@media(max-width:560px){.ma-hi{display:none}}';
 
   var HTML =
     '<div class="ma-sheet" role="dialog" aria-modal="true" aria-labelledby="maTitle">' +
+    '<button type="button" class="ma-back" id="maBack">\u2190 Back</button>' +
     '<h2 id="maTitle">Welcome to LocalMart</h2>' +
     '<p class="ma-sub" id="maSub"></p>' +
     '<div class="ma-tabs" id="maTabs"><button type="button" data-t="create">Create account</button><button type="button" data-t="login">Log in</button></div>' +
@@ -195,6 +197,7 @@
 
     $('maTabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setTab(b.getAttribute('data-t')); });
     $('maGo').onclick = submit;
+    $('maBack').onclick = function () { window.location.href = 'home.html'; };
     ['maName', 'maMob', 'maPw'].forEach(function (id) {
       $(id).addEventListener('input', function () {
         var p = this.closest('.ma-f'); if (p) p.classList.remove('bad');
