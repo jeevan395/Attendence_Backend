@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="market-auth.js?v=2" defer></script>
+<script src="market-auth.js?v=3" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LocalMart — Nursery & Plants near you</title>
@@ -543,7 +543,7 @@
 
   $('grid').addEventListener('click', e => {
     const el = e.target.closest('.pcard');
-    if (el) { e.stopPropagation(); openDetail(Number(el.dataset.i)); }
+    if (el) { e.stopPropagation(); window.requireLogin(() => openDetail(Number(el.dataset.i))); }
   });
 
   /* ---------- Detail panel ---------- */
