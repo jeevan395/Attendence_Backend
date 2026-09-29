@@ -637,7 +637,8 @@ router.get("/admin/nurseries", requireAdmin, async (req, res) => {
        JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
        WHERE sls.shop_id LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
          AND pi.indoor_outdoor IS NOT NULL AND pi.indoor_outdoor != ''
-       GROUP BY pi.indoor_outdoor`
+              GROUP BY pi.indoor_outdoor
+       ORDER BY pi.indoor_outdoor ASC`
     );
 
     const [byStage] = await pool.query(
@@ -646,7 +647,8 @@ router.get("/admin/nurseries", requireAdmin, async (req, res) => {
        JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
        WHERE sls.shop_id LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
          AND pi.stage IS NOT NULL AND pi.stage != ''
-       GROUP BY pi.stage`
+              GROUP BY pi.stage
+       ORDER BY pi.stage ASC`
     );
 
            const [topNurseries] = await pool.query(
@@ -697,7 +699,7 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
        WHERE sls.shop_id NOT LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
          AND sls.category IS NOT NULL AND sls.category != ''
        GROUP BY sls.category
-       ORDER BY count DESC`
+             ORDER BY count DESC, sls.category ASC`
     );
 
     const [byPriceBand] = await pool.query(
