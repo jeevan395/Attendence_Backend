@@ -62,7 +62,7 @@
     '.ma-user{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:13px}' +
     '.ma-user button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:16px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}' +
     '.ma-back{background:none;border:0;padding:0 0 12px;font:inherit;font-size:13.5px;font-weight:600;color:#565959;cursor:pointer}' +
-    '@media(max-width:560px){.ma-hi{display:none}}';
+    '@media(max-width:560px){.topnav-inner{flex-wrap:wrap;row-gap:10px}.topnav-inner .brand{order:1}.ma-user{order:2;margin-left:auto}.topnav-inner .search-box{order:3;flex:0 0 100%}.ma-hi{max-width:90px;overflow:hidden;text-overflow:ellipsis}}';
 
   var NOAUTO = ' autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" ';
   function pwField(fid, iid, eid, label, nm) {
