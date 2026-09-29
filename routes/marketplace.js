@@ -497,4 +497,275 @@ router.post("/reset-password", async (req, res) => {
     res.status(500).json({ success: false, message: "Could not change password" });
   }
 });
+// ============================================================
+// ADMIN ANALYTICS ROUTES
+// Paste this block into market.js, ABOVE the line: module.exports = router;
+// Requires one new env var: ADMIN_KEY (a long random string you choose)
+// ============================================================
+
+// Simple admin gate — checks a static key sent as a header.
+// Not tied to customer login (market_users) or business login.
+function requireAdmin(req, res, next) {
+  const key = req.headers["x-admin-key"] || "";
+  if (!process.env.ADMIN_KEY || key !== process.env.ADMIN_KEY) {
+    return res.status(401).json({ error: "Admin key required" });
+  }
+  next();
+}
+
+// ------------------------------------------------------------
+// GET /api/marketplace/admin/overview
+// Platform-wide totals + 30-day engagement trend
+// ------------------------------------------------------------
+router.get("/admin/overview", requireAdmin, async (req, res) => {
+  try {
+    const [[accountsRow]] = await pool.query(`SELECT COUNT(*) AS total FROM market_users`);
+
+    const [[shopsRow]] = await pool.query(
+      `SELECT
+         SUM(shop_id LIKE 'NUR%') AS nurseries,
+         SUM(shop_id NOT LIKE 'NUR%') AS product_shops,
+         COUNT(*) AS total
+       FROM shop_info
+       WHERE status = 'active' AND marketplace_status = 'active'`
+    );
+
+    const [[listingsRow]] = await pool.query(
+      `SELECT
+         SUM(shop_id LIKE 'NUR%') AS nursery_listings,
+         SUM(shop_id NOT LIKE 'NUR%') AS product_listings,
+         COUNT(*) AS total
+       FROM stock_live_status
+       WHERE available_qty > 0 AND batch_status = 'ACTIVE'`
+    );
+
+    const [[eventsTotal]] = await pool.query(
+      `SELECT
+         SUM(event_type = 'view') AS views,
+         SUM(event_type = 'call') AS calls,
+         SUM(event_type = 'whatsapp') AS whatsapp
+       FROM marketplace_events
+       WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
+    );
+
+    const [trend] = await pool.query(
+      `SELECT DATE(created_at) AS day,
+         SUM(event_type = 'view') AS views,
+         SUM(event_type = 'call') AS calls,
+         SUM(event_type = 'whatsapp') AS whatsapp
+       FROM marketplace_events
+       WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+       GROUP BY DATE(created_at)
+       ORDER BY day ASC`
+    );
+
+    const [signupTrend] = await pool.query(
+      `SELECT DATE(created_at) AS day, COUNT(*) AS count
+       FROM market_users
+       WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+       GROUP BY DATE(created_at)
+       ORDER BY day ASC`
+    );
+
+    res.json({
+      accounts: Number(accountsRow.total) || 0,
+      shops: {
+        total: Number(shopsRow.total) || 0,
+        nurseries: Number(shopsRow.nurseries) || 0,
+        productShops: Number(shopsRow.product_shops) || 0
+      },
+      listings: {
+        total: Number(listingsRow.total) || 0,
+        nursery: Number(listingsRow.nursery_listings) || 0,
+        product: Number(listingsRow.product_listings) || 0
+      },
+      events30d: {
+        views: Number(eventsTotal.views) || 0,
+        calls: Number(eventsTotal.calls) || 0,
+        whatsapp: Number(eventsTotal.whatsapp) || 0
+      },
+      trend,
+      signupTrend
+    });
+  } catch (err) {
+    console.error("admin overview error:", err);
+    res.status(500).json({ error: "Failed to load overview" });
+  }
+});
+
+// ------------------------------------------------------------
+// GET /api/marketplace/admin/accounts
+// Account totals — split by whether they own a shop
+// ------------------------------------------------------------
+router.get("/admin/accounts", requireAdmin, async (req, res) => {
+  try {
+    const [[totals]] = await pool.query(`SELECT COUNT(*) AS total FROM market_users`);
+
+    // NOTE: shop_info has no owner_user_id linking to market_users yet.
+    // This treats every active shop as a separate "owner" count.
+    // If/when shop_info.owner_user_id is added, swap this for a real join.
+    const [[shopOwners]] = await pool.query(
+      `SELECT
+         SUM(shop_id LIKE 'NUR%') AS nursery_owners,
+         SUM(shop_id NOT LIKE 'NUR%') AS shop_owners
+       FROM shop_info
+       WHERE status = 'active' AND marketplace_status = 'active'`
+    );
+
+    const [[active30]] = await pool.query(
+      `SELECT COUNT(DISTINCT user_id) AS active_users
+       FROM market_sessions
+       WHERE expires_at > DATE_SUB(NOW(), INTERVAL 27 DAY)`
+    );
+
+    res.json({
+      totalAccounts: Number(totals.total) || 0,
+      nurseryOwners: Number(shopOwners.nursery_owners) || 0,
+      shopOwners: Number(shopOwners.shop_owners) || 0,
+      activeLast30Days: Number(active30.active_users) || 0
+    });
+  } catch (err) {
+    console.error("admin accounts error:", err);
+    res.status(500).json({ error: "Failed to load account stats" });
+  }
+});
+
+// ------------------------------------------------------------
+// GET /api/marketplace/admin/nurseries
+// Nursery-specific breakdown + top nurseries by views
+// ------------------------------------------------------------
+router.get("/admin/nurseries", requireAdmin, async (req, res) => {
+  try {
+    const [[stats]] = await pool.query(
+      `SELECT
+         COUNT(DISTINCT si.shop_id) AS active_nurseries,
+         COUNT(sls.barcode) AS listings,
+         AVG(pi.rating) AS avg_rating
+       FROM shop_info si
+       JOIN stock_live_status sls ON sls.shop_id = si.shop_id
+       LEFT JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
+       WHERE si.shop_id LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
+         AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'`
+    );
+
+    const [byType] = await pool.query(
+      `SELECT pi.indoor_outdoor AS label, COUNT(*) AS count
+       FROM stock_live_status sls
+       JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
+       WHERE sls.shop_id LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
+         AND pi.indoor_outdoor IS NOT NULL AND pi.indoor_outdoor != ''
+       GROUP BY pi.indoor_outdoor`
+    );
+
+    const [byStage] = await pool.query(
+      `SELECT pi.stage AS label, COUNT(*) AS count
+       FROM stock_live_status sls
+       JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
+       WHERE sls.shop_id LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
+         AND pi.stage IS NOT NULL AND pi.stage != ''
+       GROUP BY pi.stage`
+    );
+
+    const [topNurseries] = await pool.query(
+      `SELECT si.shop_id, si.shop_name, si.address,
+         SUM(me.event_type = 'view') AS views,
+         SUM(me.event_type = 'call') + SUM(me.event_type = 'whatsapp') AS contacts,
+         AVG(pi.rating) AS rating
+       FROM shop_info si
+       LEFT JOIN marketplace_events me ON me.shop_id = si.shop_id AND me.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+       LEFT JOIN product_info pi ON pi.shop_id = si.shop_id
+       WHERE si.shop_id LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
+       GROUP BY si.shop_id, si.shop_name, si.address
+       ORDER BY views DESC
+       LIMIT 10`
+    );
+
+    res.json({
+      activeNurseries: Number(stats.active_nurseries) || 0,
+      listings: Number(stats.listings) || 0,
+      avgRating: stats.avg_rating ? Number(stats.avg_rating).toFixed(1) : "0.0",
+      byType,
+      byStage,
+      topNurseries
+    });
+  } catch (err) {
+    console.error("admin nurseries error:", err);
+    res.status(500).json({ error: "Failed to load nursery stats" });
+  }
+});
+
+// ------------------------------------------------------------
+// GET /api/marketplace/admin/products
+// Product-shop breakdown + top shops by views
+// ------------------------------------------------------------
+router.get("/admin/products", requireAdmin, async (req, res) => {
+  try {
+    const [[stats]] = await pool.query(
+      `SELECT
+         COUNT(DISTINCT si.shop_id) AS active_shops,
+         COUNT(sls.barcode) AS listings,
+         AVG(pi.rating) AS avg_rating
+       FROM shop_info si
+       JOIN stock_live_status sls ON sls.shop_id = si.shop_id
+       LEFT JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
+       WHERE si.shop_id NOT LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
+         AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'`
+    );
+
+    const [byCategory] = await pool.query(
+      `SELECT sls.category AS label, COUNT(*) AS count
+       FROM stock_live_status sls
+       WHERE sls.shop_id NOT LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
+         AND sls.category IS NOT NULL AND sls.category != ''
+       GROUP BY sls.category
+       ORDER BY count DESC`
+    );
+
+    const [byPriceBand] = await pool.query(
+      `SELECT
+         CASE
+           WHEN final_price < 100 THEN 'Under ₹100'
+           WHEN final_price < 300 THEN '₹100–300'
+           WHEN final_price < 700 THEN '₹300–700'
+           WHEN final_price < 1500 THEN '₹700–1,500'
+           WHEN final_price < 5000 THEN '₹1,500–5,000'
+           ELSE 'Over ₹5,000'
+         END AS label,
+         COUNT(*) AS count
+       FROM (
+         SELECT (selling_price * (1 - discount_percent / 100)) AS final_price
+         FROM stock_live_status
+         WHERE shop_id NOT LIKE 'NUR%' AND available_qty > 0 AND batch_status = 'ACTIVE'
+       ) t
+       GROUP BY label`
+    );
+
+    const [topShops] = await pool.query(
+      `SELECT si.shop_id, si.shop_name,
+         (SELECT category FROM stock_live_status WHERE shop_id = si.shop_id LIMIT 1) AS category,
+         SUM(me.event_type = 'view') AS views,
+         SUM(me.event_type = 'call') + SUM(me.event_type = 'whatsapp') AS contacts,
+         AVG(pi.rating) AS rating
+       FROM shop_info si
+       LEFT JOIN marketplace_events me ON me.shop_id = si.shop_id AND me.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+       LEFT JOIN product_info pi ON pi.shop_id = si.shop_id
+       WHERE si.shop_id NOT LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
+       GROUP BY si.shop_id, si.shop_name
+       ORDER BY views DESC
+       LIMIT 10`
+    );
+
+    res.json({
+      activeShops: Number(stats.active_shops) || 0,
+      listings: Number(stats.listings) || 0,
+      avgRating: stats.avg_rating ? Number(stats.avg_rating).toFixed(1) : "0.0",
+      byCategory,
+      byPriceBand,
+      topShops
+    });
+  } catch (err) {
+    console.error("admin products error:", err);
+    res.status(500).json({ error: "Failed to load product stats" });
+  }
+});
 module.exports = router;
