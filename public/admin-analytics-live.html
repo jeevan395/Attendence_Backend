@@ -207,6 +207,17 @@ const chartDefaults = {
   scales:{ x:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:11 }, maxRotation:0, autoSkip:true, maxTicksLimit:8 } },
            y:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:11 }, callback:v => fmt(v) } } }
 };
+  function dayLabels(rows){
+  const tz = { timeZone:'Asia/Kolkata' };
+  const dates = rows.map(r => new Date(r.day));
+  const span = dates.length > 1 ? (dates[dates.length-1] - dates[0]) / 864e5 : 0;
+  return dates.map(d => {
+    if (span <= 7) return d.toLocaleDateString('en-IN', { ...tz, weekday:'short' });
+    if (span <= 31) return d.toLocaleDateString('en-IN', { ...tz, day:'numeric' });
+    if (span <= 365) return d.toLocaleDateString('en-IN', { ...tz, month:'short' });
+    return d.toLocaleDateString('en-IN', { ...tz, year:'numeric' });
+  });
+}
 let charts = {};
 function makeChart(id, config){ if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), config); }
 
@@ -246,7 +257,7 @@ function renderOverview(d){
   ].join('');
   $('ov-split-sub').textContent = `${fmt(d.shops.total)} active shops`;
 
-  makeChart('chartEngagement', { type:'line', data:{ labels: d.trend.map(r=>r.day), datasets:[
+    makeChart('chartEngagement', { type:'line', data:{ labels: dayLabels(d.trend), datasets:[
     { label:'Views', data: d.trend.map(r=>r.views), borderColor:'#4C6EF3', backgroundColor:'#4C6EF31a', fill:true, tension:.3, pointRadius:0, borderWidth:2 },
     { label:'Calls', data: d.trend.map(r=>r.calls), borderColor:'#D8952F', tension:.3, pointRadius:0, borderWidth:2 },
     { label:'WhatsApp', data: d.trend.map(r=>r.whatsapp), borderColor:'#3FA34D', tension:.3, pointRadius:0, borderWidth:2 },
@@ -255,8 +266,7 @@ function renderOverview(d){
   makeChart('chartShopSplit', { type:'doughnut', data:{ labels:['Product shops','Nurseries'], datasets:[{ data:[d.shops.productShops, d.shops.nurseries], backgroundColor:['#4C6EF3','#3FA34D'], borderWidth:0 }] },
     options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:'#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
 
-  makeChart('chartSignups', { type:'bar', data:{ labels: d.signupTrend.map(r=>r.day), datasets:[{ data: d.signupTrend.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:4, maxBarThickness:10 }] }, options: chartDefaults });
-}
+    makeChart('chartSignups', { type:'bar', data:{ labels: dayLabels(d.signupTrend), datasets:[{ data: d.signupTrend.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:4, maxBarThickness:10 }] }, options: chartDefaults });}
 
 function renderAccounts(d){
   $('ac-kpis').innerHTML = [
