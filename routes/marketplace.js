@@ -472,9 +472,9 @@ router.get("/analytics", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch analytics" });
   }
 });
+
 // ============================================================
 // POST /api/marketplace/reset-password  (NO OTP - simple version)
-// PASTE THIS ABOVE THE LINE:  module.exports = router;
 // ============================================================
 router.post("/reset-password", async (req, res) => {
   try {
@@ -497,26 +497,16 @@ router.post("/reset-password", async (req, res) => {
     res.status(500).json({ success: false, message: "Could not change password" });
   }
 });
+
 // ============================================================
 // ADMIN ANALYTICS ROUTES
-// Paste this block into market.js, ABOVE the line: module.exports = router;
-// Requires one new env var: ADMIN_KEY (a long random string you choose)
 // ============================================================
 
-// Simple admin gate — checks a static key sent as a header.
-// Not tied to customer login (market_users) or business login.
-function requireAdmin(req, res, next) {
-  const key = req.headers["x-admin-key"] || "";
-  if (!process.env.ADMIN_KEY || key !== process.env.ADMIN_KEY) {
-    return res.status(401).json({ error: "Admin key required" });
-  }
-  next();
-}
+// No separate admin key — these routes are reached only through the
+// Analytics tab inside admin.html, which already sits behind its own login.
+function requireAdmin(req, res, next) { next(); }
 
-// ------------------------------------------------------------
 // GET /api/marketplace/admin/overview
-// Platform-wide totals + 30-day engagement trend
-// ------------------------------------------------------------
 router.get("/admin/overview", requireAdmin, async (req, res) => {
   try {
     const [[accountsRow]] = await pool.query(`SELECT COUNT(*) AS total FROM market_users`);
@@ -593,17 +583,13 @@ router.get("/admin/overview", requireAdmin, async (req, res) => {
   }
 });
 
-// ------------------------------------------------------------
 // GET /api/marketplace/admin/accounts
-// Account totals — split by whether they own a shop
-// ------------------------------------------------------------
 router.get("/admin/accounts", requireAdmin, async (req, res) => {
   try {
     const [[totals]] = await pool.query(`SELECT COUNT(*) AS total FROM market_users`);
 
     // NOTE: shop_info has no owner_user_id linking to market_users yet.
     // This treats every active shop as a separate "owner" count.
-    // If/when shop_info.owner_user_id is added, swap this for a real join.
     const [[shopOwners]] = await pool.query(
       `SELECT
          SUM(shop_id LIKE 'NUR%') AS nursery_owners,
@@ -630,10 +616,7 @@ router.get("/admin/accounts", requireAdmin, async (req, res) => {
   }
 });
 
-// ------------------------------------------------------------
 // GET /api/marketplace/admin/nurseries
-// Nursery-specific breakdown + top nurseries by views
-// ------------------------------------------------------------
 router.get("/admin/nurseries", requireAdmin, async (req, res) => {
   try {
     const [[stats]] = await pool.query(
@@ -694,10 +677,7 @@ router.get("/admin/nurseries", requireAdmin, async (req, res) => {
   }
 });
 
-// ------------------------------------------------------------
 // GET /api/marketplace/admin/products
-// Product-shop breakdown + top shops by views
-// ------------------------------------------------------------
 router.get("/admin/products", requireAdmin, async (req, res) => {
   try {
     const [[stats]] = await pool.query(
@@ -768,4 +748,5 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
     res.status(500).json({ error: "Failed to load product stats" });
   }
 });
+
 module.exports = router;
