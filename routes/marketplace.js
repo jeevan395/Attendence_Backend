@@ -649,16 +649,15 @@ router.get("/admin/nurseries", requireAdmin, async (req, res) => {
        GROUP BY pi.stage`
     );
 
-    const [topNurseries] = await pool.query(
+           const [topNurseries] = await pool.query(
       `SELECT si.shop_id, si.shop_name, si.address,
-         SUM(me.event_type = 'view') AS views,
-         SUM(me.event_type = 'call') + SUM(me.event_type = 'whatsapp') AS contacts,
-         AVG(pi.rating) AS rating
+         COALESCE((SELECT SUM(event_type = 'view') FROM marketplace_events
+           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS views,
+         COALESCE((SELECT SUM(event_type IN ('call','whatsapp')) FROM marketplace_events
+           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS contacts,
+         (SELECT AVG(rating) FROM product_info WHERE shop_id = si.shop_id) AS rating
        FROM shop_info si
-       LEFT JOIN marketplace_events me ON me.shop_id = si.shop_id AND me.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-       LEFT JOIN product_info pi ON pi.shop_id = si.shop_id
        WHERE si.shop_id LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
-       GROUP BY si.shop_id, si.shop_name, si.address
        ORDER BY views DESC
        LIMIT 10`
     );
@@ -720,17 +719,16 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
        GROUP BY label`
     );
 
-    const [topShops] = await pool.query(
+        const [topShops] = await pool.query(
       `SELECT si.shop_id, si.shop_name,
          (SELECT category FROM stock_live_status WHERE shop_id = si.shop_id LIMIT 1) AS category,
-         SUM(me.event_type = 'view') AS views,
-         SUM(me.event_type = 'call') + SUM(me.event_type = 'whatsapp') AS contacts,
-         AVG(pi.rating) AS rating
+         COALESCE((SELECT SUM(event_type = 'view') FROM marketplace_events
+           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS views,
+         COALESCE((SELECT SUM(event_type IN ('call','whatsapp')) FROM marketplace_events
+           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS contacts,
+         (SELECT AVG(rating) FROM product_info WHERE shop_id = si.shop_id) AS rating
        FROM shop_info si
-       LEFT JOIN marketplace_events me ON me.shop_id = si.shop_id AND me.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-       LEFT JOIN product_info pi ON pi.shop_id = si.shop_id
        WHERE si.shop_id NOT LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
-       GROUP BY si.shop_id, si.shop_name
        ORDER BY views DESC
        LIMIT 10`
     );
