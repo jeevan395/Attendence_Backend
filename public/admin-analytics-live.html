@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Market Pulse — LocalMart Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --void:#0B0F14; --panel:#121820; --panel-line:#1F2831;
+    --paper:#F5F3EE; --card:#FFFFFF; --line:#E4E0D6;
+    --ink:#1B2027; --ink-soft:#6B6459; --ink-faint:#9A9488;
+    --nursery:#3FA34D; --nursery-soft:#E7F5E9;
+    --products:#4C6EF3; --products-soft:#E9EDFC;
+    --gold:#D8952F; --gold-soft:#FBF0DE;
+    --warn:#D9564C; --warn-soft:#FBEAE8;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{ background:var(--paper); color:var(--ink); font-family:'IBM Plex Sans',sans-serif; -webkit-font-smoothing:antialiased; display:flex; min-height:100%; }
+  h1,h2,h3,.num{ font-family:'Space Grotesk',sans-serif; }
+
+  /* ---------- Gate ---------- */
+  #gate{ position:fixed; inset:0; background:var(--void); display:flex; align-items:center; justify-content:center; z-index:999; padding:20px; }
+  #gate .box{ width:100%; max-width:340px; background:var(--panel); border:1px solid var(--panel-line); border-radius:14px; padding:26px; color:#fff; }
+  #gate h2{ font-size:18px; margin:0 0 4px; }
+  #gate p{ font-size:12.5px; color:#8792A0; margin:0 0 16px; }
+  #gate input{ width:100%; padding:10px 12px; border-radius:9px; border:1px solid #2A3440; background:#0F151C; color:#fff; font-family:inherit; font-size:13.5px; margin-bottom:10px; }
+  #gate button{ width:100%; padding:11px; border:0; border-radius:9px; background:var(--gold); color:#1B1200; font-weight:600; font-family:inherit; font-size:13.5px; cursor:pointer; }
+  #gate .err{ color:#F19790; font-size:12px; margin:8px 0 0; display:none; }
+
+  /* ---------- Rail ---------- */
+  .rail{ width:216px; flex-shrink:0; background:var(--void); color:#fff; padding:22px 14px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .rail-brand{ display:flex; align-items:center; gap:9px; padding:4px 8px 22px; }
+  .rail-brand .dot{ width:9px; height:9px; border-radius:50%; background:var(--gold); }
+  .rail-brand b{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15.5px; }
+  .rail-brand span{ font-size:11px; color:#8792A0; display:block; margin-top:1px; }
+  .rail-label{ font-size:10.5px; color:#5C6675; padding:14px 10px 6px; letter-spacing:.3px; }
+  .rail-item{ display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; color:#C4CBD4; font-size:13.5px; cursor:pointer; margin-bottom:2px; user-select:none; }
+  .rail-item svg{ width:16px; height:16px; stroke:#8792A0; fill:none; stroke-width:1.8; flex-shrink:0; }
+  .rail-item:hover{ background:#171F29; color:#fff; }
+  .rail-item.active{ background:#1B2430; color:#fff; }
+  .rail-item.active svg{ stroke:var(--gold); }
+  .rail-foot{ margin-top:20px; padding:12px 10px; border-top:1px solid var(--panel-line); font-size:11px; color:#5C6675; line-height:1.5; }
+  .rail-foot button{ margin-top:8px; background:none; border:1px solid #2A3440; color:#8792A0; padding:5px 9px; border-radius:7px; font-family:inherit; font-size:11px; cursor:pointer; }
+
+  /* ---------- Main ---------- */
+  main{ flex:1; min-width:0; padding:26px 34px 60px; }
+  .topbar{ display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:26px; flex-wrap:wrap; }
+  .topbar h1{ font-size:23px; font-weight:600; margin:0 0 4px; }
+  .topbar p{ margin:0; color:var(--ink-soft); font-size:13.5px; }
+
+  section.view{ display:none; }
+  section.view.on{ display:block; }
+
+  .kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+  @media(max-width:980px){ .kpis{ grid-template-columns:repeat(2,1fr);} }
+  .kpi{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+  .kpi .lbl{ font-size:12.5px; color:var(--ink-soft); margin-bottom:8px; }
+  .kpi .num{ font-size:27px; font-weight:600; line-height:1; }
+
+  .grid2{ display:grid; grid-template-columns:1.4fr 1fr; gap:14px; margin-bottom:14px; }
+  @media(max-width:980px){ .grid2{ grid-template-columns:1fr; } }
+  .panel{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
+  .panel h3{ font-size:14.5px; font-weight:600; margin:0 0 2px; }
+  .panel .sub{ font-size:12px; color:var(--ink-soft); margin:0 0 14px; }
+  .chart-wrap{ position:relative; height:230px; }
+  .chart-wrap.tall{ height:280px; }
+  .empty{ font-size:12.5px; color:var(--ink-faint); padding:20px 0; text-align:center; }
+
+  .split{ display:flex; flex-direction:column; gap:10px; }
+  .split-row{ display:flex; align-items:center; gap:12px; }
+  .split-row .swatch{ width:9px; height:9px; border-radius:2px; flex-shrink:0; }
+  .split-row .name{ font-size:13px; flex:1; }
+  .split-row .val{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px; }
+  .split-row .bar{ width:100%; height:6px; background:#EFEBE0; border-radius:4px; margin-top:5px; overflow:hidden; }
+  .split-row .bar i{ display:block; height:100%; border-radius:4px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  thead th{ text-align:left; font-weight:500; color:var(--ink-soft); font-size:11.5px; padding:0 10px 10px; border-bottom:1px solid var(--line); }
+  thead th.num-col, td.num-col{ text-align:right; }
+  tbody td{ padding:11px 10px; border-bottom:1px solid #EFEBE0; }
+  tbody tr:last-child td{ border-bottom:0; }
+  tbody tr:hover{ background:#FAF8F2; }
+  .name-cell{ display:flex; align-items:center; gap:9px; }
+  .avatar{ width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:600; color:#fff; flex-shrink:0; }
+  .name-cell .meta{ font-size:11.5px; color:var(--ink-faint); }
+  .stars{ color:#E0A426; letter-spacing:1px; font-size:12px; }
+  .foot-note{ font-size:11.5px; color:var(--ink-faint); text-align:center; margin-top:30px; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <h2>Market Pulse</h2>
+    <p>Enter the admin key to view marketplace analytics.</p>
+    <input type="password" id="adminKeyInput" placeholder="Admin key">
+    <button id="gateGo">Continue</button>
+    <div class="err" id="gateErr">That key was not accepted.</div>
+  </div>
+</div>
+
+<nav class="rail">
+  <div class="rail-brand"><span class="dot"></span><div><b>Market Pulse</b><span>LocalMart admin</span></div></div>
+  <div class="rail-label">Platform</div>
+  <div class="rail-item active" data-view="overview">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    Overview
+  </div>
+  <div class="rail-item" data-view="accounts">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17.5" cy="8.5" r="2.4"/><path d="M15.5 14.2c2.6.4 4.5 2.6 4.5 5.8"/></svg>
+    Accounts
+  </div>
+  <div class="rail-label">Marketplace</div>
+  <div class="rail-item" data-view="nurseries">
+    <svg viewBox="0 0 24 24"><path d="M12 21c0-5 3-7 3-11a3 3 0 0 0-6 0c0 4 3 6 3 11z"/><path d="M12 13c0-3.5-2.2-5-2.2-8"/></svg>
+    Nurseries
+  </div>
+  <div class="rail-item" data-view="products">
+    <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    Products
+  </div>
+  <div class="rail-foot">Live data from your marketplace API.<button id="signOutBtn">Sign out</button></div>
+</nav>
+
+<main>
+  <section class="view on" id="view-overview">
+    <div class="topbar"><div><h1>Overview</h1><p>How the whole marketplace is moving, across accounts, nurseries and products.</p></div></div>
+    <div class="kpis" id="ov-kpis"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Engagement, last 30 days</h3><p class="sub">Views, calls and WhatsApp taps across every listing</p><div class="chart-wrap tall"><canvas id="chartEngagement"></canvas></div></div>
+      <div class="panel"><h3>Marketplace split</h3><p class="sub" id="ov-split-sub"></p><div class="chart-wrap"><canvas id="chartShopSplit"></canvas></div></div>
+    </div>
+    <div class="panel"><h3>New sign-ups</h3><p class="sub">Customer accounts created per day, last 30 days</p><div class="chart-wrap"><canvas id="chartSignups"></canvas></div></div>
+  </section>
+
+  <section class="view" id="view-accounts">
+    <div class="topbar"><div><h1>Accounts</h1><p>Everyone with a LocalMart login.</p></div></div>
+    <div class="kpis" id="ac-kpis"></div>
+  </section>
+
+  <section class="view" id="view-nurseries">
+    <div class="topbar"><div><h1>Nurseries</h1><p>Plant listings and top-performing nurseries.</p></div></div>
+    <div class="kpis" id="nu-kpis"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Listings by plant type</h3><p class="sub">Indoor, outdoor, flowering, fruiting</p><div class="chart-wrap"><canvas id="chartPlantType"></canvas></div></div>
+      <div class="panel"><h3>Listings by growth stage</h3><p class="sub">Across all nurseries</p><div class="chart-wrap"><canvas id="chartPlantStage"></canvas></div></div>
+    </div>
+    <div class="panel"><h3>Top nurseries</h3><p class="sub">Ranked by views, last 30 days</p>
+      <table><thead><tr><th>Nursery</th><th class="num-col">Views</th><th class="num-col">Contacts revealed</th><th class="num-col">Rating</th></tr></thead><tbody id="nurseryRows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="view" id="view-products">
+    <div class="topbar"><div><h1>Products</h1><p>Retail listings across every category.</p></div></div>
+    <div class="kpis" id="pr-kpis"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Listings by category</h3><p class="sub"></p><div class="chart-wrap tall"><canvas id="chartCategory"></canvas></div></div>
+      <div class="panel"><h3>Listings by price band</h3><p class="sub">Final price after discount</p><div class="chart-wrap tall"><canvas id="chartPrice"></canvas></div></div>
+    </div>
+    <div class="panel"><h3>Top shops</h3><p class="sub">Ranked by views, last 30 days</p>
+      <table><thead><tr><th>Shop</th><th class="num-col">Views</th><th class="num-col">Contacts revealed</th><th class="num-col">Rating</th></tr></thead><tbody id="shopRows"></tbody></table>
+    </div>
+  </section>
+
+  <p class="foot-note">Market Pulse · live figures from your marketplace database</p>
+</main>
+
+<script>
+const API_BASE = "";
+let ADMIN_KEY = sessionStorage.getItem('lm_admin_key') || '';
+
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return Number(n || 0).toLocaleString('en-IN'); }
+function stars(r){ const f = Math.round(Number(r) || 0); return '★★★★★'.slice(0,f) + '☆☆☆☆☆'.slice(0,5-f); }
+function initials(name){ return String(name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+function avatarColor(seed){ const palette=['#4C6EF3','#3FA34D','#D8952F','#D9564C','#7C5CFF','#12A0A8']; let h=0; for(const c of String(seed)) h=(h*31+c.charCodeAt(0))%palette.length; return palette[h]; }
+
+async function adminGET(path){
+  const res = await fetch(`${API_BASE}${path}`, { headers: { 'x-admin-key': ADMIN_KEY } });
+  if (res.status === 401) throw new Error('unauthorized');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+// ---------------- Gate ----------------
+async function tryEnter(key){
+  ADMIN_KEY = key;
+  try {
+    await adminGET('/api/marketplace/admin/overview'); // probe
+    sessionStorage.setItem('lm_admin_key', ADMIN_KEY);
+    $('gate').style.display = 'none';
+    loadAll();
+  } catch (e) {
+    $('gateErr').style.display = 'block';
+  }
+}
+$('gateGo').addEventListener('click', () => tryEnter($('adminKeyInput').value.trim()));
+$('adminKeyInput').addEventListener('keydown', e => { if (e.key === 'Enter') tryEnter($('adminKeyInput').value.trim()); });
+$('signOutBtn').addEventListener('click', () => { sessionStorage.removeItem('lm_admin_key'); location.reload(); });
+
+if (ADMIN_KEY) { $('gate').style.display = 'none'; loadAll(); }
+
+// ---------------- Nav ----------------
+document.querySelectorAll('.rail-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.rail-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+    $('view-' + item.dataset.view).classList.add('on');
+  });
+});
+
+// ---------------- Renderers ----------------
+function kpi(label, value){ return `<div class="kpi"><div class="lbl">${label}</div><div class="num">${value}</div></div>`; }
+
+function renderSplit(id, rows){
+  $(id).innerHTML = rows.map(r => `
+    <div class="split-row"><span class="swatch" style="background:${r.color}"></span><span class="name">${r.name}</span><span class="val">${r.val}</span></div>
+    <div class="bar"><i style="width:${r.pct}%; background:${r.color}"></i></div>
+  `).join('');
+}
+
+const chartDefaults = {
+  plugins:{ legend:{ display:false } }, responsive:true, maintainAspectRatio:false,
+  scales:{ x:{ grid:{ display:false }, ticks:{ color:'#9A9488', font:{ family:"'IBM Plex Sans'", size:11 }, maxRotation:0, autoSkip:true, maxTicksLimit:8 } },
+           y:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#9A9488', font:{ family:"'IBM Plex Sans'", size:11 } } } }
+};
+let charts = {};
+function makeChart(id, config){ if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), config); }
+
+function tableRow(name, area, views, contacts, rating){
+  return `<tr><td><div class="name-cell"><div class="avatar" style="background:${avatarColor(name)}">${initials(name)}</div>
+    <div>${name}${area ? `<div class="meta">${area}</div>` : ''}</div></div></td>
+    <td class="num-col">${fmt(views)}</td><td class="num-col">${fmt(contacts)}</td>
+    <td class="num-col"><span class="stars">${stars(rating)}</span> ${Number(rating||0).toFixed(1)}</td></tr>`;
+}
+
+// ---------------- Load everything ----------------
+async function loadAll(){
+  try {
+    const [overview, accounts, nurseries, products] = await Promise.all([
+      adminGET('/api/marketplace/admin/overview'),
+      adminGET('/api/marketplace/admin/accounts'),
+      adminGET('/api/marketplace/admin/nurseries'),
+      adminGET('/api/marketplace/admin/products'),
+    ]);
+    renderOverview(overview);
+    renderAccounts(accounts);
+    renderNurseries(nurseries);
+    renderProducts(products);
+  } catch (e) {
+    if (e.message === 'unauthorized') { sessionStorage.removeItem('lm_admin_key'); $('gate').style.display = 'flex'; $('gateErr').style.display = 'block'; }
+  }
+}
+
+function renderOverview(d){
+  $('ov-kpis').innerHTML = [
+    kpi('Registered accounts', fmt(d.accounts)),
+    kpi('Active shops', fmt(d.shops.total)),
+    kpi('Product views (30d)', fmt(d.events30d.views)),
+    kpi('Owner contacts revealed (30d)', fmt(d.events30d.calls + d.events30d.whatsapp)),
+  ].join('');
+  $('ov-split-sub').textContent = `${fmt(d.shops.total)} active shops`;
+
+  makeChart('chartEngagement', { type:'line', data:{ labels: d.trend.map(r=>r.day), datasets:[
+    { label:'Views', data: d.trend.map(r=>r.views), borderColor:'#4C6EF3', backgroundColor:'#4C6EF31a', fill:true, tension:.3, pointRadius:0, borderWidth:2 },
+    { label:'Calls', data: d.trend.map(r=>r.calls), borderColor:'#D8952F', tension:.3, pointRadius:0, borderWidth:2 },
+    { label:'WhatsApp', data: d.trend.map(r=>r.whatsapp), borderColor:'#3FA34D', tension:.3, pointRadius:0, borderWidth:2 },
+  ]}, options:{ ...chartDefaults, plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#6B6459' } } } } });
+
+  makeChart('chartShopSplit', { type:'doughnut', data:{ labels:['Product shops','Nurseries'], datasets:[{ data:[d.shops.productShops, d.shops.nurseries], backgroundColor:['#4C6EF3','#3FA34D'], borderWidth:0 }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#6B6459' } } } } });
+
+  makeChart('chartSignups', { type:'bar', data:{ labels: d.signupTrend.map(r=>r.day), datasets:[{ data: d.signupTrend.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:4, maxBarThickness:10 }] }, options: chartDefaults });
+}
+
+function renderAccounts(d){
+  $('ac-kpis').innerHTML = [
+    kpi('Total accounts', fmt(d.totalAccounts)),
+    kpi('Nursery owners', fmt(d.nurseryOwners)),
+    kpi('Shop owners', fmt(d.shopOwners)),
+    kpi('Active in last 30 days', fmt(d.activeLast30Days)),
+  ].join('');
+}
+
+function renderNurseries(d){
+  $('nu-kpis').innerHTML = [
+    kpi('Active nurseries', fmt(d.activeNurseries)),
+    kpi('Plant listings', fmt(d.listings)),
+    kpi('Avg. nursery rating', d.avgRating),
+    kpi('Top nurseries tracked', fmt(d.topNurseries.length)),
+  ].join('');
+
+  if (d.byType.length) {
+    makeChart('chartPlantType', { type:'bar', data:{ labels: d.byType.map(r=>r.label), datasets:[{ data: d.byType.map(r=>r.count), backgroundColor:'#3FA34D', borderRadius:6, maxBarThickness:34 }] },
+      options:{ ...chartDefaults, indexAxis:'y', scales:{ x:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#9A9488', font:{ family:"'IBM Plex Sans'", size:11 } } }, y:{ grid:{ display:false }, ticks:{ color:'#6B6459', font:{ family:"'IBM Plex Sans'", size:12 } } } } } });
+  } else { $('chartPlantType').closest('.chart-wrap').innerHTML = '<div class="empty">No plant-type data yet</div>'; }
+
+  if (d.byStage.length) {
+    const palette = ['#B6E3BC','#7FCB8C','#3FA34D','#276A31','#1D4E24'];
+    makeChart('chartPlantStage', { type:'doughnut', data:{ labels: d.byStage.map(r=>r.label), datasets:[{ data: d.byStage.map(r=>r.count), backgroundColor: d.byStage.map((_,i)=>palette[i%palette.length]), borderWidth:0 }] },
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#6B6459' } } } } });
+  } else { $('chartPlantStage').closest('.chart-wrap').innerHTML = '<div class="empty">No growth-stage data yet</div>'; }
+
+  $('nurseryRows').innerHTML = d.topNurseries.length
+    ? d.topNurseries.map(n => tableRow(n.shop_name, n.address, n.views, n.contacts, n.rating)).join('')
+    : `<tr><td colspan="4" class="empty">No nursery activity yet</td></tr>`;
+}
+
+function renderProducts(d){
+  $('pr-kpis').innerHTML = [
+    kpi('Active product shops', fmt(d.activeShops)),
+    kpi('Product listings', fmt(d.listings)),
+    kpi('Avg. shop rating', d.avgRating),
+    kpi('Top shops tracked', fmt(d.topShops.length)),
+  ].join('');
+
+  if (d.byCategory.length) {
+    makeChart('chartCategory', { type:'bar', data:{ labels: d.byCategory.map(r=>r.label), datasets:[{ data: d.byCategory.map(r=>r.count), backgroundColor:'#4C6EF3', borderRadius:6, maxBarThickness:34 }] },
+      options:{ ...chartDefaults, indexAxis:'y', scales:{ x:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#9A9488', font:{ family:"'IBM Plex Sans'", size:11 } } }, y:{ grid:{ display:false }, ticks:{ color:'#6B6459', font:{ family:"'IBM Plex Sans'", size:12 } } } } } });
+  } else { $('chartCategory').closest('.chart-wrap').innerHTML = '<div class="empty">No category data yet</div>'; }
+
+  if (d.byPriceBand.length) {
+    makeChart('chartPrice', { type:'bar', data:{ labels: d.byPriceBand.map(r=>r.label), datasets:[{ data: d.byPriceBand.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:6, maxBarThickness:34 }] }, options: chartDefaults });
+  } else { $('chartPrice').closest('.chart-wrap').innerHTML = '<div class="empty">No price data yet</div>'; }
+
+  $('shopRows').innerHTML = d.topShops.length
+    ? d.topShops.map(s => tableRow(s.shop_name, s.category, s.views, s.contacts, s.rating)).join('')
+    : `<tr><td colspan="4" class="empty">No shop activity yet</td></tr>`;
+}
+</script>
+</body>
+</html>
