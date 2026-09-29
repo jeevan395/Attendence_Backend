@@ -716,7 +716,8 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
          FROM stock_live_status
          WHERE shop_id NOT LIKE 'NUR%' AND available_qty > 0 AND batch_status = 'ACTIVE'
        ) t
-       GROUP BY label`
+              GROUP BY label
+       ORDER BY MIN(final_price) ASC`
     );
 
         const [topShops] = await pool.query(
