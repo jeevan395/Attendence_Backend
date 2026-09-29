@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
 <style>
   :root{
     --void:#E8F7EE; --panel:#121820; --panel-line:#C9E6D3;
@@ -156,7 +157,7 @@
 const API_BASE = "";
 
 function $(id){ return document.getElementById(id); }
-function fmt(n){ return Number(n || 0).toLocaleString('en-IN'); }
+function fmt(n){ n = Number(n) || 0; const a = Math.abs(n); const t = x => x.toFixed(2).replace(/\.?0+$/, ''); if (a >= 1e7) return t(n/1e7) + ' Cr'; if (a >= 1e5) return t(n/1e5) + ' L'; if (a >= 1e3) return t(n/1e3) + ' K'; return String(n); }
 function stars(r){ const f = Math.round(Number(r) || 0); return '★★★★★'.slice(0,f) + '☆☆☆☆☆'.slice(0,5-f); }
 function initials(name){ return String(name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
 function avatarColor(seed){ const palette=['#4C6EF3','#3FA34D','#D8952F','#D9564C','#7C5CFF','#12A0A8']; let h=0; for(const c of String(seed)) h=(h*31+c.charCodeAt(0))%palette.length; return palette[h]; }
@@ -170,6 +171,7 @@ async function adminGET(path){
 $('signOutBtn').addEventListener('click', () => { window.location.href = 'admin.html'; });
 
 loadAll();
+setInterval(() => { if (!document.hidden) loadAll(); }, 3000);
 
 // ---------------- Nav ----------------
 document.querySelectorAll('.rail-item').forEach(item => {
@@ -191,10 +193,19 @@ function renderSplit(id, rows){
   `).join('');
 }
 
+Chart.register(ChartDataLabels);
+Chart.defaults.plugins.datalabels.display = false;
+Chart.defaults.animation = false;
+
 const chartDefaults = {
-  plugins:{ legend:{ display:false } }, responsive:true, maintainAspectRatio:false,
+  layout:{ padding:{ top:22, right:34 } },
+  plugins:{
+    legend:{ display:false },
+    datalabels:{ display:true, anchor:'end', align:'end', color:'#1B2027', font:{ weight:'600', size:11 }, formatter:v => fmt(v) }
+  },
+  responsive:true, maintainAspectRatio:false,
   scales:{ x:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:11 }, maxRotation:0, autoSkip:true, maxTicksLimit:8 } },
-           y:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:11 } } } }
+           y:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:11 }, callback:v => fmt(v) } } }
 };
 let charts = {};
 function makeChart(id, config){ if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), config); }
@@ -219,9 +230,10 @@ async function loadAll(){
     renderAccounts(accounts);
     renderNurseries(nurseries);
     renderProducts(products);
+    if ($('loadErr')) $('loadErr').remove();
   } catch (e) {
-    document.querySelector('main').insertAdjacentHTML('afterbegin',
-      '<p style="color:#D9564C;font-size:13px;">Could not load analytics. Check that the backend routes are added and the server is running.</p>');
+    if (!$('loadErr')) document.querySelector('main').insertAdjacentHTML('afterbegin',
+      '<p id="loadErr" style="color:#D9564C;font-size:13px;">Could not load analytics. Check that the backend routes are added and the server is running.</p>');
   }
 }
 
@@ -241,7 +253,7 @@ function renderOverview(d){
   ]}, options:{ ...chartDefaults, plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } } } } });
 
   makeChart('chartShopSplit', { type:'doughnut', data:{ labels:['Product shops','Nurseries'], datasets:[{ data:[d.shops.productShops, d.shops.nurseries], backgroundColor:['#4C6EF3','#3FA34D'], borderWidth:0 }] },
-    options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } } } } });
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:'#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
 
   makeChart('chartSignups', { type:'bar', data:{ labels: d.signupTrend.map(r=>r.day), datasets:[{ data: d.signupTrend.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:4, maxBarThickness:10 }] }, options: chartDefaults });
 }
@@ -271,7 +283,7 @@ function renderNurseries(d){
   if (d.byStage.length) {
     const palette = ['#B6E3BC','#7FCB8C','#3FA34D','#276A31','#1D4E24'];
     makeChart('chartPlantStage', { type:'doughnut', data:{ labels: d.byStage.map(r=>r.label), datasets:[{ data: d.byStage.map(r=>r.count), backgroundColor: d.byStage.map((_,i)=>palette[i%palette.length]), borderWidth:0 }] },
-      options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } } } } });
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:ctx => ctx.dataIndex < 2 ? '#1B2027' : '#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
   } else { $('chartPlantStage').closest('.chart-wrap').innerHTML = '<div class="empty">No growth-stage data yet</div>'; }
 
   $('nurseryRows').innerHTML = d.topNurseries.length
