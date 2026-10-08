@@ -9,7 +9,7 @@
 <title>Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --green:#16a34a; --green-dark:#0f7c39; --green-soft:#e8f7ee;
@@ -68,8 +68,8 @@ body{background:var(--bg);font-family:'Inter',sans-serif;color:var(--ink);}
 .logout-btn{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;}
 .logout-btn:hover{background:var(--bg);}
 
-.tabs{display:flex;gap:6px;padding:14px 24px 0;background:var(--card);border-bottom:1px solid var(--line);}
-.tab{padding:10px 16px;font-size:13.5px;font-weight:700;color:var(--ink-soft);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;}
+.tabs{display:flex;gap:6px;padding:14px 24px 0;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;} /* NEW: overflow-x */
+.tab{padding:10px 16px;font-size:13.5px;font-weight:700;color:var(--ink-soft);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;} /* NEW: nowrap */
 .tab.active{color:var(--green-dark);border-bottom-color:var(--green);}
 
 .wrap{max-width:920px;margin:0 auto;padding:22px 20px 60px;}
@@ -128,6 +128,16 @@ tr:last-child td{border-bottom:none;}
 .count-box b{font-size:15px;color:var(--ink);}
 .limit-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:16px;}
 .limit-row .field{width:100px;}
+
+/* NEW: tomato tab styles */
+.t-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+.t-row:last-child{border-bottom:none;}
+.t-name{font-family:'Noto Sans Telugu','Inter',sans-serif;font-size:15px;font-weight:600;flex:1;}
+.t-prev{font-size:11.5px;color:var(--ink-soft);font-weight:400;font-family:'Inter',sans-serif;display:block;margin-top:2px;}
+.t-input{width:100px;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--bg);font-family:inherit;}
+.t-input:focus{outline:none;border-color:var(--green);background:#fff;}
+.t-warn{background:var(--amber-soft);color:#8a5a00;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px;display:none;}
+.t-warn.show{display:block;}
 </style>
 </head>
 <body>
@@ -173,6 +183,7 @@ tr:last-child td{border-bottom:none;}
     <button class="tab active" data-v="businesses">Businesses</button>
     <button class="tab" data-v="locations">Locations</button>
     <button class="tab" data-v="employees">Employees</button>
+    <button class="tab" data-v="tomato">Tomato Prices</button> <!-- NEW -->
     <a class="tab" href="admin-analytics-live.html" style="text-decoration:none;display:inline-block;">Analytics</a>
   </div>
 
@@ -286,6 +297,22 @@ tr:last-child td{border-bottom:none;}
       </div>
     </section>
 
+    <!-- NEW: TOMATO PRICES -->
+    <section class="view" id="v-tomato">
+      <div class="msg" id="tomMsg"></div>
+      <div class="panel">
+        <h3>Tomato Prices</h3>
+        <p class="hint">Price in ₹ per kg. Leave a box empty to skip that market.</p>
+        <div class="field" style="max-width:220px;margin-bottom:14px;">
+          <label>Date</label>
+          <input type="date" id="tDate">
+        </div>
+        <div class="t-warn" id="tWarn">⚠️ This is a PAST date. Saving will change old prices.</div>
+        <div id="tList">Loading…</div>
+        <button class="btn pri" id="tSaveBtn" style="margin-top:16px;width:100%;padding:14px;font-size:15px;">Save prices</button>
+      </div>
+    </section>
+
   </div>
 </div>
 <div class="modal-overlay" id="editOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;align-items:center;justify-content:center;">
@@ -315,6 +342,7 @@ tr:last-child td{border-bottom:none;}
   btn.textContent = isOpen ? '+ Add business' : '− Hide form';
 };
 const API = "https://attendence-backend-c50y.onrender.com/api/admin";
+const TAPI = "https://attendence-backend-c50y.onrender.com/api/tomato"; // NEW
 let mobileNumber = "", adminData = {};
   let editingShopId = null;
 let businesses = [];
@@ -386,6 +414,9 @@ document.querySelectorAll('.tab').forEach(t => {
     document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
     t.classList.add('active');
     document.getElementById('v-' + t.dataset.v).classList.add('active');
+
+    // NEW: open tomato tab
+    if (t.dataset.v === 'tomato') { loadTomato(); return; }
 
     // Always pull fresh data from the DB when opening Locations/Employees,
     // so stale typed values never linger after switching tabs.
@@ -762,6 +793,76 @@ document.getElementById('empSaveBtn').onclick = async () => {
     loadBusinesses();
     document.getElementById('empShopSelect').dispatchEvent(new Event('change'));
   } catch (e) { showMsg('empMsg', 'Server error', 'error'); }
+};
+
+/* ---------------- NEW: TOMATO PRICES ---------------- */
+function todayIST(){
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+function updateTomatoWarn(){
+  const d = document.getElementById('tDate').value;
+  document.getElementById('tWarn').classList.toggle('show', !!d && d < todayIST());
+}
+
+async function loadTomato(){
+  const dateEl = document.getElementById('tDate');
+  const today = todayIST();
+  if (!dateEl.value) dateEl.value = today;
+  dateEl.max = today;
+  updateTomatoWarn();
+
+  const list = document.getElementById('tList');
+  list.textContent = 'Loading…';
+  try {
+    const res = await fetch(`${TAPI}/today?date=${dateEl.value}`);
+    const data = await res.json();
+    if (!res.ok) { list.textContent = data.error || 'Could not load'; return; }
+    list.innerHTML = data.markets.map(m => {
+      const prev = m.prev_price !== null && m.prev_price !== undefined
+        ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
+      const val = m.price !== null && m.price !== undefined ? Number(m.price) : '';
+      return `<div class="t-row">
+        <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span></div>
+        <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
+      </div>`;
+    }).join('');
+  } catch (e) {
+    list.textContent = 'Could not reach server.';
+  }
+}
+
+document.getElementById('tDate').onchange = () => { loadTomato(); };
+
+document.getElementById('tSaveBtn').onclick = async () => {
+  const date = document.getElementById('tDate').value;
+  if (!date) { showMsg('tomMsg', 'Pick a date', 'error'); return; }
+
+  const prices = {};
+  let count = 0;
+  document.querySelectorAll('#tList .t-input').forEach(inp => {
+    const v = inp.value.trim();
+    if (v !== '') { prices[inp.dataset.id] = v; count++; }
+  });
+  if (!count) { showMsg('tomMsg', 'Enter at least one price', 'error'); return; }
+
+  const isPast = date < todayIST();
+  const text = isPast
+    ? `⚠️ ${date} is a PAST date.\nSave ${count} prices and change old data?`
+    : `Save ${count} prices for ${date}?`;
+  if (!confirm(text)) return;
+
+  try {
+    const res = await fetch(`${TAPI}/save`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, prices })
+    });
+    const data = await res.json();
+    if (res.status === 401) { showMsg('tomMsg', 'Login expired. Log out and log in again.', 'error'); return; }
+    if (!res.ok) { showMsg('tomMsg', data.error || 'Could not save', 'error'); return; }
+    showMsg('tomMsg', `✓ Saved ${data.saved} prices`, 'success');
+    loadTomato();
+  } catch (e) { showMsg('tomMsg', 'Server error', 'error'); }
 };
 
 /* ---------------- AUTO-RESUME SESSION ---------------- */
