@@ -53,4 +53,23 @@ function setLoginCookie(res, payload) {
     `sid=${token}; Path=/; Max-Age=${MAX_AGE_SEC}; HttpOnly; Secure; SameSite=Lax`);
 }
 
-module.exports = { getAuth, setLoginCookie };
+/* ---------- Admin login (separate cookie "asid") ---------- */
+function getAdmin(req) {
+  const p = readToken(getCookie(req, 'asid'));
+  return p && p.admin === true ? p : null;
+}
+
+function setAdminCookie(res, payload) {
+  const token = encodeURIComponent(makeToken({ ...payload, admin: true }));
+  res.append('Set-Cookie',
+    `asid=${token}; Path=/; Max-Age=${MAX_AGE_SEC}; HttpOnly; Secure; SameSite=Lax`);
+}
+
+function requireAdmin(req, res, next) {
+  if (!getAdmin(req)) {
+    return res.status(401).json({ error: 'Admin login required' });
+  }
+  next();
+}
+
+module.exports = { getAuth, setLoginCookie, getAdmin, setAdminCookie, requireAdmin };
