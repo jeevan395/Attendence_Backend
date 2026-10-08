@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db/pool");
+const { setAdminCookie, requireAdmin } = require("../auth");
 
 // ============================================================
 // ADMIN LOGIN: STEP 1 - check mobile -> return name (role must be Admin)
@@ -40,12 +41,20 @@ router.post("/verify-password", async (req, res) => {
     );
     if (rows.length === 0) return res.status(401).json({ error: "Invalid EMP ID or password" });
 
+    // Admin is verified -> give the admin cookie
+    setAdminCookie(res, { emp_id: rows[0].emp_id });
+
     res.json({ success: true, emp_id: rows[0].emp_id, emp_name: rows[0].emp_name });
   } catch (err) {
     console.error("admin verify-password error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
+
+// ============================================================
+// EVERYTHING BELOW THIS LINE NEEDS ADMIN LOGIN
+// ============================================================
+router.use(requireAdmin);
 
 // ============================================================
 // GET /api/admin/businesses -> all shops (shop_info)
@@ -290,6 +299,7 @@ router.post("/business-delete", async (req, res) => {
     res.status(500).json({ success: false, message: "Could not delete business" });
   }
 });
+
 router.post("/business-update", async (req, res) => {
   try {
     const { shop_id, shop_name, owner_name, contact_number, whatsapp_number, address, latitude, longitude } = req.body;
@@ -307,4 +317,5 @@ router.post("/business-update", async (req, res) => {
     res.status(500).json({ success: false, message: "Could not update business" });
   }
 });
+
 module.exports = router;
