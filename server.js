@@ -36,7 +36,8 @@ const OPEN_PATHS = [
   '/stock/check-mobile',
   '/stock/verify-password',
   '/stock/logout',
-  '/admin'
+  '/admin',
+  '/tomato' // NEW
 ];
 
 function requireLogin(req, res, next) {
@@ -83,6 +84,7 @@ app.use('/api/products', require('./routes/products'));
 const marketplaceRoutes = require('./routes/marketplace');
 app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api/whatsapp', require('./routes/whatsapp'));
+app.use('/api/tomato', require('./routes/tomato')); // NEW
 
 // ---- Shop ID check (added directly here, no separate route file) ----
 const shopPool = mysql.createPool({
