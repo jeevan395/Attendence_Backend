@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomato prices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f6f2;--card:#fff;--ink:#1c2420;--muted:#6f7a72;--line:#e4e9e2;--red:#d8392b;--redbg:#fdeceb;--green:#2f6b3f}
 *{box-sizing:border-box}
@@ -47,23 +47,33 @@ svg{display:block;width:100%;height:auto}
 .sheet input{width:20px;height:20px;accent-color:var(--red)}
 .msg{color:var(--red);font-size:13px;min-height:20px;margin-top:6px}
 .done{width:100%;background:var(--red);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;margin-top:6px}
+.poster{background:#fdf4ea;border:1px solid var(--line);border-radius:16px;padding:18px 12px 14px;margin-bottom:14px;text-align:center}
+.ptitle{font-family:"Great Vibes","Brush Script MT",cursive;font-size:30px;color:#5a4636;line-height:1.1}
+.pdate{color:#5b6cf0;font-size:20px;margin:4px 0 8px}
+.poster select{margin-bottom:10px}
+.grid{column-count:2;column-gap:14px;column-rule:2px solid #7fd0c4;text-align:left}
+.prow{display:flex;align-items:baseline;gap:6px;padding:9px 0;break-inside:avoid}
+.pn{flex:1;font-size:14px;font-weight:500}
+.pk{font-size:13px;color:var(--muted)}
+.pp{font-size:16px;font-weight:700;min-width:34px;text-align:right}
+.pfoot{margin-top:10px;font-weight:700;font-size:18px;letter-spacing:1px;background:linear-gradient(90deg,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 </head>
 <body>
 <div class="page">
   <div class="top"><h1>Tomato prices</h1><span id="dt"></span></div>
 
-  <div class="card">
-    <div class="head">
-      <h2>Today, per kg</h2>
-      <select id="sortSel" onchange="sortBy=this.value;renderList()" aria-label="Sort prices">
-        <option value="high">Highest price</option>
-        <option value="low">Lowest price</option>
-        <option value="up">Biggest rise</option>
-        <option value="name">Name A to Z</option>
-      </select>
-    </div>
+    <div class="poster">
+    <div class="ptitle">DJ Tomato prices Updates</div>
+    <div class="pdate" id="pdate"></div>
+    <select id="sortSel" onchange="sortBy=this.value;renderList()" aria-label="Sort prices">
+      <option value="high">Highest price</option>
+      <option value="low">Lowest price</option>
+      <option value="up">Biggest rise</option>
+      <option value="name">Name A to Z</option>
+    </select>
     <div id="list"><div class="empty">Loading prices...</div></div>
+    <div class="pfoot">JEEVAN . D</div>
   </div>
 
   <div class="card">
@@ -139,16 +149,10 @@ function renderList(){
     if(bv==null)return -1;
     return sortBy==='low'?av-bv:bv-av;
   });
-  box.innerHTML=r.map(function(x){
-    var ch='';
-    if(x.p==null)ch='<span class="ch same">Not updated</span>';
-    else if(x.d==null)ch='';
-    else if(x.d>0)ch='<span class="ch up">+'+x.d+'</span>';
-    else if(x.d<0)ch='<span class="ch down">'+x.d+'</span>';
-    else ch='<span class="ch same">No change</span>';
-        return '<div class="item"><div class="nm"><span class="dot" style="background:'+colorOf[x.id]+'"></span>'+esc(x.n.replace(/\s*\(\d+\s*kg box\)/,''))+(x.b?'<span class="box">'+x.b+' kg box</span>':'')+'</div>'+
-      '<div class="pr">'+ch+'<span class="val">'+(x.p==null?'-':'₹'+x.p)+'</span></div></div>';
-  }).join('');
+    box.innerHTML='<div class="grid">'+r.map(function(x){
+    return '<div class="prow"><span class="pn">'+esc(x.n.replace(/\s*\(\d+\s*kg box\)/,''))+'</span>'+
+      (x.b?'<span class="pk">'+x.b+'kg</span>':'')+'<span class="pp">'+x.p+'</span></div>';
+  }).join('')+'</div>';
 }
 
 /* ---------- x-axis labels ---------- */
@@ -357,7 +361,8 @@ fetch(API+'/api/tomato/today').then(function(r){if(!r.ok)throw new Error('bad');
   markets=j.markets||[];
   todayStr=j.today;
   markets.forEach(function(m,i){colorOf[m.market_id]=PALETTE[i%PALETTE.length]});
-  document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+   document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  document.getElementById('pdate').textContent=todayStr.split('-').reverse().join('/');
   sel=markets.slice(0,3).map(function(m){return m.market_id});
   renderList();
   loadHistory();
