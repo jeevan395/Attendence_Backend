@@ -4,7 +4,8 @@ const pool = require("../db/pool");
 const { requireAdmin } = require("../auth");
 
 const router = express.Router();
-
+let lastChange = Date.now();
+router.get("/version", (req, res) => res.json({ v: lastChange }));
 // Today's date in India (YYYY-MM-DD)
 function todayIST() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -120,7 +121,7 @@ router.post("/save", requireAdmin, async (req, res) => {
         [values]
       );
     }
-
+lastChange = Date.now();
     res.json({ ok: true, saved: values.length, cleared: clearIds.length, date });
   } catch (e) {
     console.error("tomato save error:", e);
