@@ -69,6 +69,7 @@ svg{display:block;width:100%;height:auto}
   <div class="top"><h1>Tomato prices</h1><span id="dt"></span></div>
 
       <div class="sortrow">
+        <select id="langSel" onchange="setLang(this.value)" aria-label="Language"></select>
     <select id="sortSel" onchange="sortBy=this.value;renderList()" aria-label="Sort prices">
       <option value="high">Highest price</option>
       <option value="low">Lowest price</option>
@@ -133,7 +134,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 function pd(s){var p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]))}
 function fd(d){return d.toISOString().slice(0,10)}
 function addDays(s,n){var d=pd(s);d.setUTCDate(d.getUTCDate()+n);return fd(d)}
-function nameOf(id){for(var i=0;i<markets.length;i++)if(markets[i].market_id===id)return markets[i].market_name;return ''}
+function nameOf(id){for(var i=0;i<markets.length;i++)if(markets[i].market_id===id)return nm(markets[i].market_name);return ''}
 function avg(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s/a.length}
 function rangeText(){for(var i=0;i<RG.length;i++)if(RG[i][0]===range)return RG[i][1]}
 function tx(x,y,s,a,col,sz,wt){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'middle')+'" fill="'+(col||MUT)+'" font-size="'+(sz||11)+'" font-weight="'+(wt||400)+'" font-family="inherit">'+s+'</text>'}
@@ -150,7 +151,7 @@ function renderList(){
     return {id:m.market_id,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:m.box_kg),p:p,d:(p!=null&&q!=null)?p-q:null};
   });
     r=r.filter(function(x){return x.p!=null});
-  if(!r.length){box.innerHTML='<div class="empty">No prices updated today yet.</div>';return}
+  if(!r.length){box.innerHTML='<div class="empty">'+t('no')+'</div>';return}
   r.sort(function(a,b){
     if(sortBy==='name')return a.n.localeCompare(b.n);
     var av,bv;
@@ -161,7 +162,7 @@ function renderList(){
     return sortBy==='low'?av-bv:bv-av;
   });
     box.innerHTML='<div class="grid">'+r.map(function(x){
-    return '<div class="prow"><span class="pn">'+esc(x.n.replace(/\s*\(\d+\s*kg box\)/,''))+'</span>'+
+    return '<div class="prow"><span class="pn">'+esc(nm(x.n))+'</span>'+
       (x.b?'<span class="pk">'+x.b+'kg</span>':'')+'<span class="pp">'+x.p+'</span></div>';
   }).join('')+'</div>';
 }
@@ -305,7 +306,7 @@ function pieChart(){
 /* ---------- chart panel ---------- */
 function renderChart(){
   fixType();
-  document.getElementById('mkBtn').textContent='Select markets ('+sel.length+')';
+  document.getElementById('mkBtn').textContent=t('mk')+' ('+sel.length+')';
   document.getElementById('ranges').innerHTML=RG.map(function(r){return '<button class="chip'+(range===r[0]?' on':'')+'" onclick="setRange('+r[0]+')">'+r[1]+'</button>'}).join('');
   document.getElementById('types').innerHTML=TY.filter(function(t){return allowed(t[0])}).map(function(t){return '<button class="chip'+(type===t[0]?' on':'')+'" onclick="setType(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
   var note='';
@@ -381,6 +382,35 @@ fetch(API+'/api/tomato/today').then(function(r){if(!r.ok)throw new Error('bad');
   document.getElementById('list').innerHTML='<div class="empty">Could not load prices. Check your internet and refresh.</div>';
   document.getElementById('chart').innerHTML='';
 });
+  var LANGS=[['te','తెలుగు'],['en','English'],['hi','हिंदी'],['kn','ಕನ್ನಡ'],['ta','தமிழ்']];
+var lang=localStorage.getItem('lang')||'te';
+var TXT={
+ te:{h:'టమాటా ధరలు',high:'అత్యధిక ధర',low:'అత్యల్ప ధర',up:'ఎక్కువ పెరుగుదల',name:'పేరు ప్రకారం',pc:'ధరల చార్ట్',mk:'మార్కెట్లను ఎంచుకోండి',no:'ఈ రోజు ధరలు ఇంకా నవీకరించలేదు'},
+ en:{h:'Tomato prices',high:'Highest price',low:'Lowest price',up:'Biggest rise',name:'Name A to Z',pc:'Price chart',mk:'Select markets',no:'No prices updated today yet'},
+ hi:{h:'टमाटर भाव',high:'सबसे ऊँचा भाव',low:'सबसे कम भाव',up:'सबसे ज़्यादा बढ़त',name:'नाम के अनुसार',pc:'भाव चार्ट',mk:'मंडियाँ चुनें',no:'आज के भाव अभी अपडेट नहीं हुए'},
+ kn:{h:'ಟೊಮೆಟೊ ಬೆಲೆಗಳು',high:'ಅತಿ ಹೆಚ್ಚು ಬೆಲೆ',low:'ಅತಿ ಕಡಿಮೆ ಬೆಲೆ',up:'ಹೆಚ್ಚು ಏರಿಕೆ',name:'ಹೆಸರಿನ ಪ್ರಕಾರ',pc:'ಬೆಲೆ ಚಾರ್ಟ್',mk:'ಮಾರುಕಟ್ಟೆ ಆಯ್ಕೆ ಮಾಡಿ',no:'ಇಂದಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಅಪ್‌ಡೇಟ್ ಆಗಿಲ್ಲ'},
+ ta:{h:'தக்காளி விலை',high:'அதிக விலை',low:'குறைந்த விலை',up:'அதிக உயர்வு',name:'பெயர் வரிசை',pc:'விலை வரைபடம்',mk:'சந்தைகளைத் தேர்வு',no:'இன்றைய விலைகள் இன்னும் புதுப்பிக்கப்படவில்லை'}
+};
+var NAMES={
+ 'కలకడ':{en:'Kalakada',hi:'कलकड़ा',kn:'ಕಲಕಡ',ta:'கலகடா'},
+ 'కోలార్':{en:'Kolar',hi:'कोलार',kn:'ಕೋಲಾರ',ta:'கோலார்'},
+ 'మదనపల్లి':{en:'Madanapalle',hi:'मदनपल्ली',kn:'ಮದನಪಲ್ಲಿ',ta:'மதனப்பள்ளி'},
+ 'చింతామణి':{en:'Chintamani',hi:'चिंतामणि',kn:'ಚಿಂತಾಮಣಿ',ta:'சிந்தாமணி'},
+ 'పలమనేరు':{en:'Palamaner',hi:'पलमनेर',kn:'ಪಲಮನೇರು',ta:'பலமனேர்'}
+};
+function t(k){return (TXT[lang]||TXT.te)[k]}
+function nm(n){var c=String(n).replace(/\s*\(\d+\s*kg box\)/,'').trim();return (NAMES[c]&&NAMES[c][lang])||c}
+function applyLang(){
+  document.querySelector('.top h1').textContent=t('h');
+  document.querySelector('.card .head h2').textContent=t('pc');
+  var o=document.getElementById('sortSel').options;
+  o[0].text=t('high');o[1].text=t('low');o[2].text=t('up');o[3].text=t('name');
+  if(markets.length){renderList();renderChart();}
+}
+function setLang(l){lang=l;localStorage.setItem('lang',l);applyLang()}
+var ls=document.getElementById('langSel');
+ls.innerHTML=LANGS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===lang?' selected':'')+'>'+x[1]+'</option>'}).join('');
+applyLang();
 </script>
 </body>
 </html>
