@@ -47,33 +47,44 @@ svg{display:block;width:100%;height:auto}
 .sheet input{width:20px;height:20px;accent-color:var(--red)}
 .msg{color:var(--red);font-size:13px;min-height:20px;margin-top:6px}
 .done{width:100%;background:var(--red);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;margin-top:6px}
-.poster{background:#fdf4ea;border:1px solid var(--line);border-radius:16px;padding:18px 12px 14px;margin-bottom:14px;text-align:center}
-.ptitle{font-family:"Great Vibes","Brush Script MT",cursive;font-size:30px;color:#5a4636;line-height:1.1}
-.pdate{color:#5b6cf0;font-size:20px;margin:4px 0 8px}
-.poster select{margin-bottom:10px}
-.grid{column-count:2;column-gap:14px;column-rule:2px solid #7fd0c4;text-align:left}
-.prow{display:flex;align-items:baseline;gap:6px;padding:9px 0;break-inside:avoid}
-.pn{flex:1;font-size:14px;font-weight:500}
-.pk{font-size:13px;color:var(--muted)}
-.pp{font-size:16px;font-weight:700;min-width:34px;text-align:right}
-.pfoot{margin-top:10px;font-weight:700;font-size:18px;letter-spacing:1px;background:linear-gradient(90deg,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.poster{position:relative;background:#fff4e9;border-radius:16px;overflow:hidden;margin-bottom:14px;text-align:center;padding-bottom:80px;border:1px solid var(--line)}
+.phead{display:block;width:100%;height:auto}
+.ptitle{font-family:"Great Vibes","Brush Script MT",cursive;font-size:29px;color:#5a4636;line-height:1.2;margin-top:-4px;padding:0 6px}
+.pdate{color:#5b6cf0;font-size:22px;margin:2px 0 16px}
+.grid{column-count:2;column-gap:26px;position:relative;margin:0 14px;text-align:left}
+.grid::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1px;background:linear-gradient(#f5c542,#7fd0a0,#2bb5d6)}
+.prow{display:flex;align-items:baseline;gap:8px;padding:11px 0;break-inside:avoid}
+.pn{flex:1;font-size:15px}
+.pk{font-size:14px}
+.pp{font-size:16px;min-width:32px;text-align:right}
+.pfoot{position:absolute;left:0;right:0;bottom:14px;font-weight:700;font-size:22px;letter-spacing:1px;background:linear-gradient(90deg,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lfl,.lfr{position:absolute;bottom:0;pointer-events:none}
+.lfl{left:0;width:64px}
+.lfr{right:0;width:58px}
+.sortrow{text-align:right;margin-bottom:8px}
 </style>
 </head>
 <body>
 <div class="page">
   <div class="top"><h1>Tomato prices</h1><span id="dt"></span></div>
 
-    <div class="poster">
-    <div class="ptitle">DJ Tomato prices Updates</div>
-    <div class="pdate" id="pdate"></div>
+      <div class="sortrow">
     <select id="sortSel" onchange="sortBy=this.value;renderList()" aria-label="Sort prices">
       <option value="high">Highest price</option>
       <option value="low">Lowest price</option>
       <option value="up">Biggest rise</option>
       <option value="name">Name A to Z</option>
     </select>
+  </div>
+
+  <div class="poster">
+    <img class="phead" src="header.jpg" alt="">
+    <div class="ptitle">Dj Tomato 🍅 prices 🪙 Updates 💵</div>
+    <div class="pdate" id="pdate"></div>
     <div id="list"><div class="empty">Loading prices...</div></div>
     <div class="pfoot">JEEVAN . D</div>
+    <img class="lfl" src="leaf-left.png" alt="">
+    <img class="lfr" src="leaf-right.png" alt="">
   </div>
 
   <div class="card">
