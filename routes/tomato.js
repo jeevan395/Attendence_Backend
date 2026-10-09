@@ -30,11 +30,13 @@ router.get("/today", async (req, res) => {
           WHERE p.market_id = m.market_id AND p.price_date = ?) AS price,
         (SELECT p.price FROM tomato_prices p
           WHERE p.market_id = m.market_id AND p.price_date < ?
-          ORDER BY p.price_date DESC LIMIT 1) AS prev_price
+                    ORDER BY p.price_date DESC LIMIT 1) AS prev_price,
+        (SELECT p.updated_at FROM tomato_prices p
+          WHERE p.market_id = m.market_id AND p.price_date = ?) AS updated_at
        FROM tomato_markets m
        WHERE m.is_active = 1
        ORDER BY m.sort_order, m.market_id`,
-      [date, date]
+          [date, date, date]
     );
 
     res.json({ date, today, markets: rows });
@@ -117,7 +119,7 @@ router.post("/save", requireAdmin, async (req, res) => {
       await pool.query(
         `INSERT INTO tomato_prices (market_id, price_date, price)
          VALUES ?
-         ON DUPLICATE KEY UPDATE price = VALUES(price), updated_at = NOW()`,
+                  ON DUPLICATE KEY UPDATE updated_at = IF(price <> VALUES(price), NOW(), updated_at), price = VALUES(price)`,
         [values]
       );
     }
