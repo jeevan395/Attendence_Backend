@@ -838,13 +838,13 @@ document.getElementById('tSaveBtn').onclick = async () => {
   const date = document.getElementById('tDate').value;
   if (!date) { showMsg('tomMsg', 'Pick a date', 'error'); return; }
 
-  const prices = {};
+    const prices = {};
   let count = 0;
   document.querySelectorAll('#tList .t-input').forEach(inp => {
     const v = inp.value.trim();
-    if (v !== '') { prices[inp.dataset.id] = v; count++; }
+    prices[inp.dataset.id] = v;
+    if (v !== '') count++;
   });
-  if (!count) { showMsg('tomMsg', 'Enter at least one price', 'error'); return; }
 
   const isPast = date < todayIST();
   const text = isPast
