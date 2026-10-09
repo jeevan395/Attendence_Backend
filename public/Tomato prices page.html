@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato prices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f2;--card:#fff;--ink:#1c2420;--muted:#6f7a72;--line:#e4e9e2;--red:#d8392b;--redbg:#fdeceb;--green:#2f6b3f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.5}
+.page{max-width:440px;margin:0 auto;padding:18px 14px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top h1{font-size:22px;margin:0;font-weight:700}
+.top span{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px 14px;margin-bottom:14px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.head h2{font-size:16px;margin:0;font-weight:700}
+button,select{font:inherit}
+button{cursor:pointer}
+select{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 10px;font-size:13px}
+.mk{border:1.5px solid var(--red);background:var(--redbg);color:var(--red);font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;padding:6px 12px;border-radius:999px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.note{font-size:12px;color:var(--muted);min-height:18px;margin:2px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end;margin-bottom:4px}
+.legend span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+svg{display:block;width:100%;height:auto}
+.item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .nm{display:flex;align-items:center;gap:9px;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.item .pr{display:flex;align-items:baseline;gap:12px}
+.item .ch{font-size:12px;font-weight:500}
+.item .val{font-size:18px;font-weight:700;min-width:56px;text-align:right}
+.up{color:var(--green)}.down{color:var(--red)}.same{color:var(--muted)}
+.empty{padding:26px 6px;text-align:center;color:var(--muted);font-size:14px}
+.overlay{position:fixed;inset:0;background:rgba(20,28,22,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.overlay.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:440px;border-radius:20px 20px 0 0;padding:16px 18px 20px;max-height:80vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font-size:16px}
+.sheet label{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sheet input{width:20px;height:20px;accent-color:var(--red)}
+.msg{color:var(--red);font-size:13px;min-height:20px;margin-top:6px}
+.done{width:100%;background:var(--red);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top"><h1>Tomato prices</h1><span id="dt"></span></div>
+
+  <div class="card">
+    <div class="head">
+      <h2>Today, per kg</h2>
+      <select id="sortSel" onchange="sortBy=this.value;renderList()" aria-label="Sort prices">
+        <option value="high">Highest price</option>
+        <option value="low">Lowest price</option>
+        <option value="up">Biggest rise</option>
+        <option value="name">Name A to Z</option>
+      </select>
+    </div>
+    <div id="list"><div class="empty">Loading prices...</div></div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <h2>Price chart</h2>
+      <button class="mk" id="mkBtn" onclick="openPop()">Select markets</button>
+    </div>
+    <div class="row" id="ranges"></div>
+    <div class="row" id="types"></div>
+    <div class="note" id="note"></div>
+    <div class="legend" id="legend"></div>
+    <div id="chart"></div>
+  </div>
+</div>
+
+<div class="overlay" id="pop" onclick="if(event.target===this)closePop()">
+  <div class="sheet">
+    <h3>Select markets</h3>
+    <div id="popList"></div>
+    <div class="msg" id="popMsg"></div>
+    <button class="done" onclick="closePop()">Done</button>
+  </div>
+</div>
+
+<script>
+var API = "";  // empty = same website. Example if hosted elsewhere: "https://attendence-backend-c50y.onrender.com"
+
+var PALETTE = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#0b8a0b','#6250d6','#e34948','#0e9aa7','#a0522d','#64748b','#c026d3','#7c8f1e','#d9480f','#3b5bdb','#862e9c'];
+var WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var RG = [[7,'7 days'],[30,'30 days'],[180,'6 months'],[365,'1 year'],[1095,'3 years']];
+var TY = [['line','Line'],['col','Column'],['hbar','Horizontal bar'],['pie','Pie']];
+var INK = '#1c2420', MUT = '#6f7a72';
+
+var markets = [];      // from /api/tomato/today
+var colorOf = {};      // market_id -> color
+var todayStr = '';
+var sel = [];          // selected market ids
+var range = 30, type = 'line', sortBy = 'high';
+var hist = {};         // market_id -> { 'YYYY-MM-DD': price }
+var days = [];         // dates in the selected range
+var loadState = 'idle'; // idle | loading | error
+var reqId = 0;
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function pd(s){var p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]))}
+function fd(d){return d.toISOString().slice(0,10)}
+function addDays(s,n){var d=pd(s);d.setUTCDate(d.getUTCDate()+n);return fd(d)}
+function nameOf(id){for(var i=0;i<markets.length;i++)if(markets[i].market_id===id)return markets[i].market_name;return ''}
+function avg(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s/a.length}
+function rangeText(){for(var i=0;i<RG.length;i++)if(RG[i][0]===range)return RG[i][1]}
+function tx(x,y,s,a,col,sz,wt){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'middle')+'" fill="'+(col||MUT)+'" font-size="'+(sz||11)+'" font-weight="'+(wt||400)+'" font-family="inherit">'+s+'</text>'}
+
+function allowed(t){return (t==='line'||t==='pie')?sel.length<=5:true}
+function fixType(){if(!allowed(type))type='hbar'}
+
+/* ---------- today's list ---------- */
+function renderList(){
+  var box=document.getElementById('list');
+  if(!markets.length){box.innerHTML='<div class="empty">No markets yet.</div>';return}
+  var r=markets.map(function(m){
+    var p=m.price==null?null:Number(m.price), q=m.prev_price==null?null:Number(m.prev_price);
+    return {id:m.market_id,n:m.market_name,p:p,d:(p!=null&&q!=null)?p-q:null};
+  });
+  r.sort(function(a,b){
+    if(sortBy==='name')return a.n.localeCompare(b.n);
+    var av,bv;
+    if(sortBy==='up'){av=a.d;bv=b.d}else{av=a.p;bv=b.p}
+    if(av==null&&bv==null)return 0;
+    if(av==null)return 1;
+    if(bv==null)return -1;
+    return sortBy==='low'?av-bv:bv-av;
+  });
+  box.innerHTML=r.map(function(x){
+    var ch='';
+    if(x.p==null)ch='<span class="ch same">Not updated</span>';
+    else if(x.d==null)ch='';
+    else if(x.d>0)ch='<span class="ch up">+'+x.d+'</span>';
+    else if(x.d<0)ch='<span class="ch down">'+x.d+'</span>';
+    else ch='<span class="ch same">No change</span>';
+    return '<div class="item"><div class="nm"><span class="dot" style="background:'+colorOf[x.id]+'"></span>'+esc(x.n)+'</div>'+
+      '<div class="pr">'+ch+'<span class="val">'+(x.p==null?'-':'₹'+x.p)+'</span></div></div>';
+  }).join('');
+}
+
+/* ---------- x-axis labels ---------- */
+function xl(n){
+  var o=[];
+  for(var i=0;i<n;i++){
+    var d=pd(days[i]);
+    if(n===7)o.push([i,WD[d.getUTCDay()]]);
+    else if(n===30){if(i%5===0)o.push([i,d.getUTCDate()])}
+    else if(n===1095){if(d.getUTCMonth()===0&&d.getUTCDate()===1)o.push([i,d.getUTCFullYear()])}
+    else{if(d.getUTCDate()===1)o.push([i,MN[d.getUTCMonth()]])}
+  }
+  return o;
+}
+function seriesOf(id){var h=hist[id]||{};return days.map(function(d){return h[d]==null?null:h[d]})}
+
+var W=360,L=12,R=14,TP=22,B=28;
+
+/* ---------- line chart ---------- */
+function lineChart(){
+  var H=240,h=H-TP-B,n=range,k=sel.length,dayMode=(n===7&&k<=2);
+  var sers=sel.map(seriesOf),mn=Infinity,mx=-Infinity;
+  sers.forEach(function(a){a.forEach(function(v){if(v!=null){mn=Math.min(mn,v);mx=Math.max(mx,v)}})});
+  if(mn===Infinity)return '<div class="empty">No prices in this period.</div>';
+  var pad=(mx-mn)*(dayMode?0.3:0.12)||3;mn-=pad;mx+=pad;
+  var x0=n===7?L+16:L+4, x1=(k<=3&&!dayMode)?W-R-34:W-R-8;
+  function X(i){return x0+i/(n-1)*(x1-x0)}
+  function Y(v){return TP+h-(v-mn)/(mx-mn)*h}
+  var s='';
+  sers.forEach(function(a,j){
+    var d='',on=false;
+    a.forEach(function(v,i){if(v!=null){d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';on=true}});
+    s+='<path d="'+d+'" fill="none" stroke="'+colorOf[sel[j]]+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  if(dayMode){
+    for(var i=0;i<n;i++){
+      var vals=sers.map(function(a){return a[i]});
+      vals.forEach(function(v,j){
+        if(v==null)return;
+        s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.5" fill="'+colorOf[sel[j]]+'" stroke="#fff" stroke-width="1.5"/>';
+        var below=false;
+        if(k===2&&vals[0]!=null&&vals[1]!=null){below=(j===0)?(vals[0]<vals[1]):(vals[1]<=vals[0]);if(vals[0]===vals[1])below=(j===1)}
+        s+=tx(X(i).toFixed(1),(Y(v)+(below?18:-9)).toFixed(1),'₹'+v,'middle',INK,11,700);
+      });
+    }
+  }else if(k<=3){
+    var ends=[];
+    sers.forEach(function(a,j){
+      for(var i=a.length-1;i>=0;i--)if(a[i]!=null){ends.push({j:j,v:a[i],y:Y(a[i]),cy:Y(a[i])});break}
+    });
+    ends.sort(function(p,q){return p.y-q.y});
+    for(var e=1;e<ends.length;e++)if(ends[e].y-ends[e-1].y<14)ends[e].y=ends[e-1].y+14;
+    ends.forEach(function(e){
+      s+='<circle cx="'+X(n-1).toFixed(1)+'" cy="'+e.cy.toFixed(1)+'" r="4" fill="'+colorOf[sel[e.j]]+'" stroke="#fff" stroke-width="2"/>';
+      s+=tx((X(n-1)+8).toFixed(1),(e.y+4).toFixed(1),'₹'+e.v,'start',INK,12,700);
+    });
+  }
+  xl(n).forEach(function(p){s+=tx(X(p[0]).toFixed(1),H-8,p[1])});
+  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
+}
+
+/* ---------- column chart ---------- */
+function colChart(){
+  var H=240,h=H-TP-B,n=range,k=sel.length,bk=[],map={},w=W-L-R;
+  var sers=sel.map(seriesOf);
+  for(var i=0;i<n;i++){
+    var d=pd(days[i]),key,lab;
+    if(n===7){key=i;lab=WD[d.getUTCDay()]}
+    else if(n===30){key=Math.floor(i/3);lab=d.getUTCDate()}
+    else if(n===1095){key=d.getUTCFullYear();lab=d.getUTCFullYear()}
+    else{key=d.getUTCFullYear()*12+d.getUTCMonth();lab=MN[d.getUTCMonth()]}
+    if(!(key in map)){map[key]=bk.length;bk.push({lab:lab,sum:sel.map(function(){return 0}),c:sel.map(function(){return 0})})}
+    var b=bk[map[key]];b.lab=lab;
+    sers.forEach(function(a,j){if(a[i]!=null){b.sum[j]+=a[i];b.c[j]++}});
+  }
+  var mx=0;
+  bk.forEach(function(b){b.avg=b.sum.map(function(v,j){return b.c[j]?Math.round(v/b.c[j]):null});b.avg.forEach(function(v){if(v!=null)mx=Math.max(mx,v)})});
+  if(!mx)return '<div class="empty">No prices in this period.</div>';
+  var nb=bk.length,gw=w/nb,bw=Math.min(24,(gw-6)/k),base=TP+h,s='';
+  bk.forEach(function(b,gi){
+    var gx=L+gi*gw+(gw-bw*k)/2;
+    b.avg.forEach(function(v,j){
+      if(v==null)return;
+      var bh=v/mx*(h-12),x=gx+j*bw;
+      s+='<rect x="'+(x+0.5).toFixed(1)+'" y="'+(base-bh).toFixed(1)+'" width="'+Math.max(1,bw-1).toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="2" fill="'+colorOf[sel[j]]+'"/>';
+      if(bw>=13)s+=tx((x+bw/2).toFixed(1),(base-bh-4).toFixed(1),v,'middle',INK,11,500);
+    });
+    s+=tx((L+gi*gw+gw/2).toFixed(1),H-8,b.lab);
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
+}
+
+/* ---------- horizontal bar chart ---------- */
+function hbarChart(){
+  var rows=sel.map(function(id){
+    var vals=seriesOf(id).filter(function(v){return v!=null});
+    return {id:id,v:vals.length?Math.round(avg(vals)):null};
+  });
+  rows.sort(function(a,b){if(a.v==null)return 1;if(b.v==null)return -1;return b.v-a.v});
+  var any=rows.some(function(r){return r.v!=null});
+  if(!any)return '<div class="empty">No prices in this period.</div>';
+  var rh=32,top=4,nameW=100,maxW=186,H=top+rows.length*rh+4,mx=0,s='';
+  rows.forEach(function(r){if(r.v!=null)mx=Math.max(mx,r.v)});
+  rows.forEach(function(r,i){
+    var y=top+i*rh,nm=esc(nameOf(r.id));
+    s+=tx(nameW-8,y+19,nm,'end',INK,12.5,500);
+    if(r.v==null){s+=tx(nameW,y+19,'No data','start',MUT,12);return}
+    var bw=r.v/mx*maxW;
+    s+='<rect x="'+nameW+'" y="'+(y+5)+'" width="'+bw.toFixed(1)+'" height="20" rx="5" fill="'+colorOf[r.id]+'"/>';
+    s+=tx((nameW+bw+7).toFixed(1),y+20,'₹'+r.v,'start',INK,13,700);
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
+}
+
+/* ---------- pie chart (today's prices) ---------- */
+function pieChart(){
+  var items=[];
+  sel.forEach(function(id){
+    for(var i=0;i<markets.length;i++)if(markets[i].market_id===id){
+      var v=markets[i].price!=null?markets[i].price:markets[i].prev_price;
+      if(v!=null)items.push({id:id,v:Number(v)});
+    }
+  });
+  if(!items.length)return '<div class="empty">No prices to show.</div>';
+  var tot=0;items.forEach(function(x){tot+=x.v});
+  var cx=180,cy=112,r=96,a0=-Math.PI/2,s='';
+  if(items.length===1){
+    s='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+colorOf[items[0].id]+'"/>'+tx(cx,cy+5,'₹'+items[0].v,'middle','#fff',16,700);
+  }else items.forEach(function(x){
+    var a1=a0+x.v/tot*2*Math.PI,xa=cx+r*Math.cos(a0),ya=cy+r*Math.sin(a0),xb=cx+r*Math.cos(a1),yb=cy+r*Math.sin(a1);
+    s+='<path d="M'+cx+' '+cy+' L'+xa.toFixed(1)+' '+ya.toFixed(1)+' A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+xb.toFixed(1)+' '+yb.toFixed(1)+' Z" fill="'+colorOf[x.id]+'" stroke="#fff" stroke-width="2.5"/>';
+    var am=(a0+a1)/2;
+    s+=tx((cx+r*0.62*Math.cos(am)).toFixed(1),(cy+r*0.62*Math.sin(am)+5).toFixed(1),'₹'+x.v,'middle','#fff',13,700);
+    a0=a1;
+  });
+  return '<svg viewBox="0 0 360 224">'+s+'</svg>';
+}
+
+/* ---------- chart panel ---------- */
+function renderChart(){
+  fixType();
+  document.getElementById('mkBtn').textContent='Select markets ('+sel.length+')';
+  document.getElementById('ranges').innerHTML=RG.map(function(r){return '<button class="chip'+(range===r[0]?' on':'')+'" onclick="setRange('+r[0]+')">'+r[1]+'</button>'}).join('');
+  document.getElementById('types').innerHTML=TY.filter(function(t){return allowed(t[0])}).map(function(t){return '<button class="chip'+(type===t[0]?' on':'')+'" onclick="setType(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
+  var note='';
+  if(type==='pie')note="Pie shows today's price of each market.";
+  else if(type==='hbar')note='Average price in the last '+rangeText()+', highest first.';
+  if(sel.length>5)note=(note?note+' ':'')+'Line and pie are hidden when more than 5 markets are selected.';
+  document.getElementById('note').textContent=note;
+  document.getElementById('legend').innerHTML=(type==='hbar')?'':sel.map(function(id){return '<span><i style="background:'+colorOf[id]+'"></i>'+esc(nameOf(id))+'</span>'}).join('');
+  var box=document.getElementById('chart');
+  if(!sel.length){box.innerHTML='<div class="empty">Select a market to see its chart.</div>';return}
+  if(type==='pie'){box.innerHTML=pieChart();return}
+  if(loadState==='loading'){box.innerHTML='<div class="empty">Loading chart...</div>';return}
+  if(loadState==='error'){box.innerHTML='<div class="empty">Could not load the chart. Check your internet and try again.</div>';return}
+  box.innerHTML=type==='line'?lineChart():type==='col'?colChart():hbarChart();
+}
+
+function loadHistory(){
+  var my=++reqId;
+  days=[];
+  for(var i=range-1;i>=0;i--)days.push(addDays(todayStr,-i));
+  if(!sel.length){hist={};loadState='idle';renderChart();return}
+  loadState='loading';renderChart();
+  var url=API+'/api/tomato/history?ids='+sel.join(',')+'&from='+days[0]+'&to='+todayStr;
+  fetch(url).then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
+    if(my!==reqId)return;
+    var h={};
+    sel.forEach(function(id){h[id]={}});
+    (j.rows||[]).forEach(function(row){
+      if(!h[row.market_id])h[row.market_id]={};
+      h[row.market_id][row.date]=Number(row.price);
+    });
+    hist=h;loadState='idle';renderChart();
+  }).catch(function(){
+    if(my!==reqId)return;
+    loadState='error';renderChart();
+  });
+}
+
+function setRange(n){range=n;loadHistory()}
+function setType(t){type=t;renderChart()}
+
+/* ---------- market picker ---------- */
+function renderPop(){
+  document.getElementById('popList').innerHTML=markets.map(function(m){
+    return '<label><input type="checkbox" '+(sel.indexOf(m.market_id)>-1?'checked':'')+' onchange="tog('+m.market_id+',this)"><span class="dot" style="background:'+colorOf[m.market_id]+'"></span>'+esc(m.market_name)+'</label>';
+  }).join('');
+}
+function tog(id,el){
+  if(el.checked){sel.push(id)}
+  else{
+    if(sel.length===1){el.checked=true;document.getElementById('popMsg').textContent='Keep at least one market selected';return}
+    sel=sel.filter(function(x){return x!==id});
+  }
+  var order=markets.map(function(m){return m.market_id});
+  sel.sort(function(a,b){return order.indexOf(a)-order.indexOf(b)});
+  document.getElementById('popMsg').textContent='';
+  loadHistory();
+}
+function openPop(){renderPop();document.getElementById('pop').classList.add('open')}
+function closePop(){document.getElementById('pop').classList.remove('open')}
+
+/* ---------- start ---------- */
+fetch(API+'/api/tomato/today').then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
+  markets=j.markets||[];
+  todayStr=j.today;
+  markets.forEach(function(m,i){colorOf[m.market_id]=PALETTE[i%PALETTE.length]});
+  document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  sel=markets.slice(0,3).map(function(m){return m.market_id});
+  renderList();
+  loadHistory();
+}).catch(function(){
+  document.getElementById('list').innerHTML='<div class="empty">Could not load prices. Check your internet and refresh.</div>';
+  document.getElementById('chart').innerHTML='';
+});
+</script>
+</body>
+</html>
