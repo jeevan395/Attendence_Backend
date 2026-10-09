@@ -51,12 +51,18 @@ svg{display:block;width:100%;height:auto}
 .phead{display:block;width:100%;height:auto}
 .ptitle{font-family:"Great Vibes","Brush Script MT",cursive;font-size:29px;color:#5a4636;line-height:1.2;margin-top:-4px;padding:0 6px}
 .pdate{color:#5b6cf0;font-size:22px;margin:2px 0 16px}
-.grid{column-count:2;column-gap:26px;position:relative;margin:0 14px;text-align:left}
-.grid::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1px;background:linear-gradient(#f5c542,#7fd0a0,#2bb5d6)}
-.prow{display:flex;align-items:baseline;gap:8px;padding:11px 0;break-inside:avoid}
-.pn{flex:1;font-size:15px}
-.pk{font-size:14px}
-.pp{font-size:16px;min-width:32px;text-align:right}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;margin:0 14px;text-align:left}
+.prow{background:#fff;border-radius:10px;padding:10px 12px;border-left:4px solid #d3c6b6;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.prow.rise{border-left-color:#e24b4a}
+.prow.fall{border-left-color:#3b9b5a}
+.pl{min-width:0}
+.pn{font-size:16px;line-height:1.3;word-break:break-word}
+.pk{font-size:13px;white-space:nowrap}
+.ps{font-size:11px;color:#9a8a7a;margin-top:3px}
+.pr{text-align:right;flex-shrink:0}
+.pp{font-size:18px;font-weight:500}
+.pc{font-size:12px;font-weight:500}
+.pc.u{color:#b3261e}.pc.d{color:#1b7a3a}.pc.z{color:#9a8a7a}
 .pfoot{position:absolute;left:0;right:0;bottom:14px;font-weight:700;font-size:22px;letter-spacing:1px;background:linear-gradient(90deg,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lfl,.lfr{position:absolute;bottom:0;pointer-events:none}
 .lfl{left:0;width:64px}
@@ -148,7 +154,7 @@ function renderList(){
   if(!markets.length){box.innerHTML='<div class="empty">No markets yet.</div>';return}
   var r=markets.map(function(m){
     var p=m.price==null?null:Number(m.price), q=m.prev_price==null?null:Number(m.prev_price);
-    return {id:m.market_id,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:m.box_kg),p:p,d:(p!=null&&q!=null)?p-q:null};
+    return {id:m.market_id,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:m.box_kg),p:p,q:q,u:m.updated_at,d:(p!=null&&q!=null)?p-q:null};
   });
     r=r.filter(function(x){return x.p!=null});
   if(!r.length){box.innerHTML='<div class="empty">'+t('no')+'</div>';return}
@@ -161,9 +167,13 @@ function renderList(){
     if(bv==null)return -1;
     return sortBy==='low'?av-bv:bv-av;
   });
-    box.innerHTML='<div class="grid">'+r.map(function(x){
-    return '<div class="prow"><span class="pn">'+esc(nm(x.n))+'</span>'+
-      (x.b?'<span class="pk">'+x.b+'kg</span>':'')+'<span class="pp">'+x.p+'</span></div>';
+      box.innerHTML='<div class="grid">'+r.map(function(x){
+    var cls=x.d>0?'rise':x.d<0?'fall':'';
+    var ch=x.d==null?'':(x.d>0?'<div class="pc u">▲ '+x.d+'</div>':x.d<0?'<div class="pc d">▼ '+(-x.d)+'</div>':'<div class="pc z">–</div>');
+    var sub=[];
+    if(x.q!=null)sub.push(WAS[lang]+' '+x.q);
+    var tm=fmtTime(x.u);if(tm)sub.push(tm);
+    return '<div class="prow '+cls+'"><div class="pl"><div class="pn">'+esc(nm(x.n))+(x.b?' <span class="pk">'+x.b+'kg</span>':'')+'</div>'+(sub.length?'<div class="ps">'+sub.join(' · ')+'</div>':'')+'</div><div class="pr"><div class="pp">'+x.p+'</div>'+ch+'</div></div>';
   }).join('')+'</div>';
 }
 
@@ -398,6 +408,8 @@ var NAMES={
  'చింతామణి':{en:'Chintamani',hi:'चिंतामणि',kn:'ಚಿಂತಾಮಣಿ',ta:'சிந்தாமணி'},
  'పలమనేరు':{en:'Palamaner',hi:'पलमनेर',kn:'ಪಲಮನೇರು',ta:'பலமனேர்'}
 };
+  var WAS={te:'ముందు',en:'was',hi:'पहले',kn:'ಹಿಂದೆ',ta:'முன்'};
+function fmtTime(u){if(!u)return '';var d=new Date(u);if(isNaN(d))return '';return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase()}
 function t(k){return (TXT[lang]||TXT.te)[k]}
 function nm(n){var c=String(n).replace(/\s*\(\d+\s*kg box\)/,'').trim();return (NAMES[c]&&NAMES[c][lang])||c}
 function applyLang(){
