@@ -138,6 +138,14 @@ tr:last-child td{border-bottom:none;}
 .t-input:focus{outline:none;border-color:var(--green);background:#fff;}
 .t-warn{background:var(--amber-soft);color:#8a5a00;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px;display:none;}
 .t-warn.show{display:block;}
+  .wrap{max-width:min(100%,1100px);padding:clamp(12px,3vw,28px) clamp(10px,3vw,24px) 60px}
+.gate-card{max-width:clamp(300px,90vw,420px)}
+.t-input{width:clamp(80px,22vw,130px)}
+@media (max-width:520px){
+  .grid2{grid-template-columns:1fr}
+  .tabs{padding:10px 12px 0}
+  .panel{padding:14px}
+}
 </style>
 </head>
 <body>
