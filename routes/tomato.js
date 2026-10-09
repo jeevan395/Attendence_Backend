@@ -1,7 +1,6 @@
 // routes/tomato.js
 const express = require("express");
-const poolModule = require("../db/pool");
-const pool = poolModule.pool || poolModule;
+const pool = require("../db/pool");
 const { requireAdmin } = require("../auth");
 
 const router = express.Router();
