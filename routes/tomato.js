@@ -24,7 +24,7 @@ router.get("/today", async (req, res) => {
     }
 
     const [rows] = await pool.query(
-      `SELECT m.market_id, m.market_name,
+      `SELECT m.market_id, m.market_name, m.box_kg,
         (SELECT p.price FROM tomato_prices p
           WHERE p.market_id = m.market_id AND p.price_date = ?) AS price,
         (SELECT p.price FROM tomato_prices p
