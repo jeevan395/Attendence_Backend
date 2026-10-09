@@ -92,30 +92,36 @@ router.post("/save", requireAdmin, async (req, res) => {
       return res.status(400).json({ error: "No prices sent" });
     }
 
-    const values = [];
+        const values = [];
+    const clearIds = [];
     for (const [id, val] of Object.entries(prices)) {
-      if (val === "" || val === null || val === undefined) continue; // skip empty
       const marketId = parseInt(id, 10);
-      const price = Number(val);
       if (!Number.isInteger(marketId) || marketId <= 0) continue;
+      if (val === "" || val === null || val === undefined) { clearIds.push(marketId); continue; }
+      const price = Number(val);
       if (!isFinite(price) || price <= 0 || price > 99999) {
         return res.status(400).json({ error: "Invalid price for market " + id });
       }
       values.push([marketId, date, price]);
     }
 
-    if (!values.length) {
-      return res.status(400).json({ error: "Enter at least one price" });
+       if (clearIds.length) {
+      await pool.query(
+        "DELETE FROM tomato_prices WHERE price_date = ? AND market_id IN (?)",
+        [date, clearIds]
+      );
     }
 
-    await pool.query(
-      `INSERT INTO tomato_prices (market_id, price_date, price)
-       VALUES ?
-       ON DUPLICATE KEY UPDATE price = VALUES(price), updated_at = NOW()`,
-      [values]
-    );
+    if (values.length) {
+      await pool.query(
+        `INSERT INTO tomato_prices (market_id, price_date, price)
+         VALUES ?
+         ON DUPLICATE KEY UPDATE price = VALUES(price), updated_at = NOW()`,
+        [values]
+      );
+    }
 
-    res.json({ ok: true, saved: values.length, date });
+    res.json({ ok: true, saved: values.length, cleared: clearIds.length, date });
   } catch (e) {
     console.error("tomato save error:", e);
     res.status(500).json({ error: "Server error" });
