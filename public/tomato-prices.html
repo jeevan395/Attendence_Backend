@@ -126,7 +126,7 @@ function renderList(){
   if(!markets.length){box.innerHTML='<div class="empty">No markets yet.</div>';return}
   var r=markets.map(function(m){
     var p=m.price==null?null:Number(m.price), q=m.prev_price==null?null:Number(m.prev_price);
-    return {id:m.market_id,n:m.market_name,b:m.box_kg,p:p,d:(p!=null&&q!=null)?p-q:null};
+    return {id:m.market_id,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:m.box_kg),p:p,d:(p!=null&&q!=null)?p-q:null};
   });
     r=r.filter(function(x){return x.p!=null});
   if(!r.length){box.innerHTML='<div class="empty">No prices updated today yet.</div>';return}
