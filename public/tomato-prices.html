@@ -71,6 +71,19 @@ svg{display:block;width:100%;height:auto}
 .lfl{left:0;width:64px}
 .lfr{right:0;width:58px}
 .sortrow{text-align:right;margin-bottom:8px}
+  .page{max-width:min(100%,960px);padding:clamp(10px,3vw,28px) clamp(10px,3vw,24px) 40px}
+.sheet{max-width:560px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:clamp(8px,2vw,14px);margin:0 clamp(10px,3vw,24px)}
+.ptitle{font-size:clamp(24px,6vw,44px)}
+.pdate{font-size:clamp(18px,4.5vw,28px)}
+.pfoot{font-size:clamp(18px,4.5vw,28px)}
+.lfl{width:clamp(50px,14vw,110px)}
+.lfr{width:clamp(46px,13vw,100px)}
+@media (min-width:700px){
+  .poster{padding-bottom:100px}
+  .pn{font-size:18px}
+  .pp{font-size:20px}
+}
 </style>
 </head>
 <body>
