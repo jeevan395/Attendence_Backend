@@ -601,5 +601,34 @@ checkVersion();
 setInterval(checkVersion,2000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkVersion()});
 </script>
+  <script src="market-auth.js"></script>
+<script>
+(function () {
+  var base = (typeof API === "string") ? API : "";
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
+    return null;
+  }
+  var vid = store("tm_vid");
+  if (!vid) { vid = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); store("tm_vid", vid); }
+
+  function post(path) {
+    var h = { "Content-Type": "application/json" };
+    var t = store("lm_token");
+    if (t) h.Authorization = "Bearer " + t;
+    return fetch(base + "/api/tomato/" + path, {
+      method: "POST", headers: h, body: JSON.stringify({ visitorId: vid })
+    }).catch(function () {});
+  }
+
+  post("visit"); // counts this visit
+
+  // After 25 seconds, ask for login (only if not logged in)
+  setTimeout(function () {
+    if (store("lm_token")) return;
+    window.requireLogin(function () { post("identify"); });
+  }, 25000);
+})();
+</script>
 </body>
 </html>
