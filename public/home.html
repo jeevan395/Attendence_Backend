@@ -105,24 +105,6 @@
   }
   @media (prefers-reduced-motion:reduce){ .choice-card{ animation:none; opacity:1; transform:none; } }
 
-  /* ---------- Local Mart splash (shows when Customers is tapped) ---------- */
-  #splash{ position:fixed; inset:0; z-index:99; display:none; flex-direction:column; align-items:center; justify-content:center; gap:18px;
-    background:var(--cust-bg); color:var(--ink); }
-  #splash.show{ display:flex; animation:splashIn .3s ease; }
-  @keyframes splashIn{ from{ opacity:0; } }
-  .shop{ position:relative; width:clamp(150px,34vw,220px); }
-  .shop svg{ width:100%; height:auto; display:block; overflow:visible; }
-  .awning{ transform-origin:50% 0; animation:flap 1.2s ease-in-out infinite alternate; }
-  @keyframes flap{ from{ transform:skewX(-2deg); } to{ transform:skewX(2deg); } }
-  .cartrun{ position:absolute; left:0; bottom:-6px; width:26%; animation:run 1.6s ease-in-out infinite; }
-  .cartrun svg{ animation:hop .4s ease-in-out infinite alternate; }
-  @keyframes run{ 0%{ transform:translateX(-30%); opacity:0; } 20%{ opacity:1; } 80%{ opacity:1; } 100%{ transform:translateX(330%); opacity:0; } }
-  @keyframes hop{ to{ transform:translateY(-3px); } }
-  #splash h2{ margin:0; font-family:'Manrope',sans-serif; font-weight:800; font-size:clamp(26px,5vw,38px); }
-  .dots{ display:flex; gap:8px; }
-  .dots i{ width:10px; height:10px; border-radius:50%; background:var(--cust); animation:dot 1s ease-in-out infinite; }
-  .dots i:nth-child(2){ animation-delay:.15s; } .dots i:nth-child(3){ animation-delay:.3s; }
-  @keyframes dot{ 0%,100%{ transform:translateY(0); opacity:.4; } 50%{ transform:translateY(-8px); opacity:1; } }
 </style>
 </head>
 <body>
@@ -141,31 +123,18 @@
   </nav>
 
 
-  <!-- Local Mart splash -->
-  <div id="splash" aria-live="polite" aria-label="Opening Local Mart">
-    <div class="shop">
-      <svg viewBox="0 0 220 170" fill="none" stroke="#e07a10" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M30 80v78h160V80"/><rect x="88" y="104" width="44" height="54" rx="4" fill="#fff"/>
-        <rect x="44" y="96" width="32" height="30" rx="3" fill="#fff"/><rect x="144" y="96" width="32" height="30" rx="3" fill="#fff"/>
-        <g class="awning"><path d="M18 80l16-50h152l16 50z" fill="#ffd9a8"/><path d="M18 80c0 10 12 10 12 0 0 10 12 10 12 0 0 10 12 10 12 0 0 10 12 10 12 0 0 10 12 10 12 0 0 10 12 10 12 0 0 10 12 10 12 0 0 10 12 10 12 0 0 10 12 10 12 0"/></g>
-      </svg>
-      <div class="cartrun"><svg viewBox="0 0 24 24" fill="none" stroke="#e07a10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10l2-8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg></div>
-    </div>
-    <h2 id="splashName">Local Mart</h2>
-    <div class="dots"><i></i><i></i><i></i></div>
-  </div>
 
   <main>
     <h1>Welcome</h1>
     <p class="sub">Choose how you want to continue</p>
 
     <div class="choices">
-      <!-- 1. Nurseries (change agriculture.html to your real page name) -->
-      <a class="choice-card agri" href="agriculture.html">
+      <!-- 1. Nurseries -->
+      <a class="choice-card agri" href="nursery-marketplace.html">
         <div class="icon-wrap">
           <svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>
         </div>
-        <div class="choice-title">Nurseries</div>
+        <div class="choice-title">Agriculture</div>
         <div class="choice-sub">Tomato prices and markets</div>
         <div class="choice-btn">Continue</div>
       </a>
@@ -231,23 +200,6 @@
   );
 
   btn.addEventListener('click', registerTap);
-})();
-</script>
-<script>
-/* Customers: show the Local Mart animation, then open the products page directly */
-(function(){
-  const LOCAL_MART_NAME = 'Local Mart';          // change the splash name here
-  const SPLASH_MS = 1600;                         // how long the animation shows
-  const card = document.querySelector('.choice-card.cust');
-  const splash = document.getElementById('splash');
-  document.getElementById('splashName').textContent = LOCAL_MART_NAME;
-  card.addEventListener('click', function(e){
-    e.preventDefault();
-    const url = card.getAttribute('href');
-    splash.classList.add('show');
-    const wait = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : SPLASH_MS;
-    setTimeout(function(){ window.location.href = url; }, wait);
-  });
 })();
 </script>
 </body>
