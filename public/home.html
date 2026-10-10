@@ -161,6 +161,22 @@ a.crop:hover{transform:translateY(-5px);box-shadow:0 16px 30px -14px rgba(0,0,0,
 .crop.off{background:#ececec;filter:grayscale(1);opacity:.6;box-shadow:none;cursor:default}
 .crop.off .st{color:#777}
 @media (prefers-color-scheme:dark){.crop.off{background:#262826}}
+.logo,.brand{display:none}
+  .choices .choice-card{border:1px solid #e2e2e2;box-shadow:0 6px 18px -12px rgba(0,0,0,.2)}
+@media (prefers-color-scheme:light){
+  .choices .agri{--bg:#f6faee}
+  .choices .biz{--bg:#f5f8ff}
+  .choices .cust{--bg:#fffaf1}
+}
+  .choices{max-width:900px}
+@media (max-width:860px){
+  .choices{max-width:340px;gap:12px}
+  .choices .choice-card{padding:16px 18px 14px;border-radius:20px}
+  .choices .icon-wrap{width:56px;height:56px;margin-bottom:10px}
+  .choices .choice-title{font-size:20px;margin-bottom:4px}
+  .choices .choice-sub{font-size:13px;margin-bottom:12px}
+  .choices .choice-btn{padding:10px;font-size:14px;border-radius:12px}
+}
 </style>
 </head>
 <body>
