@@ -160,6 +160,34 @@ router.get("/me", requireLogin, async (req, res) => {
 // ============================================================
 // POST /api/marketplace/logout  -> deletes this device's token only
 // ============================================================
+router.post("/quick-login", async (req, res) => {
+  try {
+    const mobile = String(req.body.mobile || "").replace(/\s/g, "");
+    const name = String(req.body.name || "").trim().slice(0, 60);
+    const mErr = mobileError(mobile);
+    if (mErr) return fieldErr(res, 400, "mobile", mErr);
+    const [rows] = await pool.query(`SELECT id, name, password_hash FROM market_users WHERE mobile = ?`, [mobile]);
+    let userId, userName;
+    if (rows.length) {
+      if (rows[0].password_hash) return fieldErr(res, 409, "mobile", "This number is already used with a password account.");
+      userId = rows[0].id; userName = rows[0].name;
+      if (name && userName === "User") {
+        await pool.query(`UPDATE market_users SET name = ? WHERE id = ?`, [name, userId]);
+        userName = name;
+      }
+    } else {
+      userName = name || "User";
+      const [r] = await pool.query(`INSERT INTO market_users (name, mobile, password_hash, signup_source) VALUES (?, ?, '', 'tomato')`, [userName, mobile]);
+      userId = r.insertId;
+    }
+    const token = await createSession(userId);
+    res.json({ success: true, token, name: userName, days: 3 });
+  } catch (err) {
+    console.error("quick login error:", err);
+    res.status(500).json({ success: false, message: "Could not continue" });
+  }
+});
+
 router.post("/logout", requireLogin, async (req, res) => {
   try {
     await pool.query(`DELETE FROM market_sessions WHERE token = ?`, [req.token]);
