@@ -752,5 +752,30 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
     res.status(500).json({ error: "Failed to load product stats" });
   }
 });
+// GET /api/marketplace/admin/signups?days=30
+router.get("/admin/signups", requireAdmin, async (req, res) => {
+  try {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const FROM = {
+      7: "DATE_SUB(?, INTERVAL 6 DAY)",
+      30: "DATE_SUB(?, INTERVAL 29 DAY)",
+      180: "DATE_FORMAT(DATE_SUB(?, INTERVAL 5 MONTH), '%Y-%m-01')",
+      365: "DATE_FORMAT(DATE_SUB(?, INTERVAL 11 MONTH), '%Y-%m-01')",
+      1095: "DATE_FORMAT(DATE_SUB(?, INTERVAL 35 MONTH), '%Y-%m-01')"
+    };
+    const n = FROM[parseInt(req.query.days, 10)] ? parseInt(req.query.days, 10) : 30;
+    const [days] = await pool.query(
+      `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS count
+       FROM market_users
+       WHERE DATE(created_at) >= ${FROM[n]} AND DATE(created_at) <= ?
+       GROUP BY day ORDER BY day`,
+      [today, today]
+    );
+    res.json({ today, days });
+  } catch (err) {
+    console.error("admin signups error:", err);
+    res.status(500).json({ error: "Failed to load signups" });
+  }
+});
 
 module.exports = router;
