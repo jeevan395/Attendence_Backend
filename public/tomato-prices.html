@@ -96,6 +96,12 @@ svg{display:block;width:100%;height:auto}
   .bk{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;background:#fff;color:#1c2420;border:1px solid #e4e9e2;border-radius:20px;padding:8px 16px;font:600 14px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}
 .topnav-inner .ma-user{color:#1c2420;font-size:13px}
 .topnav-inner .ma-user button{border:1px solid #c9d3cb;color:#1c2420;background:#fff}
+#cmText{width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px;resize:vertical}
+.cm{padding:10px 0;border-bottom:1px solid var(--line)}
+.cm:last-child{border-bottom:0}
+.cm b{font-size:14px}
+.cm small{color:var(--muted);font-size:11.5px;margin-left:6px}
+.cm p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
 <body>
@@ -135,6 +141,13 @@ svg{display:block;width:100%;height:auto}
     <div class="note" id="note"></div>
     <div class="legend" id="legend"></div>
     <div id="chart"></div>
+      <div class="card">
+    <div class="head"><h2>Comments</h2></div>
+    <textarea id="cmText" maxlength="500" placeholder="Write a comment..."></textarea>
+    <button class="done" id="cmPost">Post</button>
+    <div class="msg" id="cmMsg"></div>
+    <div id="cmList"></div>
+  </div>
   </div>
 </div>
 
@@ -637,6 +650,45 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)chec
     window.requireLogin(function () { post("identify"); });
   }
   setTimeout(function () { ask(); setInterval(ask, 20000); }, 25000);
+})();
+</script>
+  <script>
+(function () {
+  var base = (typeof API === "string") ? API : "";
+  function tok() { try { return localStorage.getItem("lm_token"); } catch (e) { return null; } }
+  function nameNow() { try { return localStorage.getItem("lm_name") || "User"; } catch (e) { return "User"; } }
+  function when(s) {
+    var d = new Date(s); if (isNaN(d)) return "";
+    return d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+  }
+  function load() {
+    fetch(base + "/api/tomato/comments").then(function (r) { return r.json(); }).then(function (j) {
+      var rows = j.rows || [];
+      document.getElementById("cmList").innerHTML = rows.length
+        ? rows.map(function (c) {
+            return '<div class="cm"><b>' + esc(c.user_name) + '</b><small>' + when(c.created_at) + '</small><p>' + esc(c.comment) + '</p></div>';
+          }).join("")
+        : '<div class="empty">No comments yet.</div>';
+    }).catch(function () {});
+  }
+  function send() {
+    var box = document.getElementById("cmText");
+    var text = box.value.trim();
+    var msg = document.getElementById("cmMsg");
+    msg.textContent = "";
+    if (!text) { msg.textContent = "Write something first"; return; }
+    fetch(base + "/api/tomato/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok() },
+      body: JSON.stringify({ comment: text, name: nameNow() })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { msg.textContent = x.j.error || "Could not post"; return; }
+        box.value = ""; load();
+      }).catch(function () { msg.textContent = "Could not reach the server"; });
+  }
+  document.getElementById("cmPost").onclick = function () { window.requireLogin(send); };
+  load();
 })();
 </script>
 </body>
