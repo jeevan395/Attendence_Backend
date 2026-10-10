@@ -578,6 +578,26 @@ renderChart=function(){
 
 var _rt;
 window.addEventListener('resize',function(){clearTimeout(_rt);_rt=setTimeout(function(){if(markets.length)renderChart()},200)});
+var _ver=null;
+function refreshToday(){
+  fetch(API+'/api/tomato/today',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    markets=j.markets||[];todayStr=j.today;
+    document.getElementById('pdate').textContent=todayStr.split('-').reverse().join('/');
+    document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    renderList();loadHistory();
+  }).catch(function(){});
+}
+function checkVersion(){
+  var nowIST=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+  if(todayStr&&nowIST!==todayStr){refreshToday();return}
+  fetch(API+'/api/tomato/version',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(_ver!==null&&j.v!==_ver)refreshToday();
+    _ver=j.v;
+  }).catch(function(){});
+}
+checkVersion();
+setInterval(checkVersion,2000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)checkVersion()});
 </script>
 </body>
 </html>
