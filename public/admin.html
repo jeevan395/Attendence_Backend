@@ -319,6 +319,10 @@ tr:last-child td{border-bottom:none;}
         <div id="tList">Loading…</div>
         <button class="btn pri" id="tSaveBtn" style="margin-top:16px;width:100%;padding:14px;font-size:15px;">Save prices</button>
       </div>
+            <div class="panel">
+        <h3>Comments</h3>
+        <div id="cList">Loading…</div>
+      </div>
     </section>
 
   </div>
@@ -424,7 +428,7 @@ document.querySelectorAll('.tab').forEach(t => {
     document.getElementById('v-' + t.dataset.v).classList.add('active');
 
     // NEW: open tomato tab
-    if (t.dataset.v === 'tomato') { loadTomato(); return; }
+    if (t.dataset.v === 'tomato') { loadTomato(); loadComments(); return; }
 
     // Always pull fresh data from the DB when opening Locations/Employees,
     // so stale typed values never linger after switching tabs.
@@ -872,7 +876,39 @@ document.getElementById('tSaveBtn').onclick = async () => {
     loadTomato();
   } catch (e) { showMsg('tomMsg', 'Server error', 'error'); }
 };
+/* ---------------- TOMATO COMMENTS ---------------- */
+function escA(s){ const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
 
+async function loadComments(){
+  const box = document.getElementById('cList');
+  try {
+    const res = await fetch(`${TAPI}/comments`);
+    const data = await res.json();
+    const rows = data.rows || [];
+    box.innerHTML = rows.length ? rows.map(c => `
+      <div class="t-row">
+        <div style="flex:1;word-break:break-word;">
+          <b>${escA(c.user_name)}</b>
+          <span class="t-prev" style="display:inline;margin-left:6px;">${new Date(c.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}</span>
+          <div style="font-size:13.5px;margin-top:3px;">${escA(c.comment)}</div>
+        </div>
+        <button class="btn sm" style="color:var(--red);" data-cdel="${c.id}">Delete</button>
+      </div>`).join('') : 'No comments yet.';
+    box.querySelectorAll('[data-cdel]').forEach(b => {
+      b.onclick = async () => {
+        if (!confirm('Delete this comment?')) return;
+        try {
+          const r = await fetch(`${TAPI}/comments/delete`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: b.dataset.cdel })
+          });
+          if (!r.ok) { showMsg('tomMsg', 'Could not delete', 'error'); return; }
+          loadComments();
+        } catch (e) { showMsg('tomMsg', 'Server error', 'error'); }
+      };
+    });
+  } catch (e) { box.textContent = 'Could not load comments.'; }
+}
 /* ---------------- AUTO-RESUME SESSION ---------------- */
 /* ---------------- ENTER KEY SUPPORT ---------------- */
 document.getElementById('mobileInput').addEventListener('keyup', e => {
