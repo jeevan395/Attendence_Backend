@@ -687,8 +687,9 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)chec
         box.value = ""; load();
       }).catch(function () { msg.textContent = "Could not reach the server"; });
   }
-  document.getElementById("cmPost").onclick = function () { window.requireLogin(send); };
+    document.getElementById("cmPost").onclick = function () { window.requireLogin(send); };
   load();
+  setInterval(function () { if (!document.hidden) load(); }, 5000);
 })();
 </script>
 </body>
