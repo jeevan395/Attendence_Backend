@@ -125,7 +125,7 @@
       <div class="panel"><h3>Engagement, last 30 days</h3><p class="sub">Views, calls and WhatsApp taps across every listing</p><div class="chart-wrap tall"><canvas id="chartEngagement"></canvas></div></div>
       <div class="panel"><h3>Marketplace split</h3><p class="sub" id="ov-split-sub"></p><div class="chart-wrap"><canvas id="chartShopSplit"></canvas></div></div>
     </div>
-    <div class="panel"><h3>New sign-ups</h3><p class="sub">Customer accounts created per day, last 30 days</p><div class="chart-wrap"><canvas id="chartSignups"></canvas></div></div>
+    <div class="panel"><h3>New sign-ups</h3><p class="sub">Customer accounts created</p>       <div class="chips" id="su-ranges"></div>       <div class="chart-wrap"><canvas id="chartSignups"></canvas></div>     </div>
   </section>
 
   <section class="view" id="view-accounts">
@@ -281,7 +281,7 @@ function renderOverview(d){
   makeChart('chartShopSplit', { type:'doughnut', data:{ labels:['Product shops','Nurseries'], datasets:[{ data:[d.shops.productShops, d.shops.nurseries], backgroundColor:['#4C6EF3','#3FA34D'], borderWidth:0 }] },
     options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:'#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
 
-    makeChart('chartSignups', { type:'bar', data:{ labels: dayLabels(d.signupTrend), datasets:[{ data: d.signupTrend.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:4, maxBarThickness:10 }] }, options: chartDefaults });}
+}
 
 function renderAccounts(d){
   $('ac-kpis').innerHTML = [
@@ -400,6 +400,59 @@ async function loadTomato(){
 }
 loadTomato();
 setInterval(function(){ if(!document.hidden) loadTomato(); }, 10000);
+  let suRange = 30;
+function setSuRange(n){ suRange = n; loadSignups(); }
+
+async function loadSignups(){
+  try {
+    const d = await adminGET('/api/marketplace/admin/signups?days=' + suRange);
+    $('su-ranges').innerHTML = TM_RANGES.map(r =>
+      `<button class="chip${suRange === r[0] ? ' on' : ''}" onclick="setSuRange(${r[0]})">${r[1]}</button>`
+    ).join('');
+
+    const byDay = {};
+    d.days.forEach(r => { byDay[r.day] = Number(r.count); });
+    const end = new Date(d.today + 'T00:00:00Z');
+    const labels = [], values = [];
+
+    if (suRange <= 30) {
+      for (let i = suRange - 1; i >= 0; i--) {
+        const dt = new Date(end);
+        dt.setUTCDate(dt.getUTCDate() - i);
+        labels.push(suRange === 7 ? TM_WD[dt.getUTCDay()] : String(dt.getUTCDate()));
+        values.push(byDay[dt.toISOString().slice(0, 10)] || 0);
+      }
+    } else {
+      const months = suRange === 180 ? 6 : suRange === 365 ? 12 : 36;
+      const byMonth = {};
+      Object.keys(byDay).forEach(k => { byMonth[k.slice(0, 7)] = (byMonth[k.slice(0, 7)] || 0) + byDay[k]; });
+      for (let i = months - 1; i >= 0; i--) {
+        const dt = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1));
+        labels.push(TM_MN[dt.getUTCMonth()] + (months === 36 ? " '" + String(dt.getUTCFullYear()).slice(2) : ''));
+        values.push(byMonth[dt.toISOString().slice(0, 7)] || 0);
+      }
+    }
+
+    makeChart('chartSignups', {
+      type: 'bar',
+      data: { labels, datasets: [{ data: values, backgroundColor: '#D8952F', borderRadius: 4, maxBarThickness: 22 }] },
+      options: {
+        ...chartDefaults,
+        plugins: {
+          legend: { display: false },
+          datalabels: { display: true, anchor: 'end', align: 'end', color: '#1B2027', font: { weight: '600', size: 11 }, formatter: v => v ? fmt(v) : '' }
+        },
+        scales: {
+          x: { grid: { display: false }, border: { display: false },
+               ticks: { color: '#3A3F47', font: { family: "'IBM Plex Sans'", size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
+          y: { display: false, beginAtZero: true, grace: '10%', grid: { display: false } }
+        }
+      }
+    });
+  } catch (e) {}
+}
+loadSignups();
+setInterval(function(){ if(!document.hidden) loadSignups(); }, 10000);
 </script>
 </body>
 </html>
