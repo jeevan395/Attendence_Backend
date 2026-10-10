@@ -112,7 +112,16 @@
 
   function setSub(text, cls) { var s = $('maSub'); s.textContent = text; s.className = 'ma-sub' + (cls ? ' ' + cls : ''); }
 
-  function setTab(t) {
+  function setTab(t) { setTab0(t); if (isQuick()) quickLayout(t); }
+  function quickLayout(t) {
+    show('maTabs', true); show('maFPw', false); show('maForgot', false); show('maGo', true);
+    $('maFName').style.display = t === 'create' ? 'block' : 'none';
+    $('maFName').querySelector('label').textContent = 'Name';
+    $('maGo').textContent = t === 'create' ? 'Create account' : 'Log in';
+    $('maTitle').textContent = t === 'create' ? 'Welcome' : 'Welcome back';
+    setSub(t === 'create' ? 'Enter your name and mobile number.' : 'Enter your mobile number to log in.');
+  }
+  function setTab0(t) {
     tab = t; mode = 'main';
     Array.prototype.forEach.call($('maTabs').children, function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
     show('maTabs', true);
@@ -182,6 +191,32 @@
   }
 
   function quickSubmit() {
+    clearErrors();
+    var mobile = $('maMob').value.replace(/\s/g, '');
+    var name = $('maName').value.trim();
+    var creating = tab === 'create';
+    if (creating && !name) { fail('name', 'Enter your name'); return; }
+    var mErr = mobileError(mobile);
+    if (mErr) { fail('mobile', mErr); return; }
+    var btn = $('maGo');
+    btn.disabled = true; btn.textContent = 'Please wait...';
+    origFetch(API + (creating ? 'quick-register' : 'quick-login'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(creating ? { mobile: mobile, name: name } : { mobile: mobile })
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok || !x.d.success) { fail(x.d.field || 'mobile', x.d.message || 'Something went wrong. Try again.'); return; }
+        if (creating) { setTab('login'); setSub('Account created. Now log in with your mobile number.', 'ma-ok'); return; }
+        set(TOKEN_KEY, x.d.token); set(NAME_KEY, x.d.name); set(SEEN_KEY, '1');
+        closeGate(); renderLogout();
+        if (pending) { var cb = pending; pending = null; cb(); }
+      })
+      .catch(function () { fail('mobile', 'Could not reach the server. Check your connection.'); })
+      .then(function () { btn.disabled = false; btn.textContent = tab === 'create' ? 'Create account' : 'Log in'; });
+  }
+
+  function quickSubmitOld() {
     clearErrors();
     var mobile = $('maMob').value.replace(/\s/g, '');
     var name = $('maName').value.trim();
