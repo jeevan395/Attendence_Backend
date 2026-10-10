@@ -361,5 +361,11 @@ a.crop:hover{transform:translateY(-5px);box-shadow:0 16px 30px -14px rgba(0,0,0,
   document.getElementById('cropBack').addEventListener('click',function(){box.classList.remove('open')});
 })();
 </script>
+  <script>
+if(location.search.indexOf('crops=1')>-1){
+  document.getElementById('agriChoice').classList.add('open');
+  document.getElementById('cropChoice').classList.add('open');
+}
+</script>
 </body>
 </html>
