@@ -125,6 +125,42 @@
     .ov-grid .choice-sub{ font-size:12.5px; margin-bottom:14px; }
     .ov-grid .choice-btn{ padding:11px; font-size:14px; }
   }
+  #nsplash{position:fixed;inset:0;z-index:9999;background:#ecf7ee;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:'Manrope',sans-serif}
+#nsplash.show{display:flex}
+.ns-pin{position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin-bottom:48px}
+.ns-ring{position:absolute;inset:0;border:2px solid #16a34a;border-radius:50%;opacity:0}
+.ns-pin svg{opacity:0}
+#nsplash.go .ns-pin svg{animation:nsDrop .9s ease-out both}
+#nsplash.go .ns-ring{animation:nsRing 3.2s ease-out infinite}
+#nsplash.go .ns-ring.r2{animation-delay:1.6s}
+@keyframes nsDrop{0%{transform:translateY(-26px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes nsRing{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.8);opacity:0}}
+@keyframes nsBlink{50%{opacity:0}}
+.ns-word{font-size:30px;font-weight:800;height:40px;white-space:nowrap;color:#111}
+.ns-word .m{color:#16a34a}
+.ns-cur{display:inline-block;width:2px;height:26px;background:#111;margin-left:2px;vertical-align:-4px;animation:nsBlink .8s steps(1) infinite}
+.ns-ul{height:3px;width:0;background:#16a34a;margin-top:28px;transition:width .5s ease}
+.ns-tag{font-size:14px;color:#4b5563;margin-top:20px;white-space:nowrap}
+.ns-tag .wd{display:inline-block;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease;margin:0 3px}
+.ns-tag .wd.in{opacity:1;transform:none}
+.ns-tag .b{color:#16a34a}
+  .ov-back{position:absolute;top:16px;left:16px;margin:0}
+.overlay .ov-inner{padding-top:clamp(36px,7vh,56px)}
+  .ov-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ov-grid .choice-card{border:1px solid var(--line);box-shadow:0 8px 22px -12px rgba(0,0,0,.22)}
+.ov-grid .choice-card:hover{box-shadow:0 16px 30px -14px rgba(0,0,0,.3)}
+@media (max-width:360px){.ov-grid .choice-sub{font-size:11.5px}}
+  #cropChoice.open{align-items:flex-start}
+#cropChoice .ov-inner{max-width:1000px;padding-top:clamp(36px,7vh,56px)}
+.crop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:clamp(10px,2vw,20px);margin-top:clamp(16px,4vh,32px)}
+.crop{display:flex;flex-direction:column;align-items:center;padding:clamp(14px,2.6vh,22px) 8px;border-radius:22px;background:var(--agri-bg);border:1px solid var(--line);box-shadow:0 8px 22px -12px rgba(0,0,0,.22);color:inherit;text-decoration:none;transition:transform .25s,box-shadow .25s}
+.crop .ic{width:clamp(60px,14vw,88px);height:clamp(60px,14vw,88px);border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:clamp(32px,7vw,46px);margin-bottom:10px}
+.crop .nm{font-family:'Manrope',sans-serif;font-weight:700;font-size:clamp(15px,2.6vw,19px)}
+.crop .st{font-size:12px;margin-top:5px;color:var(--agri);font-weight:600}
+a.crop:hover{transform:translateY(-5px);box-shadow:0 16px 30px -14px rgba(0,0,0,.3)}
+.crop.off{background:#ececec;filter:grayscale(1);opacity:.6;box-shadow:none;cursor:default}
+.crop.off .st{color:#777}
+@media (prefers-color-scheme:dark){.crop.off{background:#262826}}
 </style>
 </head>
 <body>
@@ -194,16 +230,23 @@
           <div class="choice-sub">Plants and saplings near you</div>
           <div class="choice-btn">Continue</div>
         </a>
-        <a class="choice-card prc" href="prices.html">
+        <a class="choice-card prc" id="pricesCard" href="#">
           <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
           <div class="choice-title">Prices</div>
-          <div class="choice-sub">Tomato prices and markets</div>
+          <div class="choice-sub">Crop prices and markets</div>
           <div class="choice-btn">Continue</div>
         </a>
       </div>
     </div>
   </div>
-
+<div id="nsplash">
+  <div class="ns-pin"><div class="ns-ring"></div><div class="ns-ring r2"></div>
+    <svg width="44" height="44" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#16a34a"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>
+  </div>
+  <div class="ns-word"><span id="nsA"></span><span class="m" id="nsB"></span><span class="ns-cur" id="nsCur" style="display:none"></span></div>
+  <div class="ns-ul" id="nsUl"></div>
+  <div class="ns-tag"><span class="wd">Find</span><span class="wd">nurseries</span><span class="wd b">near</span><span class="wd b">you</span></div>
+</div>
 <script>
 (function(){
   const btn = document.getElementById('adminBtn');
@@ -254,6 +297,52 @@
   document.getElementById('agriCard').addEventListener('click', function(e){ e.preventDefault(); open(); });
   document.getElementById('agriBack').addEventListener('click', close);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+})();
+</script>
+  <script>
+(function(){
+  var s=document.getElementById('nsplash'),a=document.getElementById('nsA'),b=document.getElementById('nsB'),cur=document.getElementById('nsCur'),ul=document.getElementById('nsUl');
+  var wds=s.querySelectorAll('.ns-tag .wd'),timers=[];
+  function later(f,ms){timers.push(setTimeout(f,ms))}
+  function play(){
+    timers.forEach(clearTimeout);timers=[];
+    s.classList.remove('go');s.classList.add('show');
+    a.textContent='';b.textContent='';cur.style.display='none';ul.style.width='0';
+    wds.forEach(function(w){w.classList.remove('in')});
+    void s.offsetWidth;s.classList.add('go');
+    var word='LocalMart',i=0;
+    later(function(){cur.style.display='inline-block';(function step(){if(i>=word.length)return;i++;a.textContent=word.slice(0,Math.min(i,5));b.textContent=i>5?word.slice(5,i):'';later(step,120)})()},1000);
+    later(function(){ul.style.width='120px'},2400);
+    wds.forEach(function(w,k){later(function(){w.classList.add('in')},2900+k*220)});
+    later(function(){location.href='nursery-marketplace.html'},4300);
+  }
+  document.querySelector('a.nur').addEventListener('click',function(e){e.preventDefault();play()});
+  window.addEventListener('pageshow',function(){s.classList.remove('show','go')});
+})();
+</script>
+  <div id="cropChoice" class="overlay" role="dialog" aria-modal="true">
+  <div class="ov-inner">
+    <button class="ov-back" id="cropBack" type="button">← Back</button>
+    <h2>Crop Prices</h2>
+    <p class="sub">Choose a crop</p>
+    <div class="crop-grid">
+      <a class="crop" href="tomato-prices.html"><div class="ic">🍅</div><div class="nm">Tomato</div><div class="st">Live prices</div></a>
+      <div class="crop off"><div class="ic">🍆</div><div class="nm">Brinjal</div><div class="st">Coming soon</div></div>
+      <div class="crop off"><div class="ic">🍌</div><div class="nm">Banana</div><div class="st">Coming soon</div></div>
+      <div class="crop off"><div class="ic">🌶️</div><div class="nm">Chilli</div><div class="st">Coming soon</div></div>
+      <div class="crop off"><div class="ic">🧅</div><div class="nm">Onion</div><div class="st">Coming soon</div></div>
+      <div class="crop off"><div class="ic">🥔</div><div class="nm">Potato</div><div class="st">Coming soon</div></div>
+      <div class="crop off"><div class="ic">🥕</div><div class="nm">Carrot</div><div class="st">Coming soon</div></div>
+      <div class="crop off"><div class="ic">🥬</div><div class="nm">Cabbage</div><div class="st">Coming soon</div></div>
+      <div class="crop off"><div class="ic">🌽</div><div class="nm">Corn</div><div class="st">Coming soon</div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var box=document.getElementById('cropChoice');
+  document.getElementById('pricesCard').addEventListener('click',function(e){e.preventDefault();box.classList.add('open')});
+  document.getElementById('cropBack').addEventListener('click',function(){box.classList.remove('open')});
 })();
 </script>
 </body>
