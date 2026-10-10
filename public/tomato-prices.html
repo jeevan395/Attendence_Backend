@@ -624,11 +624,15 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)chec
 
   post("visit"); // counts this visit
 
-  // After 25 seconds, ask for login (only if not logged in)
-  setTimeout(function () {
-    if (store("lm_token")) return;
+    // Ask at 25 sec, then every 20 sec if closed (max 2 times)
+  var asks = 0;
+  function ask() {
+    if (store("lm_token") || asks >= 2) return;
+    if (document.querySelector(".ma-gate.open")) return;
+    asks++;
     window.requireLogin(function () { post("identify"); });
-  }, 25000);
+  }
+  setTimeout(function () { ask(); setInterval(ask, 20000); }, 25000);
 })();
 </script>
 </body>
