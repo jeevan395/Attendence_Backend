@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Welcome</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,17 +10,36 @@
 <style>
   :root{
     --green:#16a34a; --green-dark:#0f7c39; --green-soft:#e8f7ee;
-    --bg1:#eafaf0; --bg2:#eef4ff; --card:#ffffff; --ink:#14161a; --ink-soft:#6b7280; --line:#e7ece9;
+    --card:#ffffff; --ink:#17181a; --ink-soft:#4b5563; --line:#e7e5e0; --page:#fbfaf8;
+    /* card colours */
+    --biz:#1e3fae;  --biz-bg:#ecf1ff;   /* Businesses  - blue */
+    --cust:#e07a10; --cust-bg:#fff0dc;  /* Customers   - light orange */
+    --agri:#4d8a12; --agri-bg:#eef7dc;  /* Agriculture - green */
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --card:#1a1d18; --ink:#f3f4f1; --ink-soft:#b4b9b0; --line:#2a2d27; --page:#10120f;
+      --biz:#6b8bf5; --biz-bg:#18213d; --cust:#f0963a; --cust-bg:#3a2612; --agri:#8bc34a; --agri-bg:#1f2a10; }
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;height:100%;}
+  html,body{margin:0;}
   body{
-    background:linear-gradient(160deg,var(--bg1),var(--bg2));
-    color:var(--ink); font-family:'Inter',sans-serif;
-    min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    padding:20px;
+    background:var(--page); color:var(--ink); font-family:'Inter',sans-serif;
+    min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
   }
-  .topbar{ position:fixed; top:14px; right:14px; }
+  h1,h2,.brand{ font-family:'Manrope',sans-serif; }
+
+  /* ---------- top bar ---------- */
+  nav{
+    display:flex; align-items:center; gap:28px; padding:14px 5vw;
+    background:var(--card); border-bottom:1px solid var(--line);
+  }
+  .logo{ width:46px; height:46px; border-radius:13px; background:var(--green); display:grid; place-items:center; }
+  .brand{ font-weight:800; font-size:22px; }
+  nav a{ color:var(--ink); text-decoration:none; font-weight:500; padding:6px 0; }
+  nav a:hover{ color:var(--green-dark); }
+
+  /* ---------- admin button (original code, unchanged) ---------- */
+  .topbar{ margin-left:auto; }
   .admin-btn{
     display:flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line);
     border-radius:20px; padding:6px 12px; font-size:11.5px; font-weight:600; color:var(--ink-soft);
@@ -29,49 +48,115 @@
   }
   .admin-btn:hover{ opacity:1; }
 
-  .choices{ display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%; max-width:420px; }
+  /* ---------- page ---------- */
+  main{
+    flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center;
+    padding:clamp(24px,6vh,72px) 5vw clamp(28px,7vh,80px);
+  }
+  h1{ font-size:clamp(34px,min(6vw,8.5vh),64px); margin:0 0 clamp(4px,1vh,10px); font-weight:800; }
+  .sub{ color:var(--ink-soft); font-size:clamp(15px,min(1.7vw,2.7vh),20px); margin:0 0 clamp(20px,5.5vh,52px); }
+
+  .choices{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(14px,2.4vw,32px);
+    width:100%; max-width:1280px; margin:0 auto;
+  }
   .choice-card{
-    flex:1; min-width:150px; background:var(--card); border:1px solid var(--line); border-radius:20px;
-    padding:28px 16px 24px; text-align:center; cursor:pointer;
-    box-shadow:0 6px 20px rgba(20,22,26,.05); transition:transform .18s, box-shadow .18s;
-    text-decoration:none; color:inherit;
+    display:flex; flex-direction:column; align-items:center; border-radius:28px;
+    padding:clamp(22px,5.5vh,48px) clamp(16px,2.2vw,30px) clamp(20px,4vh,34px);
+    background:var(--bg); color:inherit; text-decoration:none; cursor:pointer;
+    transition:transform .25s, box-shadow .25s;
     opacity:0; transform:translateY(18px); animation:cardIn .5s ease forwards;
   }
   .choice-card:nth-child(1){ animation-delay:.05s; }
   .choice-card:nth-child(2){ animation-delay:.2s; }
+  .choice-card:nth-child(3){ animation-delay:.35s; }
   @keyframes cardIn{ to{ opacity:1; transform:none; } }
-  .choice-card:hover{ transform:translateY(-6px) scale(1.03); box-shadow:0 14px 30px rgba(20,22,26,.12); }
-  .choice-card:active{ transform:translateY(-2px) scale(0.99); }
-  .choice-card .icon-wrap{
-    width:52px; height:52px; border-radius:16px; margin:0 auto 12px;
-    display:flex; align-items:center; justify-content:center; font-size:26px;
-    transition:transform .18s;
+  .choice-card:hover{ transform:translateY(-6px); box-shadow:0 18px 34px -16px rgba(0,0,0,.25); }
+  .choice-card:active{ transform:translateY(-2px) scale(.99); }
+  .choice-card:focus-visible{ outline:3px solid var(--ink); outline-offset:4px; }
+
+  .icon-wrap{
+    width:clamp(64px,min(8vw,14vh),104px); height:clamp(64px,min(8vw,14vh),104px);
+    border-radius:50%; background:var(--card); display:grid; place-items:center;
+    margin-bottom:clamp(14px,3.4vh,28px); transition:transform .25s;
   }
-  .choice-card:hover .icon-wrap{ transform:scale(1.12) rotate(-4deg); }
-  .biz .icon-wrap{ background:#eef4ff; }
-  .cust .icon-wrap{ background:var(--green-soft); }
-  .choice-title{ font-family:'Manrope',sans-serif; font-weight:700; font-size:15.5px; margin-bottom:3px; }
-  .choice-sub{ font-size:11.5px; color:var(--ink-soft); }
+  .choice-card:hover .icon-wrap{ transform:scale(1.08); }
+  .icon-wrap svg{ width:42%; height:42%; fill:none; stroke:var(--accent); stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
+  .choice-title{ font-family:'Manrope',sans-serif; font-weight:700; font-size:clamp(21px,min(2.4vw,4.2vh),30px); margin-bottom:10px; }
+  .choice-sub{ color:var(--ink-soft); font-size:clamp(14px,min(1.5vw,2.6vh),18px); margin-bottom:clamp(18px,5.5vh,52px); }
+  .choice-btn{
+    margin-top:auto; width:100%; padding:clamp(12px,2.3vh,18px); border-radius:16px;
+    background:var(--accent); color:#fff; font-weight:700; font-size:clamp(15px,min(1.5vw,2.5vh),18px);
+    transition:filter .2s;
+  }
+  .choice-card:hover .choice-btn{ filter:brightness(1.1); }
+
+  .agri{ --bg:var(--agri-bg); --accent:var(--agri); }
+  .biz { --bg:var(--biz-bg);  --accent:var(--biz); }
+  .cust{ --bg:var(--cust-bg); --accent:var(--cust); }
+
+  @media (max-width:860px){
+    nav a{ display:none; }
+    .choices{ grid-template-columns:1fr; max-width:520px; }
+    .icon-wrap{ width:clamp(60px,10vh,84px); height:clamp(60px,10vh,84px); }
+    .choice-card{ padding:clamp(18px,3vh,28px) 22px clamp(16px,2.6vh,24px); }
+    .choice-sub{ margin-bottom:clamp(14px,2.6vh,24px); }
+    .choice-title{ font-size:clamp(22px,3.4vh,26px); }
+  }
+  @media (prefers-reduced-motion:reduce){ .choice-card{ animation:none; opacity:1; transform:none; } }
 </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <button class="admin-btn" id="adminBtn" type="button">⚙ Admin</button>
-  </div>
+  <nav>
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9M12 12c0-4 3-6 6-6 0 4-2 6-6 6zM12 14c0-3-2-5-5-5 0 3 2 5 5 5z"/></svg>
+    </div>
+    <span class="brand">[YOUR WEBSITE NAME]</span>
+    <a href="#">Home</a><a href="#">About</a><a href="#">Contact</a>
 
-  <div class="choices">
-    <a class="choice-card biz" href="index.html">
-      <div class="icon-wrap">🏪</div>
-      <div class="choice-title">Businesses</div>
-      <div class="choice-sub">Owner &amp; staff login</div>
-    </a>
-    <a class="choice-card cust" href="marketplace.html">
-      <div class="icon-wrap">🛒</div>
-      <div class="choice-title">Customers</div>
-      <div class="choice-sub">Browse &amp; buy nearby</div>
-    </a>
-  </div>
+    <!-- Admin button (hold 2.5s or tap 3 times to open admin.html) -->
+    <div class="topbar">
+      <button class="admin-btn" id="adminBtn" type="button">⚙ Admin</button>
+    </div>
+  </nav>
+
+  <main>
+    <h1>Welcome</h1>
+    <p class="sub">Choose how you want to continue</p>
+
+    <div class="choices">
+      <!-- 1. Agriculture (change agriculture.html to your real page name) -->
+      <a class="choice-card agri" href="agriculture.html">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>
+        </div>
+        <div class="choice-title">Agriculture</div>
+        <div class="choice-sub">Tomato prices and markets</div>
+        <div class="choice-btn">Continue</div>
+      </a>
+
+      <!-- 2. Businesses -->
+      <a class="choice-card biz" href="index.html">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M15 9h3a1 1 0 0 1 1 1v11M3 21h18M8 7h4M8 11h4M8 15h4"/></svg>
+        </div>
+        <div class="choice-title">Businesses</div>
+        <div class="choice-sub">Owner &amp; staff login</div>
+        <div class="choice-btn">Continue</div>
+      </a>
+
+      <!-- 3. Customers -->
+      <a class="choice-card cust" href="marketplace.html">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10l2-8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>
+        </div>
+        <div class="choice-title">Customers</div>
+        <div class="choice-sub">Browse &amp; buy nearby</div>
+        <div class="choice-btn">Continue</div>
+      </a>
+    </div>
+  </main>
 
 <script>
 (function(){
