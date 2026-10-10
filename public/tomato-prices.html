@@ -88,6 +88,9 @@ svg{display:block;width:100%;height:auto}
   .grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 }
 .grid{position:relative;z-index:2}
+.pc.u{color:#1b7a3a}
+.pc.d{color:#b3261e}
+.ps{color:#5f5246}
 </style>
 </head>
 <body>
@@ -443,6 +446,34 @@ function setLang(l){lang=l;localStorage.setItem('lang',l);applyLang()}
 var ls=document.getElementById('langSel');
 ls.innerHTML=LANGS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===lang?' selected':'')+'>'+x[1]+'</option>'}).join('');
 applyLang();
+  var NAMES={
+ 'కలకడ':{en:'Kalakada',hi:'कलकड़ा',kn:'ಕಲಕಡ',ta:'கலகடா'},
+ 'కోలార్':{en:'Kolar',hi:'कोलार',kn:'ಕೋಲಾರ',ta:'கோலார்'},
+ 'మదనపల్లి':{en:'Madanapalle',hi:'मदनपल्ली',kn:'ಮದನಪಲ್ಲಿ',ta:'மதனப்பள்ளி'},
+ 'చింతామణి':{en:'Chintamani',hi:'चिंतामणि',kn:'ಚಿಂತಾಮಣಿ',ta:'சிந்தாமணி'},
+ 'పలమనేరు':{en:'Palamaner',hi:'पलमनेर',kn:'ಪಲಮನೇರು',ta:'பலமனேர்'},
+ 'కలికిరి':{en:'Kalikiri',hi:'कलिकिरी',kn:'ಕಲಿಕಿರಿ',ta:'கலிகிரி'},
+ 'ఢిల్లీ':{en:'Delhi',hi:'दिल्ली',kn:'ದೆಹಲಿ',ta:'டெல்லி'},
+ 'వడ్డిపల్లి':{en:'Vaddipalli',hi:'वड्डिपल्ली',kn:'ವಡ್ಡಿಪಲ್ಲಿ',ta:'வட்டிப்பள்ளி'},
+ 'అనంతపురం':{en:'Anantapur',hi:'अनंतपुर',kn:'ಅನಂತಪುರ',ta:'அனந்தபுரம்'},
+ 'V. కోట':{en:'V. Kota',hi:'वी. कोटा',kn:'ವಿ. ಕೋಟ',ta:'வி. கோட்டா'},
+ 'పుంగనూరు':{en:'Punganur',hi:'पुंगनूर',kn:'ಪುಂಗನೂರು',ta:'புங்கனூர்'},
+ 'నాసిక్':{en:'Nashik',hi:'नासिक',kn:'ನಾಸಿಕ್',ta:'நாசிக்'},
+ 'బాగేపల్లి':{en:'Bagepalli',hi:'बागेपल्ली',kn:'ಬಾಗೇಪಲ್ಲಿ',ta:'பாகேபள்ளி'},
+ 'తిరుపతి':{en:'Tirupati',hi:'तिरुपति',kn:'ತಿರುಪತಿ',ta:'திருப்பதி'},
+ 'కోయంబేడు':{en:'Koyambedu',hi:'कोयम्बेडु',kn:'ಕೋಯಂಬೇಡು',ta:'கோயம்பேடு'}
+};
+var NAMEKEY={};
+Object.keys(NAMES).forEach(function(k){
+  NAMEKEY[k.toLowerCase()]=k;
+  ['en','hi','kn','ta'].forEach(function(l){NAMEKEY[NAMES[k][l].toLowerCase()]=k});
+});
+function nm(n){
+  var c=String(n).replace(/\s*\(\d+\s*kg box\)/,'').trim();
+  var k=NAMEKEY[c.toLowerCase()];
+  if(!k)return c;
+  return lang==='te'?k:NAMES[k][lang];
+}
 </script>
 </body>
 </html>
