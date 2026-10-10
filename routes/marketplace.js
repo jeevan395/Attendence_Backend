@@ -160,6 +160,23 @@ router.get("/me", requireLogin, async (req, res) => {
 // ============================================================
 // POST /api/marketplace/logout  -> deletes this device's token only
 // ============================================================
+router.post("/quick-register", async (req, res) => {
+  try {
+    const mobile = String(req.body.mobile || "").replace(/\s/g, "");
+    const name = String(req.body.name || "").trim().slice(0, 60);
+    if (!name) return fieldErr(res, 400, "name", "Enter your name");
+    const mErr = mobileError(mobile);
+    if (mErr) return fieldErr(res, 400, "mobile", mErr);
+    const [dup] = await pool.query(`SELECT id FROM market_users WHERE mobile = ?`, [mobile]);
+    if (dup.length) return fieldErr(res, 409, "mobile", "This number already has an account. Use Log in instead.");
+    await pool.query(`INSERT INTO market_users (name, mobile, password_hash, signup_source) VALUES (?, ?, '', 'tomato')`, [name, mobile]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("quick register error:", err);
+    res.status(500).json({ success: false, message: "Could not create account" });
+  }
+});
+
 router.post("/quick-login", async (req, res) => {
   try {
     const mobile = String(req.body.mobile || "").replace(/\s/g, "");
@@ -176,7 +193,7 @@ router.post("/quick-login", async (req, res) => {
         userName = name;
       }
     } else {
-      userName = name || "User";
+      return fieldErr(res, 404, "mobile", "No account found for this number. Create an account first.");
       const [r] = await pool.query(`INSERT INTO market_users (name, mobile, password_hash, signup_source) VALUES (?, ?, '', 'tomato')`, [userName, mobile]);
       userId = r.insertId;
     }
