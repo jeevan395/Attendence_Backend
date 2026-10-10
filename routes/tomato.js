@@ -221,4 +221,56 @@ router.get("/visits", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+// ---- Comments ----
+pool.query(`CREATE TABLE IF NOT EXISTS tomato_comments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  user_name VARCHAR(100) NOT NULL,
+  comment TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX (created_at)
+)`).catch((e) => console.error("comments table error:", e));
+
+router.get("/comments", async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      "SELECT id, user_name, comment, created_at FROM tomato_comments ORDER BY id DESC LIMIT 100"
+    );
+    res.json({ rows });
+  } catch (e) {
+    console.error("comments list error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/comments", async (req, res) => {
+  try {
+    const uid = await userFromToken(req);
+    if (!uid) return res.status(401).json({ error: "Please log in" });
+    const b = req.body || {};
+    const text = String(b.comment || "").trim().slice(0, 500);
+    const name = String(b.name || "User").trim().slice(0, 60) || "User";
+    if (!text) return res.status(400).json({ error: "Write something first" });
+    await pool.query(
+      "INSERT INTO tomato_comments (user_id, user_name, comment) VALUES (?, ?, ?)",
+      [uid, name, text]
+    );
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("comment post error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/comments/delete", requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt((req.body || {}).id, 10);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Bad id" });
+    await pool.query("DELETE FROM tomato_comments WHERE id = ?", [id]);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("comment delete error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
