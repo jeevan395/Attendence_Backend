@@ -130,5 +130,87 @@ lastChange = Date.now();
     res.status(500).json({ error: "Server error" });
   }
 });
+// ---- Visit tracking ----
+pool.query(`CREATE TABLE IF NOT EXISTS tomato_visits (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  visitor_id VARCHAR(64) NOT NULL,
+  user_id INT NULL,
+  visit_date DATE NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX (visit_date), INDEX (visitor_id)
+)`).catch((e) => console.error("visits table error:", e));
 
+async function userFromToken(req) {
+  const h = req.headers.authorization || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+  if (!token) return null;
+  const [rows] = await pool.query(
+    "SELECT user_id FROM market_sessions WHERE token = ? AND expires_at > NOW()",
+    [token]
+  );
+  return rows.length ? rows[0].user_id : null;
+}
+
+// Page opened = 1 visit
+router.post("/visit", async (req, res) => {
+  try {
+    const id = String((req.body || {}).visitorId || "").slice(0, 64);
+    if (!id) return res.status(400).json({ error: "No id" });
+    const uid = await userFromToken(req);
+    await pool.query(
+      "INSERT INTO tomato_visits (visitor_id, user_id, visit_date) VALUES (?, ?, ?)",
+      [id, uid, todayIST()]
+    );
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("visit error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// After login: attach the user to this browser's visits
+router.post("/identify", async (req, res) => {
+  try {
+    const id = String((req.body || {}).visitorId || "").slice(0, 64);
+    const uid = await userFromToken(req);
+    if (!id || !uid) return res.status(400).json({ error: "Bad request" });
+    await pool.query(
+      "UPDATE tomato_visits SET user_id = ? WHERE visitor_id = ? AND user_id IS NULL",
+      [uid, id]
+    );
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("identify error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// Numbers for the admin analytics page
+router.get("/visits", async (req, res) => {
+  try {
+    const today = todayIST();
+    const [[all]] = await pool.query(
+      `SELECT COUNT(*) AS total, COUNT(DISTINCT visitor_id) AS users,
+              COUNT(DISTINCT user_id) AS loggedIn FROM tomato_visits`
+    );
+    const [[t]] = await pool.query(
+      `SELECT COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users
+       FROM tomato_visits WHERE visit_date = ?`, [today]
+    );
+    const [days] = await pool.query(
+      `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date,
+              COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users
+       FROM tomato_visits
+       WHERE visit_date >= DATE_SUB(?, INTERVAL 13 DAY)
+       GROUP BY visit_date ORDER BY visit_date`, [today]
+    );
+    res.json({
+      total: all.total, users: all.users, loggedIn: all.loggedIn,
+      today: { visits: t.visits, users: t.users }, days
+    });
+  } catch (e) {
+    console.error("visits stats error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
