@@ -107,6 +107,10 @@
     <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
     Products
   </div>
+    <div class="rail-item" data-view="tomato">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1-3 3-3"/></svg>
+    Tomato page
+  </div>
   <div class="rail-foot">Live data from your marketplace API.<button id="signOutBtn">Back to admin</button></div>
 </nav>
 
@@ -149,7 +153,11 @@
       <table><thead><tr><th>Shop</th><th class="num-col">Views</th><th class="num-col">Contacts revealed</th><th class="num-col">Rating</th></tr></thead><tbody id="shopRows"></tbody></table>
     </div>
   </section>
-
+  <section class="view" id="view-tomato">
+    <div class="topbar"><div><h1>Tomato page</h1><p>Visits to the Tomato prices page.</p></div></div>
+    <div class="kpis" id="tm-kpis"></div>
+    <div class="panel"><h3>Visits per day</h3><p class="sub">Last 14 days</p><div class="chart-wrap tall"><canvas id="chartTomato"></canvas></div></div>
+  </section>
   <p class="foot-note">Market Pulse · live figures from your marketplace database</p>
 </main>
 
@@ -322,6 +330,22 @@ function renderProducts(d){
     ? d.topShops.map(s => tableRow(s.shop_name, s.category, s.views, s.contacts, s.rating)).join('')
     : `<tr><td colspan="4" class="empty">No shop activity yet</td></tr>`;
 }
+  async function loadTomato(){
+  try {
+    const d = await adminGET('/api/tomato/visits');
+    $('tm-kpis').innerHTML = [
+      kpi('Visits today', fmt(d.today.visits)),
+      kpi('Total visits', fmt(d.total)),
+      kpi('Unique users', fmt(d.users)),
+      kpi('Logged-in users', fmt(d.loggedIn)),
+    ].join('');
+    makeChart('chartTomato', { type:'bar', data:{ labels: d.days.map(r => r.date.slice(5)),
+      datasets:[{ data: d.days.map(r => r.visits), backgroundColor:'#D9564C', borderRadius:4, maxBarThickness:22 }] },
+      options: chartDefaults });
+  } catch (e) {}
+}
+loadTomato();
+setInterval(function(){ if(!document.hidden) loadTomato(); }, 10000);
 </script>
 </body>
 </html>
