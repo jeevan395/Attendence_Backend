@@ -87,10 +87,21 @@
   .chip{ border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-size:12.5px; padding:6px 12px; border-radius:999px; cursor:pointer; }
   .chip.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
 .rail-back{ display:block; width:100%; margin:0 0 14px; background:#fff; border:1px solid #9CCFB0; color:#1F5A36; padding:7px 10px; border-radius:8px; font-family:inherit; font-size:12px; cursor:pointer; text-align:left; }
+  .menu-btn{ display:none; }
+@media (max-width:700px){
+  body{ flex-direction:column; }
+  .menu-btn{ display:block; margin:12px 14px 0; align-self:flex-start; background:#fff; border:1px solid #9CCFB0; color:#1F5A36; padding:8px 14px; border-radius:8px; font:inherit; font-size:13px; cursor:pointer; }
+  .rail{ display:none; width:100%; height:auto; position:static; padding:12px 14px; border-right:0; border-bottom:1px solid #C9E6D3; }
+  .rail.open{ display:block; }
+  .rail-foot{ display:none; }
+  main{ padding:16px 14px 40px; }
+  .panel{ padding:16px; overflow-x:auto; }
+  .chart-wrap.tall{ height:240px; }
+}
 </style>
 </head>
-<body>
-
+ <body>
+<button id="menuBtn" class="menu-btn">☰ Menu</button>
 <nav class="rail">
   <button id="signOutBtn" class="rail-back">← Back to admin</button>
   <div class="rail-brand"><span class="dot"></span><div><b>Market Pulse</b><span>LocalMart admin</span></div></div>
@@ -455,6 +466,10 @@ async function loadSignups(){
 }
 loadSignups();
 setInterval(function(){ if(!document.hidden) loadSignups(); }, 10000);
+$('menuBtn').onclick = function(){ document.querySelector('.rail').classList.toggle('open'); };
+document.querySelectorAll('.rail-item').forEach(function(i){
+  i.addEventListener('click', function(){ document.querySelector('.rail').classList.remove('open'); });
+});
 </script>
 </body>
 </html>
