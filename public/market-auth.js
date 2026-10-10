@@ -198,7 +198,7 @@
     var label = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Please wait...';
-    var body = tab === 'create' ? { name: name, mobile: mobile, password: pw } : { mobile: mobile, password: pw };
+    var src = window.LM_SOURCE || (location.pathname.split('/').pop() || 'home').replace('.html', ''); var body = tab === 'create' ? { name: name, mobile: mobile, password: pw, source: src } : { mobile: mobile, password: pw };
 
     origFetch(API + (tab === 'create' ? 'register' : 'login'), {
       method: 'POST',
