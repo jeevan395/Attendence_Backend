@@ -11,6 +11,7 @@
   var origFetch = window.fetch.bind(window);
   var gate, tab = 'create', mode = 'main', attempts = 0;
   var pending = null;
+  function isQuick() { return window.LM_SOURCE === 'tomato'; }
 
   function apiPath(input) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -121,7 +122,7 @@
     show('maForgot', t === 'login' && attempts >= 2);
     $('maGo').textContent = t === 'create' ? 'Create account' : 'Log in';
     $('maTitle').textContent = t === 'create' ? 'Welcome to LocalMart' : 'Welcome back';
-    setSub(t === 'create' ? 'Create an account to continue.' : 'Log in to continue.');
+    setSub(t === 'create' ? 'Create an account to continue.' : 'Log in to continue.');     if (isQuick()) {       show('maTabs', false); show('maFPw', false); show('maForgot', false);       $('maFName').style.display = 'block';       $('maFName').querySelector('label').textContent = 'Name (optional)';       $('maGo').textContent = 'Continue';       $('maTitle').textContent = 'Welcome';       setSub('Enter your mobile number to continue.');     }
     clearErrors();
   }
 
@@ -180,7 +181,31 @@
     if (t) origFetch(API + 'logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(function () {});
   }
 
+  function quickSubmit() {
+    clearErrors();
+    var mobile = $('maMob').value.replace(/\s/g, '');
+    var name = $('maName').value.trim();
+    var mErr = mobileError(mobile);
+    if (mErr) { fail('mobile', mErr); return; }
+    var btn = $('maGo'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Please wait...';
+    origFetch(API + 'quick-login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mobile: mobile, name: name })
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok || !x.d.success) { fail(x.d.field || 'mobile', x.d.message || 'Something went wrong. Try again.'); return; }
+        set(TOKEN_KEY, x.d.token); set(NAME_KEY, x.d.name); set(SEEN_KEY, '1');
+        closeGate(); renderLogout();
+        if (pending) { var cb = pending; pending = null; cb(); }
+      })
+      .catch(function () { fail('mobile', 'Could not reach the server. Check your connection.'); })
+      .then(function () { btn.disabled = false; btn.textContent = label; });
+  }
+
   function submit() {
+    if (isQuick()) { quickSubmit(); return; }
     if (mode === 'reset') { doReset(); return; }
     clearErrors();
     var name = $('maName').value.trim();
