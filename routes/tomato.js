@@ -189,6 +189,15 @@ router.post("/identify", async (req, res) => {
 router.get("/visits", async (req, res) => {
   try {
     const today = todayIST();
+    const FROM = {
+      7: "DATE_SUB(?, INTERVAL 6 DAY)",
+      30: "DATE_SUB(?, INTERVAL 29 DAY)",
+      180: "DATE_FORMAT(DATE_SUB(?, INTERVAL 5 MONTH), '%Y-%m-01')",
+      365: "DATE_FORMAT(DATE_SUB(?, INTERVAL 11 MONTH), '%Y-%m-01')",
+      1095: "DATE_FORMAT(DATE_SUB(?, INTERVAL 35 MONTH), '%Y-%m-01')"
+    };
+    const n = FROM[parseInt(req.query.days, 10)] ? parseInt(req.query.days, 10) : 30;
+
     const [[all]] = await pool.query(
       `SELECT COUNT(*) AS total, COUNT(DISTINCT visitor_id) AS users,
               COUNT(DISTINCT user_id) AS loggedIn FROM tomato_visits`
@@ -198,15 +207,14 @@ router.get("/visits", async (req, res) => {
        FROM tomato_visits WHERE visit_date = ?`, [today]
     );
     const [days] = await pool.query(
-      `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date,
-              COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users
+      `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date, COUNT(*) AS visits
        FROM tomato_visits
-       WHERE visit_date >= DATE_SUB(?, INTERVAL 13 DAY)
-       GROUP BY visit_date ORDER BY visit_date`, [today]
+       WHERE visit_date >= ${FROM[n]} AND visit_date <= ?
+       GROUP BY visit_date ORDER BY visit_date`, [today, today]
     );
     res.json({
-      total: all.total, users: all.users, loggedIn: all.loggedIn,
-      today: { visits: t.visits, users: t.users }, days
+      today, total: all.total, users: all.users, loggedIn: all.loggedIn,
+      todayStats: { visits: t.visits, users: t.users }, days
     });
   } catch (e) {
     console.error("visits stats error:", e);
