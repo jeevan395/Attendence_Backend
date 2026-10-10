@@ -60,7 +60,8 @@
   .panel{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
   .panel h3{ font-size:14.5px; font-weight:600; margin:0 0 2px; }
   .panel .sub{ font-size:12px; color:var(--ink-soft); margin:0 0 14px; }
-  .chart-wrap{ position:relative; height:230px; }
+  .chart-wrap{ position:relative; height:230px; min-width:0; overflow:hidden; }
+.grid2>*,.panel{ min-width:0; }
   .chart-wrap.tall{ height:280px; }
   .empty{ font-size:12.5px; color:var(--ink-faint); padding:20px 0; text-align:center; }
 
@@ -255,7 +256,20 @@ const chartDefaults = {
   });
 }
 let charts = {};
-function makeChart(id, config){ if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), config); }
+function makeChart(id, config){
+  const c = charts[id];
+  if (c && c.canvas.isConnected && c.config.type === config.type) {
+    c.data.labels = config.data.labels;
+    config.data.datasets.forEach((ds, i) => {
+      if (c.data.datasets[i]) c.data.datasets[i].data = ds.data;
+      else c.data.datasets.push(ds);
+    });
+    c.update('none');
+    return;
+  }
+  if (c) c.destroy();
+  charts[id] = new Chart($(id), config);
+}
 
 function tableRow(name, area, views, contacts, rating){
   return `<tr><td><div class="name-cell"><div class="avatar" style="background:${avatarColor(name)}">${initials(name)}</div>
@@ -283,7 +297,20 @@ async function loadAll(){
       '<p id="loadErr" style="color:#D9564C;font-size:13px;">Could not load analytics. Check that the backend routes are added and the server is running.</p>');
   }
 }
-
+function weeklyTrend(rows){
+  const ist = d => new Date(new Date(d).toLocaleDateString('en-CA', { timeZone:'Asia/Kolkata' }) + 'T00:00:00Z');
+  const today = ist(new Date());
+  const yy = String(today.getUTCFullYear()).slice(2);
+  const w = [0,1,2,3].map(() => ({ views:0, calls:0, whatsapp:0 }));
+  rows.forEach(r => {
+    const ago = Math.round((today - ist(r.day)) / 864e5);
+    const i = Math.max(0, Math.min(3, Math.floor((29 - ago) / 7.5)));
+    w[i].views += Number(r.views) || 0;
+    w[i].calls += Number(r.calls) || 0;
+    w[i].whatsapp += Number(r.whatsapp) || 0;
+  });
+  return { labels: w.map((_, i) => yy + ' W' + (i + 1)), rows: w };
+}
 function renderOverview(d){
   $('ov-kpis').innerHTML = [
     kpi('Registered accounts', fmt(d.accounts)),
@@ -293,12 +320,17 @@ function renderOverview(d){
   ].join('');
   $('ov-split-sub').textContent = `${fmt(d.shops.total)} active shops`;
 
-    makeChart('chartEngagement', { type:'line', data:{ labels: dayLabels(d.trend), datasets:[
-    { label:'Views', data: d.trend.map(r=>r.views), borderColor:'#4C6EF3', backgroundColor:'#4C6EF31a', fill:true, tension:.3, pointRadius:0, borderWidth:2 },
-    { label:'Calls', data: d.trend.map(r=>r.calls), borderColor:'#D8952F', tension:.3, pointRadius:0, borderWidth:2 },
-    { label:'WhatsApp', data: d.trend.map(r=>r.whatsapp), borderColor:'#3FA34D', tension:.3, pointRadius:0, borderWidth:2 },
-  ]}, options:{ ...chartDefaults, plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } } } } });
-
+      const wk = weeklyTrend(d.trend);
+  makeChart('chartEngagement', { type:'line', data:{ labels: wk.labels, datasets:[
+    { label:'Views', data: wk.rows.map(r=>r.views), borderColor:'#4C6EF3', backgroundColor:'#4C6EF31a', fill:true, tension:.3, pointRadius:3, borderWidth:2 },
+    { label:'Calls', data: wk.rows.map(r=>r.calls), borderColor:'#D8952F', tension:.3, pointRadius:3, borderWidth:2 },
+    { label:'WhatsApp', data: wk.rows.map(r=>r.whatsapp), borderColor:'#3FA34D', tension:.3, pointRadius:3, borderWidth:2 },
+  ]}, options:{ ...chartDefaults,
+    scales:{
+      x:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ size:11 }, maxRotation:0, autoSkip:false } },
+      y:{ beginAtZero:true, grace:'10%', grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ size:11 }, precision:0, callback:v => Number.isInteger(v) ? fmt(v) : '' } }
+    },
+    plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ size:12 }, color:'#3A3F47' } } } } });
   makeChart('chartShopSplit', { type:'doughnut', data:{ labels:['Product shops','Nurseries'], datasets:[{ data:[d.shops.productShops, d.shops.nurseries], backgroundColor:['#4C6EF3','#3FA34D'], borderWidth:0 }] },
     options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:'#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
 
