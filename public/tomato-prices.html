@@ -174,7 +174,7 @@ var markets = [];      // from /api/tomato/today
 var colorOf = {};      // market_id -> color
 var todayStr = '';
 var sel = [];          // selected market ids
-var range = 30, type = 'line', sortBy = 'high';
+var range = 7, type = 'line', sortBy = 'high';
 var hist = {};         // market_id -> { 'YYYY-MM-DD': price }
 var days = [];         // dates in the selected range
 var loadState = 'idle'; // idle | loading | error
@@ -429,7 +429,8 @@ fetch(API+'/api/tomato/today').then(function(r){if(!r.ok)throw new Error('bad');
   markets.forEach(function(m,i){colorOf[m.market_id]=PALETTE[i%PALETTE.length]});
    document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   document.getElementById('pdate').textContent=todayStr.split('-').reverse().join('/');
-  sel=markets.slice(0,3).map(function(m){return m.market_id});
+ sel=markets.filter(function(m){var c=String(m.market_name).replace(/\s*\(\d+\s*kg box\)/,'').trim();var k=NAMEKEY[c.toLowerCase()];return k==='మదనపల్లి'||k==='కలకడ'}).map(function(m){return m.market_id});
+if(!sel.length)sel=markets.slice(0,2).map(function(m){return m.market_id});
   renderList();
   loadHistory();
 }).catch(function(){
