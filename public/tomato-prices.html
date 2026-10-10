@@ -91,6 +91,8 @@ svg{display:block;width:100%;height:auto}
 .pc.u{color:#1b7a3a}
 .pc.d{color:#b3261e}
 .ps{color:#5f5246}
+#chart svg{max-width:640px;margin:0 auto}
+.legend em{font-style:normal;color:#b3261e;margin-left:4px}
 </style>
 </head>
 <body>
@@ -474,6 +476,108 @@ function nm(n){
   if(!k)return c;
   return lang==='te'?k:NAMES[k][lang];
 }
+  function chartH(){return Math.max(190,Math.min(300,Math.round(window.innerHeight*0.38)))}
+function fitW(){var c=document.getElementById('chart');var w=c?c.clientWidth:0;W=Math.max(300,Math.min(640,w||360))}
+function showLab(b,i,nb){return nb<=13||(nb<=24?i%2===0:b.m%6===0)}
+
+function bucketData(){
+  var n=range,sers=sel.map(seriesOf),bk=[],map={};
+  for(var i=0;i<n;i++){
+    var d=pd(days[i]),y=d.getUTCFullYear(),m=d.getUTCMonth(),key,lab;
+    if(n===7){key=i;lab=WD[d.getUTCDay()]}
+    else if(n===30){var w=Math.min(3,Math.floor((d.getUTCDate()-1)/7));key=y*1000+m*10+w;lab=MN[m]+' W'+(w+1)}
+    else{key=y*12+m;lab=MN[m]+(n===1095?' '+String(y).slice(2):'')}
+    if(!(key in map)){map[key]=bk.length;bk.push({lab:lab,m:m,sum:sel.map(function(){return 0}),c:sel.map(function(){return 0})})}
+    var b=bk[map[key]];
+    sers.forEach(function(a,j){if(a[i]!=null){b.sum[j]+=a[i];b.c[j]++}});
+  }
+  bk.forEach(function(b){b.v=b.sum.map(function(s,j){return b.c[j]?Math.round(s/b.c[j]):(n===7?0:null)})});
+  return bk;
+}
+
+function lineChart(){
+  fitW();
+  var H=chartH(),h=H-TP-B,bk=bucketData(),n=bk.length,k=sel.length,mn=Infinity,mx=-Infinity;
+  bk.forEach(function(b){b.v.forEach(function(v){if(v!=null){mn=Math.min(mn,v);mx=Math.max(mx,v)}})});
+  if(mn===Infinity)return '<div class="empty">No prices in this period.</div>';
+  var all=(n<=8)||(n*k<=24);
+  var pad=(mx-mn)*0.15||3;
+  if(range===7)mn=0;else mn=Math.max(0,mn-pad);
+  mx+=pad;
+  var x0=L+14,x1=all?W-R-14:W-R-30;
+  function X(i){return n===1?(x0+x1)/2:x0+i/(n-1)*(x1-x0)}
+  function Y(v){return TP+h-(v-mn)/(mx-mn)*h}
+  var s='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(TP+h)+'" y2="'+(TP+h)+'" stroke="#e4e9e2"/>';
+  sel.forEach(function(id,j){
+    var d='',on=false,col=colorOf[id];
+    bk.forEach(function(b,i){var v=b.v[j];if(v!=null){d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';on=true}else on=false});
+    if(d)s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    bk.forEach(function(b,i){var v=b.v[j];if(v!=null)s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(n>14?2.2:3.2)+'" fill="'+col+'" stroke="#fff" stroke-width="1"/>'});
+  });
+  if(all){
+    bk.forEach(function(b,i){
+      var it=[];
+      b.v.forEach(function(v){if(v!=null)it.push({v:v,y:Y(v)})});
+      it.sort(function(p,q){return q.y-p.y});
+      var last=1e9,pv=null;
+      it.forEach(function(o){
+        if(o.v===pv)return;
+        pv=o.v;
+        var ly=o.y-7;
+        if(last-ly<11)ly=last-11;
+        last=ly;
+        s+=tx(X(i).toFixed(1),Math.max(10,ly).toFixed(1),o.v,'middle',INK,9,500);
+      });
+    });
+  }else{
+    var ends=[];
+    sel.forEach(function(id,j){for(var i=n-1;i>=0;i--){var v=bk[i].v[j];if(v!=null){ends.push({v:v,x:X(i),y:Y(v)});break}}});
+    ends.sort(function(p,q){return p.y-q.y});
+    for(var e=1;e<ends.length;e++)if(ends[e].y-ends[e-1].y<11)ends[e].y=ends[e-1].y+11;
+    ends.forEach(function(o){s+=tx((o.x+7).toFixed(1),(o.y+3).toFixed(1),o.v,'start',INK,9,500)});
+  }
+  bk.forEach(function(b,i){if(showLab(b,i,n))s+=tx(X(i).toFixed(1),H-8,b.lab,'middle',MUT,10)});
+  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
+}
+
+function colChart(){
+  fitW();
+  var H=chartH(),h=H-TP-B,bk=bucketData(),nb=bk.length,k=sel.length,w=W-L-R,mx=0;
+  bk.forEach(function(b){b.v.forEach(function(v){if(v!=null)mx=Math.max(mx,v)})});
+  if(!mx)return '<div class="empty">No prices in this period.</div>';
+  var gw=w/nb,bw=Math.min(24,(gw-4)/k),base=TP+h,s='';
+  bk.forEach(function(b,gi){
+    var gx=L+gi*gw+(gw-bw*k)/2;
+    b.v.forEach(function(v,j){
+      if(v==null)return;
+      var bh=v/mx*(h-12),x=gx+j*bw;
+      s+='<rect x="'+(x+0.5).toFixed(1)+'" y="'+(base-bh).toFixed(1)+'" width="'+Math.max(1,bw-1).toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="2" fill="'+colorOf[sel[j]]+'"/>';
+      if(bw>=13)s+=tx((x+bw/2).toFixed(1),(base-bh-4).toFixed(1),v,'middle',INK,9,500);
+    });
+    if(showLab(b,gi,nb))s+=tx((L+gi*gw+gw/2).toFixed(1),H-8,b.lab,'middle',MUT,10);
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
+}
+
+var _rc=renderChart;
+renderChart=function(){
+  _rc();
+  if(!sel.length)return;
+  var nt=document.getElementById('note'),extra='';
+  if(type==='line'||type==='col'){
+    extra=range===7?'Days with no price show 0.':range===30?'Weekly average price.':'Monthly average price.';
+    nt.textContent=(nt.textContent?nt.textContent+' ':'')+extra;
+  }
+  if(loadState!=='idle')return;
+  document.getElementById('legend').innerHTML=sel.map(function(id){
+    var hh=hist[id]||{},miss=0;
+    days.forEach(function(d){if(hh[d]==null)miss++});
+    return '<span><i style="background:'+colorOf[id]+'"></i>'+esc(nameOf(id))+(miss?'<em>· '+(miss===1?'1 day':miss+' days')+' missing</em>':'')+'</span>';
+  }).join('');
+};
+
+var _rt;
+window.addEventListener('resize',function(){clearTimeout(_rt);_rt=setTimeout(function(){if(markets.length)renderChart()},200)});
 </script>
 </body>
 </html>
