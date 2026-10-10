@@ -4,7 +4,7 @@
 <script src="market-auth.js?v=5" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LocalMart — Find shops near you</title>
+<title>LocalMart — Nursery & Plants near you</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600&display=swap');
   :root{
@@ -18,7 +18,7 @@
   .wrap{width:100%;}
 
   .topnav{background:var(--navy);color:#fff;padding:10px 16px;}
-  .topnav-inner{width:100%;display:flex;align-items:center;gap:14px;}
+  .topnav-inner{width:100%;display:flex;align-items:center;gap:14px;padding:0 16px;}
   .brand{font-weight:800;font-size:19px;white-space:nowrap;}
   .search-box{position:relative;flex:1;display:flex;background:#fff;border-radius:4px;overflow:hidden;}
   .search-box input{border:none;outline:none;flex:1;padding:9px 12px;font-family:inherit;font-size:14px;color:#111;}
@@ -34,14 +34,13 @@
   .loc-search-wrap{position:relative;padding:8px 16px;background:var(--navy-light);display:none;}
   .loc-search-wrap input{width:100%;padding:9px 12px;border:none;border-radius:4px;font-family:inherit;font-size:13.5px;}
 
-  .catstrip{background:var(--navy-light);display:flex;gap:4px;padding:0 10px;overflow-x:auto;}
-  .cat-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;padding:10px 14px;cursor:pointer;white-space:nowrap;font-size:11.5px;font-weight:600;border-bottom:3px solid transparent;}
-  .cat-item.active{border-bottom-color:var(--orange);background:rgba(255,255,255,.06);}
-  .cat-item svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;}
-
   .filters{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);}
   .chip{flex-shrink:0;border:1px solid #C7C7C7;background:#fff;padding:6px 13px;border-radius:16px;font-size:12.5px;font-weight:500;color:var(--ink-soft);white-space:nowrap;cursor:pointer;}
   .chip.active{background:var(--ink);border-color:var(--ink);color:#fff;}
+
+  .plant-chips{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);}
+  .pchip{flex-shrink:0;border:1px solid #8bc98f;background:#f0fbf1;padding:6px 13px;border-radius:16px;font-size:12.5px;font-weight:600;color:#1a7a2e;white-space:nowrap;cursor:pointer;}
+  .pchip.active{background:#1a7a2e;border-color:#1a7a2e;color:#fff;}
 
   .results-label{padding:12px 16px 4px;font-size:13px;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:center;}
   .results-label button{background:none;border:none;color:#007185;font-weight:600;font-size:12.5px;cursor:pointer;font-family:inherit;}
@@ -58,8 +57,9 @@
   .stars{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--ink-soft);margin-bottom:4px;}
   .stars .star-row{color:var(--star);letter-spacing:1px;font-size:13px;}
   .pcard .price{font-size:17px;font-weight:700;color:var(--ink);margin:2px 0;}
+  .pcard .plant-meta{font-size:11px;color:#1a7a2e;font-weight:600;margin:2px 0;}
   .pcard .shopname{font-size:11px;color:var(--ink-soft);margin-top:auto;padding-top:6px;}
-    .pcard .dist{font-size:11px;color:var(--green);font-weight:600;}
+  .pcard .dist{font-size:11px;color:var(--green);font-weight:600;}
   .old-price{font-size:12px;color:var(--ink-soft);text-decoration:line-through;margin-left:6px;font-weight:400;}
   .off-tag{font-size:12px;color:var(--price);font-weight:700;margin-left:6px;}
   .d-price .old-price{font-size:15px;}
@@ -81,7 +81,7 @@
   .img-dots span.active{background:var(--orange);}
   .thumb-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
   .thumb-row img{width:52px;height:52px;object-fit:cover;border:1px solid var(--line);border-radius:6px;cursor:pointer;}
-    .thumb-row img.active{border-color:var(--orange);border-width:2px;}
+  .thumb-row img.active{border-color:var(--orange);border-width:2px;}
   .thumb-row .video-thumb.active{border-color:var(--orange);border-width:2px;}
   .d-name{font-size:21px;font-weight:600;margin:0 0 6px;}
   .d-rating{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
@@ -90,6 +90,10 @@
   .d-price{font-size:26px;font-weight:700;color:var(--price);margin:10px 0 4px;}
   .shop-line{font-size:13px;color:var(--ink-soft);margin-bottom:14px;}
   .shop-line b{color:var(--ink);}
+
+  .plant-info{border:1px solid #cdeacf;background:#f5fdf6;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:13px;}
+  .plant-info div{margin-bottom:5px;}
+  .plant-info b{color:#1a7a2e;}
 
   .buy-box{border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:10px;}
   .call-btn{display:block;width:100%;background:var(--orange);color:#111;border:1px solid var(--orange-dark);padding:11px;border-radius:20px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:8px;}
@@ -119,47 +123,15 @@
   .no-reviews{font-size:13px;color:var(--ink-soft);padding:16px 0;}
 
   .note{text-align:center;font-size:11.5px;color:#999;padding:14px 18px 30px;}
-
-  #splash{position:fixed;inset:0;z-index:9999;background:#ecf7ee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Poppins',sans-serif;transition:transform .7s cubic-bezier(.7,0,.3,1);}
-  #splash.hide{transform:translateY(-100%);}
-  .sp-pin{position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin-bottom:48px;}
-  .sp-ring{position:absolute;inset:0;border:2px solid #3b6fd9;border-radius:50%;opacity:0;}
-  .sp-pin svg{opacity:0;}
-  #splash.go .sp-pin svg{animation:spDrop .9s ease-out both;}
-  #splash.go .sp-ring{animation:spRing 3.2s ease-out infinite;}
-  #splash.go .sp-ring.r2{animation-delay:1.6s;}
-  @keyframes spDrop{0%{transform:translateY(-26px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
-  @keyframes spRing{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.8);opacity:0}}
-  @keyframes spBlink{50%{opacity:0}}
-  .sp-word{font-size:30px;font-weight:600;height:40px;white-space:nowrap;color:#111;}
-  .sp-word .m{color:#16a34a;}
-  .sp-cur{display:inline-block;width:2px;height:26px;background:#111;margin-left:2px;vertical-align:-4px;animation:spBlink .8s steps(1) infinite;}
-  .sp-ul{height:3px;width:0;background:#16a34a;margin-top:28px;transition:width .5s ease;}
-  .sp-tag{font-size:14px;color:#4b5563;margin-top:20px;white-space:nowrap;}
-  .sp-tag .wd{display:inline-block;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease;margin:0 3px;}
-  .sp-tag .wd.in{opacity:1;transform:none;}
-    .sp-tag .b{color:#3b6fd9;}
 </style>
 </head>
 <body>
 
-<div id="splash">
-  <a href="home.html" style="position:absolute;top:16px;left:16px;z-index:10001;background:#fff;border:1px solid #ddd;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:#333;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.1);">← Home</a>
-  <div class="sp-pin">
-    <div class="sp-ring"></div><div class="sp-ring r2"></div>
-    <svg width="44" height="44" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#3b6fd9"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>
-  </div>
-  <div class="sp-word"><span id="spA"></span><span class="m" id="spB"></span><span class="sp-cur" id="spCur" style="display:none;"></span></div>
-  <div class="sp-ul" id="spUl"></div>
-   <div class="sp-tag"><span class="wd">Find</span><span class="wd">shops</span><span class="wd b">near</span><span class="wd b">you</span></div>
-</div>
-
 <div class="topnav">
   <div class="topnav-inner">
-    
-    <div class="brand" id="brandHome" style="cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-3px;margin-right:6px;"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#6b95f0"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>Local<span style="color:#4ade80;">Mart</span></div>
+    <div class="brand" id="brandHome" style="cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-3px;margin-right:6px;"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#6b95f0"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>Local<span style="color:#4ade80;">Mart</span> <span style="font-size:13px;font-weight:500;color:#9be79f;">🌱 Nursery</span></div>
     <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Search product, shop name, or shop ID...">
+      <input type="text" id="searchInput" placeholder="Search plant, shop name, or shop ID...">
       <div class="suggest-box" id="suggestBox"></div>
       <button id="searchGoBtn">🔍</button>
     </div>
@@ -176,35 +148,11 @@
   <div class="suggest-box" id="locSuggestBox" style="color:#111;"></div>
 </div>
 
-<div class="catstrip" id="catstrip">
-  <div class="cat-item active" data-cat="All">
-    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-    All
-  </div>
-  <div class="cat-item" data-cat="Groceries">
-    <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-    Groceries
-  </div>
-  <div class="cat-item" data-cat="Electronics">
-    <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M17 2 12 7 7 2"/></svg>
-    Electronics
-  </div>
-  <div class="cat-item" data-cat="Mobiles">
-    <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-    Mobiles
-  </div>
-  <div class="cat-item" data-cat="Men's">
-    <svg viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-        Men's
-  </div>
-  <div class="cat-item" data-cat="Stationery">
-    <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-    Stationery
-  </div>
-  <div class="cat-item" data-cat="Personal Care">
-    <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-    Personal Care
-  </div>
+<div class="plant-chips" id="plantChips">
+  <span class="pchip" data-type="indoor_outdoor" data-val="Indoor">🏠 Indoor</span>
+  <span class="pchip" data-type="indoor_outdoor" data-val="Outdoor">☀️ Outdoor</span>
+  <span class="pchip" data-type="category" data-val="Flowering">🌸 Flowering</span>
+  <span class="pchip" data-type="category" data-val="Fruiting">🍎 Fruiting</span>
 </div>
 
 <div class="wrap">
@@ -220,18 +168,18 @@
   </div>
 
   <div class="results-label">
-    <span id="resultsLabel">Search for a product to begin</span>
+    <span id="resultsLabel">Search for a plant to begin</span>
     <button id="refreshBtn">↻ Refresh</button>
   </div>
 
   <div class="grid" id="grid"></div>
-  <div class="note">Stock levels are not shown — availability confirmed with the shop directly</div>
+  <div class="note">Stock levels are not shown — availability confirmed with the nursery directly</div>
 </div>
 
 <div class="detail" id="detail">
   <div class="detail-top">
     <button class="back-btn" id="backBtn">←</button>
-    <b>Product details</b>
+    <b>Plant details</b>
   </div>
   <div class="detail-body">
     <div>
@@ -250,6 +198,14 @@
         <span class="count" id="d-ratingCount"></span>
       </div>
       <div class="d-price" id="d-price"></div>
+
+      <div class="plant-info" id="plant-info">
+        <div><b>Stage:</b> <span id="pi-stage"></span></div>
+        <div><b>Pot size:</b> <span id="pi-pot"></span></div>
+        <div><b>Indoor/Outdoor:</b> <span id="pi-io"></span></div>
+        <div><b>Care notes:</b> <span id="pi-care"></span></div>
+      </div>
+
       <div class="shop-line">Sold by <b id="d-shopname"></b><br>
         <span id="d-address"></span><br>
         <span id="d-dist" style="color:var(--green);font-weight:600;"></span>
@@ -279,7 +235,7 @@
         <div class="count" id="rev-count">0 ratings</div>
       </div>
     </div>
-        <button class="call-btn" id="writeReviewBtn" style="max-width:220px;margin-bottom:16px;">✎ Write a review</button>
+    <button class="call-btn" id="writeReviewBtn" style="max-width:220px;margin-bottom:16px;">✎ Write a review</button>
     <div id="reviewForm" style="display:none; border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px;">
       <div style="margin-bottom:10px;">
         <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:4px;">Your rating</label>
@@ -307,11 +263,12 @@
   let maxDistance = null;
   let selectedShopId = null;
   let selectedResult = null;
-    let detailImages = [];
+  let detailImages = [];
   let detailImgIndex = 0;
   let detailVideoUrl = '';
   let searchToken = 0;
-    let currentCategory = "All";
+  let activeIO = null;   // 'Indoor' | 'Outdoor' | null
+  let activeCat = null;  // 'Flowering' | 'Fruiting' | null
   let pickedStars = 0;
 
   const $ = id => document.getElementById(id);
@@ -331,7 +288,7 @@
     return '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r);
   }
 
-    async function getJSON(url){
+   async function getJSON(url){
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
@@ -485,17 +442,23 @@
     runSearch();
   });
 
-  /* ---------- Category strip ---------- */
-  document.querySelectorAll('.cat-item').forEach(el => {
+  /* ---------- Plant filter chips (Indoor/Outdoor + Flowering/Fruiting) ---------- */
+  document.querySelectorAll('.pchip').forEach(el => {
     el.addEventListener('click', () => {
-      document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
-      el.classList.add('active');
-      currentCategory = el.dataset.cat;
+      const type = el.dataset.type;
+      const val = el.dataset.val;
+      if (type === 'indoor_outdoor') {
+        activeIO = (activeIO === val) ? null : val;
+        document.querySelectorAll('.pchip[data-type="indoor_outdoor"]').forEach(c => c.classList.toggle('active', c.dataset.val === activeIO));
+      } else {
+        activeCat = (activeCat === val) ? null : val;
+        document.querySelectorAll('.pchip[data-type="category"]').forEach(c => c.classList.toggle('active', c.dataset.val === activeCat));
+      }
       renderResults();
     });
   });
 
-  /* ---------- Filters ---------- */
+  /* ---------- Sort filters ---------- */
   $('sortNearest').addEventListener('click', () => setSort('distance'));
   $('sortPrice').addEventListener('click', () => setSort('price'));
   $('distFilter').addEventListener('click', () => {
@@ -520,7 +483,7 @@
     const token = ++searchToken;
     const product = $('searchInput').value.trim();
     if (!silent) $('resultsLabel').textContent = "Searching...";
-    let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}&shopType=products`;
+    let url = `${API_BASE}/api/marketplace/search?sort=${currentSort}&shopType=nursery`;
     if (product) url += `&product=${encodeURIComponent(product)}`;
     if (myLat && myLng) url += `&lat=${myLat}&lng=${myLng}`;
     if (maxDistance) url += `&maxDistance=${maxDistance}`;
@@ -551,11 +514,10 @@
     const grid = $('grid');
     const label = $('resultsLabel');
     let filtered = currentResults;
-    if (currentCategory !== 'All') {
-      filtered = filtered.filter(r => (r.category || '') === currentCategory);
-    }
+    if (activeIO) filtered = filtered.filter(r => (r.indoor_outdoor || '') === activeIO);
+    if (activeCat) filtered = filtered.filter(r => (r.category || '') === activeCat);
     if (filtered.length === 0) {
-      label.textContent = "No shops found";
+      label.textContent = "No plants found";
       grid.innerHTML = '';
       return;
     }
@@ -565,12 +527,14 @@
       const i = currentResults.indexOf(r);
       const rating = Number(r.rating) || 0;
       const rc = Number(r.rating_count) || 0;
+      const metaBits = [r.stage, r.pot_size].filter(Boolean).join(' · ');
       return `
       <div class="pcard" data-i="${i}">
         <img src="${esc(safeImg(r.Product_Image))}" data-retry="0" alt="">
         <h3>${esc(r.product_name)}</h3>
         ${rating > 0 ? `<div class="stars"><span class="star-row">${starRow(rating)}</span> ${rating.toFixed(1)} (${rc})</div>` : `<div class="stars">No ratings yet</div>`}
         <div class="price">₹${esc(r.final_price)}${r.discount_percent > 0 ? `<span class="old-price">₹${esc(r.selling_price)}</span><span class="off-tag">${esc(r.discount_percent)}% off</span>` : ''}</div>
+        ${metaBits ? `<div class="plant-meta">${esc(metaBits)}${r.indoor_outdoor ? ' · ' + esc(r.indoor_outdoor) : ''}</div>` : (r.indoor_outdoor ? `<div class="plant-meta">${esc(r.indoor_outdoor)}</div>` : '')}
         <div class="shopname">${esc(r.shop_name)} ${r.distanceKm != null ? `· <span class="dist">📍 ${Number(r.distanceKm).toFixed(1)} km</span>` : ''}</div>
       </div>`;
     }).join('');
@@ -589,12 +553,12 @@
         selectedResult = r;
     trackEvent('view');
 
-        detailImages = [safeImg(r.Product_Image), ...(Array.isArray(r.extra_images) ? r.extra_images.map(safeImg) : [])].filter(u => u);
+    detailImages = [safeImg(r.Product_Image), ...(Array.isArray(r.extra_images) ? r.extra_images.map(safeImg) : [])].filter(u => u);
     if (detailImages.length === 0) detailImages = [''];
     detailImgIndex = 0;
     detailVideoUrl = safeImg(r.product_video || '');
 
-        let thumbHtml = detailImages.map((u, idx) =>
+    let thumbHtml = detailImages.map((u, idx) =>
       `<img src="${esc(u)}" class="${idx === 0 ? 'active' : ''}" data-idx="${idx}">`
     ).join('');
     if (detailVideoUrl) {
@@ -613,6 +577,12 @@
     $('d-stars').textContent = rating > 0 ? starRow(rating) : '';
     $('d-ratingCount').textContent = rating > 0 ? `${rating.toFixed(1)} · ${rc} ratings` : 'No ratings yet';
     $('d-price').innerHTML = '₹' + esc(r.final_price) + (r.discount_percent > 0 ? ` <span class="old-price">₹${esc(r.selling_price)}</span> <span class="off-tag">${esc(r.discount_percent)}% off</span>` : '');
+
+    $('pi-stage').textContent = r.stage || '—';
+    $('pi-pot').textContent = r.pot_size || '—';
+    $('pi-io').textContent = r.indoor_outdoor || '—';
+    $('pi-care').textContent = r.care_notes || '—';
+
     $('d-shopname').textContent = r.shop_name;
     $('d-address').textContent = r.address;
     $('d-dist').textContent = r.distanceKm != null ? '📍 ' + Number(r.distanceKm).toFixed(1) + ' km away' : '';
@@ -632,9 +602,9 @@
         <div class="star-row">${starRow(c.rating || 0)}</div>
         <div class="text">${esc(c.text || '')}</div>
       </div>
-    `).join('') : `<div class="no-reviews">No reviews yet for this product.</div>`;
+    `).join('') : `<div class="no-reviews">No reviews yet for this plant.</div>`;
 
-        $('contact-panel').classList.remove('open');
+    $('contact-panel').classList.remove('open');
     $('contact-error').style.display = 'none';
     const btn = $('contact-btn');
     btn.style.display = 'block';
@@ -656,7 +626,7 @@
       `<span data-n="${n}" style="color:${n <= pickedStars ? '#FFA41C' : '#ccc'};">★</span>`
     ).join('');
   }
-    $('starPicker').addEventListener('click', e => {
+  $('starPicker').addEventListener('click', e => {
     e.stopPropagation();
     const n = e.target.dataset.n;
     if (n) { pickedStars = Number(n); renderStarPicker(); }
@@ -707,7 +677,8 @@
       btn.textContent = 'Submit';
     }
   });
-   function totalSlides(){ return detailImages.length + (detailVideoUrl ? 1 : 0); }
+
+  function totalSlides(){ return detailImages.length + (detailVideoUrl ? 1 : 0); }
   function isVideoSlide(idx){ return detailVideoUrl && idx === detailImages.length; }
 
   function renderDetailImage(){
@@ -746,6 +717,7 @@
   }
   $('imgPrev').addEventListener('click', () => { const n = totalSlides(); detailImgIndex = (detailImgIndex - 1 + n) % n; renderDetailImage(); });
   $('imgNext').addEventListener('click', () => { const n = totalSlides(); detailImgIndex = (detailImgIndex + 1) % n; renderDetailImage(); });
+
   /* ---------- Contact ---------- */
   $('contact-btn').addEventListener('click', async () => {
     if (!selectedResult) return;
@@ -792,61 +764,12 @@
     if (!e.target.closest('#locSearchInput') && !e.target.closest('#locSuggestBox')) $('locSuggestBox').classList.remove('open');
   });
 
-  /* ---------- Splash screen ---------- */
-  const SPLASH_AWAY_MS = 30 * 60 * 1000;
-  let splashTimers = [];
-  let hiddenAt = null;
-  function spLater(fn, ms){ splashTimers.push(setTimeout(fn, ms)); }
-
-  function showSplash(){
-    const s = $('splash');
-    splashTimers.forEach(clearTimeout); splashTimers = [];
-    const a = $('spA'), b = $('spB'), cur = $('spCur'), ul = $('spUl');
-    const wds = s.querySelectorAll('.sp-tag .wd');
-    s.classList.remove('hide', 'go');
-    s.style.display = 'flex';
-    a.textContent = ''; b.textContent = ''; cur.style.display = 'none';
-    ul.style.width = '0';
-    wds.forEach(w => w.classList.remove('in'));
-    void s.offsetWidth;
-    s.classList.add('go');
-    const word = 'LocalMart'; let i = 0;
-    spLater(() => {
-      cur.style.display = 'inline-block';
-      (function step(){
-        if (i >= word.length) return;
-        i++;
-        a.textContent = word.slice(0, Math.min(i, 5));
-        b.textContent = i > 5 ? word.slice(5, i) : '';
-        spLater(step, 120);
-      })();
-    }, 1000);
-        spLater(() => { ul.style.width = '120px'; }, 2400);
-    wds.forEach((w, k) => spLater(() => w.classList.add('in'), 2900 + k * 220));
-    // Animation finished -> open the products page directly (no choice screen)
-    spLater(hideSplash, 4300);
-  }
-
-  function hideSplash(){
-    const s = $('splash');
-    s.classList.add('hide');
-    setTimeout(() => { s.style.display = 'none'; }, 750);
-  }
-
-  // Tapping the LocalMart logo goes back to the home page
+  /* ---------- Nav home: back to main marketplace splash ---------- */
   $('brandHome').addEventListener('click', () => {
     window.location.href = 'home.html';
   });
 
-  showSplash();
-
-  window.addEventListener('online', () => { showSplash(); runSearch(true); });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt >= SPLASH_AWAY_MS) showSplash();
-    hiddenAt = null;
-  });
+  window.addEventListener('online', () => runSearch(true));
 
   detectLocation();
 </script>
