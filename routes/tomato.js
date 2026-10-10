@@ -4,6 +4,7 @@ const pool = require("../db/pool");
 const { requireAdmin } = require("../auth");
 
 const router = express.Router();
+pool.query("UPDATE tomato_markets SET box_kg = 28, market_name = REPLACE(REPLACE(market_name,'30 kg','28 kg'),'30kg','28kg') WHERE market_name LIKE '%Tirupati%' OR market_name LIKE '%తిరుపతి%'").catch(function(e){console.error("tirupati fix:",e)});
 let lastChange = Date.now();
 router.get("/version", (req, res) => res.json({ v: lastChange }));
 // Today's date in India (YYYY-MM-DD)
