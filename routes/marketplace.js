@@ -5,6 +5,8 @@ const router = express.Router();
 const pool = require("../db/pool");
 
 const scrypt = promisify(crypto.scrypt);
+// Adds the signup_source column (safe to run every time)
+pool.query("ALTER TABLE market_users ADD COLUMN signup_source VARCHAR(50) NULL").catch(() => {});
 
 // ============================================================
 // Customer login helpers
@@ -88,9 +90,10 @@ router.post("/register", async (req, res) => {
     const [dup] = await pool.query(`SELECT id FROM market_users WHERE mobile = ?`, [mobile]);
     if (dup.length) return fieldErr(res, 409, "mobile", "This number already has an account. Use Log in instead.");
 
+        const source = String(req.body.source || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 50) || null;
     const [result] = await pool.query(
-      `INSERT INTO market_users (name, mobile, password_hash) VALUES (?, ?, ?)`,
-      [name, mobile, await hashPassword(password)]
+      `INSERT INTO market_users (name, mobile, password_hash, signup_source) VALUES (?, ?, ?, ?)`,
+      [name, mobile, await hashPassword(password), source]
     );
     const token = await createSession(result.insertId);
     res.json({ success: true, token, name, days: 3 });
