@@ -15,10 +15,11 @@
     --biz:#1e3fae;  --biz-bg:#ecf1ff;   /* Businesses  - blue */
     --cust:#e07a10; --cust-bg:#fff0dc;  /* Customers   - light orange */
     --agri:#4d8a12; --agri-bg:#eef7dc;  /* Agriculture - green */
+    --prc:#0e7490;  --prc-bg:#e0f4f8;   /* Prices - teal */
   }
   @media (prefers-color-scheme:dark){
     :root{ --card:#1a1d18; --ink:#f3f4f1; --ink-soft:#b4b9b0; --line:#2a2d27; --page:#10120f;
-      --biz:#6b8bf5; --biz-bg:#18213d; --cust:#f0963a; --cust-bg:#3a2612; --agri:#8bc34a; --agri-bg:#1f2a10; }
+      --biz:#6b8bf5; --biz-bg:#18213d; --cust:#f0963a; --cust-bg:#3a2612; --agri:#8bc34a; --agri-bg:#1f2a10; --prc:#38bdf8; --prc-bg:#0f2a33; }
   }
   *{box-sizing:border-box;}
   html,body{margin:0;}
@@ -105,6 +106,25 @@
   }
   @media (prefers-reduced-motion:reduce){ .choice-card{ animation:none; opacity:1; transform:none; } }
 
+
+  /* ---------- Agriculture choice: Nurseries or Prices ---------- */
+  .overlay{ position:fixed; inset:0; z-index:50; background:var(--page); display:none; overflow:auto; padding:24px 5vw; }
+  .overlay.open{ display:flex; align-items:center; justify-content:center; animation:ovIn .25s ease; }
+  @keyframes ovIn{ from{ opacity:0; } }
+  .ov-inner{ width:100%; max-width:760px; text-align:center; }
+  .ov-back{ display:inline-flex; align-items:center; gap:6px; margin-bottom:clamp(12px,3vh,28px); background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:20px; padding:8px 16px; font:600 14px 'Inter',sans-serif; cursor:pointer; }
+  .ov-back:hover{ border-color:var(--agri); color:var(--agri); }
+  .overlay h2{ font-family:'Manrope',sans-serif; font-weight:800; font-size:clamp(30px,min(5vw,7vh),52px); margin:0 0 6px; }
+  .ov-grid{ display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,2.4vw,28px); margin-top:clamp(16px,4vh,36px); }
+  .nur{ --bg:var(--agri-bg); --accent:var(--agri); }
+  .prc{ --bg:var(--prc-bg);  --accent:var(--prc); }
+  @media (max-width:520px){
+    .ov-grid .choice-card{ padding:20px 12px 16px; border-radius:22px; }
+    .ov-grid .icon-wrap{ width:62px; height:62px; margin-bottom:12px; }
+    .ov-grid .choice-title{ font-size:19px; margin-bottom:6px; }
+    .ov-grid .choice-sub{ font-size:12.5px; margin-bottom:14px; }
+    .ov-grid .choice-btn{ padding:11px; font-size:14px; }
+  }
 </style>
 </head>
 <body>
@@ -129,8 +149,8 @@
     <p class="sub">Choose how you want to continue</p>
 
     <div class="choices">
-      <!-- 1. Nurseries -->
-      <a class="choice-card agri" href="nursery-marketplace.html">
+      <!-- 1. Agriculture (opens the Nurseries / Prices choice) -->
+      <a class="choice-card agri" id="agriCard" href="#">
         <div class="icon-wrap">
           <svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>
         </div>
@@ -160,6 +180,29 @@
       </a>
     </div>
   </main>
+
+  <!-- Agriculture: two choices in one row -->
+  <div id="agriChoice" class="overlay" role="dialog" aria-modal="true" aria-labelledby="agriChoiceTitle">
+    <div class="ov-inner">
+      <button class="ov-back" id="agriBack" type="button">← Back</button>
+      <h2 id="agriChoiceTitle">Agriculture</h2>
+      <p class="sub">What are you looking for?</p>
+      <div class="ov-grid">
+        <a class="choice-card nur" href="nursery-marketplace.html">
+          <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 13V8M12 10c0-3 2-5 5-5 0 3-2 5-5 5zM12 11c0-2-1-4-4-4 0 2 1 4 4 4zM7 13h10l-1.2 7H8.2z"/></svg></div>
+          <div class="choice-title">Nurseries</div>
+          <div class="choice-sub">Plants and saplings near you</div>
+          <div class="choice-btn">Continue</div>
+        </a>
+        <a class="choice-card prc" href="prices.html">
+          <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
+          <div class="choice-title">Prices</div>
+          <div class="choice-sub">Tomato prices and markets</div>
+          <div class="choice-btn">Continue</div>
+        </a>
+      </div>
+    </div>
+  </div>
 
 <script>
 (function(){
@@ -200,6 +243,17 @@
   );
 
   btn.addEventListener('click', registerTap);
+})();
+</script>
+<script>
+/* Agriculture card: ask Nurseries or Prices */
+(function(){
+  const box = document.getElementById('agriChoice');
+  const open  = () => { box.classList.add('open');  document.getElementById('agriBack').focus(); };
+  const close = () => { box.classList.remove('open'); document.getElementById('agriCard').focus(); };
+  document.getElementById('agriCard').addEventListener('click', function(e){ e.preventDefault(); open(); });
+  document.getElementById('agriBack').addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
 })();
 </script>
 </body>
