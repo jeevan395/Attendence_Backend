@@ -98,10 +98,18 @@
   .panel{ padding:16px; overflow-x:auto; }
   .chart-wrap.tall{ height:240px; }
 }
+  .mobile-bar{ display:none; }
+@media (max-width:700px){
+  .mobile-bar{ display:flex; gap:8px; margin:12px 14px 0; }
+  .mobile-bar .menu-btn{ display:block; margin:0; text-decoration:none; }
+}
 </style>
 </head>
  <body>
-<button id="menuBtn" class="menu-btn">☰ Menu</button>
+<div class="mobile-bar">
+  <button id="menuBtn" class="menu-btn">☰ Menu</button>
+  <a href="admin.html" class="menu-btn">← Back to admin</a>
+</div>
 <nav class="rail">
   <button id="signOutBtn" class="rail-back">← Back to admin</button>
   <div class="rail-brand"><span class="dot"></span><div><b>Market Pulse</b><span>LocalMart admin</span></div></div>
