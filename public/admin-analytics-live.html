@@ -86,11 +86,13 @@
   .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
   .chip{ border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-size:12.5px; padding:6px 12px; border-radius:999px; cursor:pointer; }
   .chip.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
+.rail-back{ display:block; width:100%; margin:0 0 14px; background:#fff; border:1px solid #9CCFB0; color:#1F5A36; padding:7px 10px; border-radius:8px; font-family:inherit; font-size:12px; cursor:pointer; text-align:left; }
 </style>
 </head>
 <body>
 
 <nav class="rail">
+  <button id="signOutBtn" class="rail-back">← Back to admin</button>
   <div class="rail-brand"><span class="dot"></span><div><b>Market Pulse</b><span>LocalMart admin</span></div></div>
   <div class="rail-label">Platform</div>
   <div class="rail-item active" data-view="overview">
@@ -114,7 +116,7 @@
     <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1-3 3-3"/></svg>
     Tomato page
   </div>
-  <div class="rail-foot">Live data from your marketplace API.<button id="signOutBtn">Back to admin</button></div>
+  <div class="rail-foot">Live data from your marketplace API.</div>
 </nav>
 
 <main>
