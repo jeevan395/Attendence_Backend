@@ -288,7 +288,9 @@ router.post("/admin/push/send", requirePushKey, async (req, res) => {
   try {
     const title = String(req.body.title || "").trim().slice(0, 60);
     const message = String(req.body.message || "").trim().slice(0, 150);
-    const source = String(req.body.source || "all");
+        const source = String(req.body.source || "all");
+    const OPEN = ["/home.html", "/Tomato%20prices%20page.html", "/nursery-marketplace.html", "/marketplace.html"];
+    const openUrl = OPEN.includes(req.body.url) ? req.body.url : "/home.html";
     if (!title || !message) return res.status(400).json({ error: "Enter a title and a message" });
 
     let sql = `SELECT p.id, p.endpoint, p.p256dh, p.auth
@@ -298,7 +300,7 @@ router.post("/admin/push/send", requirePushKey, async (req, res) => {
     else if (source !== "all") { sql += " WHERE u.signup_source = ?"; params.push(source); }
 
     const [subs] = await pool.query(sql, params);
-    const payload = JSON.stringify({ title, body: message, url: "/" });
+    const payload = JSON.stringify({ title, body: message, url: openUrl });
     let sent = 0, failed = 0;
     const dead = [];
     await Promise.all(subs.map(async s => {
