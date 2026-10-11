@@ -108,6 +108,14 @@
   .mobile-bar{ display:flex; gap:8px; margin:12px 14px 0; }
   .mobile-bar .menu-btn{ display:block; margin:0; text-decoration:none; }
 }
+  #view-accounts th, #view-accounts td{ white-space:nowrap; }
+#view-accounts .panel{ overflow-x:auto; }
+@media (max-width:700px){
+  #view-accounts table{ font-size:12px; }
+  #view-accounts thead th{ padding:0 6px 8px; }
+  #view-accounts tbody td{ padding:9px 6px; }
+  #view-accounts .avatar{ display:none; }
+}
 </style>
 </head>
  <body>
