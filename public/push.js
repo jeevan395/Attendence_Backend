@@ -5,7 +5,7 @@
   var css = document.createElement("style");
   css.textContent =
     ".pn-bell{position:fixed;right:16px;bottom:18px;width:54px;height:54px;border-radius:50%;border:0;background:#f5b800;color:#17231c;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:40;cursor:pointer}" +
-    ".pn-bell.on{background:#14703f;color:#fff}" +
+    ".pn-bell.on{background:#3FA34D;color:#fff}" +
     ".pn-toast{position:fixed;left:16px;right:16px;bottom:86px;background:#0d4d2b;color:#fff;padding:12px 14px;border-radius:12px;font:500 13px sans-serif;z-index:41;display:none}";
   document.head.appendChild(css);
 
