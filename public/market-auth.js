@@ -385,6 +385,10 @@
     }
     window.addEventListener('resize', fitGate);
 
+        var pushJs = document.createElement('script');
+    pushJs.src = '/push.js';
+    document.body.appendChild(pushJs);
+
     // Reviewer name now comes from the account, so hide the name box
     var rn = $('reviewName');
     if (rn && rn.parentNode) rn.parentNode.style.display = 'none';
