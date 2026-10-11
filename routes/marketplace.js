@@ -8,6 +8,22 @@ const scrypt = promisify(crypto.scrypt);
 // Adds the signup_source column (safe to run every time)
 pool.query("ALTER TABLE market_users ADD COLUMN signup_source VARCHAR(50) NULL").catch(() => {});
 
+const webpush = require("web-push");
+if (process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE) {
+  webpush.setVapidDetails("mailto:admin@example.com", process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+}
+pool.query(`CREATE TABLE IF NOT EXISTS push_subs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  endpoint TEXT NOT NULL,
+  endpoint_hash CHAR(64) NOT NULL,
+  p256dh VARCHAR(255) NOT NULL,
+  auth VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_endpoint (endpoint_hash),
+  KEY idx_user (user_id)
+)`).catch(err => console.error("push_subs table error:", err));
+
 // ============================================================
 // Customer login helpers
 // ============================================================
@@ -212,6 +228,97 @@ router.post("/logout", requireLogin, async (req, res) => {
   } catch (err) {
     console.error("market logout error:", err);
     res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ============================================================
+// PUSH NOTIFICATIONS
+// ============================================================
+function requirePushKey(req, res, next) {
+  const key = req.headers["x-push-key"] || "";
+  if (!process.env.PUSH_ADMIN_KEY || key !== process.env.PUSH_ADMIN_KEY) {
+    return res.status(401).json({ error: "Wrong key" });
+  }
+  next();
+}
+
+router.get("/push/key", (req, res) => {
+  res.json({ key: process.env.VAPID_PUBLIC || "" });
+});
+
+router.post("/push/subscribe", requireLogin, async (req, res) => {
+  try {
+    const sub = req.body.subscription || {};
+    const endpoint = String(sub.endpoint || "");
+    const p256dh = sub.keys && sub.keys.p256dh;
+    const auth = sub.keys && sub.keys.auth;
+    if (!endpoint || !p256dh || !auth) return res.status(400).json({ error: "Bad subscription" });
+    const hash = crypto.createHash("sha256").update(endpoint).digest("hex");
+    await pool.query(
+      `INSERT INTO push_subs (user_id, endpoint, endpoint_hash, p256dh, auth)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), p256dh = VALUES(p256dh), auth = VALUES(auth)`,
+      [req.user.id, endpoint, hash, p256dh, auth]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error("push subscribe error:", err);
+    res.status(500).json({ error: "Could not save" });
+  }
+});
+
+router.get("/admin/push/sources", requirePushKey, async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT COALESCE(u.signup_source, 'unknown') AS source,
+              COUNT(DISTINCT u.id) AS users,
+              COUNT(DISTINCT p.user_id) AS subscribed
+       FROM market_users u
+       LEFT JOIN push_subs p ON p.user_id = u.id
+       GROUP BY COALESCE(u.signup_source, 'unknown')
+       ORDER BY users DESC`
+    );
+    res.json({ sources: rows });
+  } catch (err) {
+    console.error("push sources error:", err);
+    res.status(500).json({ error: "Could not load" });
+  }
+});
+
+router.post("/admin/push/send", requirePushKey, async (req, res) => {
+  try {
+    const title = String(req.body.title || "").trim().slice(0, 60);
+    const message = String(req.body.message || "").trim().slice(0, 150);
+    const source = String(req.body.source || "all");
+    if (!title || !message) return res.status(400).json({ error: "Enter a title and a message" });
+
+    let sql = `SELECT p.id, p.endpoint, p.p256dh, p.auth
+               FROM push_subs p JOIN market_users u ON u.id = p.user_id`;
+    const params = [];
+    if (source === "unknown") sql += " WHERE u.signup_source IS NULL";
+    else if (source !== "all") { sql += " WHERE u.signup_source = ?"; params.push(source); }
+
+    const [subs] = await pool.query(sql, params);
+    const payload = JSON.stringify({ title, body: message, url: "/" });
+    let sent = 0, failed = 0;
+    const dead = [];
+    await Promise.all(subs.map(async s => {
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          payload
+        );
+        sent++;
+      } catch (e) {
+        failed++;
+        if (e.statusCode === 404 || e.statusCode === 410) dead.push(s.id);
+      }
+    }));
+    if (dead.length) await pool.query(`DELETE FROM push_subs WHERE id IN (?)`, [dead]);
+    res.json({ success: true, total: subs.length, sent, failed });
+  } catch (err) {
+    console.error("push send error:", err);
+    res.status(500).json({ error: "Could not send" });
   }
 });
 
