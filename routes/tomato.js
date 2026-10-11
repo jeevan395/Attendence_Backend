@@ -207,11 +207,18 @@ router.get("/visits", async (req, res) => {
       `SELECT COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users
        FROM tomato_visits WHERE visit_date = ?`, [today]
     );
+        const okD = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+    const useR = okD(req.query.from) && okD(req.query.to) && req.query.from <= req.query.to;
     const [days] = await pool.query(
-      `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date, COUNT(*) AS visits
-       FROM tomato_visits
-       WHERE visit_date >= ${FROM[n]} AND visit_date <= ?
-       GROUP BY visit_date ORDER BY visit_date`, [today, today]
+      useR
+        ? `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date, COUNT(*) AS visits
+           FROM tomato_visits WHERE visit_date BETWEEN ? AND ?
+           GROUP BY visit_date ORDER BY visit_date`
+        : `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date, COUNT(*) AS visits
+           FROM tomato_visits
+           WHERE visit_date >= ${FROM[n]} AND visit_date <= ?
+           GROUP BY visit_date ORDER BY visit_date`,
+      useR ? [req.query.from, req.query.to] : [today, today]
     );
     res.json({
       today, total: all.total, users: all.users, loggedIn: all.loggedIn,
