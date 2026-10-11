@@ -511,7 +511,7 @@ Object.keys(NAMES).forEach(function(k){
 function nm(n){
   var c=String(n).replace(/\s*\(\d+\s*kg box\)/,'').trim();
   var k=NAMEKEY[c.toLowerCase()];
-  if(!k)return c;
+ if(!k){var mm=c.match(/^(.*?)\s*\((Nati|Hybrid)\)$/i);if(mm){var k2=NAMEKEY[mm[1].trim().toLowerCase()];return (k2?(lang==='te'?k2:NAMES[k2][lang]):mm[1].trim())+' ('+mm[2]+')'}return c}
   return lang==='te'?k:NAMES[k][lang];
 }
   function chartH(){return Math.max(190,Math.min(300,Math.round(window.innerHeight*0.38)))}
