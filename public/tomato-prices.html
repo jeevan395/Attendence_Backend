@@ -115,7 +115,7 @@ svg{display:block;width:100%;height:auto}
 .sbox{display:none;align-items:center;gap:14px;background:#fff;border-radius:10px;border-left:4px solid #F7C97A;padding:8px 12px}
 .sl{font-size:11px;color:#9a8a7a}
 .sn{font-size:15px}
-.sp{font-size:20px;font-weight:500}
+.sp{font-size:20px;font-weight:500} .sbox{margin:0 14px 14px;justify-content:space-between;text-align:left}
 </style>
 </head>
 <body>
@@ -138,13 +138,13 @@ svg{display:block;width:100%;height:auto}
   <div class="poster">
     <img class="phead" src="header.jpg" alt="">
     <div class="ptitle">Dj Tomato 🍅 prices 🪙 Updates 💵</div>
-  <div class="srow"><div class="pdate" id="pdate"></div><div class="sbox" id="sbox"></div></div>
+  <div class="pdate" id="pdate"></div>
 <div class="daybar">
   <button class="dbtn" id="dPrev" aria-label="Previous day">‹</button>
   <label class="dpick"><span id="dLbl"></span><input type="date" id="dIn"></label>
   <button class="dbtn" id="dNext" aria-label="Next day">›</button>
 </div>
-    <div id="list"><div class="empty">Loading prices...</div></div>
+    <div class="sbox" id="sbox"></div> <div id="list"><div class="empty">Loading prices...</div></div>
     <div class="pfoot">JEEVAN . D</div>
     <img class="lfl" src="leaf-left.png" alt="">
     <img class="lfr" src="leaf-right.png" alt="">
@@ -206,10 +206,10 @@ var CN={te:'చిన్నమండెం',en:'Chinnamandem',hi:'चिन्�
 function showSett(){
   var b=document.getElementById('sbox');if(!b)return;
   var s=viewDate?(viewRowsFor===viewDate?VSETT:null):SETT;
-  if(!s||s.price==null){b.style.display='none';b.parentNode.style.justifyContent='center';return}
-  b.parentNode.style.justifyContent='space-between';
+  if(!s||s.price==null){b.style.display='flex';b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div><div class="sp">—</div>';return}
+  
   b.style.display='flex';
-  b.innerHTML='<div><div class="sl">'+SN[lang]+'</div><div class="sn">'+CN[lang]+'</div></div><div class="sp">'+Number(s.price)+'</div>';
+  b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div><div class="sp">'+Number(s.price)+'</div>';
 }
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
