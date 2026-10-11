@@ -660,8 +660,6 @@ router.get("/admin/accounts", requireAdmin, async (req, res) => {
   try {
     const [[totals]] = await pool.query(`SELECT COUNT(*) AS total FROM market_users`);
 
-    // NOTE: shop_info has no owner_user_id linking to market_users yet.
-    // This treats every active shop as a separate "owner" count.
     const [[shopOwners]] = await pool.query(
       `SELECT
          SUM(shop_id LIKE 'NUR%') AS nursery_owners,
@@ -676,11 +674,19 @@ router.get("/admin/accounts", requireAdmin, async (req, res) => {
        WHERE expires_at > DATE_SUB(NOW(), INTERVAL 27 DAY)`
     );
 
+    const [recentUsers] = await pool.query(
+      `SELECT id, name, mobile, signup_source, created_at
+       FROM market_users
+       ORDER BY created_at DESC, id DESC
+       LIMIT 50`
+    );
+
     res.json({
       totalAccounts: Number(totals.total) || 0,
       nurseryOwners: Number(shopOwners.nursery_owners) || 0,
       shopOwners: Number(shopOwners.shop_owners) || 0,
-      activeLast30Days: Number(active30.active_users) || 0
+      activeLast30Days: Number(active30.active_users) || 0,
+      recentUsers
     });
   } catch (err) {
     console.error("admin accounts error:", err);
