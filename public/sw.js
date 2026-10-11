@@ -3,12 +3,14 @@ self.addEventListener("push", function (event) {
   try { d = event.data.json(); } catch (e) {}
   event.waitUntil(
     self.registration.showNotification(d.title || "LocalMart", {
-      body: d.body || ""
+      body: d.body || "",
+      data: { url: d.url || "/home.html" }
     })
   );
 });
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
-  event.waitUntil(clients.openWindow("/home.html"));
+  var u = (event.notification.data && event.notification.data.url) || "/home.html";
+  event.waitUntil(clients.openWindow(u));
 });
