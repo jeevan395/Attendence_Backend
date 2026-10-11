@@ -88,6 +88,10 @@
   .chip{ border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-size:12.5px; padding:6px 12px; border-radius:999px; cursor:pointer; }
   .chip.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
 .rail-back{ display:block; width:100%; margin:0 0 14px; background:#fff; border:1px solid #9CCFB0; color:#1F5A36; padding:7px 10px; border-radius:8px; font-family:inherit; font-size:12px; cursor:pointer; text-align:left; }
+   .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:18px;position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0}
+  #fCustom{display:none;align-items:center;gap:6px;font-size:12.5px}
+  #fCustom input{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#EFEBE0;color:var(--ink-soft);font:500 11px 'IBM Plex Sans',sans-serif;vertical-align:middle}
   .menu-btn{ display:none; }
 @media (max-width:700px){
   body{ flex-direction:column; }
@@ -140,14 +144,21 @@
 </nav>
 
 <main>
+  <div class="fbar" id="fbar">
+  <button class="chip on" data-m="7">7 days</button>
+  <button class="chip" data-m="30">30 days</button>
+  <button class="chip" data-m="custom">Custom</button>
+  <span id="fCustom">From <input type="date" id="fFrom"> To <input type="date" id="fTo"></span>
+  <button class="chip" id="fClear">Clear</button>
+</div>
   <section class="view on" id="view-overview">
     <div class="topbar"><div><h1>Overview</h1><p>How the whole marketplace is moving, across accounts, nurseries and products.</p></div></div>
     <div class="kpis" id="ov-kpis"></div>
     <div class="grid2">
-      <div class="panel"><h3>Engagement, last 30 days</h3><p class="sub">Views, calls and WhatsApp taps across every listing</p><div class="chart-wrap tall"><canvas id="chartEngagement"></canvas></div></div>
-      <div class="panel"><h3>Marketplace split</h3><p class="sub" id="ov-split-sub"></p><div class="chart-wrap"><canvas id="chartShopSplit"></canvas></div></div>
+      <div class="panel"><h3>Engagement <span class="tag" data-k="ev"></span></h3><p class="sub">Views, calls and WhatsApp taps across every listing</p><div class="chart-wrap tall"><canvas id="chartEngagement"></canvas></div></div>
+      <div class="panel"><h3>Marketplace split <span class="tag" data-k="ls"></span></h3><p class="sub" id="ov-split-sub"></p><div class="chart-wrap"><canvas id="chartShopSplit"></canvas></div></div>
     </div>
-    <div class="panel"><h3>New sign-ups</h3><p class="sub">Customer accounts created</p>       <div class="chips" id="su-ranges"></div>       <div class="chart-wrap"><canvas id="chartSignups"></canvas></div>     </div>
+    <div class="panel"><h3>New sign-ups <span class="tag" data-k="ev"></span></h3><p class="sub">Customer accounts created</p>              <div class="chart-wrap"><canvas id="chartSignups"></canvas></div>     </div>
   </section>
 
   <section class="view" id="view-accounts">
@@ -159,10 +170,10 @@
     <div class="topbar"><div><h1>Nurseries</h1><p>Plant listings and top-performing nurseries.</p></div></div>
     <div class="kpis" id="nu-kpis"></div>
     <div class="grid2">
-      <div class="panel"><h3>Listings by plant type</h3><p class="sub">Indoor, outdoor, flowering, fruiting</p><div class="chart-wrap"><canvas id="chartPlantType"></canvas></div></div>
-      <div class="panel"><h3>Listings by growth stage</h3><p class="sub">Across all nurseries</p><div class="chart-wrap"><canvas id="chartPlantStage"></canvas></div></div>
+      <div class="panel"><h3>Listings by plant type <span class="tag" data-k="ls"></span></h3><p class="sub">Indoor, outdoor, flowering, fruiting</p><div class="chart-wrap"><canvas id="chartPlantType"></canvas></div></div>
+      <div class="panel"><h3>Listings by growth stage <span class="tag" data-k="ls"></span></h3><p class="sub">Across all nurseries</p><div class="chart-wrap"><canvas id="chartPlantStage"></canvas></div></div>
     </div>
-    <div class="panel"><h3>Top nurseries</h3><p class="sub">Ranked by views, last 30 days</p>
+    <div class="panel"><h3>Top nurseries <span class="tag" data-k="ev"></span></h3><p class="sub">Ranked by views</p>
       <table><thead><tr><th>Nursery</th><th class="num-col">Views</th><th class="num-col">Contacts revealed</th><th class="num-col">Rating</th></tr></thead><tbody id="nurseryRows"></tbody></table>
     </div>
   </section>
@@ -171,10 +182,10 @@
     <div class="topbar"><div><h1>Products</h1><p>Retail listings across every category.</p></div></div>
     <div class="kpis" id="pr-kpis"></div>
     <div class="grid2">
-      <div class="panel"><h3>Listings by category</h3><p class="sub"></p><div class="chart-wrap tall"><canvas id="chartCategory"></canvas></div></div>
-      <div class="panel"><h3>Listings by price band</h3><p class="sub">Final price after discount</p><div class="chart-wrap tall"><canvas id="chartPrice"></canvas></div></div>
+      <div class="panel"><h3>Listings by category <span class="tag" data-k="ls"></span></h3><p class="sub"></p><div class="chart-wrap tall"><canvas id="chartCategory"></canvas></div></div>
+      <div class="panel"><h3>Listings by price band <span class="tag" data-k="ls"></span></h3><p class="sub">Final price after discount</p><div class="chart-wrap tall"><canvas id="chartPrice"></canvas></div></div>
     </div>
-    <div class="panel"><h3>Top shops</h3><p class="sub">Ranked by views, last 30 days</p>
+    <div class="panel"><h3>Top shops <span class="tag" data-k="ev"></span></h3><p class="sub">Ranked by views</p>
       <table><thead><tr><th>Shop</th><th class="num-col">Views</th><th class="num-col">Contacts revealed</th><th class="num-col">Rating</th></tr></thead><tbody id="shopRows"></tbody></table>
     </div>
   </section>
@@ -182,8 +193,8 @@
     <div class="topbar"><div><h1>Tomato page</h1><p>Visits to the Tomato prices page.</p></div></div>
     <div class="kpis" id="tm-kpis"></div>
     <div class="panel">
-      <h3>Visits</h3>
-      <div class="chips" id="tm-ranges"></div>
+      <h3>Visits <span class="tag" data-k="ev"></span></h3>
+      
       <div class="chart-wrap tall"><canvas id="chartTomato"></canvas></div>
     </div>
   </section>
@@ -207,8 +218,6 @@ async function adminGET(path){
 
 $('signOutBtn').addEventListener('click', () => { window.location.href = 'admin.html'; });
 
-loadAll();
-setInterval(() => { if (!document.hidden) loadAll(); }, 3000);
 
 // ---------------- Nav ----------------
 document.querySelectorAll('.rail-item').forEach(item => {
@@ -282,10 +291,10 @@ function tableRow(name, area, views, contacts, rating){
 async function loadAll(){
   try {
     const [overview, accounts, nurseries, products] = await Promise.all([
-      adminGET('/api/marketplace/admin/overview'),
+            adminGET('/api/marketplace/admin/overview?' + qs()),
       adminGET('/api/marketplace/admin/accounts'),
-      adminGET('/api/marketplace/admin/nurseries'),
-      adminGET('/api/marketplace/admin/products'),
+      adminGET('/api/marketplace/admin/nurseries?' + qs()),
+      adminGET('/api/marketplace/admin/products?' + qs()),
     ]);
     renderOverview(overview);
     renderAccounts(accounts);
@@ -297,25 +306,93 @@ async function loadAll(){
       '<p id="loadErr" style="color:#D9564C;font-size:13px;">Could not load analytics. Check that the backend routes are added and the server is running.</p>');
   }
 }
-function weeklyTrend(rows){
-  const ist = d => new Date(new Date(d).toLocaleDateString('en-CA', { timeZone:'Asia/Kolkata' }) + 'T00:00:00Z');
-  const today = ist(new Date());
-  const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const w = [0,1,2,3].map(() => ({ views:0, calls:0, whatsapp:0 }));
-  rows.forEach(r => {
-    const ago = Math.round((today - ist(r.day)) / 864e5);
-    const i = Math.max(0, Math.min(3, Math.floor((29 - ago) / 7.5)));
-    w[i].views += Number(r.views) || 0;
-    w[i].calls += Number(r.calls) || 0;
-    w[i].whatsapp += Number(r.whatsapp) || 0;
-  });
-  const labels = w.map((_, i) => {
-    const start = new Date(today - Math.round(29 - i * 7.5) * 864e5);
-    const wk = Math.min(5, Math.ceil(start.getUTCDate() / 7));
-    return MN[start.getUTCMonth()] + ' W' + wk;
-  });
-  return { labels, rows: w };
+// ================= FILTER =================
+const IST = d => d.toLocaleDateString('en-CA', { timeZone:'Asia/Kolkata' });
+const F = { mode:'7', from:'', to:'', active:false };
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function addDays(s, n){ const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
+function range(){
+  const today = IST(new Date());
+  if (F.mode === 'custom' && F.from && F.to && F.from <= F.to) return { from:F.from, to:F.to };
+  if (F.mode === '30') return { from:addDays(today,-29), to:today };
+  return { from:addDays(today,-6), to:today };
 }
+function qs(){ const r = range(); return `from=${r.from}&to=${r.to}&lf=${F.active ? 1 : 0}`; }
+function spanText(from, to){
+  const L = Math.round((new Date(to+'T00:00:00Z') - new Date(from+'T00:00:00Z')) / 864e5) + 1;
+  if (L <= 31) return L + 'D';
+  const a = new Date(from+'T00:00:00Z'), b = new Date(to+'T00:00:00Z'); b.setUTCDate(b.getUTCDate() + 1);
+  let y = b.getUTCFullYear() - a.getUTCFullYear(), m = b.getUTCMonth() - a.getUTCMonth(), d = b.getUTCDate() - a.getUTCDate();
+  if (d < 0){ m--; d += new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), 0)).getUTCDate(); }
+  if (m < 0){ y--; m += 12; }
+  return [y && y+'Y', m && m+'M', d && d+'D'].filter(Boolean).join(' ');
+}
+function updateTags(){
+  const r = range();
+  const fm = s => new Date(s+'T00:00:00Z').toLocaleDateString('en-IN', { timeZone:'UTC', day:'numeric', month:'short', year:'numeric' });
+  const t = spanText(r.from, r.to) + ' · ' + fm(r.from) + ' – ' + fm(r.to);
+  document.querySelectorAll('.tag').forEach(e => { e.textContent = (e.dataset.k === 'ls' && !F.active) ? 'All data' : t; });
+}
+function updateBar(){
+  document.querySelectorAll('#fbar [data-m]').forEach(b => b.classList.toggle('on', F.mode === b.dataset.m));
+  $('fCustom').style.display = F.mode === 'custom' ? 'inline-flex' : 'none';
+}
+function applyFilter(){ updateTags(); updateBar(); loadAll(); loadTomato(); loadSignups(); }
+
+document.querySelectorAll('#fbar [data-m]').forEach(b => b.onclick = () => {
+  F.mode = b.dataset.m;
+  if (F.mode === 'custom'){
+    F.from = $('fFrom').value; F.to = $('fTo').value;
+    if (!(F.from && F.to && F.from <= F.to)){ updateBar(); return; }
+  }
+  F.active = true; applyFilter();
+});
+['fFrom','fTo'].forEach(id => { $(id).max = IST(new Date()); $(id).onchange = () => {
+  F.from = $('fFrom').value; F.to = $('fTo').value;
+  if (F.from && F.to && F.from <= F.to){ F.mode = 'custom'; F.active = true; applyFilter(); }
+}; });
+$('fClear').onclick = () => { F.mode = '7'; F.from = F.to = ''; F.active = false; $('fFrom').value = ''; $('fTo').value = ''; applyFilter(); };
+
+// ================= BUCKETS =================
+function build(from, to, get, n){
+  const days = []; for (let d = from; d <= to; d = addDays(d,1)) days.push(d);
+  const out = [], L = days.length;
+  if (L <= 14){
+    days.forEach(d => { const dt = new Date(d+'T00:00:00Z'); const v = Array(n).fill(0); const g = get(d); for(let i=0;i<n;i++) v[i]+=g[i]; out.push({ label: L <= 7 ? WD[dt.getUTCDay()] : dt.getUTCDate()+' '+MN[dt.getUTCMonth()], v }); });
+  } else if (L <= 62){
+    const size = (L >= 28 && L <= 35) ? Math.ceil(L/4) : 7;
+    for (let i = 0; i < L; i += size){
+      const ds = days.slice(i, i+size), dt = new Date(ds[0]+'T00:00:00Z');
+      const v = Array(n).fill(0); ds.forEach(d => { const g = get(d); for(let j=0;j<n;j++) v[j]+=g[j]; });
+      out.push({ label: MN[dt.getUTCMonth()] + ' W' + Math.min(5, Math.ceil(dt.getUTCDate()/7)), v });
+    }
+  } else {
+    const g = {}; days.forEach(d => { (g[d.slice(0,7)] = g[d.slice(0,7)] || []).push(d); });
+    const multi = from.slice(0,4) !== to.slice(0,4);
+    Object.keys(g).forEach(k => {
+      const v = Array(n).fill(0); g[k].forEach(d => { const gv = get(d); for(let i=0;i<n;i++) v[i]+=gv[i]; });
+      out.push({ label: MN[+k.slice(5,7)-1] + (multi ? " '" + k.slice(2,4) : ''), v });
+    });
+  }
+  return out;
+}
+function showEmpty(id, on, msg){
+  const w = $(id).closest('.chart-wrap'); let e = w.querySelector('.empty');
+  if (on){
+    if (!e){ e = document.createElement('div'); e.className = 'empty'; w.appendChild(e); }
+    e.textContent = msg; $(id).style.display = 'none';
+    if (charts[id]){ charts[id].destroy(); delete charts[id]; }
+  } else { if (e) e.remove(); $(id).style.display = ''; }
+}
+function barOpts(){
+  return { ...chartDefaults,
+    plugins:{ legend:{ display:false }, datalabels:{ display:true, anchor:'end', align:'end', color:'#1B2027', font:{ weight:'600', size:11 }, formatter:v => v ? fmt(v) : '' } },
+    scales:{ x:{ grid:{ display:false }, border:{ display:false }, ticks:{ color:'#3A3F47', font:{ size:11 }, maxRotation:0, autoSkip:true, maxTicksLimit:12 } },
+             y:{ display:false, beginAtZero:true, grace:'10%', grid:{ display:false } } } };
+}
+
+// ================= RENDERERS =================
 function renderOverview(d){
   $('ov-kpis').innerHTML = [
     kpi('Registered accounts', fmt(d.accounts)),
@@ -323,22 +400,23 @@ function renderOverview(d){
     kpi('Product views (30d)', fmt(d.events30d.views)),
     kpi('Owner contacts revealed (30d)', fmt(d.events30d.calls + d.events30d.whatsapp)),
   ].join('');
-  $('ov-split-sub').textContent = `${fmt(d.shops.total)} active shops`;
+  $('ov-split-sub').textContent = `${fmt(d.split.productShops + d.split.nurseries)} active shops`;
 
-      const wk = weeklyTrend(d.trend);
-  makeChart('chartEngagement', { type:'line', data:{ labels: wk.labels, datasets:[
-    { label:'Views', data: wk.rows.map(r=>r.views), borderColor:'#4C6EF3', backgroundColor:'#4C6EF31a', fill:true, tension:.3, pointRadius:3, borderWidth:2 },
-    { label:'Calls', data: wk.rows.map(r=>r.calls), borderColor:'#D8952F', tension:.3, pointRadius:3, borderWidth:2 },
-    { label:'WhatsApp', data: wk.rows.map(r=>r.whatsapp), borderColor:'#3FA34D', tension:.3, pointRadius:3, borderWidth:2 },
+  const m = {}; d.trend.forEach(r => { m[r.day] = [Number(r.views)||0, Number(r.calls)||0, Number(r.whatsapp)||0]; });
+  const rg = range(), b = build(rg.from, rg.to, x => m[x] || [0,0,0], 3);
+  makeChart('chartEngagement', { type:'line', data:{ labels:b.map(x=>x.label), datasets:[
+    { label:'Views', data:b.map(x=>x.v[0]), borderColor:'#4C6EF3', backgroundColor:'#4C6EF31a', fill:true, tension:.3, pointRadius:3, borderWidth:2 },
+    { label:'Calls', data:b.map(x=>x.v[1]), borderColor:'#D8952F', tension:.3, pointRadius:3, borderWidth:2 },
+    { label:'WhatsApp', data:b.map(x=>x.v[2]), borderColor:'#3FA34D', tension:.3, pointRadius:3, borderWidth:2 },
   ]}, options:{ ...chartDefaults,
     scales:{
-      x:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ size:11 }, maxRotation:0, autoSkip:false } },
+      x:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ size:11 }, maxRotation:0, autoSkip:true, maxTicksLimit:12 } },
       y:{ beginAtZero:true, grace:'10%', grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ size:11 }, precision:0, callback:v => Number.isInteger(v) ? fmt(v) : '' } }
     },
     plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ size:12 }, color:'#3A3F47' } } } } });
-  makeChart('chartShopSplit', { type:'doughnut', data:{ labels:['Product shops','Nurseries'], datasets:[{ data:[d.shops.productShops, d.shops.nurseries], backgroundColor:['#4C6EF3','#3FA34D'], borderWidth:0 }] },
-    options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:'#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
 
+  makeChart('chartShopSplit', { type:'doughnut', data:{ labels:['Product shops','Nurseries'], datasets:[{ data:[d.split.productShops, d.split.nurseries], backgroundColor:['#4C6EF3','#3FA34D'], borderWidth:0 }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:'#fff', font:{ weight:'600', size:12 }, formatter:v => v ? fmt(v) : '' } } } });
 }
 
 function renderAccounts(d){
@@ -350,6 +428,9 @@ function renderAccounts(d){
   ].join('');
 }
 
+const hbarScales = { x:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ size:11 }, precision:0 } }, y:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ size:12 } } } };
+const donutLegend = { position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ size:12 }, color:'#3A3F47' } };
+
 function renderNurseries(d){
   $('nu-kpis').innerHTML = [
     kpi('Active nurseries', fmt(d.activeNurseries)),
@@ -358,16 +439,16 @@ function renderNurseries(d){
     kpi('Top nurseries tracked', fmt(d.topNurseries.length)),
   ].join('');
 
-  if (d.byType.length) {
-    makeChart('chartPlantType', { type:'bar', data:{ labels: d.byType.map(r=>r.label), datasets:[{ data: d.byType.map(r=>r.count), backgroundColor:'#3FA34D', borderRadius:6, maxBarThickness:34 }] },
-      options:{ ...chartDefaults, indexAxis:'y', scales:{ x:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:11 } } }, y:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:12 } } } } } });
-  } else { $('chartPlantType').closest('.chart-wrap').innerHTML = '<div class="empty">No plant-type data yet</div>'; }
+  showEmpty('chartPlantType', !d.byType.length, 'No data for this range');
+  if (d.byType.length) makeChart('chartPlantType', { type:'bar', data:{ labels:d.byType.map(r=>r.label), datasets:[{ data:d.byType.map(r=>r.count), backgroundColor:'#3FA34D', borderRadius:6, maxBarThickness:34 }] },
+    options:{ ...chartDefaults, indexAxis:'y', scales:hbarScales } });
 
-  if (d.byStage.length) {
+  showEmpty('chartPlantStage', !d.byStage.length, 'No data for this range');
+  if (d.byStage.length){
     const palette = ['#B6E3BC','#7FCB8C','#3FA34D','#276A31','#1D4E24'];
-    makeChart('chartPlantStage', { type:'doughnut', data:{ labels: d.byStage.map(r=>r.label), datasets:[{ data: d.byStage.map(r=>r.count), backgroundColor: d.byStage.map((_,i)=>palette[i%palette.length]), borderWidth:0 }] },
-      options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, font:{ family:"'IBM Plex Sans'", size:12 }, color:'#3A3F47' } }, datalabels:{ display:true, color:ctx => ctx.dataIndex < 2 ? '#1B2027' : '#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
-  } else { $('chartPlantStage').closest('.chart-wrap').innerHTML = '<div class="empty">No growth-stage data yet</div>'; }
+    makeChart('chartPlantStage', { type:'doughnut', data:{ labels:d.byStage.map(r=>r.label), datasets:[{ data:d.byStage.map(r=>r.count), backgroundColor:d.byStage.map((_,i)=>palette[i%palette.length]), borderWidth:0 }] },
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:donutLegend, datalabels:{ display:true, color:ctx => ctx.dataIndex < 2 ? '#1B2027' : '#fff', font:{ weight:'600', size:12 }, formatter:v => fmt(v) } } } });
+  }
 
   $('nurseryRows').innerHTML = d.topNurseries.length
     ? d.topNurseries.map(n => tableRow(n.shop_name, n.address, n.views, n.contacts, n.rating)).join('')
@@ -382,135 +463,48 @@ function renderProducts(d){
     kpi('Top shops tracked', fmt(d.topShops.length)),
   ].join('');
 
-  if (d.byCategory.length) {
-    makeChart('chartCategory', { type:'bar', data:{ labels: d.byCategory.map(r=>r.label), datasets:[{ data: d.byCategory.map(r=>r.count), backgroundColor:'#4C6EF3', borderRadius:6, maxBarThickness:34 }] },
-      options:{ ...chartDefaults, indexAxis:'y', scales:{ x:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:11 } } }, y:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ family:"'IBM Plex Sans'", size:12 } } } } } });
-  } else { $('chartCategory').closest('.chart-wrap').innerHTML = '<div class="empty">No category data yet</div>'; }
+  showEmpty('chartCategory', !d.byCategory.length, 'No data for this range');
+  if (d.byCategory.length) makeChart('chartCategory', { type:'bar', data:{ labels:d.byCategory.map(r=>r.label), datasets:[{ data:d.byCategory.map(r=>r.count), backgroundColor:'#4C6EF3', borderRadius:6, maxBarThickness:34 }] },
+    options:{ ...chartDefaults, indexAxis:'y', scales:hbarScales } });
 
-  if (d.byPriceBand.length) {
-    makeChart('chartPrice', { type:'bar', data:{ labels: d.byPriceBand.map(r=>r.label), datasets:[{ data: d.byPriceBand.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:6, maxBarThickness:34 }] }, options: chartDefaults });
-  } else { $('chartPrice').closest('.chart-wrap').innerHTML = '<div class="empty">No price data yet</div>'; }
+  showEmpty('chartPrice', !d.byPriceBand.length, 'No data for this range');
+  if (d.byPriceBand.length) makeChart('chartPrice', { type:'bar', data:{ labels:d.byPriceBand.map(r=>r.label), datasets:[{ data:d.byPriceBand.map(r=>r.count), backgroundColor:'#D8952F', borderRadius:6, maxBarThickness:34 }] }, options:chartDefaults });
 
   $('shopRows').innerHTML = d.topShops.length
     ? d.topShops.map(s => tableRow(s.shop_name, s.category, s.views, s.contacts, s.rating)).join('')
     : `<tr><td colspan="4" class="empty">No shop activity yet</td></tr>`;
 }
-  let tmRange = 30;
-const TM_RANGES = [[7,'7 days'],[30,'30 days'],[180,'6 months'],[365,'1 year'],[1095,'3 years']];
-const TM_WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const TM_MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-function setTmRange(n){ tmRange = n; loadTomato(); }
 
 async function loadTomato(){
   try {
-    const d = await adminGET('/api/tomato/visits?days=' + tmRange);
+    const rg = range();
+    const d = await adminGET(`/api/tomato/visits?from=${rg.from}&to=${rg.to}`);
     $('tm-kpis').innerHTML = [
       kpi('Visits today', fmt(d.todayStats.visits)),
       kpi('Total visits', fmt(d.total)),
       kpi('Unique users', fmt(d.users)),
       kpi('Logged-in users', fmt(d.loggedIn)),
     ].join('');
-    $('tm-ranges').innerHTML = TM_RANGES.map(r =>
-      `<button class="chip${tmRange === r[0] ? ' on' : ''}" onclick="setTmRange(${r[0]})">${r[1]}</button>`
-    ).join('');
-
-    const byDay = {};
-    d.days.forEach(r => { byDay[r.date] = Number(r.visits); });
-    const end = new Date(d.today + 'T00:00:00Z');
-    const labels = [], values = [];
-
-    if (tmRange <= 30) {
-      for (let i = tmRange - 1; i >= 0; i--) {
-        const dt = new Date(end);
-        dt.setUTCDate(dt.getUTCDate() - i);
-        labels.push(tmRange === 7 ? TM_WD[dt.getUTCDay()] : String(dt.getUTCDate()));
-        values.push(byDay[dt.toISOString().slice(0, 10)] || 0);
-      }
-    } else {
-      const months = tmRange === 180 ? 6 : tmRange === 365 ? 12 : 36;
-      const byMonth = {};
-      Object.keys(byDay).forEach(k => { byMonth[k.slice(0, 7)] = (byMonth[k.slice(0, 7)] || 0) + byDay[k]; });
-      for (let i = months - 1; i >= 0; i--) {
-        const dt = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1));
-        labels.push(TM_MN[dt.getUTCMonth()] + (months === 36 ? " '" + String(dt.getUTCFullYear()).slice(2) : ''));
-        values.push(byMonth[dt.toISOString().slice(0, 7)] || 0);
-      }
-    }
-
-    makeChart('chartTomato', {
-      type: 'bar',
-      data: { labels, datasets: [{ data: values, backgroundColor: '#D9564C', borderRadius: 4, maxBarThickness: 22 }] },
-      options: {
-        ...chartDefaults,
-        plugins: {
-          legend: { display: false },
-          datalabels: { display: true, anchor: 'end', align: 'end', color: '#1B2027', font: { weight: '600', size: 11 }, formatter: v => v ? fmt(v) : '' }
-        },
-        scales: {
-          x: { grid: { display: false }, border: { display: false },
-               ticks: { color: '#3A3F47', font: { family: "'IBM Plex Sans'", size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
-          y: { display: false, beginAtZero: true, grace: '10%', grid: { display: false } }
-        }
-      }
-    });
+    const m = {}; d.days.forEach(x => { m[x.date] = [Number(x.visits) || 0]; });
+    const b = build(rg.from, rg.to, x => m[x] || [0], 1);
+    makeChart('chartTomato', { type:'bar', data:{ labels:b.map(x=>x.label), datasets:[{ data:b.map(x=>x.v[0]), backgroundColor:'#D9564C', borderRadius:4, maxBarThickness:22 }] }, options:barOpts() });
   } catch (e) {}
 }
-loadTomato();
-setInterval(function(){ if(!document.hidden) loadTomato(); }, 10000);
-  let suRange = 30;
-function setSuRange(n){ suRange = n; loadSignups(); }
 
 async function loadSignups(){
   try {
-    const d = await adminGET('/api/marketplace/admin/signups?days=' + suRange);
-    $('su-ranges').innerHTML = TM_RANGES.map(r =>
-      `<button class="chip${suRange === r[0] ? ' on' : ''}" onclick="setSuRange(${r[0]})">${r[1]}</button>`
-    ).join('');
-
-    const byDay = {};
-    d.days.forEach(r => { byDay[r.day] = Number(r.count); });
-    const end = new Date(d.today + 'T00:00:00Z');
-    const labels = [], values = [];
-
-    if (suRange <= 30) {
-      for (let i = suRange - 1; i >= 0; i--) {
-        const dt = new Date(end);
-        dt.setUTCDate(dt.getUTCDate() - i);
-        labels.push(suRange === 7 ? TM_WD[dt.getUTCDay()] : String(dt.getUTCDate()));
-        values.push(byDay[dt.toISOString().slice(0, 10)] || 0);
-      }
-    } else {
-      const months = suRange === 180 ? 6 : suRange === 365 ? 12 : 36;
-      const byMonth = {};
-      Object.keys(byDay).forEach(k => { byMonth[k.slice(0, 7)] = (byMonth[k.slice(0, 7)] || 0) + byDay[k]; });
-      for (let i = months - 1; i >= 0; i--) {
-        const dt = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1));
-        labels.push(TM_MN[dt.getUTCMonth()] + (months === 36 ? " '" + String(dt.getUTCFullYear()).slice(2) : ''));
-        values.push(byMonth[dt.toISOString().slice(0, 7)] || 0);
-      }
-    }
-
-    makeChart('chartSignups', {
-      type: 'bar',
-      data: { labels, datasets: [{ data: values, backgroundColor: '#D8952F', borderRadius: 4, maxBarThickness: 22 }] },
-      options: {
-        ...chartDefaults,
-        plugins: {
-          legend: { display: false },
-          datalabels: { display: true, anchor: 'end', align: 'end', color: '#1B2027', font: { weight: '600', size: 11 }, formatter: v => v ? fmt(v) : '' }
-        },
-        scales: {
-          x: { grid: { display: false }, border: { display: false },
-               ticks: { color: '#3A3F47', font: { family: "'IBM Plex Sans'", size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
-          y: { display: false, beginAtZero: true, grace: '10%', grid: { display: false } }
-        }
-      }
-    });
+    const rg = range();
+    const d = await adminGET(`/api/marketplace/admin/signups?from=${rg.from}&to=${rg.to}`);
+    const m = {}; d.days.forEach(x => { m[x.day] = [Number(x.count) || 0]; });
+    const b = build(rg.from, rg.to, x => m[x] || [0], 1);
+    makeChart('chartSignups', { type:'bar', data:{ labels:b.map(x=>x.label), datasets:[{ data:b.map(x=>x.v[0]), backgroundColor:'#D8952F', borderRadius:4, maxBarThickness:22 }] }, options:barOpts() });
   } catch (e) {}
 }
-loadSignups();
-setInterval(function(){ if(!document.hidden) loadSignups(); }, 10000);
+
+// ================= START =================
+applyFilter();
+setInterval(() => { if (!document.hidden) loadAll(); }, 3000);
+setInterval(() => { if (!document.hidden){ loadTomato(); loadSignups(); } }, 10000);
 $('menuBtn').onclick = function(){ document.querySelector('.rail').classList.toggle('open'); };
 document.querySelectorAll('.rail-item').forEach(function(i){
   i.addEventListener('click', function(){ document.querySelector('.rail').classList.remove('open'); });
