@@ -116,6 +116,8 @@ svg{display:block;width:100%;height:auto}
 .sl{font-size:11px;color:#9a8a7a}
 .sn{font-size:14px}
 .sp{font-size:15px;font-weight:500} .sp .pc{margin-left:16px;font-size:14px} .sbox{margin:0 14px 14px;justify-content:space-between;text-align:left} .pr{display:flex;align-items:baseline;gap:8px;justify-content:flex-end} .pp{order:2} .pc{order:1} .sp{display:flex;flex-direction:row-reverse;align-items:baseline;gap:14px} .sp .pc{margin-left:0} @media (max-width:600px){ .grid{grid-template-columns:1fr} .prow{display:grid;grid-template-columns:1fr auto;column-gap:8px;row-gap:4px;align-items:center} .pl{display:contents} .pn{grid-column:1/-1} .ps{grid-column:1;grid-row:2;margin-top:0;white-space:nowrap} .pr{grid-column:2;grid-row:2;display:flex;align-items:baseline;gap:8px;justify-content:flex-end} .pp{font-size:16px} .pc{font-size:14px} }
+#toTop{position:fixed;left:14px;bottom:20px;width:46px;height:46px;border-radius:50%;border:0;background:#1F5A36;color:#fff;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center;z-index:8;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#toTop.show{display:flex}
 </style>
 </head>
 <body>
@@ -754,6 +756,14 @@ document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.va
     document.getElementById("cmPost").onclick = function () { window.requireLogin(send); };
   load();
   setInterval(function () { if (!document.hidden) load(); }, 5000);
+})();
+</script>
+  <button id="toTop" aria-label="Go to top">↑</button>
+<script>
+(function(){
+  var b=document.getElementById('toTop');
+  window.addEventListener('scroll',function(){b.classList.toggle('show',window.scrollY>300)});
+  b.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
 })();
 </script>
 </body>
