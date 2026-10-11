@@ -328,6 +328,15 @@ tr:last-child td{border-bottom:none;}
           <label>Message</label>
           <input id="nfBody" maxlength="150" placeholder="New offers are live. Tap to see.">
         </div>
+                <div class="field" style="margin-bottom:12px;">
+          <label>Open this page when tapped</label>
+          <select id="nfPage" class="shop-select" style="margin-bottom:0;">
+            <option value="/home.html">Home</option>
+            <option value="/Tomato%20prices%20page.html">Tomato prices</option>
+            <option value="/nursery-marketplace.html">Nursery</option>
+            <option value="/marketplace.html">Products</option>
+          </select>
+        </div>
         <div class="count-box" id="nfCount" style="margin-bottom:14px;">Subscribed users: <b>0</b></div>
         <button class="btn pri" id="nfSend" style="width:100%;padding:14px;font-size:15px;">Send to subscribers</button>
       </div>
@@ -953,7 +962,7 @@ document.getElementById('nfSend').onclick = async () => {
     const res = await fetch(`${NAPI}/admin/push/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-push-key': nfKeyVal() },
-      body: JSON.stringify({ title, message, source })
+      body: JSON.stringify({ title, message, source, url: document.getElementById('nfPage').value })
     });
     const data = await res.json();
     if (!res.ok) { showMsg('nfMsg', data.error || 'Could not send', 'error'); return; }
