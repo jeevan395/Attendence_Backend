@@ -122,6 +122,8 @@
 @media (max-width:700px){
   #view-accounts .uname{ width:110px; }
 }
+  #toTop{ position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom,0px)); width:42px; height:42px; border-radius:50%; border:1px solid #9CCFB0; background:#fff; color:#1F5A36; font-size:20px; cursor:pointer; display:none; align-items:center; justify-content:center; z-index:20; }
+#toTop.show{ display:flex; }
 </style>
 </head>
  <body>
@@ -179,7 +181,7 @@
     <div class="topbar"><div><h1>Accounts</h1><p>Everyone with a LocalMart login.</p></div></div>
    <div class="kpis" id="ac-kpis"></div>
     <div class="panel">
-      <h3>Recently created users</h3>
+      <h3>Recently created users <span class="tag" data-k="ls"></span></h3>
       <p class="sub">Newest first</p>
       <table>
         <thead><tr><th>User</th><th>Mobile</th><th>Source</th><th>Created</th></tr></thead>
@@ -222,7 +224,7 @@
   </section>
   <p class="foot-note">Market Pulse · live figures from your marketplace database</p>
 </main>
-
+<button id="toTop" aria-label="Back to top">↑</button>
 <script>
 const API_BASE = "";
 
@@ -321,7 +323,7 @@ async function loadAll(){
   try {
     const [overview, accounts, nurseries, products] = await Promise.all([
             adminGET('/api/marketplace/admin/overview?' + qs()),
-      adminGET('/api/marketplace/admin/accounts'),
+      adminGET('/api/marketplace/admin/accounts?' + qs()),
       adminGET('/api/marketplace/admin/nurseries?' + qs()),
       adminGET('/api/marketplace/admin/products?' + qs()),
     ]);
@@ -563,6 +565,8 @@ $('menuBtn').onclick = function(){ document.querySelector('.rail').classList.tog
 document.querySelectorAll('.rail-item').forEach(function(i){
   i.addEventListener('click', function(){ document.querySelector('.rail').classList.remove('open'); });
 });
+  window.addEventListener('scroll', function(){ $('toTop').classList.toggle('show', window.scrollY > 300); });
+$('toTop').onclick = function(){ window.scrollTo({ top:0, behavior:'smooth' }); };
 </script>
 </body>
 </html>
