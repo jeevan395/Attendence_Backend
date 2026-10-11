@@ -872,7 +872,7 @@ async function loadTomato(){
       const prev = m.prev_price !== null && m.prev_price !== undefined
         ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
       const val = m.price !== null && m.price !== undefined ? Number(m.price) : '';
-      return `<div class="t-row">
+      return `<div class="t-row"${/settlement/i.test(m.market_name) ? ' style="background:#fff1dc;border-radius:10px;padding:10px 12px"' : ''}>
         <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span></div>
         <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
       </div>`;
