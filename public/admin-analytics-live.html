@@ -226,8 +226,15 @@ document.querySelectorAll('.rail-item').forEach(item => {
     item.classList.add('active');
     document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
     $('view-' + item.dataset.view).classList.add('on');
+    placeBar(item.dataset.view);
   });
 });
+
+// ---------------- Filter bar placement (under KPI cards) ----------------
+function placeBar(view){
+  const k = $('view-' + view).querySelector('.kpis');
+  if (k) k.insertAdjacentElement('afterend', $('fbar'));
+}
 
 // ---------------- Renderers ----------------
 function kpi(label, value){ return `<div class="kpi"><div class="lbl">${label}</div><div class="num">${value}</div></div>`; }
@@ -348,11 +355,26 @@ document.querySelectorAll('#fbar [data-m]').forEach(b => b.onclick = () => {
   }
   F.active = true; applyFilter();
 });
-['fFrom','fTo'].forEach(id => { $(id).max = IST(new Date()); $(id).onchange = () => {
+
+let autoT;
+function dateChanged(){
+  clearTimeout(autoT);
   F.from = $('fFrom').value; F.to = $('fTo').value;
+  if (F.from && !F.to){
+    autoT = setTimeout(() => {
+      const t = IST(new Date());
+      if ($('fFrom').value && !$('fTo').value && $('fFrom').value <= t){
+        $('fTo').value = t;
+        dateChanged();
+      }
+    }, 2000);
+    return;
+  }
   if (F.from && F.to && F.from <= F.to){ F.mode = 'custom'; F.active = true; applyFilter(); }
-}; });
-$('fClear').onclick = () => { F.mode = '7'; F.from = F.to = ''; F.active = false; $('fFrom').value = ''; $('fTo').value = ''; applyFilter(); };
+}
+['fFrom','fTo'].forEach(id => { $(id).max = IST(new Date()); $(id).onchange = dateChanged; });
+
+$('fClear').onclick = () => { clearTimeout(autoT); F.mode = '7'; F.from = F.to = ''; F.active = false; $('fFrom').value = ''; $('fTo').value = ''; applyFilter(); };
 
 // ================= BUCKETS =================
 function build(from, to, get, n){
@@ -502,6 +524,7 @@ async function loadSignups(){
 }
 
 // ================= START =================
+placeBar('overview');
 applyFilter();
 setInterval(() => { if (!document.hidden) loadAll(); }, 3000);
 setInterval(() => { if (!document.hidden){ loadTomato(); loadSignups(); } }, 10000);
