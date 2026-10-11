@@ -163,7 +163,15 @@
 
   <section class="view" id="view-accounts">
     <div class="topbar"><div><h1>Accounts</h1><p>Everyone with a LocalMart login.</p></div></div>
-    <div class="kpis" id="ac-kpis"></div>
+   <div class="kpis" id="ac-kpis"></div>
+    <div class="panel">
+      <h3>Recently created users</h3>
+      <p class="sub">Newest first</p>
+      <table>
+        <thead><tr><th>User</th><th>Mobile</th><th>Source</th><th>Created</th></tr></thead>
+        <tbody id="userRows"></tbody>
+      </table>
+    </div>
   </section>
 
   <section class="view" id="view-nurseries">
@@ -443,11 +451,20 @@ function renderOverview(d){
 
 function renderAccounts(d){
   $('ac-kpis').innerHTML = [
-        kpi('Total accounts', num(d.totalAccounts)),
+    kpi('Total accounts', num(d.totalAccounts)),
     kpi('Nursery owners', num(d.nurseryOwners)),
     kpi('Shop owners', num(d.shopOwners)),
     kpi('Active in last 30 days', num(d.activeLast30Days)),
   ].join('');
+
+  $('userRows').innerHTML = (d.recentUsers || []).length
+    ? d.recentUsers.map(u => `<tr>
+        <td><div class="name-cell"><div class="avatar" style="background:${avatarColor(u.name)}">${initials(u.name)}</div>${u.name}</div></td>
+        <td>${u.mobile}</td>
+        <td>${u.signup_source || '-'}</td>
+        <td>${new Date(u.created_at).toLocaleString('en-IN', { timeZone:'Asia/Kolkata', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' })}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" class="empty">No users yet</td></tr>`;
 }
 
 const hbarScales = { x:{ grid:{ color:'#EFEBE0' }, ticks:{ color:'#3A3F47', font:{ size:11 }, precision:0 } }, y:{ grid:{ display:false }, ticks:{ color:'#3A3F47', font:{ size:12 } } } };
