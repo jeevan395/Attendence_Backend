@@ -300,7 +300,7 @@ async function loadAll(){
 function weeklyTrend(rows){
   const ist = d => new Date(new Date(d).toLocaleDateString('en-CA', { timeZone:'Asia/Kolkata' }) + 'T00:00:00Z');
   const today = ist(new Date());
-  const yy = String(today.getUTCFullYear()).slice(2);
+  const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const w = [0,1,2,3].map(() => ({ views:0, calls:0, whatsapp:0 }));
   rows.forEach(r => {
     const ago = Math.round((today - ist(r.day)) / 864e5);
@@ -309,7 +309,12 @@ function weeklyTrend(rows){
     w[i].calls += Number(r.calls) || 0;
     w[i].whatsapp += Number(r.whatsapp) || 0;
   });
-  return { labels: w.map((_, i) => yy + ' W' + (i + 1)), rows: w };
+  const labels = w.map((_, i) => {
+    const start = new Date(today - Math.round(29 - i * 7.5) * 864e5);
+    const wk = Math.min(5, Math.ceil(start.getUTCDate() / 7));
+    return MN[start.getUTCMonth()] + ' W' + wk;
+  });
+  return { labels, rows: w };
 }
 function renderOverview(d){
   $('ov-kpis').innerHTML = [
