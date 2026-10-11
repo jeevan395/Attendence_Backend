@@ -61,7 +61,7 @@ svg{display:block;width:100%;height:auto}
 .pl{min-width:0}
 .pn{font-size:16px;line-height:1.3;word-break:break-word}
 .pk{font-size:13px;white-space:nowrap}
-.ps{font-size:13px;color:#9a8a7a;margin-top:3px}
+.ps{font-size:13px;color:#9a8a7a;margin-top:3px} .ps .tm{font-size:11.5px}
 .pr{text-align:right;flex-shrink:0}
 .pp{font-size:18px;font-weight:500}
 .pc{font-size:12px;font-weight:500}
@@ -252,7 +252,7 @@ function renderList(){
     var ch=x.d==null?'':(x.d>0?'<div class="pc u">▲ '+x.d+'</div>':x.d<0?'<div class="pc d">▼ '+(-x.d)+'</div>':'<div class="pc z">–</div>');
     var sub=[];
     if(x.q!=null)sub.push(WAS[lang]+' '+x.q);
-    var tm=fmtTime(x.u);if(tm)sub.push(tm);
+    var tm=fmtTime(x.u);if(tm)sub.push('<span class="tm">'+tm+'</span>');
     return '<div class="prow '+cls+'"><div class="pl"><div class="pn">'+esc(nm(x.n))+(x.b?' <span class="pk">'+x.b+'kg</span>':'')+'</div>'+(sub.length?'<div class="ps">'+sub.join(' · ')+'</div>':'')+'</div><div class="pr"><div class="pp">'+x.p+'</div>'+ch+'</div></div>';
   }).join('')+'</div>';
 }
