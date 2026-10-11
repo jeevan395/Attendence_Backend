@@ -202,7 +202,6 @@ router.post("/quick-login", async (req, res) => {
     const [rows] = await pool.query(`SELECT id, name, password_hash FROM market_users WHERE mobile = ?`, [mobile]);
     let userId, userName;
     if (rows.length) {
-      if (rows[0].password_hash) return fieldErr(res, 409, "mobile", "This number is already used with a password account.");
       userId = rows[0].id; userName = rows[0].name;
       if (name && userName === "User") {
         await pool.query(`UPDATE market_users SET name = ? WHERE id = ?`, [name, userId]);
