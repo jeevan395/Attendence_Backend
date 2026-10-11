@@ -205,8 +205,8 @@
 const API_BASE = "";
 
 function $(id){ return document.getElementById(id); }
-function fmt(n){ n = Number(n) || 0; const a = Math.abs(n); const t = x => x.toFixed(2).replace(/\.?0+$/, ''); if (a >= 1e7) return t(n/1e7) + ' Cr'; if (a >= 1e5) return t(n/1e5) + ' L'; if (a >= 1e3) return t(n/1e3) + ' K'; return String(n); }
-function stars(r){ const f = Math.round(Number(r) || 0); return '★★★★★'.slice(0,f) + '☆☆☆☆☆'.slice(0,5-f); }
+function fmt(n){ n = Number(n) || 0; const a = Math.abs(n); const t = x => x.toFixed(2).replace(/\.?0+$/, ''); if (a >= 1e7) return t(n/1e7) + ' Cr'; if (a >= 1e5) return t(n/1e5) + ' L'; if (a >= 1e3) return t(n/1e3) + ' K'; return String(+n.toFixed(2)); }
+function num(n){ return (Number(n) || 0).toLocaleString('en-IN'); }function stars(r){ const f = Math.round(Number(r) || 0); return '★★★★★'.slice(0,f) + '☆☆☆☆☆'.slice(0,5-f); }
 function initials(name){ return String(name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
 function avatarColor(seed){ const palette=['#4C6EF3','#3FA34D','#D8952F','#D9564C','#7C5CFF','#12A0A8']; let h=0; for(const c of String(seed)) h=(h*31+c.charCodeAt(0))%palette.length; return palette[h]; }
 
@@ -417,10 +417,10 @@ function barOpts(){
 // ================= RENDERERS =================
 function renderOverview(d){
   $('ov-kpis').innerHTML = [
-    kpi('Registered accounts', fmt(d.accounts)),
-    kpi('Active shops', fmt(d.shops.total)),
-    kpi('Product views (30d)', fmt(d.events30d.views)),
-    kpi('Owner contacts revealed (30d)', fmt(d.events30d.calls + d.events30d.whatsapp)),
+        kpi('Registered accounts', num(d.accounts)),
+    kpi('Active shops', num(d.shops.total)),
+    kpi('Product views (30d)', num(d.events30d.views)),
+    kpi('Owner contacts revealed (30d)', num(d.events30d.calls + d.events30d.whatsapp)),
   ].join('');
   $('ov-split-sub').textContent = `${fmt(d.split.productShops + d.split.nurseries)} active shops`;
 
@@ -443,10 +443,10 @@ function renderOverview(d){
 
 function renderAccounts(d){
   $('ac-kpis').innerHTML = [
-    kpi('Total accounts', fmt(d.totalAccounts)),
-    kpi('Nursery owners', fmt(d.nurseryOwners)),
-    kpi('Shop owners', fmt(d.shopOwners)),
-    kpi('Active in last 30 days', fmt(d.activeLast30Days)),
+        kpi('Total accounts', num(d.totalAccounts)),
+    kpi('Nursery owners', num(d.nurseryOwners)),
+    kpi('Shop owners', num(d.shopOwners)),
+    kpi('Active in last 30 days', num(d.activeLast30Days)),
   ].join('');
 }
 
@@ -455,10 +455,10 @@ const donutLegend = { position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePo
 
 function renderNurseries(d){
   $('nu-kpis').innerHTML = [
-    kpi('Active nurseries', fmt(d.activeNurseries)),
-    kpi('Plant listings', fmt(d.listings)),
-    kpi('Avg. nursery rating', d.avgRating),
-    kpi('Top nurseries tracked', fmt(d.topNurseries.length)),
+        kpi('Active nurseries', num(d.activeNurseries)),
+    kpi('Plant listings', num(d.listings)),
+    kpi('Avg. nursery rating', Number(d.avgRating || 0).toFixed(1)),
+    kpi('Top nurseries tracked', num(d.topNurseries.length)),
   ].join('');
 
   showEmpty('chartPlantType', !d.byType.length, 'No data for this range');
@@ -479,10 +479,10 @@ function renderNurseries(d){
 
 function renderProducts(d){
   $('pr-kpis').innerHTML = [
-    kpi('Active product shops', fmt(d.activeShops)),
-    kpi('Product listings', fmt(d.listings)),
-    kpi('Avg. shop rating', d.avgRating),
-    kpi('Top shops tracked', fmt(d.topShops.length)),
+        kpi('Active product shops', num(d.activeShops)),
+    kpi('Product listings', num(d.listings)),
+    kpi('Avg. shop rating', Number(d.avgRating || 0).toFixed(1)),
+    kpi('Top shops tracked', num(d.topShops.length)),
   ].join('');
 
   showEmpty('chartCategory', !d.byCategory.length, 'No data for this range');
@@ -502,10 +502,10 @@ async function loadTomato(){
     const rg = range();
     const d = await adminGET(`/api/tomato/visits?from=${rg.from}&to=${rg.to}`);
     $('tm-kpis').innerHTML = [
-      kpi('Visits today', fmt(d.todayStats.visits)),
-      kpi('Total visits', fmt(d.total)),
-      kpi('Unique users', fmt(d.users)),
-      kpi('Logged-in users', fmt(d.loggedIn)),
+            kpi('Visits today', num(d.todayStats.visits)),
+      kpi('Total visits', num(d.total)),
+      kpi('Unique users', num(d.users)),
+      kpi('Logged-in users', num(d.loggedIn)),
     ].join('');
     const m = {}; d.days.forEach(x => { m[x.date] = [Number(x.visits) || 0]; });
     const b = build(rg.from, rg.to, x => m[x] || [0], 1);
