@@ -553,6 +553,21 @@ router.post("/reset-password", async (req, res) => {
 // No separate admin key — these routes are reached only through the
 // Analytics tab inside admin.html, which already sits behind its own login.
 function requireAdmin(req, res, next) { next(); }
+function rangeFrom(req) {
+  const ok = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+  const f = req.query.from, t = req.query.to;
+  return ok(f) && ok(t) && f <= t ? { from: f, to: t } : null;
+}
+const colCache = {};
+async function hasCol(table, col) {
+  const k = table + "." + col;
+  if (k in colCache) return colCache[k];
+  const [r] = await pool.query(
+    "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1",
+    [table, col]
+  );
+  return (colCache[k] = r.length > 0);
+}
 
 // GET /api/marketplace/admin/overview
 router.get("/admin/overview", requireAdmin, async (req, res) => {
@@ -586,17 +601,25 @@ router.get("/admin/overview", requireAdmin, async (req, res) => {
        WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
     );
 
+        const r = rangeFrom(req);
+    const ev = r ? "DATE(created_at) BETWEEN ? AND ?" : "created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+    const ep = r ? [r.from, r.to] : [];
     const [trend] = await pool.query(
-      `SELECT DATE(created_at) AS day,
+      `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day,
          SUM(event_type = 'view') AS views,
          SUM(event_type = 'call') AS calls,
          SUM(event_type = 'whatsapp') AS whatsapp
        FROM marketplace_events
-       WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-       GROUP BY DATE(created_at)
-       ORDER BY day ASC`
+       WHERE ${ev}
+       GROUP BY day ORDER BY day ASC`, ep
     );
-
+    const lr = req.query.lf === "1" ? r : null;
+    const sd = lr && (await hasCol("shop_info", "created_at")) ? " AND DATE(created_at) BETWEEN ? AND ?" : "";
+    const [[splitRow]] = await pool.query(
+      `SELECT SUM(shop_id LIKE 'NUR%') AS nurseries, SUM(shop_id NOT LIKE 'NUR%') AS product_shops
+       FROM shop_info WHERE status = 'active' AND marketplace_status = 'active'${sd}`,
+      sd ? [lr.from, lr.to] : []
+    );
     const [signupTrend] = await pool.query(
       `SELECT DATE(created_at) AS day, COUNT(*) AS count
        FROM market_users
@@ -622,7 +645,8 @@ router.get("/admin/overview", requireAdmin, async (req, res) => {
         calls: Number(eventsTotal.calls) || 0,
         whatsapp: Number(eventsTotal.whatsapp) || 0
       },
-      trend,
+        trend,
+      split: { nurseries: Number(splitRow.nurseries) || 0, productShops: Number(splitRow.product_shops) || 0 },
       signupTrend
     });
   } catch (err) {
@@ -667,6 +691,13 @@ router.get("/admin/accounts", requireAdmin, async (req, res) => {
 // GET /api/marketplace/admin/nurseries
 router.get("/admin/nurseries", requireAdmin, async (req, res) => {
   try {
+        const r = rangeFrom(req);
+    const lr = req.query.lf === "1" ? r : null;
+    const lf = lr && (await hasCol("stock_live_status", "created_at"));
+    const lw = lf ? " AND DATE(sls.created_at) BETWEEN ? AND ?" : "";
+    const lp = lf ? [lr.from, lr.to] : [];
+    const ev = r ? "DATE(created_at) BETWEEN ? AND ?" : "created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+    const ep = r ? [r.from, r.to] : [];
     const [[stats]] = await pool.query(
       `SELECT
          COUNT(DISTINCT si.shop_id) AS active_nurseries,
@@ -684,9 +715,9 @@ router.get("/admin/nurseries", requireAdmin, async (req, res) => {
        FROM stock_live_status sls
        JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
        WHERE sls.shop_id LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
-         AND pi.indoor_outdoor IS NOT NULL AND pi.indoor_outdoor != ''
+         AND pi.indoor_outdoor IS NOT NULL AND pi.indoor_outdoor != ''${lw}
               GROUP BY pi.indoor_outdoor
-       ORDER BY pi.indoor_outdoor ASC`
+       ORDER BY pi.indoor_outdoor ASC`, lp
     );
 
     const [byStage] = await pool.query(
@@ -694,22 +725,22 @@ router.get("/admin/nurseries", requireAdmin, async (req, res) => {
        FROM stock_live_status sls
        JOIN product_info pi ON pi.barcode = sls.barcode AND pi.shop_id = sls.shop_id
        WHERE sls.shop_id LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
-         AND pi.stage IS NOT NULL AND pi.stage != ''
+         AND pi.stage IS NOT NULL AND pi.stage != ''${lw}
               GROUP BY pi.stage
-       ORDER BY pi.stage ASC`
+       ORDER BY pi.stage ASC`, lp
     );
 
            const [topNurseries] = await pool.query(
       `SELECT si.shop_id, si.shop_name, si.address,
          COALESCE((SELECT SUM(event_type = 'view') FROM marketplace_events
-           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS views,
+           WHERE shop_id = si.shop_id AND ${ev}), 0) AS views,
          COALESCE((SELECT SUM(event_type IN ('call','whatsapp')) FROM marketplace_events
-           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS contacts,
+           WHERE shop_id = si.shop_id AND ${ev}), 0) AS contacts,
          (SELECT AVG(rating) FROM product_info WHERE shop_id = si.shop_id) AS rating
        FROM shop_info si
        WHERE si.shop_id LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
        ORDER BY views DESC
-       LIMIT 10`
+             LIMIT 10`, [...ep, ...ep]
     );
 
     res.json({
@@ -729,6 +760,14 @@ router.get("/admin/nurseries", requireAdmin, async (req, res) => {
 // GET /api/marketplace/admin/products
 router.get("/admin/products", requireAdmin, async (req, res) => {
   try {
+        const r = rangeFrom(req);
+    const lr = req.query.lf === "1" ? r : null;
+    const lf = lr && (await hasCol("stock_live_status", "created_at"));
+    const lw = lf ? " AND DATE(sls.created_at) BETWEEN ? AND ?" : "";
+    const lwp = lf ? " AND DATE(created_at) BETWEEN ? AND ?" : "";
+    const lp = lf ? [lr.from, lr.to] : [];
+    const ev = r ? "DATE(created_at) BETWEEN ? AND ?" : "created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+    const ep = r ? [r.from, r.to] : [];
     const [[stats]] = await pool.query(
       `SELECT
          COUNT(DISTINCT si.shop_id) AS active_shops,
@@ -745,9 +784,9 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
       `SELECT sls.category AS label, COUNT(*) AS count
        FROM stock_live_status sls
        WHERE sls.shop_id NOT LIKE 'NUR%' AND sls.available_qty > 0 AND sls.batch_status = 'ACTIVE'
-         AND sls.category IS NOT NULL AND sls.category != ''
+         AND sls.category IS NOT NULL AND sls.category != ''${lw}
        GROUP BY sls.category
-             ORDER BY count DESC, sls.category ASC`
+             ORDER BY count DESC, sls.category ASC`, lp
     );
 
     const [byPriceBand] = await pool.query(
@@ -764,24 +803,24 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
        FROM (
          SELECT (selling_price * (1 - discount_percent / 100)) AS final_price
          FROM stock_live_status
-         WHERE shop_id NOT LIKE 'NUR%' AND available_qty > 0 AND batch_status = 'ACTIVE'
+         WHERE shop_id NOT LIKE 'NUR%' AND available_qty > 0 AND batch_status = 'ACTIVE'${lwp}
        ) t
               GROUP BY label
-       ORDER BY MIN(final_price) ASC`
+       ORDER BY MIN(final_price) ASC`, lp
     );
 
         const [topShops] = await pool.query(
       `SELECT si.shop_id, si.shop_name,
          (SELECT category FROM stock_live_status WHERE shop_id = si.shop_id LIMIT 1) AS category,
          COALESCE((SELECT SUM(event_type = 'view') FROM marketplace_events
-           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS views,
+           WHERE shop_id = si.shop_id AND ${ev}), 0) AS views,
          COALESCE((SELECT SUM(event_type IN ('call','whatsapp')) FROM marketplace_events
-           WHERE shop_id = si.shop_id AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS contacts,
+           WHERE shop_id = si.shop_id AND ${ev}), 0) AS contacts,
          (SELECT AVG(rating) FROM product_info WHERE shop_id = si.shop_id) AS rating
        FROM shop_info si
        WHERE si.shop_id NOT LIKE 'NUR%' AND si.status = 'active' AND si.marketplace_status = 'active'
        ORDER BY views DESC
-       LIMIT 10`
+              LIMIT 10`, [...ep, ...ep]
     );
 
     res.json({
@@ -800,21 +839,17 @@ router.get("/admin/products", requireAdmin, async (req, res) => {
 // GET /api/marketplace/admin/signups?days=30
 router.get("/admin/signups", requireAdmin, async (req, res) => {
   try {
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    const FROM = {
-      7: "DATE_SUB(?, INTERVAL 6 DAY)",
-      30: "DATE_SUB(?, INTERVAL 29 DAY)",
-      180: "DATE_FORMAT(DATE_SUB(?, INTERVAL 5 MONTH), '%Y-%m-01')",
-      365: "DATE_FORMAT(DATE_SUB(?, INTERVAL 11 MONTH), '%Y-%m-01')",
-      1095: "DATE_FORMAT(DATE_SUB(?, INTERVAL 35 MONTH), '%Y-%m-01')"
-    };
-    const n = FROM[parseInt(req.query.days, 10)] ? parseInt(req.query.days, 10) : 30;
+    const ist = ms => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const today = ist(Date.now());
+    const r = rangeFrom(req);
+    const from = r ? r.from : ist(Date.now() - 6 * 864e5);
+    const to = r ? r.to : today;
     const [days] = await pool.query(
       `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS count
        FROM market_users
-       WHERE DATE(created_at) >= ${FROM[n]} AND DATE(created_at) <= ?
+       WHERE DATE(created_at) BETWEEN ? AND ?
        GROUP BY day ORDER BY day`,
-      [today, today]
+      [from, to]
     );
     res.json({ today, days });
   } catch (err) {
@@ -822,5 +857,4 @@ router.get("/admin/signups", requireAdmin, async (req, res) => {
     res.status(500).json({ error: "Failed to load signups" });
   }
 });
-
 module.exports = router;
