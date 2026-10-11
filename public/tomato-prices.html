@@ -105,6 +105,11 @@ svg{display:block;width:100%;height:auto}
 #pop{align-items:center;padding:16px}
 #pop .sheet{border-radius:20px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
 #popList{flex:1;min-height:0;overflow-y:auto}
+  .daybar{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px}
+.dbtn{width:34px;height:34px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#1F5A36;font-size:20px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+.dbtn:disabled{opacity:.35;cursor:default}
+.dpick{position:relative;display:inline-flex;align-items:center;border:1px solid #3FA34D;background:#fff;border-radius:999px;padding:7px 16px;font-weight:700;font-size:14px;color:#1F5A36;cursor:pointer}
+.dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 </style>
 </head>
 <body>
@@ -127,7 +132,12 @@ svg{display:block;width:100%;height:auto}
   <div class="poster">
     <img class="phead" src="header.jpg" alt="">
     <div class="ptitle">Dj Tomato 🍅 prices 🪙 Updates 💵</div>
-    <div class="pdate" id="pdate"></div>
+   <div class="pdate" id="pdate"></div>
+<div class="daybar">
+  <button class="dbtn" id="dPrev" aria-label="Previous day">‹</button>
+  <label class="dpick"><span id="dLbl"></span><input type="date" id="dIn"></label>
+  <button class="dbtn" id="dNext" aria-label="Next day">›</button>
+</div>
     <div id="list"><div class="empty">Loading prices...</div></div>
     <div class="pfoot">JEEVAN . D</div>
     <img class="lfl" src="leaf-left.png" alt="">
@@ -198,14 +208,17 @@ function fixType(){if(!allowed(type))type='hbar'}
 
 /* ---------- today's list ---------- */
 function renderList(){
+    showDay();
   var box=document.getElementById('list');
+  if(viewDate&&viewRowsFor!==viewDate){box.innerHTML='<div class="empty">Loading prices...</div>';return}
+  var src=viewDate?viewRows:markets;
   if(!markets.length){box.innerHTML='<div class="empty">No markets yet.</div>';return}
-  var r=markets.map(function(m){
+  var r=src.map(function(m){
     var p=m.price==null?null:Number(m.price), q=m.prev_price==null?null:Number(m.prev_price);
     return {id:m.market_id,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:/tirupati|తిరుపతి/i.test(m.market_name)?28:m.box_kg),p:p,q:q,u:m.updated_at,d:(p!=null&&q!=null)?p-q:null};
   });
     r=r.filter(function(x){return x.p!=null});
-  if(!r.length){box.innerHTML='<div class="empty">'+t('no')+'</div>';return}
+  if(!r.length){box.innerHTML='<div class="empty">'+(viewDate?NOD[lang]:t('no'))+'</div>';return}
   r.sort(function(a,b){
     if(sortBy==='name')return a.n.localeCompare(b.n);
     var av,bv;
@@ -623,7 +636,34 @@ function checkVersion(){
 checkVersion();
 setInterval(checkVersion,2000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkVersion()});
-</script>
+
+var viewDate='',viewRows=[],viewRowsFor='',dayReq=0;
+var NOD={te:'ఈ తేదీకి ధరలు లేవు',en:'No prices for this day',hi:'इस दिन के भाव नहीं हैं',kn:'ಈ ದಿನದ ಬೆಲೆಗಳು ಇಲ್ಲ',ta:'இந்த நாளுக்கான விலைகள் இல்லை'};
+function showDay(){
+  var d=viewDate||todayStr;
+  if(!d)return;
+  document.getElementById('pdate').textContent=d.split('-').reverse().join('/');
+  var s=pd(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  document.getElementById('dLbl').textContent=(d===todayStr?'Today, ':'')+s;
+  var i=document.getElementById('dIn');i.value=d;i.max=todayStr;
+  document.getElementById('dNext').disabled=(d>=todayStr);
+}
+function loadDay(d){
+  if(!todayStr)return;
+  if(!d||d>=todayStr){viewDate='';viewRows=[];viewRowsFor='';renderList();return}
+  viewDate=d;renderList();
+  var my=++dayReq;
+  fetch(API+'/api/tomato/today?date='+d,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
+    if(my!==dayReq)return;
+    viewRows=j.markets||[];viewRowsFor=d;renderList();
+  }).catch(function(){
+    if(my!==dayReq)return;
+    document.getElementById('list').innerHTML='<div class="empty">Could not load prices. Check your internet and try again.</div>';
+  });
+}
+document.getElementById('dPrev').onclick=function(){if(todayStr)loadDay(addDays(viewDate||todayStr,-1))};
+document.getElementById('dNext').onclick=function(){var d=viewDate||todayStr;if(todayStr&&d<todayStr)loadDay(addDays(d,1))};
+document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.value)};</script>
   <script>window.LM_SOURCE = 'tomato';</script>
   <script src="market-auth.js"></script>
 <script>
