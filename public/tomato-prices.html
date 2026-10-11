@@ -125,7 +125,7 @@ svg{display:block;width:100%;height:auto}
       <option value="high">Highest price</option>
       <option value="low">Lowest price</option>
       <option value="up">Biggest rise</option>
-      <option value="name">Name A to Z</option>
+      <option value="name" selected>Name A to Z</option>
     </select>
   </div>
 
@@ -188,7 +188,7 @@ var markets = [];      // from /api/tomato/today
 var colorOf = {};      // market_id -> color
 var todayStr = '';
 var sel = [];          // selected market ids
-var range = 7, type = 'line', sortBy = 'high';
+var range = 7, type = 'line', sortBy = 'name';
 var hist = {};         // market_id -> { 'YYYY-MM-DD': price }
 var days = [];         // dates in the selected range
 var loadState = 'idle'; // idle | loading | error
