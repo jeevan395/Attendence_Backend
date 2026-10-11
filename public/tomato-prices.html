@@ -110,6 +110,12 @@ svg{display:block;width:100%;height:auto}
 .dbtn:disabled{opacity:.35;cursor:default}
 .dpick{position:relative;display:inline-flex;align-items:center;border:1px solid #3FA34D;background:#fff;border-radius:999px;padding:7px 16px;font-weight:700;font-size:14px;color:#1F5A36;cursor:pointer}
 .dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 14px 16px;text-align:left}
+.srow .pdate{margin:0}
+.sbox{display:none;align-items:center;gap:14px;background:#fff;border-radius:10px;border-left:4px solid #F7C97A;padding:8px 12px}
+.sl{font-size:11px;color:#9a8a7a}
+.sn{font-size:15px}
+.sp{font-size:20px;font-weight:500}
 </style>
 </head>
 <body>
@@ -132,7 +138,7 @@ svg{display:block;width:100%;height:auto}
   <div class="poster">
     <img class="phead" src="header.jpg" alt="">
     <div class="ptitle">Dj Tomato 🍅 prices 🪙 Updates 💵</div>
-   <div class="pdate" id="pdate"></div>
+  <div class="srow"><div class="pdate" id="pdate"></div><div class="sbox" id="sbox"></div></div>
 <div class="daybar">
   <button class="dbtn" id="dPrev" aria-label="Previous day">‹</button>
   <label class="dpick"><span id="dLbl"></span><input type="date" id="dIn"></label>
@@ -193,6 +199,18 @@ var hist = {};         // market_id -> { 'YYYY-MM-DD': price }
 var days = [];         // dates in the selected range
 var loadState = 'idle'; // idle | loading | error
 var reqId = 0;
+var SETT=null,VSETT=null;
+function isS(m){return /settlement/i.test(m.market_name)}
+var SN={te:'సెటిల్మెంట్ ధర',en:'Settlement Price',hi:'सेटलमेंट भाव',kn:'ಸೆಟಲ್ಮೆಂಟ್ ಬೆಲೆ',ta:'செட்டில்மென்ட் விலை'};
+var CN={te:'చిన్నమండెం',en:'Chinnamandem',hi:'चिन्नमंडेम',kn:'ಚಿನ್ನಮಂಡೆಂ',ta:'சின்னமண்டெம்'};
+function showSett(){
+  var b=document.getElementById('sbox');if(!b)return;
+  var s=viewDate?(viewRowsFor===viewDate?VSETT:null):SETT;
+  if(!s||s.price==null){b.style.display='none';b.parentNode.style.justifyContent='center';return}
+  b.parentNode.style.justifyContent='space-between';
+  b.style.display='flex';
+  b.innerHTML='<div><div class="sl">'+SN[lang]+'</div><div class="sn">'+CN[lang]+'</div></div><div class="sp">'+Number(s.price)+'</div>';
+}
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pd(s){var p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]))}
@@ -444,8 +462,7 @@ function closePop(){document.getElementById('pop').classList.remove('open')}
 fetch(API+'/api/tomato/today').then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
   markets=j.markets||[];
   todayStr=j.today;
-  markets.forEach(function(m,i){colorOf[m.market_id]=PALETTE[i%PALETTE.length]});
-   document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+ SETT=markets.filter(isS)[0]||null;markets=markets.filter(function(m){return !isS(m)});markets.forEach(function(m,i){colorOf[m.market_id]=PALETTE[i%PALETTE.length]});   document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   document.getElementById('pdate').textContent=todayStr.split('-').reverse().join('/');
  sel=markets.filter(function(m){var c=String(m.market_name).replace(/\s*\(\d+\s*kg box\)/,'').trim();var k=NAMEKEY[c.toLowerCase()];return k==='మదనపల్లి'||k==='కలకడ'}).map(function(m){return m.market_id});
 if(!sel.length)sel=markets.slice(0,2).map(function(m){return m.market_id});
@@ -619,7 +636,7 @@ window.addEventListener('resize',function(){clearTimeout(_rt);_rt=setTimeout(fun
 var _ver=null;
 function refreshToday(){
   fetch(API+'/api/tomato/today',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-    markets=j.markets||[];todayStr=j.today;
+    markets=j.markets||[];SETT=markets.filter(isS)[0]||null;markets=markets.filter(function(m){return !isS(m)});todayStr=j.today;
     document.getElementById('pdate').textContent=todayStr.split('-').reverse().join('/');
     document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
     renderList();loadHistory();
@@ -639,7 +656,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)chec
 
 var viewDate='',viewRows=[],viewRowsFor='',dayReq=0;
 var NOD={te:'ఈ తేదీకి ధరలు లేవు',en:'No prices for this day',hi:'इस दिन के भाव नहीं हैं',kn:'ಈ ದಿನದ ಬೆಲೆಗಳು ಇಲ್ಲ',ta:'இந்த நாளுக்கான விலைகள் இல்லை'};
-function showDay(){
+function showDay(){showSett();
   var d=viewDate||todayStr;
   if(!d)return;
   document.getElementById('pdate').textContent=d.split('-').reverse().join('/');
@@ -655,7 +672,7 @@ function loadDay(d){
   var my=++dayReq;
   fetch(API+'/api/tomato/today?date='+d,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
     if(my!==dayReq)return;
-    viewRows=j.markets||[];viewRowsFor=d;renderList();
+    viewRows=j.markets||[];VSETT=viewRows.filter(isS)[0]||null;viewRows=viewRows.filter(function(m){return !isS(m)});viewRowsFor=d;renderList();
   }).catch(function(){
     if(my!==dayReq)return;
     document.getElementById('list').innerHTML='<div class="empty">Could not load prices. Check your internet and try again.</div>';
