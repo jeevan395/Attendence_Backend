@@ -191,7 +191,8 @@ tr:last-child td{border-bottom:none;}
     <button class="tab active" data-v="businesses">Businesses</button>
     <button class="tab" data-v="locations">Locations</button>
     <button class="tab" data-v="employees">Employees</button>
-    <button class="tab" data-v="tomato">Tomato Prices</button> <!-- NEW -->
+        <button class="tab" data-v="tomato">Tomato Prices</button> <!-- NEW -->
+    <button class="tab" data-v="notify">Notifications</button>
     <a class="tab" href="admin-analytics-live.html" style="text-decoration:none;display:inline-block;">Analytics</a>
   </div>
 
@@ -302,6 +303,33 @@ tr:last-child td{border-bottom:none;}
           </div>
           <div class="count-box" style="margin-top:12px;"><b id="empUsedCount">0</b>&nbsp;of&nbsp;<b id="empMaxCount">0</b>&nbsp;used</div>
         </div>
+      </div>
+    </section>
+
+        <!-- NOTIFICATIONS -->
+    <section class="view" id="v-notify">
+      <div class="msg" id="nfMsg"></div>
+      <div class="panel">
+        <h3>Send notification</h3>
+        <p class="hint">Only users who allowed notifications will get it.</p>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Secret key</label>
+          <input id="nfKey" type="password" placeholder="Enter once, saved on this phone">
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Send to (source)</label>
+          <select id="nfSource" class="shop-select" style="margin-bottom:0;"></select>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Title</label>
+          <input id="nfTitle" maxlength="60" placeholder="Fresh stock today">
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Message</label>
+          <input id="nfBody" maxlength="150" placeholder="New offers are live. Tap to see.">
+        </div>
+        <div class="count-box" id="nfCount" style="margin-bottom:14px;">Subscribed users: <b>0</b></div>
+        <button class="btn pri" id="nfSend" style="width:100%;padding:14px;font-size:15px;">Send to subscribers</button>
       </div>
     </section>
 
@@ -428,7 +456,8 @@ document.querySelectorAll('.tab').forEach(t => {
     document.getElementById('v-' + t.dataset.v).classList.add('active');
 
     // NEW: open tomato tab
-    if (t.dataset.v === 'tomato') { loadTomato(); loadComments(); return; }
+        if (t.dataset.v === 'tomato') { loadTomato(); loadComments(); return; }
+    if (t.dataset.v === 'notify') { loadNotify(); return; }
 
     // Always pull fresh data from the DB when opening Locations/Employees,
     // so stale typed values never linger after switching tabs.
@@ -876,6 +905,65 @@ document.getElementById('tSaveBtn').onclick = async () => {
     loadTomato();
   } catch (e) { showMsg('tomMsg', 'Server error', 'error'); }
 };
+/* ---------------- NOTIFICATIONS ---------------- */
+const NAPI = "https://attendence-backend-c50y.onrender.com/api/marketplace";
+let nfSources = [];
+
+function nfKeyVal(){ return document.getElementById('nfKey').value.trim(); }
+
+function nfUpdateCount(){
+  const v = document.getElementById('nfSource').value;
+  let n = 0;
+  nfSources.forEach(s => { if (v === 'all' || s.source === v) n += Number(s.subscribed) || 0; });
+  document.getElementById('nfCount').innerHTML = 'Subscribed users: <b>' + n + '</b>';
+}
+
+async function loadNotify(){
+  const keyEl = document.getElementById('nfKey');
+  if (!keyEl.value) keyEl.value = localStorage.getItem('pushKey') || '';
+  const sel = document.getElementById('nfSource');
+  if (!nfKeyVal()) { sel.innerHTML = '<option value="all">All users</option>'; return; }
+  try {
+    const res = await fetch(`${NAPI}/admin/push/sources`, { headers: { 'x-push-key': nfKeyVal() } });
+    const data = await res.json();
+    if (!res.ok) { showMsg('nfMsg', data.error || 'Could not load', 'error'); return; }
+    nfSources = data.sources || [];
+    const cur = sel.value;
+    sel.innerHTML = '<option value="all">All users</option>' +
+      nfSources.map(s => `<option value="${escA(s.source)}">${escA(s.source)} (${Number(s.subscribed)||0} subscribed of ${Number(s.users)||0})</option>`).join('');
+    if (cur) sel.value = cur;
+    nfUpdateCount();
+  } catch (e) { showMsg('nfMsg', 'Server error', 'error'); }
+}
+
+document.getElementById('nfKey').onchange = () => {
+  localStorage.setItem('pushKey', nfKeyVal());
+  loadNotify();
+};
+document.getElementById('nfSource').onchange = nfUpdateCount;
+
+document.getElementById('nfSend').onclick = async () => {
+  const title = document.getElementById('nfTitle').value.trim();
+  const message = document.getElementById('nfBody').value.trim();
+  const source = document.getElementById('nfSource').value;
+  if (!nfKeyVal()) { showMsg('nfMsg', 'Enter the secret key', 'error'); return; }
+  if (!title || !message) { showMsg('nfMsg', 'Enter a title and a message', 'error'); return; }
+  if (!confirm(`Send to "${source}" users?`)) return;
+  try {
+    const res = await fetch(`${NAPI}/admin/push/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-push-key': nfKeyVal() },
+      body: JSON.stringify({ title, message, source })
+    });
+    const data = await res.json();
+    if (!res.ok) { showMsg('nfMsg', data.error || 'Could not send', 'error'); return; }
+    showMsg('nfMsg', `✓ Sent to ${data.sent} of ${data.total}`, 'success');
+    document.getElementById('nfTitle').value = '';
+    document.getElementById('nfBody').value = '';
+    loadNotify();
+  } catch (e) { showMsg('nfMsg', 'Server error', 'error'); }
+};
+
 /* ---------------- TOMATO COMMENTS ---------------- */
 function escA(s){ const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
 
