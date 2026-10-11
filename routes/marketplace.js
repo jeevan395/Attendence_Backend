@@ -658,6 +658,8 @@ router.get("/admin/overview", requireAdmin, async (req, res) => {
 // GET /api/marketplace/admin/accounts
 router.get("/admin/accounts", requireAdmin, async (req, res) => {
   try {
+    const r = rangeFrom(req);
+    const lr = req.query.lf === "1" ? r : null;
     const [[totals]] = await pool.query(`SELECT COUNT(*) AS total FROM market_users`);
 
     const [[shopOwners]] = await pool.query(
@@ -674,13 +676,14 @@ router.get("/admin/accounts", requireAdmin, async (req, res) => {
        WHERE expires_at > DATE_SUB(NOW(), INTERVAL 27 DAY)`
     );
 
-    const [recentUsers] = await pool.query(
+        const [recentUsers] = await pool.query(
       `SELECT id, name, mobile, signup_source, created_at
        FROM market_users
+       ${lr ? "WHERE DATE(created_at) BETWEEN ? AND ?" : ""}
        ORDER BY created_at DESC, id DESC
-       LIMIT 50`
+       LIMIT 50`,
+      lr ? [lr.from, lr.to] : []
     );
-
     res.json({
       totalAccounts: Number(totals.total) || 0,
       nurseryOwners: Number(shopOwners.nursery_owners) || 0,
