@@ -149,15 +149,9 @@ router.get("/:crop", async (req, res) => {
     if (!CROPS[crop]) return res.status(404).json({ error: "Unknown crop" });
     res.set("Cache-Control", "no-store");
     const today = todayIST();
-    let date = isDate(req.query.date) && req.query.date <= today ? req.query.date : null;
-    if (!date) {
-      const [[r]] = await pool.query(
-        "SELECT DATE_FORMAT(MAX(price_date), '%Y-%m-%d') AS d FROM crop_prices WHERE crop = ? AND price_date <= ?",
-        [crop, today]
-      );
-      date = r && r.d;
-    }
-    if (!date) return res.json({ crop, date: null, today, states: [] });
+        const date = isDate(req.query.date) && req.query.date <= today ? req.query.date : today;
+    const [[has]] = await pool.query("SELECT COUNT(*) AS n FROM crop_prices WHERE crop = ? AND price_date = ?", [crop, date]);
+    if (!has.n) return res.json({ crop, date: null, today, states: [] });
 
     const [rows] = await pool.query(
       `SELECT state, market, DATE_FORMAT(price_date, '%Y-%m-%d') AS d, min_price, max_price, modal_price, updated_at
