@@ -377,18 +377,16 @@ router.get("/comments", async (req, res) => {
   }
 });
 
-// POST /api/tomato/comments  body: { crop, comment, name, visitorId }  (LOGIN REQUIRED)
+// POST /api/tomato/comments  body: { crop, comment, name, visitorId }  (no login, no time limit)
 router.post("/comments", async (req, res) => {
   try {
     const uid = await userFromToken(req);
-    if (!uid) return res.status(401).json({ error: "Please log in" });
 
     const b = req.body || {};
     const crop = cleanCrop(b.crop);
     const text = String(b.comment || "").trim().slice(0, 500);
     if (!text) return res.status(400).json({ error: "Write something first" });
-
-    const name = String(b.name || "User").trim().slice(0, 60) || "User";
+    const name = uid ? (String(b.name || "User").trim().slice(0, 60) || "User") : "Guest";
     await pool.query(
       "INSERT INTO tomato_comments (user_id, user_name, comment, crop, day) VALUES (?, ?, ?, ?, ?)",
       [uid, name, text, crop, todayIST()]
