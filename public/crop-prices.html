@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crop prices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#16a34a;--up:#15803d;--down:#dc2626;--card:#fff;--ink:#17181a;--soft:#4b5563;--line:#e7e5e0;--page:#fbfaf8;--soft-bg:#eef7dc}
+@media (prefers-color-scheme:dark){:root{--card:#1a1d18;--ink:#f3f4f1;--soft:#b4b9b0;--line:#2a2d27;--page:#10120f;--soft-bg:#1f2a10;--up:#4ade80;--down:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:'Inter','Noto Sans Telugu',sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:1000px;margin:0 auto;padding:16px 4vw 48px}
+.back{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 16px;font:600 14px 'Inter',sans-serif;cursor:pointer;text-decoration:none}
+h1{font-family:'Manrope','Noto Sans Telugu',sans-serif;font-weight:800;font-size:clamp(28px,6vw,44px);margin:18px 0 2px;text-align:center}
+.sub{text-align:center;color:var(--soft);margin:0 0 16px}
+.pickbtn{display:block;width:100%;max-width:420px;margin:0 auto 12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px 'Inter',sans-serif;cursor:pointer}
+.picker{display:none;max-width:420px;margin:0 auto 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px;max-height:50vh;overflow:auto}
+.picker label{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+.picker label:last-child{border-bottom:0}
+.picker input{width:20px;height:20px;accent-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--soft-bg);border:1px solid var(--line);border-radius:20px;padding:16px 14px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.card:active{transform:scale(.99)}
+.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.te{font-family:'Noto Sans Telugu','Manrope',sans-serif;font-weight:700;font-size:18px;margin:0}
+.en{font-size:12px;color:var(--soft);margin:0}
+.price{font-family:'Manrope',sans-serif;font-weight:800;font-size:30px;margin:10px 0 0;line-height:1.1}
+.price small{font-size:13px;font-weight:600;color:var(--soft)}
+.chg{font-weight:600;font-size:14px;margin:3px 0 0;min-height:21px}
+.up{color:var(--up)}.down{color:var(--down)}.same{color:var(--soft)}
+.upd{font-size:11.5px;color:var(--soft);margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.none{font-size:14px;color:var(--soft);margin:12px 0 4px}
+.row{display:flex;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.row .r{text-align:right}
+.mm{font-size:13px;color:var(--soft);margin:2px 0 0}
+.msg{text-align:center;color:var(--soft);padding:40px 10px}
+#detail{display:none}
+.dh{font-family:'Manrope','Noto Sans Telugu',sans-serif;font-weight:800;font-size:22px;margin:14px 0 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" id="back" href="home.html?crops=1">← Back</a>
+  <div id="home">
+    <h1 id="title">Crop prices</h1>
+    <p class="sub" id="sub">Price per kg</p>
+    <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
+    <div class="picker" id="picker"></div>
+    <div class="grid" id="grid"><div class="msg">Loading prices...</div></div>
+  </div>
+  <div id="detail"></div>
+</div>
+<script>
+var API="";
+var CROPS={brinjal:["వంకాయ","Brinjal"],cucumber:["దోసకాయ","Cucumber"],chilli:["పచ్చిమిర్చి","Green chilli"],onion:["ఉల్లిపాయ","Onion"],ladyfinger:["బెండకాయ","Ladies finger"]};
+var TE={"Andhra Pradesh":"ఆంధ్రప్రదేశ్","Telangana":"తెలంగాణ","Tamil Nadu":"తమిళనాడు","Karnataka":"కర్ణాటక","NCT of Delhi":"ఢిల్లీ","Maharashtra":"మహారాష్ట్ర","Kerala":"కేరళ","Odisha":"ఒడిశా","Gujarat":"గుజరాత్","Rajasthan":"రాజస్థాన్","Madhya Pradesh":"మధ్యప్రదేశ్","Uttar Pradesh":"ఉత్తరప్రదేశ్","Bihar":"బీహార్","West Bengal":"పశ్చిమ బెంగాల్","Punjab":"పంజాబ్","Haryana":"హర్యానా","Chattisgarh":"ఛత్తీస్‌గఢ్","Jharkhand":"జార్ఖండ్","Assam":"అస్సాం","Uttarakhand":"ఉత్తరాఖండ్","Himachal Pradesh":"హిమాచల్ ప్రదేశ్","Goa":"గోవా"};
+var DEFAULT=["Andhra Pradesh","Telangana","Tamil Nadu","Karnataka","NCT of Delhi","Maharashtra"];
+var crop=(new URLSearchParams(location.search).get("crop")||"brinjal");
+if(!CROPS[crop])crop="brinjal";
+var data=null,chosen=null;
+try{chosen=JSON.parse(localStorage.getItem("crop_states")||"null")}catch(e){}
+if(!Array.isArray(chosen))chosen=DEFAULT.slice();
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return Number(n).toString()}
+function when(u){if(!u)return"";var d=new Date(u);if(isNaN(d))return"";return d.toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}).replace(/\bam\b/,"AM").replace(/\bpm\b/,"PM")}
+function arrow(c){if(c==null)return'<p class="chg same">&nbsp;</p>';if(c>0)return'<p class="chg up">▲ ₹'+fmt(c)+'</p>';if(c<0)return'<p class="chg down">▼ ₹'+fmt(-c)+'</p>';return'<p class="chg same">no change</p>'}
+function teName(s){return TE[s]||s}
+function enName(s){return s==="NCT of Delhi"?"Delhi":s}
+function find(name){if(!data)return null;for(var i=0;i<data.states.length;i++)if(data.states[i].state===name)return data.states[i];return null}
+
+document.getElementById("title").textContent=CROPS[crop][0]+" ధరలు";
+document.getElementById("sub").textContent=CROPS[crop][1]+" · price per kg";
+document.title=CROPS[crop][1]+" prices";
+
+function render(){
+  if(!data)return;
+  if(!data.date){document.getElementById("grid").innerHTML='<div class="msg">Prices are not available yet. Please check again soon.</div>';return}
+  document.getElementById("grid").innerHTML=chosen.map(function(n){
+    var s=find(n);
+    if(!s)return'<button class="card" type="button" style="cursor:default"><p class="te">'+esc(teName(n))+'</p><p class="en">'+esc(enName(n))+'</p><p class="none">No price today</p></button>';
+    return'<button class="card" type="button" data-s="'+esc(n)+'"><p class="te">'+esc(teName(n))+'</p><p class="en">'+esc(enName(n))+' · '+s.count+' markets</p><p class="price">₹'+fmt(s.price)+' <small>/kg</small></p>'+arrow(s.change)+'<p class="upd">Updated '+when(s.updated)+'</p></button>'
+  }).join("");
+}
+function renderPicker(){
+  var names=chosen.slice();
+  if(data)data.states.forEach(function(s){if(names.indexOf(s.state)<0)names.push(s.state)});
+  DEFAULT.forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+  document.getElementById("picker").innerHTML=names.map(function(n){
+    return'<label><input type="checkbox" data-n="'+esc(n)+'"'+(chosen.indexOf(n)>-1?" checked":"")+'>'+esc(teName(n))+(TE[n]?' ('+esc(enName(n))+')':'')+'</label>'}).join("");
+}
+function save(){try{localStorage.setItem("crop_states",JSON.stringify(chosen))}catch(e){}}
+
+document.getElementById("picker").addEventListener("change",function(e){
+  var n=e.target.getAttribute("data-n");if(!n)return;
+  if(e.target.checked){if(chosen.indexOf(n)<0)chosen.push(n)}else chosen=chosen.filter(function(x){return x!==n});
+  save();render();
+});
+document.getElementById("pickBtn").addEventListener("click",function(){
+  var p=document.getElementById("picker"),open=p.style.display==="block";
+  p.style.display=open?"none":"block";this.textContent=open?"Select other states":"Done";
+  if(!open)renderPicker();
+});
+document.getElementById("grid").addEventListener("click",function(e){
+  var c=e.target.closest("[data-s]");if(c)openState(c.getAttribute("data-s"),true);
+});
+
+var shown=null;
+function openState(n,push){
+  var s=find(n);if(!s)return;shown=n;
+  var h='<h2 class="dh">'+esc(CROPS[crop][0])+' · '+esc(teName(n))+'</h2>';
+  h+=s.markets.map(function(m){
+    return'<div class="row"><div><p class="te" style="font-family:Manrope,sans-serif">'+esc(m.market)+'</p><p class="mm">Min ₹'+fmt(m.min)+' · Max ₹'+fmt(m.max)+'</p><p class="upd" style="border:0;padding:0">Updated '+when(m.updated)+'</p></div><div class="r"><p class="price" style="margin:0">₹'+fmt(m.price)+' <small>/kg</small></p>'+arrow(m.change)+'</div></div>'}).join("");
+  document.getElementById("detail").innerHTML=h;
+  document.getElementById("home").style.display="none";
+  document.getElementById("detail").style.display="block";
+  window.scrollTo(0,0);
+  if(push)history.pushState({d:1},"");
+}
+function closeState(){shown=null;document.getElementById("detail").style.display="none";document.getElementById("home").style.display="block"}
+window.addEventListener("popstate",closeState);
+document.getElementById("back").addEventListener("click",function(e){
+  if(shown){e.preventDefault();history.back()}
+});
+
+function load(){
+  fetch(API+"/api/crops/"+crop,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("bad");return r.json()}).then(function(j){
+    data=j;render();
+    if(document.getElementById("picker").style.display==="block")renderPicker();
+    if(shown)openState(shown,false);
+  }).catch(function(){
+    if(!data)document.getElementById("grid").innerHTML='<div class="msg">Could not load prices. Check your internet and refresh.</div>';
+  });
+}
+load();
+setInterval(function(){if(!document.hidden)load()},5*60*1000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
+</script>
+</body>
+</html>
