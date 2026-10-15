@@ -470,7 +470,7 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     loadFonts().then(function(){return makeFiles(kind)}).then(function(files){
       var txt=cropName()+" "+t("title")+"\n"+homeUrl();
       if(navigator.canShare&&navigator.canShare({files:files})){
-        navigator.share({files:files,text:txt}).then(countShare).catch(function(){});
+        navigator.share({files:files,text:txt}).then(countShare).catch(function(e){if(e&&e.name!=="AbortError")note("Share error: "+(e.name||e))});
       }else{
         files.forEach(function(f,i){setTimeout(function(){
           var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
