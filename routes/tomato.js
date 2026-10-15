@@ -243,8 +243,17 @@ router.get("/visits", async (req, res) => {
     const [byCrop] = await pool.query(
       `SELECT crop, COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users,
               COUNT(DISTINCT user_id) AS loggedIn
-       FROM tomato_visits GROUP BY crop`
+             FROM tomato_visits GROUP BY crop`
     );
+    const [lk] = await pool.query("SELECT crop, COUNT(*) AS n FROM crop_likes GROUP BY crop");
+    const [cm] = await pool.query("SELECT crop, COUNT(*) AS n FROM tomato_comments GROUP BY crop");
+    const [sh] = await pool.query("SELECT crop, COUNT(*) AS n FROM crop_shares GROUP BY crop");
+    const add = (rows, k) => rows.forEach(r => {
+      let x = byCrop.find(b => b.crop === r.crop);
+      if (!x) { x = { crop: r.crop, visits: 0, users: 0, loggedIn: 0 }; byCrop.push(x); }
+      x[k] = Number(r.n) || 0;
+    });
+    add(lk, "likes"); add(cm, "comments"); add(sh, "shares");
     res.json({
       today, total: all.total, users: all.users, loggedIn: all.loggedIn,
       todayStats: { visits: t.visits, users: t.users }, days, byCrop
