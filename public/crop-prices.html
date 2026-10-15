@@ -380,11 +380,11 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     }).join(""):'<p class="snone">'+esc(s("none"))+'</p>';
   }
   function loadSocial(){
-    fetch("/api/tomato/social?crop="+encodeURIComponent(crop)+"&visitorId="+encodeURIComponent(vid),{cache:"no-store"})
+    fetch("/api/tomato/social?crop="+encodeURIComponent(crop)+"&visitorId="+encodeURIComponent(vid)+"&t="+Date.now(),{cache:"no-store"})
       .then(function(r){return r.json()}).then(function(j){
         liked=!!j.liked;drawLike(j.likes);$("sCmtN").textContent=j.comments;
       }).catch(function(){});
-    fetch("/api/tomato/comments?crop="+encodeURIComponent(crop),{cache:"no-store"})
+    fetch("/api/tomato/comments?crop="+encodeURIComponent(crop)+"&t="+Date.now(),{cache:"no-store"})
       .then(function(r){return r.json()}).then(function(j){rows=j.rows||[];drawList()}).catch(function(){});
   }
 
