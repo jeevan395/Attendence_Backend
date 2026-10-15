@@ -2,8 +2,8 @@
 // Run on a computer in India:  node fetch-crops.js
 // It gets prices from data.gov.in and saves them in your database.
 // It uses the same .env as your website (DB_HOST, DB_USER... and DATA_GOV_API_KEY).
-require("dotenv").config();
-const pool = require("./db/pool");
+require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") });
+const pool = require("../db/pool");
 
 const KEY = process.env.DATA_GOV_API_KEY;
 if (!KEY) { console.error("DATA_GOV_API_KEY is missing in your .env file"); process.exit(1); }
