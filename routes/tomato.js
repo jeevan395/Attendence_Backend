@@ -269,7 +269,7 @@ function logSetup(e) {
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX (created_at)
   )`).catch(logSetup);
-  // old comments table needs: crop, day, and user_id allowed empty (guests)
+  // old comments table needs: crop and day columns
   await pool.query("ALTER TABLE tomato_comments ADD COLUMN crop VARCHAR(20) NOT NULL DEFAULT 'tomato'").catch(logSetup);
   await pool.query("ALTER TABLE tomato_comments ADD COLUMN day DATE NULL").catch(logSetup);
   await pool.query("ALTER TABLE tomato_comments MODIFY user_id INT NULL").catch(logSetup);
@@ -297,19 +297,6 @@ function cropFilter(q) {
   const want = String(q.crop || "tomato").toLowerCase();
   if (want === "all") return null;
   return cleanCrop(want);
-}
-
-// Small spam limit for comments: 1 comment per 30 seconds per person
-const lastPost = new Map();
-function tooFast(key) {
-  const now = Date.now();
-  const last = lastPost.get(key) || 0;
-  if (now - last < 30000) return true;
-  lastPost.set(key, now);
-  if (lastPost.size > 5000) {
-    lastPost.forEach((t, k) => { if (now - t > 60000) lastPost.delete(k); });
-  }
-  return false;
 }
 
 // GET /api/tomato/social?crop=brinjal&visitorId=xxx  -> like count, liked or not, comment count, share count
@@ -390,19 +377,18 @@ router.get("/comments", async (req, res) => {
   }
 });
 
-// POST /api/tomato/comments  body: { crop, comment, name, visitorId }  (no login needed)
+// POST /api/tomato/comments  body: { crop, comment, name, visitorId }  (LOGIN REQUIRED)
 router.post("/comments", async (req, res) => {
   try {
-    const uid = await userFromToken(req); // empty for guests
+    const uid = await userFromToken(req);
+    if (!uid) return res.status(401).json({ error: "Please log in" });
+
     const b = req.body || {};
     const crop = cleanCrop(b.crop);
     const text = String(b.comment || "").trim().slice(0, 500);
     if (!text) return res.status(400).json({ error: "Write something first" });
 
-    const key = String(b.visitorId || req.ip || "x").slice(0, 64);
-    if (tooFast(key)) return res.status(429).json({ error: "Please wait a few seconds before the next comment" });
-
-    const name = uid ? (String(b.name || "User").trim().slice(0, 60) || "User") : "Guest";
+    const name = String(b.name || "User").trim().slice(0, 60) || "User";
     await pool.query(
       "INSERT INTO tomato_comments (user_id, user_name, comment, crop, day) VALUES (?, ?, ?, ?, ?)",
       [uid, name, text, crop, todayIST()]
