@@ -357,7 +357,16 @@ tr:last-child td{border-bottom:none;}
         <button class="btn pri" id="tSaveBtn" style="margin-top:16px;width:100%;padding:14px;font-size:15px;">Save prices</button>
       </div>
             <div class="panel">
-        <h3>Comments</h3>
+                <h3>Comments</h3>
+        <select id="cCrop" class="shop-select">
+          <option value="all">All crops</option>
+          <option value="tomato">Tomato</option>
+          <option value="brinjal">Brinjal</option>
+          <option value="cucumber">Cucumber</option>
+          <option value="chilli">Green chilli</option>
+          <option value="onion">Onion</option>
+          <option value="ladyfinger">Ladies finger</option>
+        </select>
         <div id="cList">Loading…</div>
       </div>
     </section>
@@ -979,13 +988,13 @@ function escA(s){ const d = document.createElement('div'); d.textContent = Strin
 async function loadComments(){
   const box = document.getElementById('cList');
   try {
-    const res = await fetch(`${TAPI}/comments`);
+    const res = await fetch(`${TAPI}/comments?crop=${document.getElementById('cCrop').value}`);
     const data = await res.json();
     const rows = data.rows || [];
     box.innerHTML = rows.length ? rows.map(c => `
       <div class="t-row">
         <div style="flex:1;word-break:break-word;">
-          <b>${escA(c.user_name)}</b>
+          <b>${escA(c.user_name)}</b> <span class="pill active">${escA(c.crop)}</span>
           <span class="t-prev" style="display:inline;margin-left:6px;">${new Date(c.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}</span>
           <div style="font-size:13.5px;margin-top:3px;">${escA(c.comment)}</div>
         </div>
@@ -1007,7 +1016,7 @@ async function loadComments(){
   } catch (e) { box.textContent = 'Could not load comments.'; }
 }
 /* ---------------- AUTO-RESUME SESSION ---------------- */
-/* ---------------- ENTER KEY SUPPORT ---------------- */
+document.getElementById('cCrop').onchange = loadComments; /* ---------------- ENTER KEY SUPPORT ---------------- */
 document.getElementById('mobileInput').addEventListener('keyup', e => {
   if (e.key === 'Enter') document.getElementById('btnMobile').click();
 });
