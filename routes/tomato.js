@@ -131,7 +131,14 @@ lastChange = Date.now();
     res.status(500).json({ error: "Server error" });
   }
 });
-// ---- Visit tracking ----
+
+// ---- Visit tracking (all crops) ----
+const CROP_LIST = ["tomato", "brinjal", "cucumber", "chilli", "onion", "ladyfinger"];
+function cleanCrop(c) {
+  c = String(c || "").toLowerCase();
+  return CROP_LIST.indexOf(c) > -1 ? c : "tomato";
+}
+
 pool.query(`CREATE TABLE IF NOT EXISTS tomato_visits (
   id INT AUTO_INCREMENT PRIMARY KEY,
   visitor_id VARCHAR(64) NOT NULL,
@@ -139,7 +146,12 @@ pool.query(`CREATE TABLE IF NOT EXISTS tomato_visits (
   visit_date DATE NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX (visit_date), INDEX (visitor_id)
-)`).catch((e) => console.error("visits table error:", e));
+)`)
+  .then(() => pool.query("ALTER TABLE tomato_visits ADD COLUMN crop VARCHAR(20) NOT NULL DEFAULT 'tomato'"))
+  .catch((e) => {
+    // "duplicate column" means it was already added: that is fine
+    if (!/duplicate column/i.test(String(e && e.message))) console.error("visits table error:", e);
+  });
 
 async function userFromToken(req) {
   const h = req.headers.authorization || "";
@@ -152,15 +164,16 @@ async function userFromToken(req) {
   return rows.length ? rows[0].user_id : null;
 }
 
-// Page opened = 1 visit
+// Page opened = 1 visit (body: { visitorId, crop })
 router.post("/visit", async (req, res) => {
   try {
-    const id = String((req.body || {}).visitorId || "").slice(0, 64);
+    const b = req.body || {};
+    const id = String(b.visitorId || "").slice(0, 64);
     if (!id) return res.status(400).json({ error: "No id" });
     const uid = await userFromToken(req);
     await pool.query(
-      "INSERT INTO tomato_visits (visitor_id, user_id, visit_date) VALUES (?, ?, ?)",
-      [id, uid, todayIST()]
+      "INSERT INTO tomato_visits (visitor_id, user_id, visit_date, crop) VALUES (?, ?, ?, ?)",
+      [id, uid, todayIST(), cleanCrop(b.crop)]
     );
     res.json({ ok: true });
   } catch (e) {
@@ -169,7 +182,7 @@ router.post("/visit", async (req, res) => {
   }
 });
 
-// After login: attach the user to this browser's visits
+// After login: attach the user to this browser's visits (all crops)
 router.post("/identify", async (req, res) => {
   try {
     const id = String((req.body || {}).visitorId || "").slice(0, 64);
@@ -187,6 +200,7 @@ router.post("/identify", async (req, res) => {
 });
 
 // Numbers for the admin analytics page
+// optional ?crop=all (default) or tomato / brinjal / cucumber / chilli / onion / ladyfinger
 router.get("/visits", async (req, res) => {
   try {
     const today = todayIST();
@@ -199,30 +213,41 @@ router.get("/visits", async (req, res) => {
     };
     const n = FROM[parseInt(req.query.days, 10)] ? parseInt(req.query.days, 10) : 30;
 
+    const wantCrop = String(req.query.crop || "all").toLowerCase();
+    const one = CROP_LIST.indexOf(wantCrop) > -1;
+    const cw = one ? " AND crop = ?" : "";
+    const cp = one ? [wantCrop] : [];
+
     const [[all]] = await pool.query(
       `SELECT COUNT(*) AS total, COUNT(DISTINCT visitor_id) AS users,
-              COUNT(DISTINCT user_id) AS loggedIn FROM tomato_visits`
+              COUNT(DISTINCT user_id) AS loggedIn FROM tomato_visits WHERE 1=1${cw}`,
+      cp
     );
     const [[t]] = await pool.query(
       `SELECT COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users
-       FROM tomato_visits WHERE visit_date = ?`, [today]
+       FROM tomato_visits WHERE visit_date = ?${cw}`, [today].concat(cp)
     );
-        const okD = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+    const okD = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
     const useR = okD(req.query.from) && okD(req.query.to) && req.query.from <= req.query.to;
     const [days] = await pool.query(
       useR
         ? `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date, COUNT(*) AS visits
-           FROM tomato_visits WHERE visit_date BETWEEN ? AND ?
+           FROM tomato_visits WHERE visit_date BETWEEN ? AND ?${cw}
            GROUP BY visit_date ORDER BY visit_date`
         : `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date, COUNT(*) AS visits
            FROM tomato_visits
-           WHERE visit_date >= ${FROM[n]} AND visit_date <= ?
+           WHERE visit_date >= ${FROM[n]} AND visit_date <= ?${cw}
            GROUP BY visit_date ORDER BY visit_date`,
-      useR ? [req.query.from, req.query.to] : [today, today]
+      (useR ? [req.query.from, req.query.to] : [today, today]).concat(cp)
+    );
+    const [byCrop] = await pool.query(
+      `SELECT crop, COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users,
+              COUNT(DISTINCT user_id) AS loggedIn
+       FROM tomato_visits GROUP BY crop`
     );
     res.json({
       today, total: all.total, users: all.users, loggedIn: all.loggedIn,
-      todayStats: { visits: t.visits, users: t.users }, days
+      todayStats: { visits: t.visits, users: t.users }, days, byCrop
     });
   } catch (e) {
     console.error("visits stats error:", e);
