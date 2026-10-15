@@ -51,6 +51,30 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .topnav-inner:empty{display:none}
 .topnav-inner .ma-user{color:var(--ink);font-size:13px}
 .topnav-inner .ma-user button{border:1px solid var(--line);color:var(--ink);background:var(--card)}
+/* market cards inside a state: a little more space between lines */
+#mg .card{padding:12px 14px}
+#mg .r2{margin-top:8px}
+#mg .upd{margin-top:8px}
+/* like / comments / share */
+.soc{max-width:640px;margin:26px auto 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.sbar{display:flex;gap:8px;flex-wrap:wrap}
+.sb{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:6px 12px;font:600 13px var(--fnt);cursor:pointer}
+.sb.on{color:var(--down);border-color:var(--down)}
+.spanel{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}
+.spanel.open{display:flex}
+.spanel a,.spanel button{display:inline-block;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:600 13px var(--fnt);cursor:pointer;text-decoration:none}
+.slist{margin-top:10px;max-height:300px;overflow:auto}
+.sc{padding:8px 0;border-top:1px solid var(--line)}
+.sc:first-child{border-top:0}
+.sn{font-size:12.5px;font-weight:600;margin:0}
+.sn span{font-weight:400;color:var(--soft);font-size:11px;margin-left:6px}
+.st{font-size:13.5px;margin:2px 0 0;white-space:pre-wrap;word-break:break-word}
+.snone{font-size:13px;color:var(--soft);margin:4px 0}
+.sform{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.sform textarea{flex:1;resize:none;padding:8px 10px;font:14px var(--fnt);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
+.sform textarea:focus{outline:2px solid var(--green);outline-offset:1px}
+.sform button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 13px var(--fnt);cursor:pointer}
+.smsg{font-size:12px;color:var(--soft);margin:6px 0 0;min-height:14px}
 </style>
 </head>
 <body>
@@ -74,6 +98,23 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
     <div class="grid" id="grid"></div>
   </div>
   <div id="detail"></div>
+  <div class="soc" id="soc">
+    <div class="sbar">
+      <button type="button" class="sb" id="sLike"><span id="sLikeI">♡</span> <span id="sLikeT"></span> <span id="sLikeN">0</span></button>
+      <button type="button" class="sb" id="sCmt">💬 <span id="sCmtT"></span> <span id="sCmtN">0</span></button>
+      <button type="button" class="sb" id="sShare">↗ <span id="sShareT"></span></button>
+    </div>
+    <div class="spanel" id="sPanel">
+      <a id="sWa" href="#" target="_blank" rel="noopener"></a>
+      <button type="button" id="sCopy"></button>
+    </div>
+    <div class="slist" id="sList"></div>
+    <div class="sform">
+      <textarea id="sTxt" rows="2" maxlength="500"></textarea>
+      <button type="button" id="sPost"></button>
+    </div>
+    <p class="smsg" id="sMsg"></p>
+  </div>
 </div>
 <script>
 var API="";
@@ -149,6 +190,7 @@ function setText(){
   document.getElementById("back").textContent=t("back");
   document.getElementById("pickBtn").textContent=pickOpen?t("done"):t("pick");
   document.getElementById("lang").value=lang;
+  if(typeof socialText==="function")socialText();
 }
 function render(){
   var g=document.getElementById("grid");
@@ -284,6 +326,108 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)load
   setTimeout(function () { ask(); setInterval(ask, 20000); }, 25000);
 
   if (store("lm_token")) post("identify");
+})();
+</script>
+<script>
+/* Like, comments and share (this crop only) */
+var SOC={
+en:{like:"Like",cm:"Comments",share:"Share",wa:"WhatsApp",copy:"Copy link",copied:"Link copied",write:"Write a comment...",post:"Post",none:"No comments yet",wait:"Please wait a little before the next comment",fail:"Could not post. Try again."},
+te:{like:"లైక్",cm:"కామెంట్లు",share:"షేర్",wa:"వాట్సాప్",copy:"లింక్ కాపీ",copied:"లింక్ కాపీ అయింది",write:"కామెంట్ రాయండి...",post:"పోస్ట్",none:"ఇంకా కామెంట్లు లేవు",wait:"తర్వాతి కామెంట్ ముందు కొంచెం ఆగండి",fail:"పోస్ట్ కాలేదు. మళ్లీ ప్రయత్నించండి."},
+hi:{like:"पसंद",cm:"टिप्पणियाँ",share:"शेयर",wa:"व्हाट्सऐप",copy:"लिंक कॉपी",copied:"लिंक कॉपी हो गया",write:"टिप्पणी लिखें...",post:"पोस्ट",none:"अभी कोई टिप्पणी नहीं",wait:"अगली टिप्पणी से पहले थोड़ा रुकें",fail:"पोस्ट नहीं हो सका। फिर कोशिश करें।"},
+ta:{like:"விருப்பம்",cm:"கருத்துகள்",share:"பகிர்",wa:"வாட்ஸ்அப்",copy:"இணைப்பை நகலெடு",copied:"இணைப்பு நகலெடுக்கப்பட்டது",write:"கருத்தை எழுதுங்கள்...",post:"பதிவிடு",none:"இன்னும் கருத்துகள் இல்லை",wait:"அடுத்த கருத்துக்கு முன் சிறிது காத்திருங்கள்",fail:"பதிவிட முடியவில்லை. மீண்டும் முயற்சிக்கவும்."},
+kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚಿ",wa:"ವಾಟ್ಸಾಪ್",copy:"ಲಿಂಕ್ ಕಾಪಿ",copied:"ಲಿಂಕ್ ಕಾಪಿ ಆಯಿತು",write:"ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ...",post:"ಪೋಸ್ಟ್",none:"ಇನ್ನೂ ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ",wait:"ಮುಂದಿನ ಕಾಮೆಂಟ್ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ",fail:"ಪೋಸ್ಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."}
+};
+(function(){
+  function s(k){return (SOC[lang]&&SOC[lang][k])||SOC.en[k]}
+  function $(id){return document.getElementById(id)}
+  function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
+  var vid=store("tm_vid");
+  if(!vid){vid="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);store("tm_vid",vid)}
+  var liked=false,rows=[],busy=false;
+
+  function authHead(){var h={"Content-Type":"application/json"},tk=store("lm_token");if(tk)h.Authorization="Bearer "+tk;return h}
+  function api(path,body){return fetch("/api/tomato/"+path,{method:"POST",headers:authHead(),body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
+  function needLogin(cb){if(window.requireLogin)window.requireLogin(cb)}
+  function myName(){
+    try{var u=JSON.parse(store("lm_user")||"null");if(u&&(u.name||u.username))return String(u.name||u.username)}catch(e){}
+    return store("lm_name")||"User";
+  }
+  function note(x){$("sMsg").textContent=x||""}
+  function shareUrl(){return location.origin+location.pathname+"?crop="+crop}
+  function shareText(){return cropName()+" "+t("title")}
+
+  window.socialText=function(){
+    $("sLikeT").textContent=s("like");
+    $("sCmtT").textContent=s("cm");
+    $("sShareT").textContent=s("share");
+    $("sWa").textContent=s("wa");
+    $("sCopy").textContent=s("copy");
+    $("sTxt").placeholder=s("write");
+    $("sPost").textContent=s("post");
+    $("sWa").href="https://wa.me/?text="+encodeURIComponent(shareText()+" "+shareUrl());
+    drawList();
+  };
+  function drawLike(n){
+    $("sLike").className="sb"+(liked?" on":"");
+    $("sLikeI").textContent=liked?"♥":"♡";
+    if(n!==undefined)$("sLikeN").textContent=n;
+  }
+  function drawList(){
+    $("sList").innerHTML=rows.length?rows.map(function(c){
+      return'<div class="sc"><p class="sn">'+esc(c.user_name)+'<span>'+esc(when(c.created_at,true))+'</span></p><p class="st">'+esc(c.comment)+'</p></div>'
+    }).join(""):'<p class="snone">'+esc(s("none"))+'</p>';
+  }
+  function loadSocial(){
+    fetch("/api/tomato/social?crop="+encodeURIComponent(crop)+"&visitorId="+encodeURIComponent(vid),{cache:"no-store"})
+      .then(function(r){return r.json()}).then(function(j){
+        liked=!!j.liked;drawLike(j.likes);$("sCmtN").textContent=j.comments;
+      }).catch(function(){});
+    fetch("/api/tomato/comments?crop="+encodeURIComponent(crop),{cache:"no-store"})
+      .then(function(r){return r.json()}).then(function(j){rows=j.rows||[];drawList()}).catch(function(){});
+  }
+
+  $("sLike").addEventListener("click",function(){
+    api("like",{crop:crop,visitorId:vid}).then(function(r){
+      if(r.j&&r.j.ok){liked=r.j.liked;drawLike(r.j.likes)}
+    }).catch(function(){});
+  });
+  $("sCmt").addEventListener("click",function(){$("sTxt").focus()});
+
+  $("sShare").addEventListener("click",function(){
+    var p=$("sPanel");
+    if(p.classList.contains("open")){p.classList.remove("open");return}
+    if(!store("lm_token")){needLogin(function(){p.classList.add("open")});return}
+    p.classList.add("open");
+  });
+  function countShare(){api("share",{crop:crop}).catch(function(){})}
+  $("sWa").addEventListener("click",countShare);
+  $("sCopy").addEventListener("click",function(){
+    var u=shareUrl();
+    function ok(){note(s("copied"));countShare()}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok).catch(function(){window.prompt("",u)})}
+    else{window.prompt("",u)}
+  });
+
+  function postComment(){
+    if(busy)return;
+    var txt=$("sTxt").value.trim();
+    if(!txt)return;
+    if(!store("lm_token")){needLogin(function(){});return}
+    busy=true;note("");
+    api("comments",{crop:crop,comment:txt,name:myName(),visitorId:vid}).then(function(r){
+      busy=false;
+      if(r.s===401){needLogin(function(){});return}
+      if(r.s===429){note(s("wait"));return}
+      if(r.j&&r.j.ok){$("sTxt").value="";loadSocial()}
+      else note(s("fail"));
+    }).catch(function(){busy=false;note(s("fail"))});
+  }
+  $("sPost").addEventListener("click",postComment);
+  $("sTxt").addEventListener("focus",function(){if(!store("lm_token")){this.blur();needLogin(function(){$("sTxt").focus()})}});
+
+  socialText();
+  loadSocial();
+  setInterval(function(){if(!document.hidden)loadSocial()},5*60*1000);
 })();
 </script>
 </body>
