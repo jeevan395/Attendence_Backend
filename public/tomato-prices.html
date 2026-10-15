@@ -175,6 +175,9 @@ svg{display:block;width:100%;height:auto}
     <div class="row" id="sPanel" style="display:none">
       <a class="chip" id="sWa" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>
       <button class="chip" id="sCopy">Copy link</button>
+      <button class="chip" id="sCopy">Copy link</button>
+<button class="chip" id="sImg">🖼 Image</button>
+<button class="chip" id="sPdf">📄 PDF</button>
     </div>
     <textarea id="cmText" maxlength="500" placeholder="Write a comment..."></textarea>
     <button class="done" id="cmPost">Post</button>
@@ -182,7 +185,14 @@ svg{display:block;width:100%;height:auto}
         <div id="cmList"></div>
   </div>
 </div>
-
+<div class="overlay" id="spop" style="align-items:center;padding:16px">
+  <div class="sheet" style="border-radius:20px;max-width:340px">
+    <h3 id="spopT"></h3>
+    <button class="done" id="spopImg"></button>
+    <button class="chip" id="spopPdf" style="width:100%;margin-top:8px;padding:10px">📄 Share as PDF</button>
+    <button class="chip" id="spopNo" style="width:100%;margin-top:8px;padding:10px">Cancel</button>
+  </div>
+</div>
 <div class="overlay" id="pop" onclick="if(event.target===this)closePop()">
   <div class="sheet">
     <h3>Select markets</h3>
@@ -798,7 +808,97 @@ document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.va
     if(!st("lm_token")){window.requireLogin(function(){p.style.display="flex"});return}
     p.style.display="flex";
   };
-  $("sWa").onclick=count;
+  function rowsNow(){
+  var src=viewDate?viewRows:markets;
+  return src.filter(function(m){return m.price!=null}).map(function(m){return {n:nm(m.market_name),p:Number(m.price)}}).sort(function(a,b){return a.n.localeCompare(b.n)});
+}
+function dayNow(){return viewDate||todayStr}
+function homeUrl(){return location.origin+"/home.html"}
+function drawCard(list,pg,tot){
+  var W=720,RH=60,H=90+list.length*RH+100,c=document.createElement("canvas");
+  c.width=W;c.height=H;
+  var x=c.getContext("2d"),F="'Plus Jakarta Sans',system-ui,'Noto Sans Telugu',sans-serif";
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  x.fillStyle="#16a34a";x.fillRect(0,0,W,90);
+  x.textBaseline="middle";x.fillStyle="#fff";
+  x.font="700 30px "+F;x.fillText(t("h")+(tot>1?" ("+pg+"/"+tot+")":""),24,38);
+  x.font="500 18px "+F;x.fillText(dayNow(),24,70);
+  list.forEach(function(r,i){
+    var y=90+i*RH;
+    if(i%2){x.fillStyle="#f6f5f2";x.fillRect(0,y,W,RH)}
+    x.fillStyle="#17181a";x.font="600 22px "+F;
+    x.textAlign="left";x.fillText(r.n,24,y+RH/2);
+    x.textAlign="right";x.fillText("₹"+r.p,W-24,y+RH/2);
+  });
+  x.textAlign="left";
+  var fy=90+list.length*RH;
+  x.fillStyle="#e7e5e0";x.fillRect(0,fy,W,2);
+  x.fillStyle="#17181a";x.font="700 22px "+F;x.fillText("LocalMart",24,fy+34);
+  x.fillStyle="#16a34a";x.font="500 18px "+F;x.fillText(homeUrl(),24,fy+70);
+  return c;
+}
+function mkPdf(cvs){
+  var enc=new TextEncoder(),parts=[],off=0,xr=[],N=cvs.length,total=2+3*N;
+  function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);off+=b.length}
+  function obj(n,dict,data){xr[n]=off;add(n+" 0 obj\n"+dict+"\n");if(data){add("stream\n");add(data);add("\nendstream\n")}add("endobj\n")}
+  add("%PDF-1.4\n");
+  var kids=[];for(var i=0;i<N;i++)kids.push((3+i*3)+" 0 R");
+  obj(1,"<</Type/Catalog/Pages 2 0 R>>");
+  obj(2,"<</Type/Pages/Count "+N+"/Kids["+kids.join(" ")+"]>>");
+  cvs.forEach(function(c,i){
+    var H=Math.round(595*c.height/c.width),p=3+i*3,ct=p+1,im=p+2;
+    var bin=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]),jb=new Uint8Array(bin.length);
+    for(var k=0;k<bin.length;k++)jb[k]=bin.charCodeAt(k);
+    var cs="q 595 0 0 "+H+" 0 0 cm /Im0 Do Q";
+    obj(p,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 "+H+"]/Resources<</XObject<</Im0 "+im+" 0 R>>>>/Contents "+ct+" 0 R>>");
+    obj(ct,"<</Length "+cs.length+">>",enc.encode(cs));
+    obj(im,"<</Type/XObject/Subtype/Image/Width "+c.width+"/Height "+c.height+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+jb.length+">>",jb);
+  });
+  var xs=off;add("xref\n0 "+(total+1)+"\n0000000000 65535 f \n");
+  for(var n=1;n<=total;n++)add(("0000000000"+xr[n]).slice(-10)+" 00000 n \n");
+  add("trailer\n<</Size "+(total+1)+"/Root 1 0 R>>\nstartxref\n"+xs+"\n%%EOF");
+  return new Blob(parts,{type:"application/pdf"});
+}
+function makeFiles(kind,rows){
+  var pages=[];
+  for(var i=0;i<rows.length;i+=12)pages.push(rows.slice(i,i+12));
+  if(!kind)kind=pages.length>2?"pdf":"img";
+  var cv=pages.map(function(p,i){return drawCard(p,i+1,pages.length)});
+  var base="tomato-"+dayNow();
+  if(kind==="pdf")return Promise.resolve([new File([mkPdf(cv)],base+".pdf",{type:"application/pdf"})]);
+  return Promise.all(cv.map(function(c,i){return new Promise(function(r){
+    c.toBlob(function(b){r(new File([b],base+(cv.length>1?"-"+(i+1):"")+".png",{type:"image/png"}))},"image/png");
+  })}));
+}
+function sendReport(kind){
+  var rows=rowsNow();
+  if(!rows.length){alert(t("no"));return}
+  makeFiles(kind,rows).then(function(files){
+    var txt=t("h")+"\n"+homeUrl();
+    if(navigator.canShare&&navigator.canShare({files:files})){
+      navigator.share({files:files,text:txt}).then(count).catch(function(){});
+    }else{
+      files.forEach(function(f,i){setTimeout(function(){
+        var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
+        document.body.appendChild(a);a.click();a.remove();
+      },i*400)});
+      count();
+    }
+  }).catch(function(){alert("Could not share. Try again.")});
+}
+function closeSp(){$("spop").classList.remove("open")}
+$("sWa").onclick=function(e){e.preventDefault();sendReport()};
+$("sPdf").onclick=function(){sendReport("pdf")};
+$("sImg").onclick=function(){
+  var n=Math.ceil(rowsNow().length/12);
+  if(n<2){sendReport("img");return}
+  $("spopT").textContent="This will send "+n+" images. What do you want to do?";
+  $("spopImg").textContent="🖼 Continue with "+n+" images";
+  $("spop").classList.add("open");
+};
+$("spopImg").onclick=function(){closeSp();sendReport("img")};
+$("spopPdf").onclick=function(){closeSp();sendReport("pdf")};
+$("spopNo").onclick=closeSp;
   $("sCopy").onclick=function(){
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(count).catch(function(){window.prompt("",url)})}
     else{window.prompt("",url)}
