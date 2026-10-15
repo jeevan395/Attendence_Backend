@@ -6,17 +6,19 @@
 <title>Crop prices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&family=Noto+Sans+Kannada:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--green:#16a34a;--up:#15803d;--down:#dc2626;--card:#fff;--ink:#17181a;--soft:#4b5563;--line:#e7e5e0;--page:#fbfaf8;--soft-bg:#eef7dc}
+:root{--green:#16a34a;--up:#15803d;--down:#dc2626;--card:#fff;--ink:#17181a;--soft:#4b5563;--line:#e7e5e0;--page:#fbfaf8;--soft-bg:#eef7dc;--fnt:'Inter','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif;--fnt2:'Manrope','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif}
 @media (prefers-color-scheme:dark){:root{--card:#1a1d18;--ink:#f3f4f1;--soft:#b4b9b0;--line:#2a2d27;--page:#10120f;--soft-bg:#1f2a10;--up:#4ade80;--down:#f87171}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font-family:'Inter','Noto Sans Telugu',sans-serif;font-size:15px;line-height:1.45}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--fnt);font-size:15px;line-height:1.45}
 .wrap{max-width:1000px;margin:0 auto;padding:16px 4vw 48px}
-.back{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 16px;font:600 14px 'Inter',sans-serif;cursor:pointer;text-decoration:none}
-h1{font-family:'Manrope','Noto Sans Telugu',sans-serif;font-weight:800;font-size:clamp(28px,6vw,44px);margin:18px 0 2px;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 16px;font:600 14px var(--fnt);cursor:pointer;text-decoration:none}
+.lang{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 12px;font:600 14px var(--fnt);cursor:pointer}
+h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(28px,6vw,44px);margin:18px 0 2px;text-align:center}
 .sub{text-align:center;color:var(--soft);margin:0 0 16px}
-.pickbtn{display:block;width:100%;max-width:420px;margin:0 auto 12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px 'Inter',sans-serif;cursor:pointer}
+.pickbtn{display:block;width:100%;max-width:420px;margin:0 auto 12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--fnt);cursor:pointer}
 .picker{display:none;max-width:420px;margin:0 auto 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px;max-height:50vh;overflow:auto}
 .picker label{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
 .picker label:last-child{border-bottom:0}
@@ -26,9 +28,9 @@ h1{font-family:'Manrope','Noto Sans Telugu',sans-serif;font-weight:800;font-size
 .card{background:var(--soft-bg);border:1px solid var(--line);border-radius:20px;padding:16px 14px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
 .card:active{transform:scale(.99)}
 .card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.te{font-family:'Noto Sans Telugu','Manrope',sans-serif;font-weight:700;font-size:18px;margin:0}
+.te{font-family:var(--fnt2);font-weight:700;font-size:18px;margin:0}
 .en{font-size:12px;color:var(--soft);margin:0}
-.price{font-family:'Manrope',sans-serif;font-weight:800;font-size:30px;margin:10px 0 0;line-height:1.1}
+.price{font-family:var(--fnt2);font-weight:800;font-size:30px;margin:10px 0 0;line-height:1.1}
 .price small{font-size:13px;font-weight:600;color:var(--soft)}
 .chg{font-weight:600;font-size:14px;margin:3px 0 0;min-height:21px}
 .up{color:var(--up)}.down{color:var(--down)}.same{color:var(--soft)}
@@ -37,53 +39,112 @@ h1{font-family:'Manrope','Noto Sans Telugu',sans-serif;font-weight:800;font-size
 .row{display:flex;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .row .r{text-align:right}
 .mm{font-size:13px;color:var(--soft);margin:2px 0 0}
-.msg{text-align:center;color:var(--soft);padding:40px 10px}
+.msg{text-align:center;color:var(--soft);padding:40px 10px;grid-column:1/-1}
 #detail{display:none}
-.dh{font-family:'Manrope','Noto Sans Telugu',sans-serif;font-weight:800;font-size:22px;margin:14px 0 12px}
+.dh{font-family:var(--fnt2);font-weight:800;font-size:22px;margin:14px 0 12px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <a class="back" id="back" href="home.html?crops=1">← Back</a>
+  <div class="top">
+    <a class="back" id="back" href="home.html?crops=1">← Back</a>
+    <select class="lang" id="lang" aria-label="Language">
+      <option value="en">English</option>
+      <option value="te">తెలుగు</option>
+      <option value="hi">हिन्दी</option>
+      <option value="ta">தமிழ்</option>
+      <option value="kn">ಕನ್ನಡ</option>
+    </select>
+  </div>
   <div id="home">
     <h1 id="title">Crop prices</h1>
     <p class="sub" id="sub">Price per kg</p>
     <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
     <div class="picker" id="picker"></div>
-    <div class="grid" id="grid"><div class="msg">Loading prices...</div></div>
+    <div class="grid" id="grid"></div>
   </div>
   <div id="detail"></div>
 </div>
 <script>
 var API="";
-var CROPS={brinjal:["వంకాయ","Brinjal"],cucumber:["దోసకాయ","Cucumber"],chilli:["పచ్చిమిర్చి","Green chilli"],onion:["ఉల్లిపాయ","Onion"],ladyfinger:["బెండకాయ","Ladies finger"]};
-var TE={"Andhra Pradesh":"ఆంధ్రప్రదేశ్","Telangana":"తెలంగాణ","Tamil Nadu":"తమిళనాడు","Karnataka":"కర్ణాటక","NCT of Delhi":"ఢిల్లీ","Maharashtra":"మహారాష్ట్ర","Kerala":"కేరళ","Odisha":"ఒడిశా","Gujarat":"గుజరాత్","Rajasthan":"రాజస్థాన్","Madhya Pradesh":"మధ్యప్రదేశ్","Uttar Pradesh":"ఉత్తరప్రదేశ్","Bihar":"బీహార్","West Bengal":"పశ్చిమ బెంగాల్","Punjab":"పంజాబ్","Haryana":"హర్యానా","Chattisgarh":"ఛత్తీస్‌గఢ్","Jharkhand":"జార్ఖండ్","Assam":"అస్సాం","Uttarakhand":"ఉత్తరాఖండ్","Himachal Pradesh":"హిమాచల్ ప్రదేశ్","Goa":"గోవా"};
+var LOC={en:"en-IN",te:"te-IN",hi:"hi-IN",ta:"ta-IN",kn:"kn-IN"};
+var UI={
+en:{back:"← Back",title:"prices",sub:"Price per kg",unit:"/kg",pick:"Select other states",done:"Done",loading:"Loading prices...",none:"No price today",markets:"markets",updated:"Updated",min:"Min",max:"Max",same:"no change",na:"Prices are not available yet. Please check again soon.",fail:"Could not load prices. Check your internet and refresh."},
+te:{back:"← వెనక్కి",title:"ధరలు",sub:"కిలో ధర",unit:"/కిలో",pick:"ఇతర రాష్ట్రాలను ఎంచుకోండి",done:"పూర్తి",loading:"ధరలు లోడ్ అవుతున్నాయి...",none:"ఈరోజు ధర లేదు",markets:"మార్కెట్లు",updated:"అప్‌డేట్",min:"కనిష్ట",max:"గరిష్ట",same:"మార్పు లేదు",na:"ధరలు ఇంకా అందుబాటులో లేవు. కొంతసేపటి తర్వాత చూడండి.",fail:"ధరలు లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి."},
+hi:{back:"← वापस",title:"के भाव",sub:"प्रति किलो भाव",unit:"/किलो",pick:"दूसरे राज्य चुनें",done:"हो गया",loading:"भाव लोड हो रहे हैं...",none:"आज का भाव नहीं",markets:"मंडियां",updated:"अपडेट",min:"न्यूनतम",max:"अधिकतम",same:"कोई बदलाव नहीं",na:"भाव अभी उपलब्ध नहीं हैं। कृपया बाद में देखें।",fail:"भाव लोड नहीं हो सके। इंटरनेट जांचें और पुनः प्रयास करें।"},
+ta:{back:"← பின்னால்",title:"விலை",sub:"ஒரு கிலோ விலை",unit:"/கிலோ",pick:"மற்ற மாநிலங்களைத் தேர்ந்தெடுக்கவும்",done:"முடிந்தது",loading:"விலைகள் ஏற்றப்படுகின்றன...",none:"இன்று விலை இல்லை",markets:"சந்தைகள்",updated:"புதுப்பிப்பு",min:"குறைந்தபட்சம்",max:"அதிகபட்சம்",same:"மாற்றம் இல்லை",na:"விலைகள் இன்னும் கிடைக்கவில்லை. சிறிது நேரம் கழித்துப் பார்க்கவும்.",fail:"விலைகளை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்."},
+kn:{back:"← ಹಿಂದೆ",title:"ಬೆಲೆ",sub:"ಪ್ರತಿ ಕೆಜಿ ಬೆಲೆ",unit:"/ಕೆಜಿ",pick:"ಇತರ ರಾಜ್ಯಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",done:"ಮುಗಿಯಿತು",loading:"ಬೆಲೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",none:"ಇಂದು ಬೆಲೆ ಇಲ್ಲ",markets:"ಮಾರುಕಟ್ಟೆಗಳು",updated:"ಅಪ್‌ಡೇಟ್",min:"ಕನಿಷ್ಠ",max:"ಗರಿಷ್ಠ",same:"ಬದಲಾವಣೆ ಇಲ್ಲ",na:"ಬೆಲೆಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ನೋಡಿ.",fail:"ಬೆಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."}
+};
+var CROPN={
+brinjal:{en:"Brinjal",te:"వంకాయ",hi:"बैंगन",ta:"கத்தரிக்காய்",kn:"ಬದನೆಕಾಯಿ"},
+cucumber:{en:"Cucumber",te:"దోసకాయ",hi:"खीरा",ta:"வெள்ளரிக்காய்",kn:"ಸೌತೆಕಾಯಿ"},
+chilli:{en:"Green chilli",te:"పచ్చిమిర్చి",hi:"हरी मिर्च",ta:"பச்சை மிளகாய்",kn:"ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ"},
+onion:{en:"Onion",te:"ఉల్లిపాయ",hi:"प्याज",ta:"வெங்காயம்",kn:"ಈರುಳ್ಳಿ"},
+ladyfinger:{en:"Ladies finger",te:"బెండకాయ",hi:"भिंडी",ta:"வெண்டைக்காய்",kn:"ಬೆಂಡೆಕಾಯಿ"}
+};
+var ST={
+"Andhra Pradesh":{te:"ఆంధ్రప్రదేశ్",hi:"आंध्र प्रदेश",ta:"ஆந்திரப் பிரதேசம்",kn:"ಆಂಧ್ರ ಪ್ರದೇಶ"},
+"Telangana":{te:"తెలంగాణ",hi:"तेलंगाना",ta:"தெலங்கானா",kn:"ತೆಲಂಗಾಣ"},
+"Tamil Nadu":{te:"తమిళనాడు",hi:"तमिलनाडु",ta:"தமிழ்நாடு",kn:"ತಮಿಳುನಾಡು"},
+"Karnataka":{te:"కర్ణాటక",hi:"कर्नाटक",ta:"கர்நாடகா",kn:"ಕರ್ನಾಟಕ"},
+"NCT of Delhi":{te:"ఢిల్లీ",hi:"दिल्ली",ta:"டெல்லி",kn:"ದೆಹಲಿ"},
+"Maharashtra":{te:"మహారాష్ట్ర",hi:"महाराष्ट्र",ta:"மகாராஷ்டிரா",kn:"ಮಹಾರಾಷ್ಟ್ರ"},
+"Kerala":{te:"కేరళ",hi:"केरल",ta:"கேரளா",kn:"ಕೇರಳ"},
+"Odisha":{te:"ఒడిశా",hi:"ओडिशा",ta:"ஒடிசா",kn:"ಒಡಿಶಾ"},
+"Gujarat":{te:"గుజరాత్",hi:"गुजरात",ta:"குஜராத்",kn:"ಗುಜರಾತ್"},
+"Rajasthan":{te:"రాజస్థాన్",hi:"राजस्थान",ta:"ராஜஸ்தான்",kn:"ರಾಜಸ್ಥಾನ"},
+"Madhya Pradesh":{te:"మధ్యప్రదేశ్",hi:"मध्य प्रदेश",ta:"மத்தியப் பிரதேசம்",kn:"ಮಧ್ಯ ಪ್ರದೇಶ"},
+"Uttar Pradesh":{te:"ఉత్తరప్రదేశ్",hi:"उत्तर प्रदेश",ta:"உத்தரப் பிரதேசம்",kn:"ಉತ್ತರ ಪ್ರದೇಶ"},
+"Bihar":{te:"బీహార్",hi:"बिहार",ta:"பீகார்",kn:"ಬಿಹಾರ"},
+"West Bengal":{te:"పశ్చిమ బెంగాల్",hi:"पश्चिम बंगाल",ta:"மேற்கு வங்காளம்",kn:"ಪಶ್ಚಿಮ ಬಂಗಾಳ"},
+"Punjab":{te:"పంజాబ్",hi:"पंजाब",ta:"பஞ்சாப்",kn:"ಪಂಜಾಬ್"},
+"Haryana":{te:"హర్యానా",hi:"हरियाणा",ta:"ஹரியானா",kn:"ಹರಿಯಾಣ"},
+"Chattisgarh":{te:"ఛత్తీస్‌గఢ్",hi:"छत्तीसगढ़",ta:"சத்தீஸ்கர்",kn:"ಛತ್ತೀಸ್‌ಗಢ"},
+"Jharkhand":{te:"జార్ఖండ్",hi:"झारखंड",ta:"ஜார்கண்ட்",kn:"ಜಾರ್ಖಂಡ್"},
+"Assam":{te:"అస్సాం",hi:"असम",ta:"அசாம்",kn:"ಅಸ್ಸಾಂ"},
+"Uttarakhand":{te:"ఉత్తరాఖండ్",hi:"उत्तराखंड",ta:"உத்தராகண்ட்",kn:"ಉತ್ತರಾಖಂಡ"},
+"Himachal Pradesh":{te:"హిమాచల్ ప్రదేశ్",hi:"हिमाचल प्रदेश",ta:"இமாச்சலப் பிரதேசம்",kn:"ಹಿಮಾಚಲ ಪ್ರದೇಶ"},
+"Goa":{te:"గోవా",hi:"गोवा",ta:"கோவா",kn:"ಗೋವಾ"}
+};
 var DEFAULT=["Andhra Pradesh","Telangana","Tamil Nadu","Karnataka","NCT of Delhi","Maharashtra"];
 var crop=(new URLSearchParams(location.search).get("crop")||"brinjal");
-if(!CROPS[crop])crop="brinjal";
-var data=null,chosen=null;
+if(!CROPN[crop])crop="brinjal";
+var lang="te";
+try{var sl=localStorage.getItem("crop_lang");if(sl&&UI[sl])lang=sl}catch(e){}
+var data=null,status="loading",pickOpen=false,shown=null,chosen=null;
 try{chosen=JSON.parse(localStorage.getItem("crop_states")||"null")}catch(e){}
 if(!Array.isArray(chosen))chosen=DEFAULT.slice();
 
+function t(k){return (UI[lang]&&UI[lang][k])||UI.en[k]}
+function cropName(){return CROPN[crop][lang]||CROPN[crop].en}
+function enName(s){return s==="NCT of Delhi"?"Delhi":s}
+function stName(s){var e=ST[s];if(lang==="en"||!e)return enName(s);return e[lang]||enName(s)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fmt(n){return Number(n).toString()}
-function when(u){if(!u)return"";var d=new Date(u);if(isNaN(d))return"";return d.toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}).replace(/\bam\b/,"AM").replace(/\bpm\b/,"PM")}
-function arrow(c){if(c==null)return'<p class="chg same">&nbsp;</p>';if(c>0)return'<p class="chg up">▲ ₹'+fmt(c)+'</p>';if(c<0)return'<p class="chg down">▼ ₹'+fmt(-c)+'</p>';return'<p class="chg same">no change</p>'}
-function teName(s){return TE[s]||s}
-function enName(s){return s==="NCT of Delhi"?"Delhi":s}
+function when(u){if(!u)return"";var d=new Date(u);if(isNaN(d))return"";var s=d.toLocaleString(LOC[lang]||"en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"});return lang==="en"?s.replace(/\bam\b/,"AM").replace(/\bpm\b/,"PM"):s}
+function arrow(c){if(c==null)return'<p class="chg same">&nbsp;</p>';if(c>0)return'<p class="chg up">▲ ₹'+fmt(c)+'</p>';if(c<0)return'<p class="chg down">▼ ₹'+fmt(-c)+'</p>';return'<p class="chg same">'+esc(t("same"))+'</p>'}
 function find(name){if(!data)return null;for(var i=0;i<data.states.length;i++)if(data.states[i].state===name)return data.states[i];return null}
+function msg(x){return'<div class="msg">'+esc(x)+'</div>'}
 
-document.getElementById("title").textContent=CROPS[crop][0]+" ధరలు";
-document.getElementById("sub").textContent=CROPS[crop][1]+" · price per kg";
-document.title=CROPS[crop][1]+" prices";
-
+function setText(){
+  document.documentElement.lang=lang;
+  document.getElementById("title").textContent=cropName()+" "+t("title");
+  document.getElementById("sub").textContent=t("sub");
+  document.title=cropName()+" "+t("title");
+  document.getElementById("back").textContent=t("back");
+  document.getElementById("pickBtn").textContent=pickOpen?t("done"):t("pick");
+  document.getElementById("lang").value=lang;
+}
 function render(){
+  var g=document.getElementById("grid");
+  if(status==="loading"&&!data){g.innerHTML=msg(t("loading"));return}
+  if(status==="error"&&!data){g.innerHTML=msg(t("fail"));return}
   if(!data)return;
-  if(!data.date){document.getElementById("grid").innerHTML='<div class="msg">Prices are not available yet. Please check again soon.</div>';return}
-  document.getElementById("grid").innerHTML=chosen.map(function(n){
-    var s=find(n);
-    if(!s)return'<button class="card" type="button" style="cursor:default"><p class="te">'+esc(teName(n))+'</p><p class="en">'+esc(enName(n))+'</p><p class="none">No price today</p></button>';
-    return'<button class="card" type="button" data-s="'+esc(n)+'"><p class="te">'+esc(teName(n))+'</p><p class="en">'+esc(enName(n))+' · '+s.count+' markets</p><p class="price">₹'+fmt(s.price)+' <small>/kg</small></p>'+arrow(s.change)+'<p class="upd">Updated '+when(s.updated)+'</p></button>'
+  if(!data.date){g.innerHTML=msg(t("na"));return}
+  g.innerHTML=chosen.map(function(n){
+    var s=find(n),sec=(lang==="en"?"":enName(n)+" · ");
+    if(!s)return'<button class="card" type="button" style="cursor:default"><p class="te">'+esc(stName(n))+'</p><p class="en">'+esc(sec.replace(/ · $/,""))+'</p><p class="none">'+esc(t("none"))+'</p></button>';
+    return'<button class="card" type="button" data-s="'+esc(n)+'"><p class="te">'+esc(stName(n))+'</p><p class="en">'+esc(sec)+s.count+' '+esc(t("markets"))+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p>'+arrow(s.change)+'<p class="upd">'+esc(t("updated"))+' '+when(s.updated)+'</p></button>'
   }).join("");
 }
 function renderPicker(){
@@ -91,30 +152,38 @@ function renderPicker(){
   if(data)data.states.forEach(function(s){if(names.indexOf(s.state)<0)names.push(s.state)});
   DEFAULT.forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
   document.getElementById("picker").innerHTML=names.map(function(n){
-    return'<label><input type="checkbox" data-n="'+esc(n)+'"'+(chosen.indexOf(n)>-1?" checked":"")+'>'+esc(teName(n))+(TE[n]?' ('+esc(enName(n))+')':'')+'</label>'}).join("");
+    var extra=(lang!=="en"&&ST[n])?' ('+esc(enName(n))+')':'';
+    return'<label><input type="checkbox" data-n="'+esc(n)+'"'+(chosen.indexOf(n)>-1?" checked":"")+'>'+esc(stName(n))+extra+'</label>'}).join("");
 }
 function save(){try{localStorage.setItem("crop_states",JSON.stringify(chosen))}catch(e){}}
 
+document.getElementById("lang").addEventListener("change",function(){
+  lang=this.value;
+  try{localStorage.setItem("crop_lang",lang)}catch(e){}
+  setText();render();
+  if(pickOpen)renderPicker();
+  if(shown)openState(shown,false);
+});
 document.getElementById("picker").addEventListener("change",function(e){
   var n=e.target.getAttribute("data-n");if(!n)return;
   if(e.target.checked){if(chosen.indexOf(n)<0)chosen.push(n)}else chosen=chosen.filter(function(x){return x!==n});
   save();render();
 });
 document.getElementById("pickBtn").addEventListener("click",function(){
-  var p=document.getElementById("picker"),open=p.style.display==="block";
-  p.style.display=open?"none":"block";this.textContent=open?"Select other states":"Done";
-  if(!open)renderPicker();
+  pickOpen=!pickOpen;
+  document.getElementById("picker").style.display=pickOpen?"block":"none";
+  setText();
+  if(pickOpen)renderPicker();
 });
 document.getElementById("grid").addEventListener("click",function(e){
   var c=e.target.closest("[data-s]");if(c)openState(c.getAttribute("data-s"),true);
 });
 
-var shown=null;
 function openState(n,push){
   var s=find(n);if(!s)return;shown=n;
-  var h='<h2 class="dh">'+esc(CROPS[crop][0])+' · '+esc(teName(n))+'</h2>';
+  var h='<h2 class="dh">'+esc(cropName())+' · '+esc(stName(n))+'</h2>';
   h+=s.markets.map(function(m){
-    return'<div class="row"><div><p class="te" style="font-family:Manrope,sans-serif">'+esc(m.market)+'</p><p class="mm">Min ₹'+fmt(m.min)+' · Max ₹'+fmt(m.max)+'</p><p class="upd" style="border:0;padding:0">Updated '+when(m.updated)+'</p></div><div class="r"><p class="price" style="margin:0">₹'+fmt(m.price)+' <small>/kg</small></p>'+arrow(m.change)+'</div></div>'}).join("");
+    return'<div class="row"><div><p class="te">'+esc(m.market)+'</p><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p><p class="upd" style="border:0;padding:0">'+esc(t("updated"))+' '+when(m.updated)+'</p></div><div class="r"><p class="price" style="margin:0">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p>'+arrow(m.change)+'</div></div>'}).join("");
   document.getElementById("detail").innerHTML=h;
   document.getElementById("home").style.display="none";
   document.getElementById("detail").style.display="block";
@@ -129,14 +198,14 @@ document.getElementById("back").addEventListener("click",function(e){
 
 function load(){
   fetch(API+"/api/crops/"+crop,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("bad");return r.json()}).then(function(j){
-    data=j;render();
-    if(document.getElementById("picker").style.display==="block")renderPicker();
+    data=j;status="ok";render();
+    if(pickOpen)renderPicker();
     if(shown)openState(shown,false);
   }).catch(function(){
-    if(!data)document.getElementById("grid").innerHTML='<div class="msg">Could not load prices. Check your internet and refresh.</div>';
+    if(!data){status="error";render()}
   });
 }
-load();
+setText();render();load();
 setInterval(function(){if(!document.hidden)load()},5*60*1000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 </script>
