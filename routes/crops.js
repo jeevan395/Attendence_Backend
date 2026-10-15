@@ -112,7 +112,7 @@ async function refreshAll() {
           try {
             const recs = await fetchAll(name, d);
             saved += await saveDay(crop, d, recs);
-          } catch (e) { console.error("crops fetch " + name + " " + d + ":", e.message); }
+          } catch (e) { console.error("crops fetch " + name + " " + d + ":", e.message, e.cause && (e.cause.code || e.cause.message)); }
           await sleep(300);
         }
       }
