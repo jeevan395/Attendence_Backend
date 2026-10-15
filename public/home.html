@@ -353,10 +353,12 @@ a.crop:hover{transform:translateY(-5px);box-shadow:0 16px 30px -14px rgba(0,0,0,
     <p class="sub">Choose a crop</p>
     <div class="crop-grid">
       <a class="crop" href="tomato-prices.html"><div class="ic">🍅</div><div class="nm">Tomato</div><div class="st">Live prices</div></a>
-      <div class="crop off"><div class="ic">🍆</div><div class="nm">Brinjal</div><div class="st">Coming soon</div></div>
+      <a class="crop" href="crop-prices.html?crop=brinjal"><div class="ic">🍆</div><div class="nm">Brinjal</div><div class="st">Live prices</div></a>
+      <a class="crop" href="crop-prices.html?crop=cucumber"><div class="ic">🥒</div><div class="nm">Cucumber</div><div class="st">Live prices</div></a>
+      <a class="crop" href="crop-prices.html?crop=chilli"><div class="ic">🌶️</div><div class="nm">Chilli</div><div class="st">Live prices</div></a>
+      <a class="crop" href="crop-prices.html?crop=onion"><div class="ic">🧅</div><div class="nm">Onion</div><div class="st">Live prices</div></a>
+      <a class="crop" href="crop-prices.html?crop=ladyfinger"><div class="ic">🌿</div><div class="nm">Ladies finger</div><div class="st">Live prices</div></a>
       <div class="crop off"><div class="ic">🍌</div><div class="nm">Banana</div><div class="st">Coming soon</div></div>
-      <div class="crop off"><div class="ic">🌶️</div><div class="nm">Chilli</div><div class="st">Coming soon</div></div>
-      <div class="crop off"><div class="ic">🧅</div><div class="nm">Onion</div><div class="st">Coming soon</div></div>
       <div class="crop off"><div class="ic">🥔</div><div class="nm">Potato</div><div class="st">Coming soon</div></div>
       <div class="crop off"><div class="ic">🥕</div><div class="nm">Carrot</div><div class="st">Coming soon</div></div>
       <div class="crop off"><div class="ic">🥬</div><div class="nm">Cabbage</div><div class="st">Coming soon</div></div>
@@ -364,7 +366,7 @@ a.crop:hover{transform:translateY(-5px);box-shadow:0 16px 30px -14px rgba(0,0,0,
     </div>
   </div>
 </div>
-<script>
+  <script>
 (function(){
   var box=document.getElementById('cropChoice');
   document.getElementById('pricesCard').addEventListener('click',function(e){e.preventDefault();box.classList.add('open')});
