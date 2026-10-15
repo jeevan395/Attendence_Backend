@@ -411,8 +411,7 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
   function postComment(){
     if(busy)return;
     var txt=$("sTxt").value.trim();
-    if(!txt)return;
-    if(!store("lm_token")){needLogin(function(){});return}
+       if(!txt)return;
     busy=true;note("");
     api("comments",{crop:crop,comment:txt,name:myName(),visitorId:vid}).then(function(r){
       busy=false;
@@ -423,7 +422,7 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     }).catch(function(){busy=false;note(s("fail"))});
   }
   $("sPost").addEventListener("click",postComment);
-  $("sTxt").addEventListener("focus",function(){if(!store("lm_token")){this.blur();needLogin(function(){$("sTxt").focus()})}});
+
 
   socialText();
   loadSocial();
