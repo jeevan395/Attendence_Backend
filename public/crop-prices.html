@@ -42,13 +42,18 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(28px,6vw,44px);margin
 .msg{text-align:center;color:var(--soft);padding:40px 10px;grid-column:1/-1}
 #detail{display:none}
 .dh{font-family:var(--fnt2);font-weight:800;font-size:22px;margin:14px 0 12px}
-  .price,.row .price{font-size:18px!important}.te{font-size:13px!important}.dh{font-size:16px!important}.card{padding:10px!important}
+.price,.row .price{font-size:18px!important}.te{font-size:13px!important}.dh{font-size:16px!important}.card{padding:10px!important}
 .grid .card{background:#e8f4fd!important}
 @media (prefers-color-scheme:dark){.grid .card{background:#13232e!important}}
+.topnav-inner{display:flex;justify-content:flex-end;margin-bottom:8px}
+.topnav-inner:empty{display:none}
+.topnav-inner .ma-user{color:var(--ink);font-size:13px}
+.topnav-inner .ma-user button{border:1px solid var(--line);color:var(--ink);background:var(--card)}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="topnav-inner"></div>
   <div class="top">
     <a class="back" id="back" href="home.html?crops=1">← Back</a>
     <select class="lang" id="lang" aria-label="Language">
@@ -72,11 +77,11 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(28px,6vw,44px);margin
 var API="";
 var LOC={en:"en-IN",te:"te-IN",hi:"hi-IN",ta:"ta-IN",kn:"kn-IN"};
 var UI={
-en:{back:"← Back",title:"prices",sub:"Price per kg",unit:"/kg",pick:"Select other states",done:"Done",loading:"Loading prices...",none:"No price today",markets:"markets",updated:"Updated",min:"Min",max:"Max",same:"no change",na:"Prices are not available yet. Please check again soon.",fail:"Could not load prices. Check your internet and refresh."},
-te:{back:"← వెనక్కి",title:"ధరలు",sub:"కిలో ధర",unit:"/కిలో",pick:"ఇతర రాష్ట్రాలను ఎంచుకోండి",done:"పూర్తి",loading:"ధరలు లోడ్ అవుతున్నాయి...",none:"ఈరోజు ధర లేదు",markets:"మార్కెట్లు",updated:"అప్‌డేట్",min:"కనిష్ట",max:"గరిష్ట",same:"మార్పు లేదు",na:"ధరలు ఇంకా అందుబాటులో లేవు. కొంతసేపటి తర్వాత చూడండి.",fail:"ధరలు లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి."},
-hi:{back:"← वापस",title:"के भाव",sub:"प्रति किलो भाव",unit:"/किलो",pick:"दूसरे राज्य चुनें",done:"हो गया",loading:"भाव लोड हो रहे हैं...",none:"आज का भाव नहीं",markets:"मंडियां",updated:"अपडेट",min:"न्यूनतम",max:"अधिकतम",same:"कोई बदलाव नहीं",na:"भाव अभी उपलब्ध नहीं हैं। कृपया बाद में देखें।",fail:"भाव लोड नहीं हो सके। इंटरनेट जांचें और पुनः प्रयास करें।"},
-ta:{back:"← பின்னால்",title:"விலை",sub:"ஒரு கிலோ விலை",unit:"/கிலோ",pick:"மற்ற மாநிலங்களைத் தேர்ந்தெடுக்கவும்",done:"முடிந்தது",loading:"விலைகள் ஏற்றப்படுகின்றன...",none:"இன்று விலை இல்லை",markets:"சந்தைகள்",updated:"புதுப்பிப்பு",min:"குறைந்தபட்சம்",max:"அதிகபட்சம்",same:"மாற்றம் இல்லை",na:"விலைகள் இன்னும் கிடைக்கவில்லை. சிறிது நேரம் கழித்துப் பார்க்கவும்.",fail:"விலைகளை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்."},
-kn:{back:"← ಹಿಂದೆ",title:"ಬೆಲೆ",sub:"ಪ್ರತಿ ಕೆಜಿ ಬೆಲೆ",unit:"/ಕೆಜಿ",pick:"ಇತರ ರಾಜ್ಯಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",done:"ಮುಗಿಯಿತು",loading:"ಬೆಲೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",none:"ಇಂದು ಬೆಲೆ ಇಲ್ಲ",markets:"ಮಾರುಕಟ್ಟೆಗಳು",updated:"ಅಪ್‌ಡೇಟ್",min:"ಕನಿಷ್ಠ",max:"ಗರಿಷ್ಠ",same:"ಬದಲಾವಣೆ ಇಲ್ಲ",na:"ಬೆಲೆಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ನೋಡಿ.",fail:"ಬೆಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."}
+en:{back:"← Back",title:"prices",sub:"Price per kg",unit:"/kg",pick:"Select other states",done:"Done",loading:"Loading prices...",none:"No price today",markets:"markets",updated:"Updated",min:"Min",max:"Max",same:"no change",na:"Prices are not available yet. Please check again soon.",fail:"Could not load prices. Check your internet and refresh.",all:"Select all"},
+te:{back:"← వెనక్కి",title:"ధరలు",sub:"కిలో ధర",unit:"/కిలో",pick:"ఇతర రాష్ట్రాలను ఎంచుకోండి",done:"పూర్తి",loading:"ధరలు లోడ్ అవుతున్నాయి...",none:"ఈరోజు ధర లేదు",markets:"మార్కెట్లు",updated:"అప్‌డేట్",min:"కనిష్ట",max:"గరిష్ట",same:"మార్పు లేదు",na:"ధరలు ఇంకా అందుబాటులో లేవు. కొంతసేపటి తర్వాత చూడండి.",fail:"ధరలు లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",all:"అన్నీ ఎంచుకోండి"},
+hi:{back:"← वापस",title:"के भाव",sub:"प्रति किलो भाव",unit:"/किलो",pick:"दूसरे राज्य चुनें",done:"हो गया",loading:"भाव लोड हो रहे हैं...",none:"आज का भाव नहीं",markets:"मंडियां",updated:"अपडेट",min:"न्यूनतम",max:"अधिकतम",same:"कोई बदलाव नहीं",na:"भाव अभी उपलब्ध नहीं हैं। कृपया बाद में देखें।",fail:"भाव लोड नहीं हो सके। इंटरनेट जांचें और पुनः प्रयास करें।",all:"सभी चुनें"},
+ta:{back:"← பின்னால்",title:"விலை",sub:"ஒரு கிலோ விலை",unit:"/கிலோ",pick:"மற்ற மாநிலங்களைத் தேர்ந்தெடுக்கவும்",done:"முடிந்தது",loading:"விலைகள் ஏற்றப்படுகின்றன...",none:"இன்று விலை இல்லை",markets:"சந்தைகள்",updated:"புதுப்பிப்பு",min:"குறைந்தபட்சம்",max:"அதிகபட்சம்",same:"மாற்றம் இல்லை",na:"விலைகள் இன்னும் கிடைக்கவில்லை. சிறிது நேரம் கழித்துப் பார்க்கவும்.",fail:"விலைகளை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",all:"அனைத்தையும் தேர்ந்தெடு"},
+kn:{back:"← ಹಿಂದೆ",title:"ಬೆಲೆ",sub:"ಪ್ರತಿ ಕೆಜಿ ಬೆಲೆ",unit:"/ಕೆಜಿ",pick:"ಇತರ ರಾಜ್ಯಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",done:"ಮುಗಿಯಿತು",loading:"ಬೆಲೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",none:"ಇಂದು ಬೆಲೆ ಇಲ್ಲ",markets:"ಮಾರುಕಟ್ಟೆಗಳು",updated:"ಅಪ್‌ಡೇಟ್",min:"ಕನಿಷ್ಠ",max:"ಗರಿಷ್ಠ",same:"ಬದಲಾವಣೆ ಇಲ್ಲ",na:"ಬೆಲೆಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ನೋಡಿ.",fail:"ಬೆಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",all:"ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ"}
 };
 var CROPN={
 brinjal:{en:"Brinjal",te:"వంకాయ",hi:"बैंगन",ta:"கத்தரிக்காய்",kn:"ಬದನೆಕಾಯಿ"},
@@ -112,11 +117,13 @@ var ST={
 var DEFAULT=["Andhra Pradesh","Telangana","Tamil Nadu","Karnataka","NCT of Delhi","Maharashtra"];
 var crop=(new URLSearchParams(location.search).get("crop")||"brinjal");
 if(!CROPN[crop])crop="brinjal";
+window.LM_SOURCE=crop;
 var lang="te";
 try{var sl=localStorage.getItem("crop_lang");if(sl&&UI[sl])lang=sl}catch(e){}
 var data=null,status="loading",pickOpen=false,shown=null,chosen=null;
 try{chosen=JSON.parse(localStorage.getItem("crop_states")||"null")}catch(e){}
 if(!Array.isArray(chosen))chosen=DEFAULT.slice();
+if(!chosen.length)chosen=DEFAULT.slice();
 
 function t(k){return (UI[lang]&&UI[lang][k])||UI.en[k]}
 function cropName(){return CROPN[crop][lang]||CROPN[crop].en}
@@ -154,8 +161,8 @@ function renderPicker(){
   var names=chosen.slice();
   if(data)data.states.forEach(function(s){if(names.indexOf(s.state)<0)names.push(s.state)});
   DEFAULT.forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
-    var allOn=names.every(function(n){return chosen.indexOf(n)>-1});
-  document.getElementById("picker").innerHTML='<label><input type="checkbox" data-all="1"'+(allOn?" checked":"")+'><b>Select all</b></label>'+names.map(function(n){
+  var allOn=names.every(function(n){return chosen.indexOf(n)>-1});
+  document.getElementById("picker").innerHTML='<label><input type="checkbox" data-all="1"'+(allOn?" checked":"")+'><b>'+esc(t("all"))+'</b></label>'+names.map(function(n){
     var extra=(lang!=="en"&&ST[n])?' ('+esc(enName(n))+')':'';
     return'<label><input type="checkbox" data-n="'+esc(n)+'"'+(chosen.indexOf(n)>-1?" checked":"")+'>'+esc(stName(n))+extra+'</label>'}).join("");
 }
@@ -222,6 +229,39 @@ function load(){
 setText();render();load();
 setInterval(function(){if(!document.hidden)load()},5*60*1000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
+</script>
+<script src="market-auth.js"></script>
+<script>
+(function () {
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
+    return null;
+  }
+  var vid = store("tm_vid");
+  if (!vid) { vid = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); store("tm_vid", vid); }
+
+  function post(path) {
+    var h = { "Content-Type": "application/json" };
+    var tk = store("lm_token");
+    if (tk) h.Authorization = "Bearer " + tk;
+    return fetch("/api/tomato/" + path, {
+      method: "POST", headers: h, body: JSON.stringify({ visitorId: vid, crop: crop })
+    }).catch(function () {});
+  }
+
+  post("visit");
+
+  var asks = 0;
+  function ask() {
+    if (store("lm_token") || asks >= 2) return;
+    if (document.querySelector(".ma-gate.open")) return;
+    asks++;
+    window.requireLogin(function () { post("identify"); });
+  }
+  setTimeout(function () { ask(); setInterval(ask, 20000); }, 25000);
+
+  if (store("lm_token")) post("identify");
+})();
 </script>
 </body>
 </html>
