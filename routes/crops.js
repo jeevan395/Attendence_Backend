@@ -1,0 +1,204 @@
+// routes/crops.js  - Brinjal, Cucumber, Chilli, Onion, Ladies finger prices from data.gov.in (Agmarknet)
+const express = require("express");
+const pool = require("../db/pool");
+const router = express.Router();
+
+const API_URL = "https://api.data.gov.in/resource/35985678-0d79-46b4-9ed6-6f13308a1d24";
+// crop key -> exact commodity names used by Agmarknet
+const CROPS = {
+  brinjal: ["Brinjal"],
+  cucumber: ["Cucumbar(Kheera)"],
+  chilli: ["Green Chilli"],
+  onion: ["Onion"],
+  ladyfinger: ["Bhindi(Ladies Finger)", "Ladies Finger"]
+};
+
+pool.query(`CREATE TABLE IF NOT EXISTS crop_prices (
+  crop VARCHAR(20) NOT NULL,
+  state VARCHAR(60) NOT NULL,
+  market VARCHAR(100) NOT NULL,
+  price_date DATE NOT NULL,
+  min_price DECIMAL(10,2) NOT NULL,
+  max_price DECIMAL(10,2) NOT NULL,
+  modal_price DECIMAL(10,2) NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (crop, state, market, price_date),
+  INDEX (crop, price_date)
+)`).catch((e) => console.error("crop_prices table error:", e));
+
+function todayIST() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+function hourIST() {
+  return Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }));
+}
+function isDate(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+function addDays(s, n) {
+  const d = new Date(s + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function dmy(s) { return s.split("-").reverse().join("-"); }
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+// ---------- fetch from data.gov.in ----------
+async function fetchPage(name, isoDate, offset) {
+  const u = new URL(API_URL);
+  u.searchParams.set("api-key", process.env.DATA_GOV_API_KEY || "");
+  u.searchParams.set("format", "json");
+  u.searchParams.set("limit", "1000");
+  u.searchParams.set("offset", String(offset));
+  u.searchParams.set("filters[Commodity]", name);
+  u.searchParams.set("filters[Arrival_Date]", dmy(isoDate));
+  const r = await fetch(u, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(25000) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function fetchAll(name, isoDate) {
+  let all = [];
+  for (let page = 0; page < 10; page++) {
+    const j = await fetchPage(name, isoDate, page * 1000);
+    const recs = j.records || [];
+    all = all.concat(recs);
+    if (recs.length < 1000) break;
+    await sleep(300);
+  }
+  return all;
+}
+
+async function saveDay(crop, isoDate, records) {
+  const g = {};
+  for (const r of records) {
+    const state = String(r.State || "").trim();
+    const market = String(r.Market || "").replace(/\s*\(?APMC\)?\s*$/i, "").trim();
+    const mn = Number(r.Min_Price), mx = Number(r.Max_Price), md = Number(r.Modal_Price);
+    if (!state || !market || !(md > 0) || md > 100000 || !(mn > 0) || !(mx > 0)) continue;
+    const k = state + "||" + market;
+    if (!g[k]) g[k] = { state, market, mn: [], mx: [], md: [] };
+    g[k].mn.push(mn); g[k].mx.push(mx); g[k].md.push(md);
+  }
+  const values = Object.values(g).map((x) => [
+    crop, x.state.slice(0, 60), x.market.slice(0, 100), isoDate,
+    Math.min.apply(null, x.mn), Math.max.apply(null, x.mx),
+    Math.round(x.md.reduce((a, b) => a + b, 0) / x.md.length)
+  ]);
+  for (let i = 0; i < values.length; i += 300) {
+    await pool.query(
+      `INSERT INTO crop_prices (crop, state, market, price_date, min_price, max_price, modal_price)
+       VALUES ?
+       ON DUPLICATE KEY UPDATE
+         updated_at = IF(min_price <> VALUES(min_price) OR max_price <> VALUES(max_price) OR modal_price <> VALUES(modal_price), NOW(), updated_at),
+         min_price = VALUES(min_price), max_price = VALUES(max_price), modal_price = VALUES(modal_price)`,
+      [values.slice(i, i + 300)]
+    );
+  }
+  return values.length;
+}
+
+let running = false, lastRun = 0;
+async function refreshAll() {
+  if (running || Date.now() - lastRun < 4 * 60 * 1000) return;
+  if (!process.env.DATA_GOV_API_KEY) { console.error("crops: DATA_GOV_API_KEY is missing"); return; }
+  running = true;
+  lastRun = Date.now();
+  try {
+    const today = todayIST();
+    for (const crop of Object.keys(CROPS)) {
+      let saved = 0;
+      for (const name of CROPS[crop]) {
+        for (const back of [0, 1, 2]) {
+          const d = addDays(today, -back);
+          try {
+            const recs = await fetchAll(name, d);
+            saved += await saveDay(crop, d, recs);
+          } catch (e) { console.error("crops fetch " + name + " " + d + ":", e.message); }
+          await sleep(300);
+        }
+      }
+      console.log("crops: " + crop + " saved " + saved + " market rows");
+    }
+  } finally { running = false; }
+}
+
+// every 30 min (6 AM to 9 PM India time), and once shortly after start
+setTimeout(() => refreshAll().catch(() => {}), 20000);
+setInterval(() => { const h = hourIST(); if (h >= 6 && h < 21) refreshAll().catch(() => {}); }, 30 * 60 * 1000);
+
+// Wake-up + refresh link for a free pinger (needs CROPS_REFRESH_SECRET in Render)
+router.get("/refresh-now", (req, res) => {
+  const s = process.env.CROPS_REFRESH_SECRET;
+  if (!s || req.query.secret !== s) return res.status(403).json({ error: "Not allowed" });
+  refreshAll().catch(() => {});
+  res.json({ ok: true });
+});
+
+// ---------- read ----------
+const kg = (v) => Math.round(Number(v) / 10) / 10;
+function median(a) {
+  if (!a.length) return null;
+  const s = a.slice().sort((x, y) => x - y), m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+const r1 = (v) => Math.round(v * 10) / 10;
+
+// GET /api/crops/brinjal  (optional ?date=YYYY-MM-DD)
+router.get("/:crop", async (req, res) => {
+  try {
+    const crop = req.params.crop;
+    if (!CROPS[crop]) return res.status(404).json({ error: "Unknown crop" });
+    res.set("Cache-Control", "no-store");
+    const today = todayIST();
+    let date = isDate(req.query.date) && req.query.date <= today ? req.query.date : null;
+    if (!date) {
+      const [[r]] = await pool.query(
+        "SELECT DATE_FORMAT(MAX(price_date), '%Y-%m-%d') AS d FROM crop_prices WHERE crop = ? AND price_date <= ?",
+        [crop, today]
+      );
+      date = r && r.d;
+    }
+    if (!date) return res.json({ crop, date: null, today, states: [] });
+
+    const [rows] = await pool.query(
+      `SELECT state, market, DATE_FORMAT(price_date, '%Y-%m-%d') AS d, min_price, max_price, modal_price, updated_at
+       FROM crop_prices WHERE crop = ? AND price_date BETWEEN ? AND ?`,
+      [crop, addDays(date, -7), date]
+    );
+
+    const byState = {};
+    rows.forEach((r) => { (byState[r.state] = byState[r.state] || []).push(r); });
+
+    const states = Object.keys(byState).map((st) => {
+      const all = byState[st];
+      const cur = all.filter((r) => r.d === date);
+      if (!cur.length) return null;
+      const earlier = all.filter((r) => r.d < date).map((r) => r.d).sort();
+      const prevDate = earlier.length ? earlier[earlier.length - 1] : null;
+      const prevMed = prevDate ? median(all.filter((r) => r.d === prevDate).map((r) => Number(r.modal_price))) : null;
+      const price = median(cur.map((r) => Number(r.modal_price)));
+
+      const markets = cur.map((r) => {
+        const old = all.filter((x) => x.market === r.market && x.d < date).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
+        return {
+          market: r.market, min: kg(r.min_price), max: kg(r.max_price), price: kg(r.modal_price),
+          change: old ? r1(kg(r.modal_price) - kg(old.modal_price)) : null,
+          updated: r.updated_at
+        };
+      }).sort((a, b) => a.market.localeCompare(b.market));
+
+      return {
+        state: st, price: kg(price), change: prevMed == null ? null : r1(kg(price) - kg(prevMed)),
+        count: markets.length,
+        updated: cur.reduce((m, r) => (!m || r.updated_at > m ? r.updated_at : m), null),
+        markets
+      };
+    }).filter(Boolean).sort((a, b) => a.state.localeCompare(b.state));
+
+    res.json({ crop, date, today, states });
+  } catch (e) {
+    console.error("crops read error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+module.exports = router;
