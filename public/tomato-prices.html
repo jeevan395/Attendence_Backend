@@ -167,7 +167,15 @@ svg{display:block;width:100%;height:auto}
         <div id="chart"></div>
   </div>
   <div class="card">
-    <div class="head"><h2>Comments</h2></div>
+        <div class="head"><h2>Comments</h2></div>
+    <div class="row">
+      <button class="chip" id="sLike"><span id="sLikeI">♡</span> Like <span id="sLikeN">0</span></button>
+      <button class="chip" id="sShare">↗ Share</button>
+    </div>
+    <div class="row" id="sPanel" style="display:none">
+      <a class="chip" id="sWa" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>
+      <button class="chip" id="sCopy">Copy link</button>
+    </div>
     <textarea id="cmText" maxlength="500" placeholder="Write a comment..."></textarea>
     <button class="done" id="cmPost">Post</button>
     <div class="msg" id="cmMsg"></div>
@@ -748,17 +756,53 @@ document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.va
     if (!text) { msg.textContent = "Write something first"; return; }
     fetch(base + "/api/tomato/comments", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok() },
-      body: JSON.stringify({ comment: text, name: nameNow() })
+           headers: (function(){var h={"Content-Type":"application/json"},t=tok();if(t)h.Authorization="Bearer "+t;return h})(),
+      body: JSON.stringify({ crop: "tomato", comment: text, name: nameNow(), visitorId: localStorage.getItem("tm_vid") })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok) { msg.textContent = x.j.error || "Could not post"; return; }
         box.value = ""; load();
       }).catch(function () { msg.textContent = "Could not reach the server"; });
   }
-    document.getElementById("cmPost").onclick = function () { window.requireLogin(send); };
+    document.getElementById("cmPost").onclick = send;
   load();
   setInterval(function () { if (!document.hidden) load(); }, 5000);
+})();
+</script>
+ <script>
+(function(){
+  function $(i){return document.getElementById(i)}
+  function st(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var vid=st("tm_vid"),liked=false;
+  function api(p){
+    var h={"Content-Type":"application/json"},t=st("lm_token");
+    if(t)h.Authorization="Bearer "+t;
+    return fetch("/api/tomato/"+p,{method:"POST",headers:h,body:JSON.stringify({crop:"tomato",visitorId:vid})}).then(function(r){return r.json()});
+  }
+  function draw(n){
+    $("sLike").style.color=liked?"#d8392b":"";
+    $("sLikeI").textContent=liked?"♥":"♡";
+    if(n!==undefined)$("sLikeN").textContent=n;
+  }
+  fetch("/api/tomato/social?crop=tomato&visitorId="+encodeURIComponent(vid),{cache:"no-store"})
+    .then(function(r){return r.json()}).then(function(j){liked=!!j.liked;draw(j.likes)}).catch(function(){});
+  $("sLike").onclick=function(){
+    api("like").then(function(j){if(j&&j.ok){liked=j.liked;draw(j.likes)}}).catch(function(){});
+  };
+  var url=location.origin+location.pathname;
+  $("sWa").href="https://wa.me/?text="+encodeURIComponent("Tomato prices "+url);
+  function count(){api("share").catch(function(){})}
+  $("sShare").onclick=function(){
+    var p=$("sPanel");
+    if(p.style.display!=="none"){p.style.display="none";return}
+    if(!st("lm_token")){window.requireLogin(function(){p.style.display="flex"});return}
+    p.style.display="flex";
+  };
+  $("sWa").onclick=count;
+  $("sCopy").onclick=function(){
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(count).catch(function(){window.prompt("",url)})}
+    else{window.prompt("",url)}
+  };
 })();
 </script>
   <button id="toTop" aria-label="Go to top">↑</button>
