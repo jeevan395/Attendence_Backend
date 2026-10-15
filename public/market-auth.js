@@ -11,7 +11,8 @@
   var origFetch = window.fetch.bind(window);
   var gate, tab = 'create', mode = 'main', attempts = 0;
   var pending = null;
-  function isQuick() { return window.LM_SOURCE === 'tomato'; }
+  var QUICK_PAGES = ['tomato', 'brinjal', 'cucumber', 'chilli', 'onion', 'ladyfinger'];
+  function isQuick() { return QUICK_PAGES.indexOf(window.LM_SOURCE) > -1; }
 
   function apiPath(input) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
