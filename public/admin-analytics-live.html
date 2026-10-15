@@ -154,7 +154,7 @@
   </div>
     <div class="rail-item" data-view="tomato">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1-3 3-3"/></svg>
-    Tomato page
+    Crop pages
   </div>
   <div class="rail-foot">Live data from your marketplace API.</div>
 </nav>
@@ -214,12 +214,21 @@
     </div>
   </section>
     <section class="view" id="view-tomato">
-    <div class="topbar"><div><h1>Tomato page</h1><p>Visits to the Tomato prices page.</p></div></div>
+    <div class="topbar"><div><h1>Crop pages</h1><p>Visits to the crop price pages.</p></div></div>
+    <div class="chips" id="cropChips"></div>
     <div class="kpis" id="tm-kpis"></div>
     <div class="panel">
       <h3>Visits <span class="tag" data-k="ev"></span></h3>
       
       <div class="chart-wrap tall"><canvas id="chartTomato"></canvas></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h3>Visits by crop</h3>
+      <p class="sub">All time</p>
+      <table>
+        <thead><tr><th>Crop</th><th class="num-col">Visits</th><th class="num-col">Unique users</th><th class="num-col">Logged in</th></tr></thead>
+        <tbody id="cropRows"></tbody>
+      </table>
     </div>
   </section>
   <p class="foot-note">Market Pulse · live figures from your marketplace database</p>
@@ -301,7 +310,10 @@ function makeChart(id, config){
   if (c && c.canvas.isConnected && c.config.type === config.type) {
     c.data.labels = config.data.labels;
     config.data.datasets.forEach((ds, i) => {
-      if (c.data.datasets[i]) c.data.datasets[i].data = ds.data;
+      if (c.data.datasets[i]) {
+        c.data.datasets[i].data = ds.data;
+        if (ds.backgroundColor) c.data.datasets[i].backgroundColor = ds.backgroundColor;
+      }
       else c.data.datasets.push(ds);
     });
     c.update('none');
@@ -530,19 +542,45 @@ function renderProducts(d){
     : `<tr><td colspan="4" class="empty">No shop activity yet</td></tr>`;
 }
 
+// ================= CROP PAGES =================
+const CROPS = [
+  ['all','All','#D9564C'],
+  ['tomato','Tomato','#D9564C'],
+  ['brinjal','Brinjal','#7C5CFF'],
+  ['cucumber','Cucumber','#3FA34D'],
+  ['chilli','Chilli','#E0701F'],
+  ['onion','Onion','#D8952F'],
+  ['ladyfinger','Ladies finger','#12A0A8']
+];
+let cropSel = 'all';
+function drawCropChips(){
+  $('cropChips').innerHTML = CROPS.map(c => `<button class="chip${cropSel === c[0] ? ' on' : ''}" data-c="${c[0]}">${c[1]}</button>`).join('');
+}
+$('cropChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  cropSel = b.dataset.c; drawCropChips(); loadTomato();
+});
+
 async function loadTomato(){
   try {
     const rg = range();
-    const d = await adminGET(`/api/tomato/visits?from=${rg.from}&to=${rg.to}`);
+    const d = await adminGET(`/api/tomato/visits?from=${rg.from}&to=${rg.to}&crop=${cropSel}`);
     $('tm-kpis').innerHTML = [
-            kpi('Visits today', num(d.todayStats.visits)),
+      kpi('Visits today', num(d.todayStats.visits)),
       kpi('Total visits', num(d.total)),
       kpi('Unique users', num(d.users)),
       kpi('Logged-in users', num(d.loggedIn)),
     ].join('');
     const m = {}; d.days.forEach(x => { m[x.date] = [Number(x.visits) || 0]; });
     const b = build(rg.from, rg.to, x => m[x] || [0], 1);
-    makeChart('chartTomato', { type:'bar', data:{ labels:b.map(x=>x.label), datasets:[{ data:b.map(x=>x.v[0]), backgroundColor:'#D9564C', borderRadius:4, maxBarThickness:22 }] }, options:barOpts() });
+    const col = (CROPS.find(c => c[0] === cropSel) || CROPS[0])[2];
+    makeChart('chartTomato', { type:'bar', data:{ labels:b.map(x=>x.label), datasets:[{ data:b.map(x=>x.v[0]), backgroundColor:col, borderRadius:4, maxBarThickness:22 }] }, options:barOpts() });
+
+    const bc = {}; (d.byCrop || []).forEach(r => { bc[r.crop] = r; });
+    $('cropRows').innerHTML = CROPS.slice(1).map(c => {
+      const r = bc[c[0]] || {};
+      return `<tr><td>${c[1]}</td><td class="num-col">${num(r.visits)}</td><td class="num-col">${num(r.users)}</td><td class="num-col">${num(r.loggedIn)}</td></tr>`;
+    }).join('');
   } catch (e) {}
 }
 
@@ -557,6 +595,7 @@ async function loadSignups(){
 }
 
 // ================= START =================
+drawCropChips();
 placeBar('overview');
 applyFilter();
 setInterval(() => { if (!document.hidden) loadAll(); }, 3000);
