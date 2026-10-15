@@ -50,7 +50,7 @@ async function fetchPage(name, isoDate, offset) {
   u.searchParams.set("offset", String(offset));
   u.searchParams.set("filters[Commodity]", name);
   u.searchParams.set("filters[Arrival_Date]", dmy(isoDate));
-  const r = await fetch(u, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(25000) });
+  const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" }, signal: AbortSignal.timeout(25000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
