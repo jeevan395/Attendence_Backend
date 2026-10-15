@@ -254,21 +254,135 @@ router.get("/visits", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
-// ---- Comments ----
-pool.query(`CREATE TABLE IF NOT EXISTS tomato_comments (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL,
-  user_name VARCHAR(100) NOT NULL,
-  comment TEXT NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  INDEX (created_at)
-)`).catch((e) => console.error("comments table error:", e));
 
+// ---- Likes / Comments / Shares (every crop page, each crop separate) ----
+function logSetup(e) {
+  if (!/duplicate column/i.test(String(e && e.message))) console.error("social setup error:", e && e.message);
+}
+
+(async function setupSocial() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS tomato_comments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NULL,
+    user_name VARCHAR(100) NOT NULL,
+    comment TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX (created_at)
+  )`).catch(logSetup);
+  // old comments table needs: crop, day, and user_id allowed empty (guests)
+  await pool.query("ALTER TABLE tomato_comments ADD COLUMN crop VARCHAR(20) NOT NULL DEFAULT 'tomato'").catch(logSetup);
+  await pool.query("ALTER TABLE tomato_comments ADD COLUMN day DATE NULL").catch(logSetup);
+  await pool.query("ALTER TABLE tomato_comments MODIFY user_id INT NULL").catch(logSetup);
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS crop_likes (
+    crop VARCHAR(20) NOT NULL,
+    visitor_id VARCHAR(64) NOT NULL,
+    day DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (crop, visitor_id)
+  )`).catch(logSetup);
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS crop_shares (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    crop VARCHAR(20) NOT NULL,
+    user_id INT NOT NULL,
+    day DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX (crop), INDEX (day)
+  )`).catch(logSetup);
+})();
+
+// Which crop to filter on: one crop, or "all" (admin)
+function cropFilter(q) {
+  const want = String(q.crop || "tomato").toLowerCase();
+  if (want === "all") return null;
+  return cleanCrop(want);
+}
+
+// Small spam limit for comments: 1 comment per 30 seconds per person
+const lastPost = new Map();
+function tooFast(key) {
+  const now = Date.now();
+  const last = lastPost.get(key) || 0;
+  if (now - last < 30000) return true;
+  lastPost.set(key, now);
+  if (lastPost.size > 5000) {
+    lastPost.forEach((t, k) => { if (now - t > 60000) lastPost.delete(k); });
+  }
+  return false;
+}
+
+// GET /api/tomato/social?crop=brinjal&visitorId=xxx  -> like count, liked or not, comment count, share count
+router.get("/social", async (req, res) => {
+  try {
+    const crop = cleanCrop(req.query.crop);
+    const vid = String(req.query.visitorId || "").slice(0, 64);
+    const [[l]] = await pool.query("SELECT COUNT(*) AS n FROM crop_likes WHERE crop = ?", [crop]);
+    const [[c]] = await pool.query("SELECT COUNT(*) AS n FROM tomato_comments WHERE crop = ?", [crop]);
+    const [[s]] = await pool.query("SELECT COUNT(*) AS n FROM crop_shares WHERE crop = ?", [crop]);
+    let liked = false;
+    if (vid) {
+      const [r] = await pool.query("SELECT 1 FROM crop_likes WHERE crop = ? AND visitor_id = ? LIMIT 1", [crop, vid]);
+      liked = r.length > 0;
+    }
+    res.json({ crop, likes: l.n, liked, comments: c.n, shares: s.n });
+  } catch (e) {
+    console.error("social error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// POST /api/tomato/like  body: { crop, visitorId }  (no login) - tap again to remove the like
+router.post("/like", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const crop = cleanCrop(b.crop);
+    const vid = String(b.visitorId || "").slice(0, 64);
+    if (!vid) return res.status(400).json({ error: "No id" });
+    const [r] = await pool.query("SELECT 1 FROM crop_likes WHERE crop = ? AND visitor_id = ? LIMIT 1", [crop, vid]);
+    let liked;
+    if (r.length) {
+      await pool.query("DELETE FROM crop_likes WHERE crop = ? AND visitor_id = ?", [crop, vid]);
+      liked = false;
+    } else {
+      await pool.query("INSERT IGNORE INTO crop_likes (crop, visitor_id, day) VALUES (?, ?, ?)", [crop, vid, todayIST()]);
+      liked = true;
+    }
+    const [[l]] = await pool.query("SELECT COUNT(*) AS n FROM crop_likes WHERE crop = ?", [crop]);
+    res.json({ ok: true, liked, likes: l.n });
+  } catch (e) {
+    console.error("like error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// POST /api/tomato/share  body: { crop }  (login required)
+router.post("/share", async (req, res) => {
+  try {
+    const uid = await userFromToken(req);
+    if (!uid) return res.status(401).json({ error: "Please log in" });
+    const crop = cleanCrop((req.body || {}).crop);
+    await pool.query("INSERT INTO crop_shares (crop, user_id, day) VALUES (?, ?, ?)", [crop, uid, todayIST()]);
+    const [[s]] = await pool.query("SELECT COUNT(*) AS n FROM crop_shares WHERE crop = ?", [crop]);
+    res.json({ ok: true, shares: s.n });
+  } catch (e) {
+    console.error("share error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/tomato/comments?crop=brinjal   (crop=all gives every crop, for the admin page)
 router.get("/comments", async (req, res) => {
   try {
-    const [rows] = await pool.query(
-      "SELECT id, user_name, comment, created_at FROM tomato_comments ORDER BY id DESC LIMIT 100"
-    );
+    const crop = cropFilter(req.query);
+    const [rows] = crop
+      ? await pool.query(
+          "SELECT id, crop, user_name, comment, created_at FROM tomato_comments WHERE crop = ? ORDER BY id DESC LIMIT 100",
+          [crop]
+        )
+      : await pool.query(
+          "SELECT id, crop, user_name, comment, created_at FROM tomato_comments ORDER BY id DESC LIMIT 200"
+        );
     res.json({ rows });
   } catch (e) {
     console.error("comments list error:", e);
@@ -276,17 +390,22 @@ router.get("/comments", async (req, res) => {
   }
 });
 
+// POST /api/tomato/comments  body: { crop, comment, name, visitorId }  (no login needed)
 router.post("/comments", async (req, res) => {
   try {
-    const uid = await userFromToken(req);
-    if (!uid) return res.status(401).json({ error: "Please log in" });
+    const uid = await userFromToken(req); // empty for guests
     const b = req.body || {};
+    const crop = cleanCrop(b.crop);
     const text = String(b.comment || "").trim().slice(0, 500);
-    const name = String(b.name || "User").trim().slice(0, 60) || "User";
     if (!text) return res.status(400).json({ error: "Write something first" });
+
+    const key = String(b.visitorId || req.ip || "x").slice(0, 64);
+    if (tooFast(key)) return res.status(429).json({ error: "Please wait a few seconds before the next comment" });
+
+    const name = uid ? (String(b.name || "User").trim().slice(0, 60) || "User") : "Guest";
     await pool.query(
-      "INSERT INTO tomato_comments (user_id, user_name, comment) VALUES (?, ?, ?)",
-      [uid, name, text]
+      "INSERT INTO tomato_comments (user_id, user_name, comment, crop, day) VALUES (?, ?, ?, ?, ?)",
+      [uid, name, text, crop, todayIST()]
     );
     res.json({ ok: true });
   } catch (e) {
@@ -306,4 +425,50 @@ router.post("/comments/delete", requireAdmin, async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+
+// GET /api/tomato/social-stats?from=YYYY-MM-DD&to=YYYY-MM-DD&crop=all   (for the admin analytics page)
+router.get("/social-stats", async (req, res) => {
+  try {
+    const today = todayIST();
+    const from = isDate(req.query.from) ? req.query.from : today;
+    const to = isDate(req.query.to) ? req.query.to : today;
+    const crop = cropFilter({ crop: req.query.crop || "all" });
+    const cw = crop ? " AND crop = ?" : "";
+    const cp = crop ? [crop] : [];
+
+    async function count(table) {
+      const [rows] = await pool.query(
+        `SELECT crop, DATE_FORMAT(d, '%Y-%m-%d') AS date, COUNT(*) AS n FROM (
+           SELECT crop, COALESCE(day, DATE(created_at)) AS d FROM ${table}
+         ) t WHERE d BETWEEN ? AND ?${cw} GROUP BY crop, d`,
+        [from, to].concat(cp)
+      );
+      return rows;
+    }
+
+    const parts = { likes: await count("crop_likes"), comments: await count("tomato_comments"), shares: await count("crop_shares") };
+
+    const dayMap = {}, cropMap = {};
+    const totals = { likes: 0, comments: 0, shares: 0 };
+    const todayStats = { likes: 0, comments: 0, shares: 0 };
+    Object.keys(parts).forEach((k) => {
+      parts[k].forEach((r) => {
+        const n = Number(r.n) || 0;
+        (dayMap[r.date] = dayMap[r.date] || { date: r.date, likes: 0, comments: 0, shares: 0 })[k] += n;
+        (cropMap[r.crop] = cropMap[r.crop] || { crop: r.crop, likes: 0, comments: 0, shares: 0 })[k] += n;
+        totals[k] += n;
+        if (r.date === today) todayStats[k] += n;
+      });
+    });
+
+    const days = Object.keys(dayMap).sort().map((d) => dayMap[d]);
+    const byCrop = CROP_LIST.map((c) => cropMap[c] || { crop: c, likes: 0, comments: 0, shares: 0 });
+
+    res.json({ from, to, today, totals, todayStats, days, byCrop });
+  } catch (e) {
+    console.error("social stats error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 module.exports = router;
