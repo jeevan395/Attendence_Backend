@@ -43,7 +43,8 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(28px,6vw,44px);margin
 #detail{display:none}
 .dh{font-family:var(--fnt2);font-weight:800;font-size:22px;margin:14px 0 12px}
   .price,.row .price{font-size:18px!important}.te{font-size:13px!important}.dh{font-size:16px!important}.card{padding:10px!important}
-
+.grid .card{background:#e8f4fd!important}
+@media (prefers-color-scheme:dark){.grid .card{background:#13232e!important}}
 </style>
 </head>
 <body>
@@ -153,7 +154,8 @@ function renderPicker(){
   var names=chosen.slice();
   if(data)data.states.forEach(function(s){if(names.indexOf(s.state)<0)names.push(s.state)});
   DEFAULT.forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
-  document.getElementById("picker").innerHTML=names.map(function(n){
+    var allOn=names.every(function(n){return chosen.indexOf(n)>-1});
+  document.getElementById("picker").innerHTML='<label><input type="checkbox" data-all="1"'+(allOn?" checked":"")+'><b>Select all</b></label>'+names.map(function(n){
     var extra=(lang!=="en"&&ST[n])?' ('+esc(enName(n))+')':'';
     return'<label><input type="checkbox" data-n="'+esc(n)+'"'+(chosen.indexOf(n)>-1?" checked":"")+'>'+esc(stName(n))+extra+'</label>'}).join("");
 }
@@ -167,9 +169,19 @@ document.getElementById("lang").addEventListener("change",function(){
   if(shown)openState(shown,false);
 });
 document.getElementById("picker").addEventListener("change",function(e){
+  if(e.target.getAttribute("data-all")){
+    var boxes=document.querySelectorAll("#picker input[data-n]");
+    if(e.target.checked){chosen=[];boxes.forEach(function(b){chosen.push(b.getAttribute("data-n"))})}
+    else{chosen=[DEFAULT[0]]}
+    save();render();renderPicker();return;
+  }
   var n=e.target.getAttribute("data-n");if(!n)return;
-  if(e.target.checked){if(chosen.indexOf(n)<0)chosen.push(n)}else chosen=chosen.filter(function(x){return x!==n});
-  save();render();
+  if(e.target.checked){if(chosen.indexOf(n)<0)chosen.push(n)}
+  else{
+    if(chosen.length<=1){e.target.checked=true;return}
+    chosen=chosen.filter(function(x){return x!==n});
+  }
+  save();render();renderPicker();
 });
 document.getElementById("pickBtn").addEventListener("click",function(){
   pickOpen=!pickOpen;
