@@ -638,37 +638,42 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("Loc
     return u;
   }
   function makePdf(pages){
-    var enc=new TextEncoder(),chunks=[],off=0,offs=[],SC=0.75;
-    function add(v){var b=typeof v==="string"?enc.encode(v):v;chunks.push(b);off+=b.length}
-    function obj(n,head,stream){
-      offs[n]=off;add(n+" 0 obj\n"+head);
-      if(stream){add("\nstream\n");add(stream);add("\nendstream")}
-      add("\nendobj\n");
-    }
-    add("%PDF-1.4\n");
-    var kids=[],total=2+pages.length*4;
-    pages.forEach(function(p,i){kids.push((3+i*4)+" 0 R")});
-    obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
-    obj(2,"<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+pages.length+" >>");
-    pages.forEach(function(p,i){
-      var b=3+i*4,pw=(p.w*SC).toFixed(2),ph=(p.h*SC).toFixed(2);
-      var cs="q "+pw+" 0 0 "+ph+" 0 0 cm /Im0 Do Q";
-      var hasL=!!p.link;
-      obj(b,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+ph+"] /Resources << /XObject << /Im0 "+(b+2)+" 0 R >> >> /Contents "+(b+1)+" 0 R"+(hasL?" /Annots ["+(b+3)+" 0 R]":"")+" >>");
-      obj(b+1,"<< /Length "+cs.length+" >>",cs);
-      obj(b+2,"<< /Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.jpg.length+" >>",p.jpg);
-      if(hasL){
-        var L=p.link,x1=(L.x*SC).toFixed(2),x2=((L.x+L.w)*SC).toFixed(2),y1=((p.h-(L.y+L.h))*SC).toFixed(2),y2=((p.h-L.y)*SC).toFixed(2);
-        var url=L.url.replace(/[\\()]/g,"");
-        obj(b+3,"<< /Type /Annot /Subtype /Link /Rect ["+x1+" "+y1+" "+x2+" "+y2+"] /Border [0 0 0] /A << /S /URI /URI ("+url+") >> >>");
-      }else{obj(b+3,"<< >>")}
-    });
-    var xr=off,x="xref\n0 "+(total+1)+"\n0000000000 65535 f \n";
-    for(var n=1;n<=total;n++)x+=("0000000000"+offs[n]).slice(-10)+" 00000 n \n";
-    x+="trailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF";
-    add(x);
-    return new Blob(chunks,{type:"application/pdf"});
+  var enc=new TextEncoder(),chunks=[],off=0,offs=[],SC=0.75;
+  function add(v){var b=typeof v==="string"?enc.encode(v):v;chunks.push(b);off+=b.length}
+  function obj(n,head,stream){
+    offs[n]=off;add(n+" 0 obj\n"+head);
+    if(stream){add("\nstream\n");add(stream);add("\nendstream")}
+    add("\nendobj\n");
   }
+  add("%PDF-1.4\n");
+  var kids=[],FONT=3+pages.length*4,total=FONT;
+  pages.forEach(function(p,i){kids.push((3+i*4)+" 0 R")});
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+pages.length+" >>");
+  pages.forEach(function(p,i){
+    var b=3+i*4,pw=(p.w*SC).toFixed(2),ph=(p.h*SC).toFixed(2);
+    var hasL=!!p.link;
+    var cs="q "+pw+" 0 0 "+ph+" 0 0 cm /Im0 Do Q";
+    if(hasL){
+      var L=p.link,url=L.url.replace(/[\\()]/g,"");
+      // invisible real text (render mode 3) so viewers can detect the URL
+      cs+=" BT 3 Tr /F1 19 Tf "+(L.x*SC).toFixed(2)+" "+((p.h-(L.y+30))*SC).toFixed(2)+" Td ("+url+") Tj ET";
+    }
+    obj(b,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+ph+"] /Resources << /XObject << /Im0 "+(b+2)+" 0 R >> /Font << /F1 "+FONT+" 0 R >> >> /Contents "+(b+1)+" 0 R"+(hasL?" /Annots ["+(b+3)+" 0 R]":"")+" >>");
+    obj(b+1,"<< /Length "+cs.length+" >>",cs);
+    obj(b+2,"<< /Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.jpg.length+" >>",p.jpg);
+    if(hasL){
+      var x1=(L.x*SC).toFixed(2),x2=((L.x+L.w)*SC).toFixed(2),y1=((p.h-(L.y+L.h))*SC).toFixed(2),y2=((p.h-L.y)*SC).toFixed(2);
+      obj(b+3,"<< /Type /Annot /Subtype /Link /F 4 /Rect ["+x1+" "+y1+" "+x2+" "+y2+"] /Border [0 0 0] /H /N /A << /S /URI /URI ("+url+") >> >>");
+    }else{obj(b+3,"<< >>")}
+  });
+  obj(FONT,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  var xr=off,x="xref\n0 "+(total+1)+"\n0000000000 65535 f \n";
+  for(var n=1;n<=total;n++)x+=("0000000000"+offs[n]).slice(-10)+" 00000 n \n";
+  x+="trailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF";
+  add(x);
+  return new Blob(chunks,{type:"application/pdf"});
+}
   function deliver(files){
     /* link goes once, as normal text with the share */
     var payload={files:files,text:shareText()+"\n"+shareUrl()};
