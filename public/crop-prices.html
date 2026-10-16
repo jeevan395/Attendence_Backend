@@ -676,7 +676,8 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("Loc
 }
   function deliver(files){
     /* link goes once, as normal text with the share */
-    var payload={files:files,text:shareText()+"\n"+shareUrl()};
+   try{navigator.clipboard.writeText(shareUrl())}catch(e){}
+var payload={files:files,text:shareText()+"\n"+shareUrl()};
     if(navigator.canShare&&navigator.canShare({files:files})&&navigator.share){
       return navigator.share(payload).then(countShare).catch(function(e){if(e&&e.name==="AbortError")return;download(files)});
     }
@@ -735,7 +736,7 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("Loc
     if(!rows.length){toast(s("nodata"));return}
     making=true;btn.disabled=true;toast(s("making"));
     loadFonts(rows).then(function(){
-      var parts=chunk(rows),withLink=kind==="pdf",pages=parts.map(function(l,i){return drawPage(l,i,parts.length,withLink)});
+      var parts=chunk(rows),withLink=false,pages=parts.map(function(l,i){return drawPage(l,i,parts.length,withLink)});
       if(kind==="pic"){
         return Promise.all(pages.map(function(p,i){
           return new Promise(function(res){p.c.toBlob(function(b){res(new File([b],"prices-"+crop+"-"+(i+1)+".png",{type:"image/png"}))},"image/png")});
