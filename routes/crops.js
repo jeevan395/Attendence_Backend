@@ -178,14 +178,19 @@ router.get("/:crop", async (req, res) => {
     if (!CROPS[crop]) return res.status(404).json({ error: "Unknown crop" });
     res.set("Cache-Control", "no-store");
     const today = todayIST();
-        const date = isDate(req.query.date) && req.query.date <= today ? req.query.date : today;
-    const [[has]] = await pool.query("SELECT COUNT(*) AS n FROM crop_prices WHERE crop = ? AND price_date = ?", [crop, date]);
+    const date = isDate(req.query.date) && req.query.date <= today ? req.query.date : today;
+    // today selected: look back 3 days. Past date selected: that day only.
+    const from = date === today ? addDays(date, -2) : date;
+    const [[has]] = await pool.query(
+      "SELECT COUNT(*) AS n FROM crop_prices WHERE crop = ? AND price_date BETWEEN ? AND ?",
+      [crop, from, date]
+    );
     if (!has.n) return res.json({ crop, date: null, today, states: [] });
 
     const [rows] = await pool.query(
       `SELECT state, market, DATE_FORMAT(price_date, '%Y-%m-%d') AS d, min_price, max_price, modal_price, updated_at
        FROM crop_prices WHERE crop = ? AND price_date BETWEEN ? AND ?`,
-      [crop, addDays(date, -7), date]
+      [crop, addDays(date, -9), date]
     );
 
     const byState = {};
@@ -193,26 +198,35 @@ router.get("/:crop", async (req, res) => {
 
     const states = Object.keys(byState).map((st) => {
       const all = byState[st];
-      const cur = all.filter((r) => r.d === date);
+      // newest row of each market, inside the allowed days
+      const latest = {};
+      all.forEach((r) => {
+        if (r.d < from) return;
+        if (!latest[r.market] || r.d > latest[r.market].d) latest[r.market] = r;
+      });
+      const cur = Object.keys(latest).map((k) => latest[k]);
       if (!cur.length) return null;
-      const earlier = all.filter((r) => r.d < date).map((r) => r.d).sort();
+      // state price = markets of the newest day only
+      const stateDay = cur.reduce((m, r) => (r.d > m ? r.d : m), "");
+      const dayRows = cur.filter((r) => r.d === stateDay);
+      const earlier = all.filter((r) => r.d < stateDay).map((r) => r.d).sort();
       const prevDate = earlier.length ? earlier[earlier.length - 1] : null;
       const prevMed = prevDate ? median(all.filter((r) => r.d === prevDate).map((r) => Number(r.modal_price))) : null;
-      const price = median(cur.map((r) => Number(r.modal_price)));
+      const price = median(dayRows.map((r) => Number(r.modal_price)));
 
       const markets = cur.map((r) => {
-        const old = all.filter((x) => x.market === r.market && x.d < date).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
+        const old = all.filter((x) => x.market === r.market && x.d < r.d).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
         return {
-          market: r.market, min: kg(r.min_price), max: kg(r.max_price), price: kg(r.modal_price),
+          market: r.market, d: r.d, min: kg(r.min_price), max: kg(r.max_price), price: kg(r.modal_price),
           change: old ? r1(kg(r.modal_price) - kg(old.modal_price)) : null,
           updated: r.updated_at
         };
       }).sort((a, b) => a.market.localeCompare(b.market));
 
       return {
-        state: st, price: kg(price), change: prevMed == null ? null : r1(kg(price) - kg(prevMed)),
+        state: st, d: stateDay, price: kg(price), change: prevMed == null ? null : r1(kg(price) - kg(prevMed)),
         count: markets.length,
-        updated: cur.reduce((m, r) => (!m || r.updated_at > m ? r.updated_at : m), null),
+        updated: dayRows.reduce((m, r) => (!m || r.updated_at > m ? r.updated_at : m), null),
         markets
       };
     }).filter(Boolean).sort((a, b) => a.state.localeCompare(b.state));
