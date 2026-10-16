@@ -527,16 +527,44 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
   /* ---------- Share as picture / PDF ---------- */
   var W=900,ROWH=76,HEADH=150,PER=14;
   var FAM="'Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada','Inter',sans-serif";
+  var shareNote="";
 
+  /* short date for a pill, like "15 అక్టో" */
+  function rowTag(dd){
+    var p=dd.split("-");
+    return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"});
+  }
+  /* rounded pill shape on canvas */
+  function pillPath(x,px,py,w,h,r){
+    x.beginPath();
+    x.moveTo(px+r,py);
+    x.arcTo(px+w,py,px+w,py+h,r);
+    x.arcTo(px+w,py+h,px,py+h,r);
+    x.arcTo(px,py+h,px,py,r);
+    x.arcTo(px,py,px+w,py,r);
+    x.closePath();
+    x.fill();
+  }
+  /* Rows for the picture / PDF. Also sets shareNote (header note).
+     Pills only when today view has some older rows. Past date: no pills, note only. */
   function shareRows(){
-    var out=[];
+    var out=[];shareNote="";
     if(!data||!data.date)return out;
+    var td=data.today||todayIST(),src=[];
     if(shown){
       var st=find(shown);
-      if(st)st.markets.slice().sort(function(a,b){return mname(a.market).localeCompare(mname(b.market),loc())}).forEach(function(m){out.push({n:mname(m.market),p:m.price,c:m.change})});
+      if(st)src=st.markets.map(function(m){return{n:mname(m.market),p:m.price,c:m.change,dd:m.d}}).sort(function(a,b){var x=a.dd===td?0:1,y=b.dd===td?0:1;if(x!==y)return x-y;return a.n.localeCompare(b.n,loc())});
     }else{
-      sortNames(chosen).forEach(function(n){var st=find(n);if(st)out.push({n:stName(n),p:st.price,c:st.change})});
+      sortNames(chosen).forEach(function(n){var s2=find(n);if(s2)src.push({n:stName(n),p:s2.price,c:s2.change,dd:s2.d})});
     }
+    var mixed=!pickDate&&src.some(function(r){return r.dd<td});
+    if(pickDate)shareNote=dmy(pickDate)+" "+d("only");
+    else if(mixed)shareNote=d("old");
+    src.forEach(function(r){
+      var o={n:r.n,p:r.p,c:r.c};
+      if(mixed){o.tg=(r.dd===td)?d("tday"):rowTag(r.dd);o.old=(r.dd!==td)}
+      out.push(o);
+    });
     return out;
   }
   function chgText(c){
@@ -547,11 +575,12 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
   }
   /* Picture pages have NO link inside. PDF pages (withLink) carry the link at the bottom. */
   function drawPage(list,idx,total,withLink){
-    var footH=withLink?120:64,H=HEADH+list.length*ROWH+footH;
+    var HH=HEADH+(shareNote?36:0);
+    var footH=withLink?120:64,H=HH+list.length*ROWH+footH;
     var c=document.createElement("canvas");c.width=W;c.height=H;
     var x=c.getContext("2d");
     x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
-    x.fillStyle="#dcfce7";x.fillRect(0,0,W,HEADH);
+    x.fillStyle="#dcfce7";x.fillRect(0,0,W,HH);
     x.textBaseline="alphabetic";
     var head=cropName()+" "+t("title")+(shown?" · "+stName(shown):"");
     x.fillStyle="#14532d";x.font="400 40px "+FAM;x.textAlign="left";
@@ -560,11 +589,21 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("Loc
     var dtxt=pickDate?dmy(pickDate):dmy(String((data&&data.date)||todayIST()).slice(0,10));
         x.fillStyle="#6b8f78";x.font="400 26px "+FAM;
     x.fillText(dtxt+"  ·  "+t("sub"),40,118,W-80);
+    if(shareNote){x.fillStyle="#4b5563";x.font="400 24px "+FAM;x.fillText(shareNote,40,154,W-80)}
     list.forEach(function(r,i){
-      var top=HEADH+i*ROWH;
+      var top=HH+i*ROWH;
       if(i%2===0){x.fillStyle="#f5f8f3";x.fillRect(0,top,W,ROWH)}
       x.fillStyle="#17181a";x.font="400 28px "+FAM;x.textAlign="left";
       x.fillText(r.n,40,top+48,W-380);
+      if(r.tg){
+        var nw=Math.min(x.measureText(r.n).width,W-380);
+        x.font="400 20px "+FAM;
+        var pw=x.measureText(r.tg).width+24,px=40+nw+14;
+        x.fillStyle=r.old?"#e7e5e0":"#dcfce7";
+        pillPath(x,px,top+22,pw,34,12);
+        x.fillStyle=r.old?"#4b5563":"#166534";
+        x.fillText(r.tg,px+12,top+46);
+      }
             x.textAlign="right";
       x.font="400 22px "+FAM;x.fillStyle="#9ca3af";
       var uw=x.measureText(t("unit")).width;
@@ -572,7 +611,7 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("Loc
       x.font="400 28px "+FAM;x.fillStyle="#17181a";
       x.fillText("₹"+fmt(r.p),W-40-uw-8,top+48);
     });
-    var fy=HEADH+list.length*ROWH;
+    var fy=HH+list.length*ROWH;
     x.strokeStyle="#e7e5e0";x.lineWidth=2;x.beginPath();x.moveTo(0,fy);x.lineTo(W,fy);x.stroke();
     var link=null;
     if(total>1)
@@ -589,8 +628,8 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("Loc
   }
   function chunk(rows){var o=[];for(var i=0;i<rows.length;i+=PER)o.push(rows.slice(i,i+PER));return o}
   function loadFonts(rows){
-    var txt=cropName()+" "+rows.map(function(r){return r.n}).join(" ")+" "+t("title")+t("unit")+t("sub")+t("same");
-    var arr=["400 28px "+FAM,"400 40px "+FAM];
+    var txt=cropName()+" "+rows.map(function(r){return r.n+" "+(r.tg||"")}).join(" ")+" "+t("title")+t("unit")+t("sub")+t("same")+" "+shareNote+" "+d("tday")+" "+d("old")+" "+d("only");
+    var arr=["400 28px "+FAM,"400 40px "+FAM,"400 20px "+FAM,"400 24px "+FAM];
     return Promise.all(arr.map(function(f){return document.fonts.load(f,txt)})).catch(function(){});
   }
   function b64bytes(url){
