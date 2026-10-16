@@ -10,7 +10,11 @@ const CROPS = {
   cucumber: ["Cucumbar(Kheera)"],
   chilli: ["Green Chilli"],
   onion: ["Onion"],
-  ladyfinger: ["Bhindi(Ladies Finger)", "Ladies Finger"]
+  ladyfinger: ["Bhindi(Ladies Finger)", "Ladies Finger"],
+  potato: ["Potato"],
+carrot: ["Carrot"],
+cabbage: ["Cabbage"],
+corn: ["Maize"]
 };
 
 pool.query(`CREATE TABLE IF NOT EXISTS crop_prices (
