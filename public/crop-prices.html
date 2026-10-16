@@ -637,7 +637,44 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
       },i*400);
     });
   }
+    var CF={
+    en:{n:"pictures will be sent",c:"Continue",p:"Send as PDF",x:"Cancel"},
+    te:{n:"ఫోటోలు పంపబడతాయి",c:"కొనసాగించు",p:"PDF గా పంపు",x:"రద్దు"},
+    hi:{n:"फोटो भेजे जाएंगे",c:"जारी रखें",p:"PDF में भेजें",x:"रद्द करें"},
+    ta:{n:"படங்கள் அனுப்பப்படும்",c:"தொடரவும்",p:"PDF ஆக அனுப்பு",x:"ரத்து"},
+    kn:{n:"ಚಿತ್ರಗಳನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತದೆ",c:"ಮುಂದುವರಿಸಿ",p:"PDF ಆಗಿ ಕಳುಹಿಸಿ",x:"ರದ್ದುಮಾಡಿ"}
+  };
+  function askSend(count,cb){
+    var L=CF[lang]||CF.en;
+    var o=document.createElement("div");
+    o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px";
+    var b=document.createElement("div");
+    b.style.cssText="background:var(--card);color:var(--ink);border-radius:14px;padding:18px;max-width:340px;width:100%;text-align:center";
+    var m=document.createElement("p");
+    m.style.cssText="margin:0 0 6px;font-size:16px";
+    m.textContent=count+" "+L.n;
+    b.appendChild(m);
+    [["go",L.c,"var(--green)","#fff"],["pdf",L.p,"var(--card)","var(--ink)"],["no",L.x,"var(--card)","var(--soft)"]].forEach(function(a){
+      var k=document.createElement("button");
+      k.type="button";k.textContent=a[1];
+      k.style.cssText="display:block;width:100%;margin:8px 0 0;padding:11px;border-radius:10px;border:1px solid var(--line);font:15px var(--fnt);cursor:pointer;background:"+a[2]+";color:"+a[3];
+      k.addEventListener("click",function(){o.remove();cb(a[0])});
+      b.appendChild(k);
+    });
+    o.appendChild(b);
+    document.body.appendChild(o);
+  }
   function run(kind,btn){
+    if(making)return;
+    var rows=shareRows();
+    if(!rows.length){toast(s("nodata"));return}
+    if(kind==="pic"){
+      var cnt=chunk(rows).length;
+      if(cnt>1){askSend(cnt,function(a){if(a==="go")run2("pic",btn);else if(a==="pdf")run2("pdf",btn)});return}
+    }
+    run2(kind,btn);
+  }
+  function run2(kind,btn){
     if(making)return;
     var rows=shareRows();
     if(!rows.length){toast(s("nodata"));return}
