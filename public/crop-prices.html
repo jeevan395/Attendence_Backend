@@ -119,7 +119,6 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
       <button type="button" class="sb" id="sShare">↗ <span id="sShareT"></span></button>
     </div>
     <div class="spanel" id="sPanel">
-      <a id="sWa" href="#" target="_blank" rel="noopener"></a>
       <button type="button" id="sPic"></button>
       <button type="button" id="sPdf"></button>
       <button type="button" id="sCopy"></button>
@@ -468,13 +467,11 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     $("sLikeT").textContent=s("like");
     $("sCmtT").textContent=s("cm");
     $("sShareT").textContent=s("share");
-    $("sWa").textContent=s("wa");
     $("sPic").textContent=s("pic");
     $("sPdf").textContent=s("pdf");
     $("sCopy").textContent=s("copy");
     $("sTxt").placeholder=s("write");
     $("sPost").textContent=s("post");
-    $("sWa").href="https://wa.me/?text="+encodeURIComponent(shareText()+" "+shareUrl());
     drawList();
   };
   function drawLike(n){
@@ -510,7 +507,6 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     p.classList.add("open");
   });
   function countShare(){api("share",{crop:crop}).catch(function(){})}
-  $("sWa").addEventListener("click",countShare);
   $("sCopy").addEventListener("click",function(){
     var u=shareUrl();
     function ok(){toast(s("copied"));countShare()}
