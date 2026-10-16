@@ -68,7 +68,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .spanel.open{display:flex}
 .spanel a,.spanel button{display:inline-block;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:600 13px var(--fnt);cursor:pointer;text-decoration:none}
 .spanel button:disabled{opacity:.5}
-.slist{margin-top:10px;max-height:300px;overflow:auto}
+.slist{margin-top:4px;max-height:300px;overflow:auto}
 .sc{padding:8px 0;border-top:1px solid var(--line)}
 .sc:first-child{border-top:0}
 .sn{font-size:12.5px;font-weight:600;margin:0}
@@ -81,7 +81,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .sform button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 13px var(--fnt);cursor:pointer}
 .smsg{font-size:12px;color:var(--soft);margin:6px 0 0;min-height:14px}
 /* up arrow: bottom right */
-#upBtn{position:fixed;right:16px;bottom:18px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);display:none;align-items:center;justify-content:center;z-index:50;padding:0}
+#upBtn{position:fixed;left:16px;bottom:18px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);display:none;align-items:center;justify-content:center;z-index:50;padding:0}
 #upBtn.show{display:flex}
 /* Copied popup */
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#17181a;color:#fff;border-radius:20px;padding:9px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:80vw;text-align:center}
@@ -124,12 +124,12 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
       <button type="button" id="sPdf"></button>
       <button type="button" id="sCopy"></button>
     </div>
-    <div class="slist" id="sList"></div>
     <div class="sform">
       <textarea id="sTxt" rows="2" maxlength="500"></textarea>
       <button type="button" id="sPost"></button>
     </div>
     <p class="smsg" id="sMsg"></p>
+    <div class="slist" id="sList"></div>
   </div>
 </div>
 <button type="button" id="upBtn" aria-label="Up">↑</button>
@@ -173,7 +173,23 @@ var ST={
 "Assam":{te:"అస్సాం",hi:"असम",ta:"அசாம்",kn:"ಅಸ್ಸಾಂ"},
 "Uttarakhand":{te:"ఉత్తరాఖండ్",hi:"उत्तराखंड",ta:"உத்தராகண்ட்",kn:"ಉತ್ತರಾಖಂಡ"},
 "Himachal Pradesh":{te:"హిమాచల్ ప్రదేశ్",hi:"हिमाचल प्रदेश",ta:"இமாச்சலப் பிரதேசம்",kn:"ಹಿಮಾಚಲ ಪ್ರದೇಶ"},
-"Goa":{te:"గోవా",hi:"गोवा",ta:"கோவா",kn:"ಗೋವಾ"}
+"Goa":{te:"గోవా",hi:"गोवा",ta:"கோவா",kn:"ಗೋವಾ"},
+"Andaman and Nicobar":{te:"అండమాన్ నికోబార్",hi:"अंडमान और निकोबार",ta:"அந்தமான் நிக்கோபார்",kn:"ಅಂಡಮಾನ್ ಮತ್ತು ನಿಕೋಬಾರ್"},
+"Chandigarh":{te:"చండీగఢ్",hi:"चंडीगढ़",ta:"சண்டிகர்",kn:"ಚಂಡೀಗಢ"},
+"Jammu and Kashmir":{te:"జమ్మూ కాశ్మీర్",hi:"जम्मू और कश्मीर",ta:"ஜம்மு காஷ்மீர்",kn:"ಜಮ್ಮು ಮತ್ತು ಕಾಶ್ಮೀರ"},
+"Keralam":{te:"కేరళ",hi:"केरल",ta:"கேரளா",kn:"ಕೇರಳ"},
+"Meghalaya":{te:"మేఘాలయ",hi:"मेघालय",ta:"மேகாலயா",kn:"ಮೇಘಾಲಯ"},
+"Tripura":{te:"త్రిపుర",hi:"त्रिपुरा",ta:"திரிபுரா",kn:"ತ್ರಿಪುರ"},
+"Arunachal Pradesh":{te:"అరుణాచల్ ప్రదేశ్",hi:"अरुणाचल प्रदेश",ta:"அருணாச்சலப் பிரதேசம்",kn:"ಅರುಣಾಚಲ ಪ್ರದೇಶ"},
+"Manipur":{te:"మణిపూర్",hi:"मणिपुर",ta:"மணிப்பூர்",kn:"ಮಣಿಪುರ"},
+"Mizoram":{te:"మిజోరం",hi:"मिज़ोरम",ta:"மிசோரம்",kn:"ಮಿಜೋರಾಂ"},
+"Nagaland":{te:"నాగాలాండ్",hi:"नागालैंड",ta:"நாகாலாந்து",kn:"ನಾಗಾಲ್ಯಾಂಡ್"},
+"Sikkim":{te:"సిక్కిం",hi:"सिक्किम",ta:"சிக்கிம்",kn:"ಸಿಕ್ಕಿಂ"},
+"Puducherry":{te:"పుదుచ్చేరి",hi:"पुडुचेरी",ta:"புதுச்சேரி",kn:"ಪುದುಚೇರಿ"},
+"Ladakh":{te:"లడఖ్",hi:"लद्दाख",ta:"லடாக்",kn:"ಲಡಾಖ್"},
+"Lakshadweep":{te:"లక్షద్వీప్",hi:"लक्षद्वीप",ta:"லட்சத்தீவு",kn:"ಲಕ್ಷದ್ವೀಪ"},
+"Chhattisgarh":{te:"ఛత్తీస్‌గఢ్",hi:"छत्तीसगढ़",ta:"சத்தீஸ்கர்",kn:"ಛತ್ತೀಸ್‌ಗಢ"},
+"Delhi":{te:"ఢిల్లీ",hi:"दिल्ली",ta:"டெல்லி",kn:"ದೆಹಲಿ"}
 };
 /* Market name translations (key = English name in lower case). Names not listed stay in English. Add more lines here any time. */
 var MK={
