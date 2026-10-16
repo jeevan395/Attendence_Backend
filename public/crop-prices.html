@@ -225,8 +225,7 @@ if(!CROPN[crop])crop="brinjal";
 window.LM_SOURCE=crop;
 var lang="te";
 try{var sl=localStorage.getItem("crop_lang");if(sl&&UI[sl])lang=sl}catch(e){}
-var data=null,status="loading",pickOpen=false,shown=null,chosen=null,pickOrder=null,pickDate=null,reqId=0;
-try{chosen=JSON.parse(localStorage.getItem("crop_states")||"null")}catch(e){}
+var data=null,status="loading",pickOpen=false,shown=null,chosen=null,pickOrder=null,pickDate=(function(){var q=new URLSearchParams(location.search).get("date");return /^\d{4}-\d{2}-\d{2}$/.test(q||"")?q:null})(),reqId=0;try{chosen=JSON.parse(localStorage.getItem("crop_states")||"null")}catch(e){}
 if(!Array.isArray(chosen))chosen=DEFAULT.slice();
 if(!chosen.length)chosen=DEFAULT.slice();
 
@@ -460,8 +459,8 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     return store("lm_name")||"User";
   }
   function note(x){$("sMsg").textContent=x||""}
-  function shareUrl(){return location.origin+location.pathname+"?crop="+crop}
-  function shareText(){return cropName()+" "+t("title")}
+      function shareUrl(){return location.origin+location.pathname+"?crop="+crop+(pickDate?"&date="+pickDate:"")}
+      function shareText(){return cropName()+" "+t("title")}
 
   window.socialText=function(){
     $("sLikeT").textContent=s("like");
