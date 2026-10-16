@@ -67,6 +67,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .spanel{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}
 .spanel.open{display:flex}
 .spanel a,.spanel button{display:inline-block;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:600 13px var(--fnt);cursor:pointer;text-decoration:none}
+.spanel button:disabled{opacity:.5}
 .slist{margin-top:10px;max-height:300px;overflow:auto}
 .sc{padding:8px 0;border-top:1px solid var(--line)}
 .sc:first-child{border-top:0}
@@ -79,6 +80,14 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .sform textarea:focus{outline:2px solid var(--green);outline-offset:1px}
 .sform button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 13px var(--fnt);cursor:pointer}
 .smsg{font-size:12px;color:var(--soft);margin:6px 0 0;min-height:14px}
+/* up arrow: bottom right */
+#upBtn{position:fixed;right:16px;bottom:18px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);display:none;align-items:center;justify-content:center;z-index:50;padding:0}
+#upBtn.show{display:flex}
+/* Copied popup */
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#17181a;color:#fff;border-radius:20px;padding:9px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:80vw;text-align:center}
+#toast.show{opacity:1}
+/* no bold anywhere */
+*{font-weight:400!important}
 </style>
 </head>
 <body>
@@ -111,6 +120,8 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
     </div>
     <div class="spanel" id="sPanel">
       <a id="sWa" href="#" target="_blank" rel="noopener"></a>
+      <button type="button" id="sPic"></button>
+      <button type="button" id="sPdf"></button>
       <button type="button" id="sCopy"></button>
     </div>
     <div class="slist" id="sList"></div>
@@ -121,6 +132,8 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
     <p class="smsg" id="sMsg"></p>
   </div>
 </div>
+<button type="button" id="upBtn" aria-label="Up">↑</button>
+<div id="toast"></div>
 <script>
 var API="";
 var LOC={en:"en-IN",te:"te-IN",hi:"hi-IN",ta:"ta-IN",kn:"kn-IN"};
@@ -162,6 +175,35 @@ var ST={
 "Himachal Pradesh":{te:"హిమాచల్ ప్రదేశ్",hi:"हिमाचल प्रदेश",ta:"இமாச்சலப் பிரதேசம்",kn:"ಹಿಮಾಚಲ ಪ್ರದೇಶ"},
 "Goa":{te:"గోవా",hi:"गोवा",ta:"கோவா",kn:"ಗೋವಾ"}
 };
+/* Market name translations (key = English name in lower case). Names not listed stay in English. Add more lines here any time. */
+var MK={
+"bowenpally":{te:"బోయినపల్లి",hi:"बोवेनपल्ली",ta:"போவென்பள்ளி",kn:"ಬೋವೆನ್‌ಪಲ್ಲಿ"},
+"koyambedu":{te:"కోయంబేడు",hi:"कोयम्बेडु",ta:"கோயம்பேடு",kn:"ಕೊಯಂಬೇಡು"},
+"azadpur":{te:"ఆజాద్‌పూర్",hi:"आज़ादपुर",ta:"ஆசாத்பூர்",kn:"ಆಜಾದ್‌ಪುರ"},
+"madanapalli":{te:"మదనపల్లె",hi:"मदनपल्ली",ta:"மதனபள்ளி",kn:"ಮದನಪಲ್ಲಿ"},
+"madanapalle":{te:"మదనపల్లె",hi:"मदनपल्ली",ta:"மதனபள்ளி",kn:"ಮದನಪಲ್ಲಿ"},
+"kothapet":{te:"కొత్తపేట",hi:"कोठापेट",ta:"கொத்தபேட்",kn:"ಕೊತ್ತಪೇಟ"},
+"vashi":{te:"వాషి",hi:"वाशी",ta:"வாஷி",kn:"ವಾಶಿ"},
+"yeshwanthpur":{te:"యశ్వంతపూర్",hi:"यशवंतपुर",ta:"யஷ்வந்த்பூர்",kn:"ಯಶವಂತಪುರ"},
+"bangalore":{te:"బెంగళూరు",hi:"बेंगलुरु",ta:"பெங்களூரு",kn:"ಬೆಂಗಳೂರು"},
+"chennai":{te:"చెన్నై",hi:"चेन्नई",ta:"சென்னை",kn:"ಚೆನ್ನೈ"},
+"hyderabad":{te:"హైదరాబాద్",hi:"हैदराबाद",ta:"ஹைதராபாத்",kn:"ಹೈದರಾಬಾದ್"},
+"delhi":{te:"ఢిల్లీ",hi:"दिल्ली",ta:"டெல்லி",kn:"ದೆಹಲಿ"},
+"mumbai":{te:"ముంబై",hi:"मुंबई",ta:"மும்பை",kn:"ಮುಂಬೈ"},
+"pune":{te:"పుణె",hi:"पुणे",ta:"புனே",kn:"ಪುಣೆ"},
+"vijayawada":{te:"విజయవాడ",hi:"विजयवाड़ा",ta:"விஜயவாடா",kn:"ವಿಜಯವಾಡ"},
+"guntur":{te:"గుంటూరు",hi:"गुंटूर",ta:"குண்டூர்",kn:"ಗುಂಟೂರು"},
+"visakhapatnam":{te:"విశాఖపట్నం",hi:"विशाखापत्तनम",ta:"விசாகப்பட்டினம்",kn:"ವಿಶಾಖಪಟ್ಟಣಂ"},
+"kurnool":{te:"కర్నూలు",hi:"कुरनूल",ta:"கர்னூல்",kn:"ಕರ್ನೂಲು"},
+"tirupati":{te:"తిరుపతి",hi:"तिरुपति",ta:"திருப்பதி",kn:"ತಿರುಪತಿ"},
+"warangal":{te:"వరంగల్",hi:"वारंगल",ta:"வாரங்கல்",kn:"ವಾರಂಗಲ್"},
+"coimbatore":{te:"కోయంబత్తూరు",hi:"कोयंबटूर",ta:"கோயம்புத்தூர்",kn:"ಕೊಯಮತ್ತೂರು"},
+"madurai":{te:"మదురై",hi:"मदुरै",ta:"மதுரை",kn:"ಮಧುರೈ"},
+"salem":{te:"సేలం",hi:"सेलम",ta:"சேலம்",kn:"ಸೇಲಂ"},
+"mysore":{te:"మైసూరు",hi:"मैसूर",ta:"மைசூரு",kn:"ಮೈಸೂರು"},
+"hubli":{te:"హుబ్లీ",hi:"हुबली",ta:"ஹுப்ளி",kn:"ಹುಬ್ಬಳ್ಳಿ"},
+"kolar":{te:"కోలార్",hi:"कोलार",ta:"கோலார்",kn:"ಕೋಲಾರ"}
+};
 var DEFAULT=["Andhra Pradesh","Telangana","Tamil Nadu","Karnataka","NCT of Delhi","Maharashtra"];
 var crop=(new URLSearchParams(location.search).get("crop")||"brinjal");
 if(!CROPN[crop])crop="brinjal";
@@ -178,6 +220,7 @@ function loc(){return LOC[lang]||"en-IN"}
 function cropName(){return CROPN[crop][lang]||CROPN[crop].en}
 function enName(s){return s==="NCT of Delhi"?"Delhi":s}
 function stName(s){var e=ST[s];if(lang==="en"||!e)return enName(s);return e[lang]||enName(s)}
+function mname(m){var k=String(m).trim().toLowerCase(),e=MK[k];if(lang==="en"||!e)return m;return e[lang]||m}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fmt(n){return Number(n).toString()}
 function when(u,short){if(!u)return"";var d=new Date(u);if(isNaN(d))return"";var o={day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"};if(!short)o.year="numeric";var s=d.toLocaleString(loc(),o);return lang==="en"?s.replace(/\bam\b/,"AM").replace(/\bpm\b/,"PM"):s}
@@ -287,11 +330,12 @@ document.getElementById("detail").addEventListener("input",function(e){
 
 function openState(n,push){
   var s=find(n);if(!s)return;shown=n;
-  var ms=s.markets.slice().sort(function(a,b){return a.market.localeCompare(b.market,loc())});
+  var ms=s.markets.slice().sort(function(a,b){return mname(a.market).localeCompare(mname(b.market),loc())});
   var h='<h2 class="dh">'+esc(cropName())+' · '+esc(stName(n))+(pickDate?' · '+esc(dmy(pickDate)):'')+'</h2>';
   h+='<input class="srch" id="mq" type="search" placeholder="'+esc(t("msearch"))+'" autocomplete="off"><div class="grid" id="mg">';
   h+=ms.map(function(m){
-    return'<div class="card nc" data-k="'+esc(m.market.toLowerCase())+'"><div class="r1"><p class="te">'+esc(m.market)+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div><p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p></div>'}).join("");
+    var mn=mname(m.market),extra=(mn!==m.market)?'<span class="en">'+esc(m.market)+'</span>':'';
+    return'<div class="card nc" data-k="'+esc((m.market+" "+mn).toLowerCase())+'"><div class="r1"><p class="te">'+esc(mn)+extra+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div><p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p></div>'}).join("");
   h+='</div><div class="msg" id="mn" style="display:none">'+esc(t("nores"))+'</div>';
   document.getElementById("detail").innerHTML=h;
   document.getElementById("home").style.display="none";
@@ -327,6 +371,21 @@ document.getElementById("dt").addEventListener("change",function(){
 setText();render();load();
 setInterval(function(){if(!document.hidden)load()},5*60*1000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
+
+/* Up arrow (bottom right) */
+(function(){
+  var b=document.getElementById("upBtn");
+  function chk(){b.classList.toggle("show",(window.pageYOffset||document.documentElement.scrollTop)>300)}
+  window.addEventListener("scroll",chk,{passive:true});
+  b.addEventListener("click",function(){window.scrollTo({top:0,behavior:"smooth"})});
+  chk();
+})();
+/* Copied popup */
+function toast(x){
+  var e=document.getElementById("toast");
+  e.textContent=x;e.classList.add("show");
+  clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("show")},1800);
+}
 </script>
 <script src="market-auth.js"></script>
 <script>
@@ -364,11 +423,11 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)load
 <script>
 /* Like, comments and share (this crop only) */
 var SOC={
-en:{like:"Like",cm:"Comments",share:"Share",wa:"WhatsApp",copy:"Copy link",copied:"Link copied",write:"Write a comment...",post:"Post",none:"No comments yet",wait:"Please wait a little before the next comment",fail:"Could not post. Try again."},
-te:{like:"లైక్",cm:"కామెంట్లు",share:"షేర్",wa:"వాట్సాప్",copy:"లింక్ కాపీ",copied:"లింక్ కాపీ అయింది",write:"కామెంట్ రాయండి...",post:"పోస్ట్",none:"ఇంకా కామెంట్లు లేవు",wait:"తర్వాతి కామెంట్ ముందు కొంచెం ఆగండి",fail:"పోస్ట్ కాలేదు. మళ్లీ ప్రయత్నించండి."},
-hi:{like:"पसंद",cm:"टिप्पणियाँ",share:"शेयर",wa:"व्हाट्सऐप",copy:"लिंक कॉपी",copied:"लिंक कॉपी हो गया",write:"टिप्पणी लिखें...",post:"पोस्ट",none:"अभी कोई टिप्पणी नहीं",wait:"अगली टिप्पणी से पहले थोड़ा रुकें",fail:"पोस्ट नहीं हो सका। फिर कोशिश करें।"},
-ta:{like:"விருப்பம்",cm:"கருத்துகள்",share:"பகிர்",wa:"வாட்ஸ்அப்",copy:"இணைப்பை நகலெடு",copied:"இணைப்பு நகலெடுக்கப்பட்டது",write:"கருத்தை எழுதுங்கள்...",post:"பதிவிடு",none:"இன்னும் கருத்துகள் இல்லை",wait:"அடுத்த கருத்துக்கு முன் சிறிது காத்திருங்கள்",fail:"பதிவிட முடியவில்லை. மீண்டும் முயற்சிக்கவும்."},
-kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚಿ",wa:"ವಾಟ್ಸಾಪ್",copy:"ಲಿಂಕ್ ಕಾಪಿ",copied:"ಲಿಂಕ್ ಕಾಪಿ ಆಯಿತು",write:"ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ...",post:"ಪೋಸ್ಟ್",none:"ಇನ್ನೂ ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ",wait:"ಮುಂದಿನ ಕಾಮೆಂಟ್ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ",fail:"ಪೋಸ್ಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."}
+en:{like:"Like",cm:"Comments",share:"Share",wa:"WhatsApp",copy:"Copy link",copied:"Copied",pic:"Share picture",pdf:"Share PDF",making:"Please wait...",nodata:"No prices to share yet",write:"Write a comment...",post:"Post",none:"No comments yet",wait:"Please wait a little before the next comment",fail:"Could not post. Try again."},
+te:{like:"లైక్",cm:"కామెంట్లు",share:"షేర్",wa:"వాట్సాప్",copy:"లింక్ కాపీ",copied:"కాపీ అయింది",pic:"ఫోటో షేర్",pdf:"PDF షేర్",making:"కొంచెం ఆగండి...",nodata:"షేర్ చేయడానికి ధరలు లేవు",write:"కామెంట్ రాయండి...",post:"పోస్ట్",none:"ఇంకా కామెంట్లు లేవు",wait:"తర్వాతి కామెంట్ ముందు కొంచెం ఆగండి",fail:"పోస్ట్ కాలేదు. మళ్లీ ప్రయత్నించండి."},
+hi:{like:"पसंद",cm:"टिप्पणियाँ",share:"शेयर",wa:"व्हाट्सऐप",copy:"लिंक कॉपी",copied:"कॉपी हो गया",pic:"फोटो शेयर",pdf:"PDF शेयर",making:"थोड़ा रुकें...",nodata:"शेयर करने के लिए भाव नहीं हैं",write:"टिप्पणी लिखें...",post:"पोस्ट",none:"अभी कोई टिप्पणी नहीं",wait:"अगली टिप्पणी से पहले थोड़ा रुकें",fail:"पोस्ट नहीं हो सका। फिर कोशिश करें।"},
+ta:{like:"விருப்பம்",cm:"கருத்துகள்",share:"பகிர்",wa:"வாட்ஸ்அப்",copy:"இணைப்பை நகலெடு",copied:"நகலெடுக்கப்பட்டது",pic:"படம் பகிர்",pdf:"PDF பகிர்",making:"சிறிது காத்திருங்கள்...",nodata:"பகிர விலைகள் இல்லை",write:"கருத்தை எழுதுங்கள்...",post:"பதிவிடு",none:"இன்னும் கருத்துகள் இல்லை",wait:"அடுத்த கருத்துக்கு முன் சிறிது காத்திருங்கள்",fail:"பதிவிட முடியவில்லை. மீண்டும் முயற்சிக்கவும்."},
+kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚಿ",wa:"ವಾಟ್ಸಾಪ್",copy:"ಲಿಂಕ್ ಕಾಪಿ",copied:"ಕಾಪಿ ಆಯಿತು",pic:"ಚಿತ್ರ ಹಂಚಿ",pdf:"PDF ಹಂಚಿ",making:"ಸ್ವಲ್ಪ ಕಾಯಿರಿ...",nodata:"ಹಂಚಲು ಬೆಲೆಗಳಿಲ್ಲ",write:"ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ...",post:"ಪೋಸ್ಟ್",none:"ಇನ್ನೂ ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ",wait:"ಮುಂದಿನ ಕಾಮೆಂಟ್ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ",fail:"ಪೋಸ್ಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."}
 };
 (function(){
   function s(k){return (SOC[lang]&&SOC[lang][k])||SOC.en[k]}
@@ -376,7 +435,7 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
   function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
   var vid=store("tm_vid");
   if(!vid){vid="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);store("tm_vid",vid)}
-  var liked=false,rows=[],busy=false;
+  var liked=false,rows=[],busy=false,making=false;
 
   function authHead(){var h={"Content-Type":"application/json"},tk=store("lm_token");if(tk)h.Authorization="Bearer "+tk;return h}
   function api(path,body){return fetch("/api/tomato/"+path,{method:"POST",headers:authHead(),body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
@@ -394,6 +453,8 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     $("sCmtT").textContent=s("cm");
     $("sShareT").textContent=s("share");
     $("sWa").textContent=s("wa");
+    $("sPic").textContent=s("pic");
+    $("sPdf").textContent=s("pdf");
     $("sCopy").textContent=s("copy");
     $("sTxt").placeholder=s("write");
     $("sPost").textContent=s("post");
@@ -436,10 +497,151 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
   $("sWa").addEventListener("click",countShare);
   $("sCopy").addEventListener("click",function(){
     var u=shareUrl();
-    function ok(){note(s("copied"));countShare()}
+    function ok(){toast(s("copied"));countShare()}
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok).catch(function(){window.prompt("",u)})}
     else{window.prompt("",u)}
   });
+
+  /* ---------- Share as picture / PDF ---------- */
+  var W=900,ROWH=76,HEADH=150,PER=14;
+  var FAM="'Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada','Inter',sans-serif";
+
+  function shareRows(){
+    var out=[];
+    if(!data||!data.date)return out;
+    if(shown){
+      var st=find(shown);
+      if(st)st.markets.slice().sort(function(a,b){return mname(a.market).localeCompare(mname(b.market),loc())}).forEach(function(m){out.push({n:mname(m.market),p:m.price,c:m.change})});
+    }else{
+      sortNames(chosen).forEach(function(n){var st=find(n);if(st)out.push({n:stName(n),p:st.price,c:st.change})});
+    }
+    return out;
+  }
+  function chgText(c){
+    if(c==null)return{t:"",k:"#4b5563"};
+    if(c>0)return{t:"▲ ₹"+fmt(c),k:"#15803d"};
+    if(c<0)return{t:"▼ ₹"+fmt(-c),k:"#dc2626"};
+    return{t:t("same"),k:"#4b5563"};
+  }
+  /* Picture pages have NO link inside. PDF pages (withLink) carry the link at the bottom. */
+  function drawPage(list,idx,total,withLink){
+    var footH=withLink?120:64,H=HEADH+list.length*ROWH+footH;
+    var c=document.createElement("canvas");c.width=W;c.height=H;
+    var x=c.getContext("2d");
+    x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
+    x.fillStyle="#dcfce7";x.fillRect(0,0,W,HEADH);
+    x.textBaseline="alphabetic";
+    var head=cropName()+" "+t("title")+(shown?" · "+stName(shown):"");
+    x.fillStyle="#14532d";x.font="400 40px "+FAM;x.textAlign="left";
+    x.fillText(head,40,72,W-80);
+    var dtxt=pickDate?dmy(pickDate):dmy(String((data&&data.date)||todayIST()).slice(0,10));
+    x.fillStyle="#166534";x.font="400 26px "+FAM;
+    x.fillText(dtxt+"  ·  "+t("sub"),40,118,W-80);
+    list.forEach(function(r,i){
+      var top=HEADH+i*ROWH;
+      if(i%2===0){x.fillStyle="#f5f8f3";x.fillRect(0,top,W,ROWH)}
+      x.fillStyle="#17181a";x.font="400 28px "+FAM;x.textAlign="left";
+      x.fillText(r.n,40,top+48,W-380);
+      x.textAlign="right";
+      x.font="400 30px "+FAM;x.fillStyle="#17181a";
+      x.fillText("₹"+fmt(r.p)+" "+t("unit"),W-40,top+48);
+      var ch=chgText(r.c);
+      if(ch.t){x.font="400 22px "+FAM;x.fillStyle=ch.k;x.fillText(ch.t,W-250,top+46,170)}
+    });
+    var fy=HEADH+list.length*ROWH;
+    x.strokeStyle="#e7e5e0";x.lineWidth=2;x.beginPath();x.moveTo(0,fy);x.lineTo(W,fy);x.stroke();
+    var link=null;
+    if(total>1){x.textAlign="right";x.fillStyle="#4b5563";x.font="400 22px "+FAM;x.fillText((idx+1)+" / "+total,W-40,fy+38)}
+    if(withLink){
+      var u=shareUrl();
+      x.textAlign="left";x.font="400 26px "+FAM;x.fillStyle="#1d4ed8";
+      var wTxt=Math.min(x.measureText(u).width,W-80);
+      x.fillText(u,40,fy+88,W-80);
+      x.fillRect(40,fy+94,wTxt,2);
+      link={x:40,y:fy+58,w:wTxt,h:48,url:u};
+    }
+    return{c:c,link:link};
+  }
+  function chunk(rows){var o=[];for(var i=0;i<rows.length;i+=PER)o.push(rows.slice(i,i+PER));return o}
+  function loadFonts(rows){
+    var txt=cropName()+" "+rows.map(function(r){return r.n}).join(" ")+" "+t("title")+t("unit")+t("sub")+t("same");
+    var arr=["400 28px "+FAM,"400 40px "+FAM];
+    return Promise.all(arr.map(function(f){return document.fonts.load(f,txt)})).catch(function(){});
+  }
+  function b64bytes(url){
+    var b=atob(url.split(",")[1]),u=new Uint8Array(b.length);
+    for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    return u;
+  }
+  function makePdf(pages){
+    var enc=new TextEncoder(),chunks=[],off=0,offs=[],SC=0.75;
+    function add(v){var b=typeof v==="string"?enc.encode(v):v;chunks.push(b);off+=b.length}
+    function obj(n,head,stream){
+      offs[n]=off;add(n+" 0 obj\n"+head);
+      if(stream){add("\nstream\n");add(stream);add("\nendstream")}
+      add("\nendobj\n");
+    }
+    add("%PDF-1.4\n");
+    var kids=[],total=2+pages.length*4;
+    pages.forEach(function(p,i){kids.push((3+i*4)+" 0 R")});
+    obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2,"<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+pages.length+" >>");
+    pages.forEach(function(p,i){
+      var b=3+i*4,pw=(p.w*SC).toFixed(2),ph=(p.h*SC).toFixed(2);
+      var cs="q "+pw+" 0 0 "+ph+" 0 0 cm /Im0 Do Q";
+      var hasL=!!p.link;
+      obj(b,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+ph+"] /Resources << /XObject << /Im0 "+(b+2)+" 0 R >> >> /Contents "+(b+1)+" 0 R"+(hasL?" /Annots ["+(b+3)+" 0 R]":"")+" >>");
+      obj(b+1,"<< /Length "+cs.length+" >>",cs);
+      obj(b+2,"<< /Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.jpg.length+" >>",p.jpg);
+      if(hasL){
+        var L=p.link,x1=(L.x*SC).toFixed(2),x2=((L.x+L.w)*SC).toFixed(2),y1=((p.h-(L.y+L.h))*SC).toFixed(2),y2=((p.h-L.y)*SC).toFixed(2);
+        var url=L.url.replace(/[\\()]/g,"");
+        obj(b+3,"<< /Type /Annot /Subtype /Link /Rect ["+x1+" "+y1+" "+x2+" "+y2+"] /Border [0 0 0] /A << /S /URI /URI ("+url+") >> >>");
+      }else{obj(b+3,"<< >>")}
+    });
+    var xr=off,x="xref\n0 "+(total+1)+"\n0000000000 65535 f \n";
+    for(var n=1;n<=total;n++)x+=("0000000000"+offs[n]).slice(-10)+" 00000 n \n";
+    x+="trailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF";
+    add(x);
+    return new Blob(chunks,{type:"application/pdf"});
+  }
+  function deliver(files){
+    /* link goes once, as normal text with the share */
+    var payload={files:files,text:shareText()+"\n"+shareUrl()};
+    if(navigator.canShare&&navigator.canShare({files:files})&&navigator.share){
+      return navigator.share(payload).then(countShare).catch(function(e){if(e&&e.name==="AbortError")return;download(files)});
+    }
+    download(files);countShare();
+    return Promise.resolve();
+  }
+  function download(files){
+    files.forEach(function(f,i){
+      setTimeout(function(){
+        var a=document.createElement("a"),u=URL.createObjectURL(f);
+        a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(u)},4000);
+      },i*400);
+    });
+  }
+  function run(kind,btn){
+    if(making)return;
+    var rows=shareRows();
+    if(!rows.length){toast(s("nodata"));return}
+    making=true;btn.disabled=true;toast(s("making"));
+    loadFonts(rows).then(function(){
+      var parts=chunk(rows),withLink=kind==="pdf",pages=parts.map(function(l,i){return drawPage(l,i,parts.length,withLink)});
+      if(kind==="pic"){
+        return Promise.all(pages.map(function(p,i){
+          return new Promise(function(res){p.c.toBlob(function(b){res(new File([b],"prices-"+crop+"-"+(i+1)+".jpg",{type:"image/jpeg"}))},"image/jpeg",0.92)});
+        })).then(deliver);
+      }
+      var pp=pages.map(function(p){return{jpg:b64bytes(p.c.toDataURL("image/jpeg",0.92)),w:p.c.width,h:p.c.height,link:p.link}});
+      var blob=makePdf(pp);
+      return deliver([new File([blob],"prices-"+crop+".pdf",{type:"application/pdf"})]);
+    }).catch(function(){toast(s("fail"))}).then(function(){making=false;btn.disabled=false});
+  }
+  $("sPic").addEventListener("click",function(){run("pic",this)});
+  $("sPdf").addEventListener("click",function(){run("pdf",this)});
 
   function postComment(){
     if(busy)return;
