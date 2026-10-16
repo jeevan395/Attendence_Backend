@@ -86,6 +86,10 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 /* Copied popup */
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#17181a;color:#fff;border-radius:20px;padding:9px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:80vw;text-align:center}
 #toast.show{opacity:1}
+.tg{display:inline-block;font-size:11px;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.tg.t{background:#dcfce7;color:#166534}
+.tg.o{background:var(--line);color:var(--soft)}
+.note{font-size:12px;color:var(--soft);margin:0 0 10px;text-align:center;grid-column:1/-1}
 /* no bold anywhere */
 *{font-weight:400!important}
 </style>
@@ -245,15 +249,22 @@ function sortNames(a){return a.slice().sort(function(x,y){return stName(x).local
 function filt(root,sel,q,noId){var s=0;q=q.trim().toLowerCase();root.querySelectorAll(sel).forEach(function(el){var m=!q||el.getAttribute("data-k").indexOf(q)>-1;el.style.display=m?"":"none";if(m)s++});document.getElementById(noId).style.display=s?"none":"block"}
 
 var DTX={
-en:{date:"Date",natoday:"No prices yet for today",nod:"No prices for this day"},
-te:{date:"తేదీ",natoday:"ఈరోజుకి ఇంకా ధరలు లేవు",nod:"ఈ తేదీకి ధరలు లేవు"},
-hi:{date:"तारीख",natoday:"आज के भाव अभी नहीं आए",nod:"इस दिन के भाव नहीं हैं"},
-ta:{date:"தேதி",natoday:"இன்றைய விலைகள் இன்னும் வரவில்லை",nod:"இந்த நாளுக்கு விலைகள் இல்லை"},
-kn:{date:"ದಿನಾಂಕ",natoday:"ಇಂದಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಬಂದಿಲ್ಲ",nod:"ಈ ದಿನದ ಬೆಲೆಗಳಿಲ್ಲ"}
+en:{date:"Date",natoday:"No prices yet for today",nod:"No prices for this day",tday:"Today",old:"Some prices are from earlier days",only:"prices only"},
+te:{date:"తేదీ",natoday:"ఈరోజుకి ఇంకా ధరలు లేవు",nod:"ఈ తేదీకి ధరలు లేవు",tday:"ఈరోజు",old:"కొన్ని ధరలు ముందు రోజులవి",only:"తేదీ ధరలు మాత్రమే చూపబడుతున్నాయి"},
+hi:{date:"तारीख",natoday:"आज के भाव अभी नहीं आए",nod:"इस दिन के भाव नहीं हैं",tday:"आज",old:"कुछ भाव पिछले दिनों के हैं",only:"तारीख के भाव ही दिखाए जा रहे हैं"},
+ta:{date:"தேதி",natoday:"இன்றைய விலைகள் இன்னும் வரவில்லை",nod:"இந்த நாளுக்கு விலைகள் இல்லை",tday:"இன்று",old:"சில விலைகள் முந்தைய நாட்களுடையவை",only:"தேதி விலைகள் மட்டும் காட்டப்படுகின்றன"},
+kn:{date:"ದಿನಾಂಕ",natoday:"ಇಂದಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಬಂದಿಲ್ಲ",nod:"ಈ ದಿನದ ಬೆಲೆಗಳಿಲ್ಲ",tday:"ಇಂದು",old:"ಕೆಲವು ಬೆಲೆಗಳು ಹಿಂದಿನ ದಿನಗಳವು",only:"ದಿನಾಂಕದ ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ"}
 };
 function d(k){return (DTX[lang]&&DTX[lang][k])||DTX.en[k]}
 function todayIST(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}
 function dmy(x){return x.split("-").reverse().join("-")}
+function tag(dd){
+  if(pickDate||!dd)return"";
+  var td=(data&&data.today)||todayIST();
+  if(dd===td)return'<span class="tg t">'+esc(d("tday"))+'</span>';
+  var p=dd.split("-");
+  return'<span class="tg o">'+esc(new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"}))+'</span>';
+}
 function dateText(){
   document.getElementById("dLbl").textContent=d("date");
   var dt=document.getElementById("dt");
@@ -278,11 +289,11 @@ function render(){
   if(status==="error"&&!data){g.innerHTML=msg(t("fail"));return}
   if(!data)return;
   if(!data.date){g.innerHTML=msg(d(pickDate?"nod":"natoday"));return}
-  g.innerHTML=sortNames(chosen).map(function(n){
+    var td=data.today,nt=pickDate?'<p class="note">'+esc(dmy(pickDate)+" "+d("only"))+'</p>':(data.states.some(function(x){return x.d<td})?'<p class="note">'+esc(d("old"))+'</p>':'');
+  g.innerHTML=nt+sortNames(chosen).map(function(n){
     var s=find(n),sec=(lang==="en"?"":'<span class="en">'+esc(enName(n))+'</span>');
     if(!s)return'<button class="card nc" type="button"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p></div><p class="none">'+esc(t("none"))+'</p></button>';
-    return'<button class="card" type="button" data-s="'+esc(n)+'"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+s.count+' '+esc(t("markets"))+' · '+when(s.updated,true)+'</p>'+chg(s.change)+'</div></button>'
-  }).join("");
+        return'<button class="card" type="button" data-s="'+esc(n)+'"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+s.count+' '+esc(t("markets"))+tag(s.d)+'</p>'+chg(s.change)+'</div></button>'  }).join("");
 }
 function buildOrder(){
   var names=chosen.slice();
@@ -344,13 +355,13 @@ document.getElementById("detail").addEventListener("input",function(e){
 
 function openState(n,push){
   var s=find(n);if(!s)return;shown=n;
-  var ms=s.markets.slice().sort(function(a,b){return mname(a.market).localeCompare(mname(b.market),loc())});
-  var h='<h2 class="dh">'+esc(cropName())+' · '+esc(stName(n))+(pickDate?' · '+esc(dmy(pickDate)):'')+'</h2>';
-  h+='<input class="srch" id="mq" type="search" placeholder="'+esc(t("msearch"))+'" autocomplete="off"><div class="grid" id="mg">';
-  h+=ms.map(function(m){
+    var td=(data&&data.today)||todayIST();
+  var ms=s.markets.slice().sort(function(a,b){var x=a.d===td?0:1,y=b.d===td?0:1;if(x!==y)return x-y;return mname(a.market).localeCompare(mname(b.market),loc())});  var h='<h2 class="dh">'+esc(cropName())+' · '+esc(stName(n))+(pickDate?' · '+esc(dmy(pickDate)):'')+'</h2>';
+    var mnote=pickDate?dmy(pickDate)+" "+d("only"):(ms.some(function(m){return m.d<td})?d("old"):"");
+  if(mnote)h+='<p class="note">'+esc(mnote)+'</p>';
+  h+='<input class="srch" id="mq" type="search" placeholder="'+esc(t("msearch"))+'" autocomplete="off"><div class="grid" id="mg">';  h+=ms.map(function(m){
     var mn=mname(m.market),extra=(mn!==m.market)?'<span class="en">'+esc(m.market)+'</span>':'';
-    return'<div class="card nc" data-k="'+esc((m.market+" "+mn).toLowerCase())+'"><div class="r1"><p class="te">'+esc(mn)+extra+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div><p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p></div>'}).join("");
-  h+='</div><div class="msg" id="mn" style="display:none">'+esc(t("nores"))+'</div>';
+        return'<div class="card nc" data-k="'+esc((m.market+" "+mn).toLowerCase())+'"><div class="r1"><p class="te">'+esc(mn)+extra+tag(m.d)+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div>'+(pickDate?'':'<p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p>')+'</div>'}).join("");  h+='</div><div class="msg" id="mn" style="display:none">'+esc(t("nores"))+'</div>';
   document.getElementById("detail").innerHTML=h;
   document.getElementById("home").style.display="none";
   document.getElementById("detail").style.display="block";
