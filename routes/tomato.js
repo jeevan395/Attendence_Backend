@@ -133,7 +133,7 @@ lastChange = Date.now();
 });
 
 // ---- Visit tracking (all crops) ----
-const CROP_LIST = ["tomato", "brinjal", "cucumber", "chilli", "onion", "ladyfinger", "potato", "carrot", "cabbage", "corn"];
+const CROP_LIST = ["tomato", "brinjal", "cucumber", "chilli", "onion", "ladyfinger", "potato", "carrot", "cabbage", "corn", "banana"];
 function cleanCrop(c) {
   c = String(c || "").toLowerCase();
   return CROP_LIST.indexOf(c) > -1 ? c : "tomato";
