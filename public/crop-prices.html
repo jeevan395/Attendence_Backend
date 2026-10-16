@@ -55,6 +55,10 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 #mg .card{padding:12px 14px}
 #mg .r2{margin-top:8px}
 #mg .upd{margin-top:8px}
+.datebar{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 12px}
+.datebar label{font-size:13px;font-weight:600;color:var(--soft)}
+.datebar input{padding:8px 10px;font:14px var(--fnt);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
+.datebar input:focus{outline:2px solid var(--green);outline-offset:1px}
 /* like / comments / share */
 .soc{max-width:640px;margin:26px auto 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .sbar{display:flex;gap:8px;flex-wrap:wrap}
@@ -75,14 +79,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .sform textarea:focus{outline:2px solid var(--green);outline-offset:1px}
 .sform button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 13px var(--fnt);cursor:pointer}
 .smsg{font-size:12px;color:var(--soft);margin:6px 0 0;min-height:14px}
-.pop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;align-items:center;justify-content:center;padding:16px}
-.pop.open{display:flex}
-.pbox{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;max-width:340px;width:100%}
-.pbox p{margin:0 0 14px;font-weight:600}
-.pbox button{display:block;width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px var(--fnt);cursor:pointer}
-.pbox button.pri{background:var(--green);color:#fff;border:0}
 </style>
-
 </head>
 <body>
 <div class="wrap">
@@ -100,6 +97,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
   <div id="home">
     <h1 id="title">Crop prices</h1>
     <p class="sub" id="sub">Price per kg</p>
+    <div class="datebar"><label id="dLbl" for="dt"></label><input type="date" id="dt"></div>
     <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
     <div class="picker" id="picker"></div>
     <div class="grid" id="grid"></div>
@@ -113,28 +111,25 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
     </div>
     <div class="spanel" id="sPanel">
       <a id="sWa" href="#" target="_blank" rel="noopener"></a>
-           <button type="button" id="sCopy"></button>
-      <button type="button" id="sImg">🖼 Image</button>
-      <button type="button" id="sPdf">📄 PDF</button>
+      <button type="button" id="sCopy"></button>
     </div>
+    <div class="slist" id="sList"></div>
     <div class="sform">
-  <textarea id="sTxt" rows="2" maxlength="500"></textarea>
-  <button type="button" id="sPost"></button>
-</div>
-<p class="smsg" id="sMsg"></p>
-<div class="slist" id="sList"></div>
-<div class="pop" id="pop"><div class="pbox"><p id="popT"></p><button type="button" class="pri" id="popImg"></button><button type="button" id="popPdf">📄 Share as PDF</button><button type="button" id="popNo">Cancel</button></div></div>
+      <textarea id="sTxt" rows="2" maxlength="500"></textarea>
+      <button type="button" id="sPost"></button>
+    </div>
+    <p class="smsg" id="sMsg"></p>
   </div>
 </div>
 <script>
 var API="";
 var LOC={en:"en-IN",te:"te-IN",hi:"hi-IN",ta:"ta-IN",kn:"kn-IN"};
 var UI={
-en:{back:"← Back",title:"prices",sub:"Price per kg",unit:"/kg",pick:"Select other states",done:"Done",loading:"Loading prices...",none:"No price today",markets:"markets",updated:"Updated",min:"Min",max:"Max",same:"no change",na:"No prices updated today yet",fail:"Could not load prices. Check your internet and refresh.",all:"Select all",search:"Search state",msearch:"Search market",nores:"Nothing found"},
-te:{back:"← వెనక్కి",title:"ధరలు",sub:"కిలో ధర",unit:"/కిలో",pick:"ఇతర రాష్ట్రాలను ఎంచుకోండి",done:"పూర్తి",loading:"ధరలు లోడ్ అవుతున్నాయి...",none:"ఈరోజు ధర లేదు",markets:"మార్కెట్లు",updated:"అప్‌డేట్",min:"కనిష్ట",max:"గరిష్ట",same:"మార్పు లేదు",na:"ఈ రోజు ధరలు ఇంకా నవీకరించలేదు",fail:"ధరలు లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",all:"అన్నీ ఎంచుకోండి",search:"రాష్ట్రం వెతకండి",msearch:"మార్కెట్ వెతకండి",nores:"ఏమీ దొరకలేదు"},
-hi:{back:"← वापस",title:"के भाव",sub:"प्रति किलो भाव",unit:"/किलो",pick:"दूसरे राज्य चुनें",done:"हो गया",loading:"भाव लोड हो रहे हैं...",none:"आज का भाव नहीं",markets:"मंडियां",updated:"अपडेट",min:"न्यूनतम",max:"अधिकतम",same:"कोई बदलाव नहीं",na:"आज के भाव अभी अपडेट नहीं हुए",fail:"भाव लोड नहीं हो सके। इंटरनेट जांचें और पुनः प्रयास करें।",all:"सभी चुनें",search:"राज्य खोजें",msearch:"मंडी खोजें",nores:"कुछ नहीं मिला"},
-ta:{back:"← பின்னால்",title:"விலை",sub:"ஒரு கிலோ விலை",unit:"/கிலோ",pick:"மற்ற மாநிலங்களைத் தேர்ந்தெடுக்கவும்",done:"முடிந்தது",loading:"விலைகள் ஏற்றப்படுகின்றன...",none:"இன்று விலை இல்லை",markets:"சந்தைகள்",updated:"புதுப்பிப்பு",min:"குறைந்தபட்சம்",max:"அதிகபட்சம்",same:"மாற்றம் இல்லை",na:"இன்றைய விலைகள் இன்னும் புதுப்பிக்கப்படவில்லை",fail:"விலைகளை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",all:"அனைத்தையும் தேர்ந்தெடு",search:"மாநிலத்தைத் தேடுங்கள்",msearch:"சந்தையைத் தேடுங்கள்",nores:"எதுவும் கிடைக்கவில்லை"},
-kn:{back:"← ಹಿಂದೆ",title:"ಬೆಲೆ",sub:"ಪ್ರತಿ ಕೆಜಿ ಬೆಲೆ",unit:"/ಕೆಜಿ",pick:"ಇತರ ರಾಜ್ಯಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",done:"ಮುಗಿಯಿತು",loading:"ಬೆಲೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",none:"ಇಂದು ಬೆಲೆ ಇಲ್ಲ",markets:"ಮಾರುಕಟ್ಟೆಗಳು",updated:"ಅಪ್‌ಡೇಟ್",min:"ಕನಿಷ್ಠ",max:"ಗರಿಷ್ಠ",same:"ಬದಲಾವಣೆ ಇಲ್ಲ",na:"ಇಂದಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಅಪ್‌ಡೇಟ್ ಆಗಿಲ್ಲ",fail:"ಬೆಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",all:"ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ",search:"ರಾಜ್ಯ ಹುಡುಕಿ",msearch:"ಮಾರುಕಟ್ಟೆ ಹುಡುಕಿ",nores:"ಏನೂ ಸಿಗಲಿಲ್ಲ"}
+en:{back:"← Back",title:"prices",sub:"Price per kg",unit:"/kg",pick:"Select other states",done:"Done",loading:"Loading prices...",none:"No price today",markets:"markets",updated:"Updated",min:"Min",max:"Max",same:"no change",na:"Prices are not available yet. Please check again soon.",fail:"Could not load prices. Check your internet and refresh.",all:"Select all",search:"Search state",msearch:"Search market",nores:"Nothing found"},
+te:{back:"← వెనక్కి",title:"ధరలు",sub:"కిలో ధర",unit:"/కిలో",pick:"ఇతర రాష్ట్రాలను ఎంచుకోండి",done:"పూర్తి",loading:"ధరలు లోడ్ అవుతున్నాయి...",none:"ఈరోజు ధర లేదు",markets:"మార్కెట్లు",updated:"అప్‌డేట్",min:"కనిష్ట",max:"గరిష్ట",same:"మార్పు లేదు",na:"ధరలు ఇంకా అందుబాటులో లేవు. కొంతసేపటి తర్వాత చూడండి.",fail:"ధరలు లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",all:"అన్నీ ఎంచుకోండి",search:"రాష్ట్రం వెతకండి",msearch:"మార్కెట్ వెతకండి",nores:"ఏమీ దొరకలేదు"},
+hi:{back:"← वापस",title:"के भाव",sub:"प्रति किलो भाव",unit:"/किलो",pick:"दूसरे राज्य चुनें",done:"हो गया",loading:"भाव लोड हो रहे हैं...",none:"आज का भाव नहीं",markets:"मंडियां",updated:"अपडेट",min:"न्यूनतम",max:"अधिकतम",same:"कोई बदलाव नहीं",na:"भाव अभी उपलब्ध नहीं हैं। कृपया बाद में देखें।",fail:"भाव लोड नहीं हो सके। इंटरनेट जांचें और पुनः प्रयास करें।",all:"सभी चुनें",search:"राज्य खोजें",msearch:"मंडी खोजें",nores:"कुछ नहीं मिला"},
+ta:{back:"← பின்னால்",title:"விலை",sub:"ஒரு கிலோ விலை",unit:"/கிலோ",pick:"மற்ற மாநிலங்களைத் தேர்ந்தெடுக்கவும்",done:"முடிந்தது",loading:"விலைகள் ஏற்றப்படுகின்றன...",none:"இன்று விலை இல்லை",markets:"சந்தைகள்",updated:"புதுப்பிப்பு",min:"குறைந்தபட்சம்",max:"அதிகபட்சம்",same:"மாற்றம் இல்லை",na:"விலைகள் இன்னும் கிடைக்கவில்லை. சிறிது நேரம் கழித்துப் பார்க்கவும்.",fail:"விலைகளை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",all:"அனைத்தையும் தேர்ந்தெடு",search:"மாநிலத்தைத் தேடுங்கள்",msearch:"சந்தையைத் தேடுங்கள்",nores:"எதுவும் கிடைக்கவில்லை"},
+kn:{back:"← ಹಿಂದೆ",title:"ಬೆಲೆ",sub:"ಪ್ರತಿ ಕೆಜಿ ಬೆಲೆ",unit:"/ಕೆಜಿ",pick:"ಇತರ ರಾಜ್ಯಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",done:"ಮುಗಿಯಿತು",loading:"ಬೆಲೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",none:"ಇಂದು ಬೆಲೆ ಇಲ್ಲ",markets:"ಮಾರುಕಟ್ಟೆಗಳು",updated:"ಅಪ್‌ಡೇಟ್",min:"ಕನಿಷ್ಠ",max:"ಗರಿಷ್ಠ",same:"ಬದಲಾವಣೆ ಇಲ್ಲ",na:"ಬೆಲೆಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ನೋಡಿ.",fail:"ಬೆಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",all:"ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ",search:"ರಾಜ್ಯ ಹುಡುಕಿ",msearch:"ಮಾರುಕಟ್ಟೆ ಹುಡುಕಿ",nores:"ಏನೂ ಸಿಗಲಿಲ್ಲ"}
 };
 var CROPN={
 brinjal:{en:"Brinjal",te:"వంకాయ",hi:"बैंगन",ta:"கத்தரிக்காய்",kn:"ಬದನೆಕಾಯಿ"},
@@ -173,7 +168,7 @@ if(!CROPN[crop])crop="brinjal";
 window.LM_SOURCE=crop;
 var lang="te";
 try{var sl=localStorage.getItem("crop_lang");if(sl&&UI[sl])lang=sl}catch(e){}
-var data=null,status="loading",pickOpen=false,shown=null,chosen=null,pickOrder=null;
+var data=null,status="loading",pickOpen=false,shown=null,chosen=null,pickOrder=null,pickDate=null,reqId=0;
 try{chosen=JSON.parse(localStorage.getItem("crop_states")||"null")}catch(e){}
 if(!Array.isArray(chosen))chosen=DEFAULT.slice();
 if(!chosen.length)chosen=DEFAULT.slice();
@@ -192,6 +187,23 @@ function msg(x){return'<div class="msg">'+esc(x)+'</div>'}
 function sortNames(a){return a.slice().sort(function(x,y){return stName(x).localeCompare(stName(y),loc())})}
 function filt(root,sel,q,noId){var s=0;q=q.trim().toLowerCase();root.querySelectorAll(sel).forEach(function(el){var m=!q||el.getAttribute("data-k").indexOf(q)>-1;el.style.display=m?"":"none";if(m)s++});document.getElementById(noId).style.display=s?"none":"block"}
 
+var DTX={
+en:{date:"Date",natoday:"No prices yet for today",nod:"No prices for this day"},
+te:{date:"తేదీ",natoday:"ఈరోజుకి ఇంకా ధరలు లేవు",nod:"ఈ తేదీకి ధరలు లేవు"},
+hi:{date:"तारीख",natoday:"आज के भाव अभी नहीं आए",nod:"इस दिन के भाव नहीं हैं"},
+ta:{date:"தேதி",natoday:"இன்றைய விலைகள் இன்னும் வரவில்லை",nod:"இந்த நாளுக்கு விலைகள் இல்லை"},
+kn:{date:"ದಿನಾಂಕ",natoday:"ಇಂದಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಬಂದಿಲ್ಲ",nod:"ಈ ದಿನದ ಬೆಲೆಗಳಿಲ್ಲ"}
+};
+function d(k){return (DTX[lang]&&DTX[lang][k])||DTX.en[k]}
+function todayIST(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}
+function dmy(x){return x.split("-").reverse().join("-")}
+function dateText(){
+  document.getElementById("dLbl").textContent=d("date");
+  var dt=document.getElementById("dt");
+  var td=(data&&data.today)||todayIST();
+  dt.max=td;
+  dt.value=pickDate||td;
+}
 function setText(){
   document.documentElement.lang=lang;
   document.getElementById("title").textContent=cropName()+" "+t("title");
@@ -200,6 +212,7 @@ function setText(){
   document.getElementById("back").textContent=t("back");
   document.getElementById("pickBtn").textContent=pickOpen?t("done"):t("pick");
   document.getElementById("lang").value=lang;
+  dateText();
   if(typeof socialText==="function")socialText();
 }
 function render(){
@@ -207,7 +220,7 @@ function render(){
   if(status==="loading"&&!data){g.innerHTML=msg(t("loading"));return}
   if(status==="error"&&!data){g.innerHTML=msg(t("fail"));return}
   if(!data)return;
-  if(!data.date){g.innerHTML=msg(t("na"));return}
+  if(!data.date){g.innerHTML=msg(d(pickDate?"nod":"natoday"));return}
   g.innerHTML=sortNames(chosen).map(function(n){
     var s=find(n),sec=(lang==="en"?"":'<span class="en">'+esc(enName(n))+'</span>');
     if(!s)return'<button class="card nc" type="button"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p></div><p class="none">'+esc(t("none"))+'</p></button>';
@@ -275,7 +288,7 @@ document.getElementById("detail").addEventListener("input",function(e){
 function openState(n,push){
   var s=find(n);if(!s)return;shown=n;
   var ms=s.markets.slice().sort(function(a,b){return a.market.localeCompare(b.market,loc())});
-  var h='<h2 class="dh">'+esc(cropName())+' · '+esc(stName(n))+'</h2>';
+  var h='<h2 class="dh">'+esc(cropName())+' · '+esc(stName(n))+(pickDate?' · '+esc(dmy(pickDate)):'')+'</h2>';
   h+='<input class="srch" id="mq" type="search" placeholder="'+esc(t("msearch"))+'" autocomplete="off"><div class="grid" id="mg">';
   h+=ms.map(function(m){
     return'<div class="card nc" data-k="'+esc(m.market.toLowerCase())+'"><div class="r1"><p class="te">'+esc(m.market)+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div><p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p></div>'}).join("");
@@ -293,14 +306,24 @@ document.getElementById("back").addEventListener("click",function(e){
 });
 
 function load(){
-  fetch(API+"/api/crops/"+crop,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("bad");return r.json()}).then(function(j){
-    data=j;status="ok";render();
+  var my=++reqId;
+  fetch(API+"/api/crops/"+crop+(pickDate?"?date="+pickDate:""),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("bad");return r.json()}).then(function(j){
+    if(my!==reqId)return;
+    data=j;status="ok";dateText();render();
     var mq=document.getElementById("mq");
     if(shown&&!(mq&&mq.value))openState(shown,false);
   }).catch(function(){
+    if(my!==reqId)return;
     if(!data){status="error";render()}
   });
 }
+document.getElementById("dt").addEventListener("change",function(){
+  var v=this.value,td=(data&&data.today)||todayIST();
+  if(!v||v>td)v=td;
+  pickDate=(v===td)?null:v;
+  if(shown)closeState();
+  data=null;status="loading";render();load();
+});
 setText();render();load();
 setInterval(function(){if(!document.hidden)load()},5*60*1000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
@@ -388,11 +411,11 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     }).join(""):'<p class="snone">'+esc(s("none"))+'</p>';
   }
   function loadSocial(){
-    fetch("/api/tomato/social?crop="+encodeURIComponent(crop)+"&visitorId="+encodeURIComponent(vid)+"&t="+Date.now(),{cache:"no-store"})
+    fetch("/api/tomato/social?crop="+encodeURIComponent(crop)+"&visitorId="+encodeURIComponent(vid),{cache:"no-store"})
       .then(function(r){return r.json()}).then(function(j){
         liked=!!j.liked;drawLike(j.likes);$("sCmtN").textContent=j.comments;
       }).catch(function(){});
-    fetch("/api/tomato/comments?crop="+encodeURIComponent(crop)+"&t="+Date.now(),{cache:"no-store"})
+    fetch("/api/tomato/comments?crop="+encodeURIComponent(crop),{cache:"no-store"})
       .then(function(r){return r.json()}).then(function(j){rows=j.rows||[];drawList()}).catch(function(){});
   }
 
@@ -410,98 +433,7 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     p.classList.add("open");
   });
   function countShare(){api("share",{crop:crop}).catch(function(){})}
-    function homeUrl(){return location.origin+"/home.html"}
-  function loadFonts(){
-    if(!document.fonts||!document.fonts.load)return Promise.resolve();
-    var fs=["Inter","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada"],p=[];
-    fs.forEach(function(f){[500,600,700].forEach(function(w){p.push(document.fonts.load(w+" 22px '"+f+"'","Aअఅஅಅ"))})});
-    return Promise.all(p).catch(function(){});
-  }
-  function drawCard(list,pg,tot){
-    var W=720,RH=60,H=90+list.length*RH+100,c=document.createElement("canvas");
-    c.width=W;c.height=H;
-    var x=c.getContext("2d"),F="'Inter','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif";
-    x.fillStyle="#fff";x.fillRect(0,0,W,H);
-    x.fillStyle="#16a34a";x.fillRect(0,0,W,90);
-    x.textBaseline="middle";x.fillStyle="#fff";
-    x.font="700 30px "+F;x.fillText(cropName()+" "+t("title")+(tot>1?" ("+pg+"/"+tot+")":""),24,38);
-    x.font="500 18px "+F;x.fillText(data.date+" · "+t("sub"),24,70);
-    list.forEach(function(n,i){
-      var y=90+i*RH;
-      if(i%2){x.fillStyle="#f6f5f2";x.fillRect(0,y,W,RH)}
-      x.fillStyle="#17181a";x.font="600 22px "+F;
-      x.textAlign="left";x.fillText(stName(n),24,y+RH/2);
-      x.textAlign="right";x.fillText("₹"+fmt(find(n).price)+t("unit"),W-24,y+RH/2);
-    });
-    x.textAlign="left";
-    var fy=90+list.length*RH;
-    x.fillStyle="#e7e5e0";x.fillRect(0,fy,W,2);
-    x.fillStyle="#17181a";x.font="700 22px "+F;x.fillText("LocalMart",24,fy+34);
-    x.fillStyle="#16a34a";x.font="500 18px "+F;x.fillText(homeUrl(),24,fy+70);
-    return c;
-  }
-  function mkPdf(cvs){
-    var enc=new TextEncoder(),parts=[],off=0,xr=[],N=cvs.length,total=2+3*N;
-    function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);off+=b.length}
-    function obj(n,dict,data){xr[n]=off;add(n+" 0 obj\n"+dict+"\n");if(data){add("stream\n");add(data);add("\nendstream\n")}add("endobj\n")}
-    add("%PDF-1.4\n");
-    var kids=[];for(var i=0;i<N;i++)kids.push((3+i*3)+" 0 R");
-    obj(1,"<</Type/Catalog/Pages 2 0 R>>");
-    obj(2,"<</Type/Pages/Count "+N+"/Kids["+kids.join(" ")+"]>>");
-    cvs.forEach(function(c,i){
-      var H=Math.round(595*c.height/c.width),p=3+i*3,ct=p+1,im=p+2;
-      var bin=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]),jb=new Uint8Array(bin.length);
-      for(var k=0;k<bin.length;k++)jb[k]=bin.charCodeAt(k);
-      var cs="q 595 0 0 "+H+" 0 0 cm /Im0 Do Q";
-      obj(p,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 "+H+"]/Resources<</XObject<</Im0 "+im+" 0 R>>>>/Contents "+ct+" 0 R>>");
-      obj(ct,"<</Length "+cs.length+">>",enc.encode(cs));
-      obj(im,"<</Type/XObject/Subtype/Image/Width "+c.width+"/Height "+c.height+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+jb.length+">>",jb);
-    });
-    var xs=off;add("xref\n0 "+(total+1)+"\n0000000000 65535 f \n");
-    for(var n=1;n<=total;n++)add(("0000000000"+xr[n]).slice(-10)+" 00000 n \n");
-    add("trailer\n<</Size "+(total+1)+"/Root 1 0 R>>\nstartxref\n"+xs+"\n%%EOF");
-    return new Blob(parts,{type:"application/pdf"});
-  }
-  function makeFiles(kind){
-    var names=sortNames(chosen).filter(function(n){return find(n)}),pages=[];
-    for(var i=0;i<names.length;i+=12)pages.push(names.slice(i,i+12));
-    if(!kind)kind=pages.length>2?"pdf":"img";
-    var cv=pages.map(function(p,i){return drawCard(p,i+1,pages.length)});
-    var base=crop+"-"+data.date;
-    if(kind==="pdf")return Promise.resolve([new File([mkPdf(cv)],base+".pdf",{type:"application/pdf"})]);
-    return Promise.all(cv.map(function(c,i){return new Promise(function(r){
-      c.toBlob(function(b){r(new File([b],base+(cv.length>1?"-"+(i+1):"")+".png",{type:"image/png"}))},"image/png");
-    })}));
-  }
-  function sendReport(kind){
-    if(!data||!data.date){note(t("na"));return}
-    loadFonts().then(function(){return makeFiles(kind)}).then(function(files){
-      var txt=cropName()+" "+t("title")+"\n"+homeUrl();
-      if(navigator.canShare&&navigator.canShare({files:files})){
-        navigator.share({files:files,text:txt}).then(countShare).catch(function(e){if(e&&e.name!=="AbortError")note("Share error: "+(e.name||e))});
-      }else{
-        files.forEach(function(f,i){setTimeout(function(){
-          var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
-          document.body.appendChild(a);a.click();a.remove();
-        },i*400)});
-        countShare();
-      }
-    }).catch(function(){note(s("fail"))});
-  }
-  $("sWa").addEventListener("click",function(e){e.preventDefault();sendReport()});
-    function pageCount(){return Math.ceil(chosen.filter(function(n){return find(n)}).length/12)}
-  function closePop(){$("pop").classList.remove("open")}
-  $("sImg").addEventListener("click",function(){
-    var n=pageCount();
-    if(n<2){sendReport("img");return}
-    $("popT").textContent="This will send "+n+" images. What do you want to do?";
-    $("popImg").textContent="🖼 Continue with "+n+" images";
-    $("pop").classList.add("open");
-  });
-  $("popImg").addEventListener("click",function(){closePop();sendReport("img")});
-  $("popPdf").addEventListener("click",function(){closePop();sendReport("pdf")});
-  $("popNo").addEventListener("click",closePop);
-  $("sPdf").addEventListener("click",function(){sendReport("pdf")});
+  $("sWa").addEventListener("click",countShare);
   $("sCopy").addEventListener("click",function(){
     var u=shareUrl();
     function ok(){note(s("copied"));countShare()}
@@ -512,7 +444,8 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
   function postComment(){
     if(busy)return;
     var txt=$("sTxt").value.trim();
-       if(!txt)return;
+    if(!txt)return;
+    if(!store("lm_token")){needLogin(function(){});return}
     busy=true;note("");
     api("comments",{crop:crop,comment:txt,name:myName(),visitorId:vid}).then(function(r){
       busy=false;
@@ -523,11 +456,11 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     }).catch(function(){busy=false;note(s("fail"))});
   }
   $("sPost").addEventListener("click",postComment);
-
+  $("sTxt").addEventListener("focus",function(){if(!store("lm_token")){this.blur();needLogin(function(){$("sTxt").focus()})}});
 
   socialText();
   loadSocial();
-  setInterval(function(){if(!document.hidden)loadSocial()},5*1000);
+  setInterval(function(){if(!document.hidden)loadSocial()},5*60*1000);
 })();
 </script>
 </body>
