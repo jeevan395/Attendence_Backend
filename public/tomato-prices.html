@@ -890,9 +890,6 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 22px "+F;x.fillText("Local
   }
   return {c:c,link:link};
 }
-function mkPdf(pgs){
-  var enc=new TextEncoder(),parts=[],off=0,xr=[],N=pgs.length,total=2+4*N;
-  function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);off+=b.length}
   function mkPdf(pgs){
   var enc=new TextEncoder(),parts=[],off=0,xr=[],N=pgs.length,FONT=3+4*N,total=FONT;
   function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);off+=b.length}
@@ -926,6 +923,7 @@ function mkPdf(pgs){
   add("trailer\n<</Size "+(total+1)+"/Root 1 0 R>>\nstartxref\n"+xs+"\n%%EOF");
   return new Blob(parts,{type:"application/pdf"});
 }
+  function makeFiles(kind,rows){
   var pages=[];
   for(var i=0;i<rows.length;i+=14)pages.push(rows.slice(i,i+14));
   if(!kind)kind=pages.length>2?"pdf":"img";
@@ -948,7 +946,7 @@ function sendReport(kind){
   makeFiles(kind,rows).then(function(files){
     var txt=t("h")+"\n"+shareLink();
     if(navigator.canShare&&navigator.canShare({files:files})){
-      navigator.share({files:files,text:txt}).then(count).catch(function(){});
+      navigator.share({files:files}).then(count).catch(function(){});
     }else{
       files.forEach(function(f,i){setTimeout(function(){
         var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
