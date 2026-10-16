@@ -175,8 +175,7 @@ svg{display:block;width:100%;height:auto}
       <button class="chip" id="sShare">↗ Share</button>
     </div>
     <div class="row" id="sPanel" style="display:none">
-      <a class="chip" id="sWa" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>
-      <button class="chip" id="sCopy">Copy link</button>
+            <button class="chip" id="sCopy">Copy link</button>
       
 <button class="chip" id="sImg">🖼 Image</button>
 <button class="chip" id="sPdf">📄 PDF</button>
@@ -826,7 +825,6 @@ var COPIED={te:'కాపీ అయింది',en:'Copied',hi:'कॉपी �
   /* date link: current page, plus ?date= when a past day is open */
   function shareLink(){return location.origin+location.pathname+(viewDate?"?date="+viewDate:"")}
   var url=location.origin+location.pathname;
-  $("sWa").href="https://wa.me/?text="+encodeURIComponent("Tomato prices "+url);
   function count(){api("share").catch(function(){})}
   $("sShare").onclick=function(){
     var p=$("sPanel");
@@ -919,7 +917,6 @@ function sendReport(kind){
   }).catch(function(){alert("Could not share. Try again.")});
 }
 function closeSp(){$("spop").classList.remove("open")}
-$("sWa").onclick=function(e){e.preventDefault();sendReport()};
 $("sPdf").onclick=function(){sendReport("pdf")};
 $("sImg").onclick=function(){
   var n=Math.ceil(rowsNow().length/12);
