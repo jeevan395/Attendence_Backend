@@ -101,8 +101,8 @@ async function runOnce() {
       console.log("  " + crop + ": " + rows + " market rows saved");
     }
   } finally { busy = false; }
-  console.log("done. Keep this window open; it repeats every 30 minutes.");
+  console.log("done. Keep this window open; it repeats every 10 minutes.");
 }
 
 runOnce();
-setInterval(() => { const h = hourIST(); if (h >= 6 && h < 21) runOnce(); }, 30 * 60 * 1000);
+setInterval(() => { const h = hourIST(); if (h >= 6 && h < 21) runOnce(); }, 10 * 60 * 1000);
