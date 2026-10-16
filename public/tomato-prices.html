@@ -806,7 +806,18 @@ var COPIED={te:'కాపీ అయింది',en:'Copied',hi:'कॉपी �
 (function(){
   function $(i){return document.getElementById(i)}
   function st(k){try{return localStorage.getItem(k)}catch(e){return null}}
-  var vid=st("tm_vid"),liked=false;
+var vid=st("tm_vid"),liked=false;
+var SB={
+en:{copy:"Copy link",pic:"Share picture",pdf:"Share PDF",making:"Please wait...",nodata:"No prices to share yet"},
+te:{copy:"లింక్ కాపీ",pic:"ఫోటో షేర్",pdf:"PDF షేర్",making:"కొంచెం ఆగండి...",nodata:"షేర్ చేయడానికి ధరలు లేవు"},
+hi:{copy:"लिंक कॉपी",pic:"फोटो शेयर",pdf:"PDF शेयर",making:"थोड़ा रुकें...",nodata:"शेयर करने के लिए भाव नहीं हैं"},
+ta:{copy:"இணைப்பை நகலெடு",pic:"படம் பகிர்",pdf:"PDF பகிர்",making:"சிறிது காத்திருங்கள்...",nodata:"பகிர விலைகள் இல்லை"},
+kn:{copy:"ಲಿಂಕ್ ಕಾಪಿ",pic:"ಚಿತ್ರ ಹಂಚಿ",pdf:"PDF ಹಂಚಿ",making:"ಸ್ವಲ್ಪ ಕಾಯಿರಿ...",nodata:"ಹಂಚಲು ಬೆಲೆಗಳಿಲ್ಲ"}
+};
+function lbl(k){return (SB[lang]&&SB[lang][k])||SB.en[k]}
+function shareLabels(){$("sCopy").textContent=lbl("copy");$("sImg").textContent=lbl("pic");$("sPdf").textContent=lbl("pdf")}
+shareLabels();
+var _al=applyLang;applyLang=function(){_al();shareLabels()};
   function api(p){
     var h={"Content-Type":"application/json"},t=st("lm_token");
     if(t)h.Authorization="Bearer "+t;
@@ -848,7 +859,8 @@ function drawCard(list,pg,tot,withLink){
   x.fillStyle="#dcfce7";x.fillRect(0,0,W,HD);
   x.textBaseline="middle";
   x.fillStyle="#14532d";x.font="400 32px "+F;x.textAlign="left";
-  x.fillText(t("h"),24,40,W-48);
+  x.fillText(t("h"),24,40,W-200);
+x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 22px "+F;x.fillText("LocalMart",W-24,40);x.textAlign="left";
   x.fillStyle="#6b8f78";x.font="400 21px "+F;
   x.fillText(dayNow(),24,76,W-48);
   var un=UNIT[lang]||UNIT.en;
@@ -856,7 +868,7 @@ function drawCard(list,pg,tot,withLink){
     var y=HD+i*RH;
     if(i%2===0){x.fillStyle="#f5f8f3";x.fillRect(0,y,W,RH)}
     x.fillStyle="#17181a";x.font="400 22px "+F;x.textAlign="left";
-    x.fillText(r.n,24,y+RH/2,W-250);
+        x.fillText(r.n,24,y+RH/2,W-250);
     x.textAlign="right";
     x.font="400 17px "+F;x.fillStyle="#9ca3af";
     var uw=x.measureText(un).width;
@@ -866,7 +878,6 @@ function drawCard(list,pg,tot,withLink){
   });
   var fy=HD+list.length*RH;
   x.fillStyle="#e7e5e0";x.fillRect(0,fy,W,2);
-  x.textAlign="left";x.fillStyle="#9ca3af";x.font="400 18px "+F;x.fillText("LocalMart",24,fy+30);
   if(tot>1){x.textAlign="right";x.fillStyle="#b0b5bd";x.font="400 18px "+F;x.fillText(pg+" / "+tot,W-24,fy+30)}
   var link=null;
   if(withLink){
@@ -907,7 +918,7 @@ function mkPdf(pgs){
 }
 function makeFiles(kind,rows){
   var pages=[];
-  for(var i=0;i<rows.length;i+=12)pages.push(rows.slice(i,i+12));
+  for(var i=0;i<rows.length;i+=14)pages.push(rows.slice(i,i+14));
   if(!kind)kind=pages.length>2?"pdf":"img";
   var cv=pages.map(function(p,i){return drawCard(p,i+1,pages.length,kind==="pdf")});
   var base="tomato-"+dayNow();
@@ -917,7 +928,7 @@ function makeFiles(kind,rows){
   })}));
 }
 function sendReport(kind){
-  var rows=rowsNow();
+  var rows=rowsNow();if(!rows.length){toast(lbl("nodata"));return}toast(lbl("making"));
   if(!rows.length){
     /* no prices: share the link only */
     var lt=t("h")+"\n"+shareLink();
@@ -948,7 +959,7 @@ var SPT={
 };
 $("sPdf").onclick=function(){sendReport("pdf")};
 $("sImg").onclick=function(){
-  var n=Math.ceil(rowsNow().length/12);
+  var n=Math.ceil(rowsNow().length/14);
   if(n<2){sendReport("img");return}
   var SL=SPT[lang]||SPT.en;
   $("spopT").textContent=n+" "+SL.n;
