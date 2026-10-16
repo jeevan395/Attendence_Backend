@@ -547,23 +547,25 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     x.fillStyle="#14532d";x.font="400 40px "+FAM;x.textAlign="left";
     x.fillText(head,40,72,W-80);
     var dtxt=pickDate?dmy(pickDate):dmy(String((data&&data.date)||todayIST()).slice(0,10));
-    x.fillStyle="#166534";x.font="400 26px "+FAM;
+        x.fillStyle="#6b8f78";x.font="400 26px "+FAM;
     x.fillText(dtxt+"  ·  "+t("sub"),40,118,W-80);
     list.forEach(function(r,i){
       var top=HEADH+i*ROWH;
       if(i%2===0){x.fillStyle="#f5f8f3";x.fillRect(0,top,W,ROWH)}
       x.fillStyle="#17181a";x.font="400 28px "+FAM;x.textAlign="left";
       x.fillText(r.n,40,top+48,W-380);
-      x.textAlign="right";
-      x.font="400 30px "+FAM;x.fillStyle="#17181a";
-      x.fillText("₹"+fmt(r.p)+" "+t("unit"),W-40,top+48);
-      var ch=chgText(r.c);
-      if(ch.t){x.font="400 22px "+FAM;x.fillStyle=ch.k;x.fillText(ch.t,W-250,top+46,170)}
+            x.textAlign="right";
+      x.font="400 22px "+FAM;x.fillStyle="#9ca3af";
+      var uw=x.measureText(t("unit")).width;
+      x.fillText(t("unit"),W-40,top+48);
+      x.font="400 28px "+FAM;x.fillStyle="#17181a";
+      x.fillText("₹"+fmt(r.p),W-40-uw-8,top+48);
     });
     var fy=HEADH+list.length*ROWH;
     x.strokeStyle="#e7e5e0";x.lineWidth=2;x.beginPath();x.moveTo(0,fy);x.lineTo(W,fy);x.stroke();
     var link=null;
-    if(total>1){x.textAlign="right";x.fillStyle="#4b5563";x.font="400 22px "+FAM;x.fillText((idx+1)+" / "+total,W-40,fy+38)}
+    if(total>1)
+    {x.textAlign="right";x.fillStyle="#b0b5bd";x.font="400 22px "+FAM;x.fillText((idx+1)+" / "+total,W-40,fy+38)}
     if(withLink){
       var u=shareUrl();
       x.textAlign="left";x.font="400 26px "+FAM;x.fillStyle="#1d4ed8";
