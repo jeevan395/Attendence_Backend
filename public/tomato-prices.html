@@ -121,6 +121,8 @@ svg{display:block;width:100%;height:auto}
 .sbox{align-items:flex-start;gap:10px;padding:8px 10px}
 .sbox .sn{flex:1 1 0;min-width:0;line-height:1.4;word-break:break-word}
 .sbox .sp{flex:0 0 auto;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#1c2420;color:#fff;border-radius:20px;padding:9px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:80vw;text-align:center}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
@@ -704,7 +706,24 @@ function loadDay(d){
 }
 document.getElementById('dPrev').onclick=function(){if(todayStr)loadDay(addDays(viewDate||todayStr,-1))};
 document.getElementById('dNext').onclick=function(){var d=viewDate||todayStr;if(todayStr&&d<todayStr)loadDay(addDays(d,1))};
-document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.value)};</script>
+document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.value)};
+/* date link: a shared link like tomato-prices.html?date=2026-10-10 opens that day */
+(function(){
+  var qd=new URLSearchParams(location.search).get('date');
+  if(!qd||!/^\d{4}-\d{2}-\d{2}$/.test(qd))return;
+  var tries=0,w=setInterval(function(){
+    tries++;
+    if(todayStr){clearInterval(w);loadDay(qd)}
+    else if(tries>100)clearInterval(w);
+  },200);
+})();
+/* Copied popup */
+function toast(x){
+  var e=document.getElementById('toast');
+  e.textContent=x;e.classList.add('show');
+  clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('show')},1800);
+}
+var COPIED={te:'కాపీ అయింది',en:'Copied',hi:'कॉपी हो गया',kn:'ಕಾಪಿ ಆಯಿತು',ta:'நகலெடுக்கப்பட்டது'};</script>
   <script>window.LM_SOURCE = 'tomato';</script>
   <script src="market-auth.js"></script>
 <script>
@@ -764,17 +783,22 @@ document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.va
     var msg = document.getElementById("cmMsg");
     msg.textContent = "";
     if (!text) { msg.textContent = "Write something first"; return; }
+    if (!tok()) { if (window.requireLogin) window.requireLogin(function () {}); return; }
     fetch(base + "/api/tomato/comments", {
       method: "POST",
            headers: (function(){var h={"Content-Type":"application/json"},t=tok();if(t)h.Authorization="Bearer "+t;return h})(),
       body: JSON.stringify({ crop: "tomato", comment: text, name: nameNow(), visitorId: localStorage.getItem("tm_vid") })
-    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, s: r.status, j: j }; }); })
       .then(function (x) {
+        if (x.s === 401) { if (window.requireLogin) window.requireLogin(function () {}); return; }
         if (!x.ok) { msg.textContent = x.j.error || "Could not post"; return; }
         box.value = ""; load();
       }).catch(function () { msg.textContent = "Could not reach the server"; });
   }
     document.getElementById("cmPost").onclick = send;
+  document.getElementById("cmText").addEventListener("focus", function () {
+    if (!tok() && window.requireLogin) { this.blur(); window.requireLogin(function () {}); }
+  });
   load();
   setInterval(function () { if (!document.hidden) load(); }, 5000);
 })();
@@ -799,6 +823,8 @@ document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.va
   $("sLike").onclick=function(){
     api("like").then(function(j){if(j&&j.ok){liked=j.liked;draw(j.likes)}}).catch(function(){});
   };
+  /* date link: current page, plus ?date= when a past day is open */
+  function shareLink(){return location.origin+location.pathname+(viewDate?"?date="+viewDate:"")}
   var url=location.origin+location.pathname;
   $("sWa").href="https://wa.me/?text="+encodeURIComponent("Tomato prices "+url);
   function count(){api("share").catch(function(){})}
@@ -872,9 +898,15 @@ function makeFiles(kind,rows){
 }
 function sendReport(kind){
   var rows=rowsNow();
-  if(!rows.length){alert(t("no"));return}
+  if(!rows.length){
+    /* no prices: share the link only */
+    var lt=t("h")+"\n"+shareLink();
+    if(navigator.share){navigator.share({text:lt}).then(count).catch(function(){})}
+    else{window.open("https://wa.me/?text="+encodeURIComponent(lt),"_blank");count()}
+    return;
+  }
   makeFiles(kind,rows).then(function(files){
-    var txt=t("h")+"\n"+homeUrl();
+    var txt=t("h")+"\n"+shareLink();
     if(navigator.canShare&&navigator.canShare({files:files})){
       navigator.share({files:files,text:txt}).then(count).catch(function(){});
     }else{
@@ -900,11 +932,14 @@ $("spopImg").onclick=function(){closeSp();sendReport("img")};
 $("spopPdf").onclick=function(){closeSp();sendReport("pdf")};
 $("spopNo").onclick=closeSp;
   $("sCopy").onclick=function(){
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(count).catch(function(){window.prompt("",url)})}
-    else{window.prompt("",url)}
+    var u=shareLink();
+    function ok(){toast(COPIED[lang]||COPIED.en);count()}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok).catch(function(){window.prompt("",u)})}
+    else{window.prompt("",u)}
   };
 })();
 </script>
+  <div id="toast"></div>
   <button id="toTop" aria-label="Go to top">↑</button>
 <script>
 (function(){
