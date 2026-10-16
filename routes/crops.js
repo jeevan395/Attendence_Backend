@@ -125,6 +125,35 @@ async function refreshAll() {
 setTimeout(() => refreshAll().catch(() => {}), 20000);
 setInterval(() => { const h = hourIST(); if (h >= 6 && h < 21) refreshAll().catch(() => {}); }, 30 * 60 * 1000);
 
+// One-time catch-up: fill the last 30 days (skips days that are already saved)
+const BACKFILL_DAYS = 30;
+let backfilling = false;
+async function backfillOld() {
+  if (backfilling || !process.env.DATA_GOV_API_KEY) return;
+  backfilling = true;
+  try {
+    const today = todayIST();
+    for (const crop of Object.keys(CROPS)) {
+      let saved = 0;
+      for (let back = 3; back < BACKFILL_DAYS; back++) {
+        const d = addDays(today, -back);
+        try {
+          const [[has]] = await pool.query("SELECT COUNT(*) AS n FROM crop_prices WHERE crop = ? AND price_date = ?", [crop, d]);
+          if (has.n) continue;
+          for (const name of CROPS[crop]) {
+            const recs = await fetchAll(name, d);
+            saved += await saveDay(crop, d, recs);
+            await sleep(500);
+          }
+        } catch (e) { console.error("crops backfill " + crop + " " + d + ":", e.message); }
+        await sleep(500);
+      }
+      console.log("crops backfill: " + crop + " saved " + saved + " market rows");
+    }
+  } finally { backfilling = false; }
+}
+setTimeout(() => backfillOld().catch(() => {}), 90000);
+
 // Wake-up + refresh link for a free pinger (needs CROPS_REFRESH_SECRET in Render)
 router.get("/refresh-now", (req, res) => {
   const s = process.env.CROPS_REFRESH_SECRET;
