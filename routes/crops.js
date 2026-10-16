@@ -14,7 +14,8 @@ const CROPS = {
   potato: ["Potato"],
 carrot: ["Carrot"],
 cabbage: ["Cabbage"],
-corn: ["Maize"]
+  corn: ["Maize"],
+  banana: ["Banana"]
 };
 
 pool.query(`CREATE TABLE IF NOT EXISTS crop_prices (
