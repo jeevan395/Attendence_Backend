@@ -123,7 +123,7 @@ async function refreshAll() {
 
 // every 30 min (6 AM to 9 PM India time), and once shortly after start
 setTimeout(() => refreshAll().catch(() => {}), 20000);
-setInterval(() => { const h = hourIST(); if (h >= 6 && h < 21) refreshAll().catch(() => {}); }, 30 * 60 * 1000);
+setInterval(() => { const h = hourIST(); if (h >= 6 && h < 21) refreshAll().catch(() => {}); }, 10 * 60 * 1000);
 
 // Wake-up + refresh link for a free pinger (needs CROPS_REFRESH_SECRET in Render)
 router.get("/refresh-now", (req, res) => {
