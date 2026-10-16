@@ -893,6 +893,9 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 22px "+F;x.fillText("Local
 function mkPdf(pgs){
   var enc=new TextEncoder(),parts=[],off=0,xr=[],N=pgs.length,total=2+4*N;
   function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);off+=b.length}
+  function mkPdf(pgs){
+  var enc=new TextEncoder(),parts=[],off=0,xr=[],N=pgs.length,FONT=3+4*N,total=FONT;
+  function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);off+=b.length}
   function obj(n,dict,data){xr[n]=off;add(n+" 0 obj\n"+dict+"\n");if(data){add("stream\n");add(data);add("\nendstream\n")}add("endobj\n")}
   add("%PDF-1.4\n");
   var kids=[];for(var i=0;i<N;i++)kids.push((3+i*4)+" 0 R");
@@ -903,20 +906,26 @@ function mkPdf(pgs){
     var bin=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]),jb=new Uint8Array(bin.length);
     for(var k=0;k<bin.length;k++)jb[k]=bin.charCodeAt(k);
     var cs="q 595 0 0 "+H+" 0 0 cm /Im0 Do Q";
-    obj(p,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 "+H+"]/Resources<</XObject<</Im0 "+im+" 0 R>>>>/Contents "+ct+" 0 R"+(L?"/Annots["+an+" 0 R]":"")+">>");
+    var uu="";
+    if(L){
+      uu=L.url.replace(/[\\()]/g,"");
+      /* invisible real text so PDF viewers can detect and open the link */
+      cs+=" BT 3 Tr /F1 12 Tf "+(L.x*SC).toFixed(2)+" "+((c.height-(L.y+28))*SC).toFixed(2)+" Td ("+uu+") Tj ET";
+    }
+    obj(p,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 "+H+"]/Resources<</XObject<</Im0 "+im+" 0 R>>/Font<</F1 "+FONT+" 0 R>>>>/Contents "+ct+" 0 R"+(L?"/Annots["+an+" 0 R]":"")+">>");
     obj(ct,"<</Length "+cs.length+">>",enc.encode(cs));
     obj(im,"<</Type/XObject/Subtype/Image/Width "+c.width+"/Height "+c.height+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+jb.length+">>",jb);
     if(L){
-      var x1=(L.x*SC).toFixed(2),x2=((L.x+L.w)*SC).toFixed(2),y1=((c.height-(L.y+L.h))*SC).toFixed(2),y2=((c.height-L.y)*SC).toFixed(2),uu=L.url.replace(/[\\()]/g,"");
-      obj(an,"<</Type/Annot/Subtype/Link/Rect["+x1+" "+y1+" "+x2+" "+y2+"]/Border[0 0 0]/A<</S/URI/URI("+uu+")>>>>");
+      var x1=(L.x*SC).toFixed(2),x2=((L.x+L.w)*SC).toFixed(2),y1=((c.height-(L.y+L.h))*SC).toFixed(2),y2=((c.height-L.y)*SC).toFixed(2);
+      obj(an,"<</Type/Annot/Subtype/Link/F 4/Rect["+x1+" "+y1+" "+x2+" "+y2+"]/Border[0 0 0]/H/N/A<</S/URI/URI("+uu+")>>>>");
     }else{obj(an,"<<>>")}
   });
+  obj(FONT,"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
   var xs=off;add("xref\n0 "+(total+1)+"\n0000000000 65535 f \n");
   for(var n=1;n<=total;n++)add(("0000000000"+xr[n]).slice(-10)+" 00000 n \n");
   add("trailer\n<</Size "+(total+1)+"/Root 1 0 R>>\nstartxref\n"+xs+"\n%%EOF");
   return new Blob(parts,{type:"application/pdf"});
 }
-function makeFiles(kind,rows){
   var pages=[];
   for(var i=0;i<rows.length;i+=14)pages.push(rows.slice(i,i+14));
   if(!kind)kind=pages.length>2?"pdf":"img";
