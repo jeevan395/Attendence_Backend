@@ -677,7 +677,7 @@ x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("Loc
   function deliver(files){
     /* link goes once, as normal text with the share */
    try{navigator.clipboard.writeText(shareUrl())}catch(e){}
-var payload={files:files};
+var payload={files:files,text:shareText()+"\n"+shareUrl()};
     if(navigator.canShare&&navigator.canShare({files:files})&&navigator.share){
       return navigator.share(payload).then(countShare).catch(function(e){if(e&&e.name==="AbortError")return;download(files)});
     }
