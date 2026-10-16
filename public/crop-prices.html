@@ -119,9 +119,9 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
       <button type="button" class="sb" id="sShare">↗ <span id="sShareT"></span></button>
     </div>
     <div class="spanel" id="sPanel">
+            <button type="button" id="sCopy"></button>
       <button type="button" id="sPic"></button>
       <button type="button" id="sPdf"></button>
-      <button type="button" id="sCopy"></button>
     </div>
     <div class="sform">
       <textarea id="sTxt" rows="2" maxlength="500"></textarea>
@@ -544,7 +544,8 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
     x.textBaseline="alphabetic";
     var head=cropName()+" "+t("title")+(shown?" · "+stName(shown):"");
     x.fillStyle="#14532d";x.font="400 40px "+FAM;x.textAlign="left";
-    x.fillText(head,40,72,W-80);
+    x.fillText(head,40,72,W-300);
+x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("LocalMart",W-40,72);x.textAlign="left";
     var dtxt=pickDate?dmy(pickDate):dmy(String((data&&data.date)||todayIST()).slice(0,10));
         x.fillStyle="#6b8f78";x.font="400 26px "+FAM;
     x.fillText(dtxt+"  ·  "+t("sub"),40,118,W-80);
@@ -682,7 +683,7 @@ kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚ�
       var parts=chunk(rows),withLink=kind==="pdf",pages=parts.map(function(l,i){return drawPage(l,i,parts.length,withLink)});
       if(kind==="pic"){
         return Promise.all(pages.map(function(p,i){
-          return new Promise(function(res){p.c.toBlob(function(b){res(new File([b],"prices-"+crop+"-"+(i+1)+".jpg",{type:"image/jpeg"}))},"image/jpeg",0.92)});
+          return new Promise(function(res){p.c.toBlob(function(b){res(new File([b],"prices-"+crop+"-"+(i+1)+".png",{type:"image/png"}))},"image/png")});
         })).then(deliver);
       }
       var pp=pages.map(function(p){return{jpg:b64bytes(p.c.toDataURL("image/jpeg",0.92)),w:p.c.width,h:p.c.height,link:p.link}});
