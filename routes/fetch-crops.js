@@ -14,7 +14,11 @@ const CROPS = {
   cucumber: ["Cucumbar(Kheera)"],
   chilli: ["Green Chilli"],
   onion: ["Onion"],
-  ladyfinger: ["Bhindi(Ladies Finger)", "Ladies Finger"]
+  ladyfinger: ["Bhindi(Ladies Finger)", "Ladies Finger"],
+  potato: ["Potato"],
+  carrot: ["Carrot"],
+  cabbage: ["Cabbage"],
+  corn: ["Maize"]
 };
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36";
 
