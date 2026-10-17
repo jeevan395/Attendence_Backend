@@ -286,7 +286,7 @@ function setText(){
   document.getElementById("pickBtn").textContent=pickOpen?t("done"):t("pick");
   document.getElementById("lang").value=lang;
   dateText();
-  if(typeof socialText==="function")socialText();
+    if(typeof socialText==="function")socialText();
 }
 function render(){
   var g=document.getElementById("grid");
@@ -294,11 +294,12 @@ function render(){
   if(status==="error"&&!data){g.innerHTML=msg(t("fail"));return}
   if(!data)return;
   if(!data.date){g.innerHTML=msg(d(pickDate?"nod":"natoday"));return}
-    var td=data.today,nt=pickDate?'<p class="note">'+esc(dmy(pickDate)+" "+d("only"))+'</p>':(data.states.some(function(x){return x.d<td})?'<p class="note">'+esc(d("old"))+'</p>':'');
+  var td=data.today,nt=pickDate?'<p class="note">'+esc(dmy(pickDate)+" "+d("only"))+'</p>':(data.states.some(function(x){return x.d<td})?'<p class="note">'+esc(d("old"))+'</p>':'');
   g.innerHTML=nt+sortNames(chosen).map(function(n){
     var s=find(n),sec=(lang==="en"?"":'<span class="en">'+esc(enName(n))+'</span>');
-    if(!s)return'<button class="card nc" type="button"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p></div><p class="none">'+esc(t("none"))+'</p></button>';
-        return'<button class="card" type="button" data-s="'+esc(n)+'"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+s.count+' '+esc(t("markets"))+tag(s.d)+'</p>'+chg(s.change)+'</div></button>'  }).join("");
+    if(!s)return'';
+    return'<button class="card" type="button" data-s="'+esc(n)+'"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+s.count+' '+esc(t("markets"))+tag(s.d)+'</p>'+chg(s.change)+'</div></button>'
+  }).join("");
 }
 function buildOrder(){
   var names=chosen.slice();
