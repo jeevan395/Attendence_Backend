@@ -218,17 +218,21 @@ router.get("/visits", async (req, res) => {
     const cw = one ? " AND crop = ?" : "";
     const cp = one ? [wantCrop] : [];
 
+        const okD = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+    const useR = okD(req.query.from) && okD(req.query.to) && req.query.from <= req.query.to;
+    const dw = useR ? " AND visit_date BETWEEN ? AND ?" : "";
+    const dp = useR ? [req.query.from, req.query.to] : [];
+    const cd = useR ? " WHERE COALESCE(day, DATE(created_at)) BETWEEN ? AND ?" : "";
+
     const [[all]] = await pool.query(
       `SELECT COUNT(*) AS total, COUNT(DISTINCT visitor_id) AS users,
-              COUNT(DISTINCT user_id) AS loggedIn FROM tomato_visits WHERE 1=1${cw}`,
-      cp
+              COUNT(DISTINCT user_id) AS loggedIn FROM tomato_visits WHERE 1=1${cw}${dw}`,
+      cp.concat(dp)
     );
     const [[t]] = await pool.query(
       `SELECT COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users
        FROM tomato_visits WHERE visit_date = ?${cw}`, [today].concat(cp)
     );
-    const okD = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
-    const useR = okD(req.query.from) && okD(req.query.to) && req.query.from <= req.query.to;
     const [days] = await pool.query(
       useR
         ? `SELECT DATE_FORMAT(visit_date, '%Y-%m-%d') AS date, COUNT(*) AS visits
@@ -243,11 +247,11 @@ router.get("/visits", async (req, res) => {
     const [byCrop] = await pool.query(
       `SELECT crop, COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS users,
               COUNT(DISTINCT user_id) AS loggedIn
-             FROM tomato_visits GROUP BY crop`
+       FROM tomato_visits WHERE 1=1${dw} GROUP BY crop`, dp
     );
-    const [lk] = await pool.query("SELECT crop, COUNT(*) AS n FROM crop_likes GROUP BY crop");
-    const [cm] = await pool.query("SELECT crop, COUNT(*) AS n FROM tomato_comments GROUP BY crop");
-    const [sh] = await pool.query("SELECT crop, COUNT(*) AS n FROM crop_shares GROUP BY crop");
+    const [lk] = await pool.query(`SELECT crop, COUNT(*) AS n FROM crop_likes${cd} GROUP BY crop`, dp);
+    const [cm] = await pool.query(`SELECT crop, COUNT(*) AS n FROM tomato_comments${cd} GROUP BY crop`, dp);
+    const [sh] = await pool.query(`SELECT crop, COUNT(*) AS n FROM crop_shares${cd} GROUP BY crop`, dp);
     const add = (rows, k) => rows.forEach(r => {
       let x = byCrop.find(b => b.crop === r.crop);
       if (!x) { x = { crop: r.crop, visits: 0, users: 0, loggedIn: 0 }; byCrop.push(x); }
