@@ -1061,5 +1061,37 @@ $("spopNo").onclick=closeSp;
   b.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
 })();
 </script>
+ <script>
+(function(){
+  var S=document.getElementById("cstrip");
+  if(!S)return;
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var WAIT=10000,SPEED=25,pos=0,last=0,endAt=0,hold=Date.now()+2000;
+  function stop(){hold=Date.now()+WAIT}
+  ["touchstart","touchmove","touchend","pointerdown","wheel"].forEach(function(ev){
+    S.addEventListener(ev,stop,{passive:true});
+  });
+  ["cbL","cbR"].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b)b.addEventListener("click",stop);
+  });
+  function frame(t){
+    if(!last)last=t;
+    var dt=Math.min(t-last,100);last=t;
+    if(Date.now()<hold){pos=S.scrollLeft;requestAnimationFrame(frame);return}
+    var max=S.scrollWidth-S.clientWidth;
+    if(max<=0){requestAnimationFrame(frame);return}
+    if(pos>=max-1){
+      if(!endAt)endAt=Date.now();
+      if(Date.now()-endAt>2000){pos=0;S.scrollLeft=0;endAt=0}
+      requestAnimationFrame(frame);return;
+    }
+    pos+=SPEED*dt/1000;
+    S.scrollLeft=pos;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
