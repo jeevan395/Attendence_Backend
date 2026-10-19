@@ -970,5 +970,49 @@ var payload={files:files};
   requestAnimationFrame(frame);
 })();
 </script>
+ <script>
+(function(){
+  var CL=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
+  var VN={
+    tomato:{en:"Tomato",te:"టమాటా",hi:"टमाटर",ta:"தக்காளி",kn:"ಟೊಮೆಟೊ"},
+    brinjal:{en:"Brinjal",te:"వంకాయ",hi:"बैंगन",ta:"கத்தரிக்காய்",kn:"ಬದನೆಕಾಯಿ"},
+    cucumber:{en:"Cucumber",te:"దోసకాయ",hi:"खीरा",ta:"வெள்ளரிக்காய்",kn:"ಸೌತೆಕಾಯಿ"},
+    chilli:{en:"Green chilli",te:"పచ్చిమిర్చి",hi:"हरी मिर्च",ta:"பச்சை மிளகாய்",kn:"ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ"},
+    onion:{en:"Onion",te:"ఉల్లిపాయ",hi:"प्याज",ta:"வெங்காயம்",kn:"ಈರುಳ್ಳಿ"},
+    ladyfinger:{en:"Ladies finger",te:"బెండకాయ",hi:"भिंडी",ta:"வெண்டைக்காய்",kn:"ಬೆಂಡೆಕಾಯಿ"},
+    banana:{en:"Banana",te:"అరటిపండు",hi:"केला",ta:"வாழைப்பழம்",kn:"ಬಾಳೆಹಣ್ಣು"},
+    potato:{en:"Potato",te:"బంగాళదుంప",hi:"आलू",ta:"உருளைக்கிழங்கு",kn:"ಆಲೂಗಡ್ಡೆ"},
+    carrot:{en:"Carrot",te:"క్యారెట్",hi:"गाजर",ta:"கேரட்",kn:"ಕ್ಯಾರೆಟ್"},
+    cabbage:{en:"Cabbage",te:"క్యాబేజీ",hi:"पत्ता गोभी",ta:"முட்டைகோஸ்",kn:"ಎಲೆಕೋಸು"},
+    corn:{en:"Corn",te:"మొక్కజొన్న",hi:"मक्का",ta:"மக்காச்சோளம்",kn:"ಮೆಕ್ಕೆಜೋಳ"}
+  };
+  var PH={
+    en:"Select the vegetable",
+    te:"కూరగాయను ఎంచుకోండి",
+    hi:"सब्जी चुनें",
+    ta:"காய்கறியைத் தேர்ந்தெடுக்கவும்",
+    kn:"ತರಕಾರಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ"
+  };
+  var bar=document.querySelector(".cropbar");
+  if(!bar)return;
+  var css=document.createElement("style");
+  css.textContent=".vsel{display:block;width:100%;margin:0 0 12px;padding:10px 14px;border-radius:999px;border:1px solid #3FA34D;background:var(--card,#fff);color:var(--ink,#1c2420);font:14px 'Plus Jakarta Sans','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',system-ui,sans-serif}";
+  document.head.appendChild(css);
+  var sel=document.createElement("select");
+  sel.className="vsel";
+  sel.id="vsel";
+  sel.setAttribute("aria-label","Select the vegetable");
+  bar.insertAdjacentElement("afterend",sel);
+  function draw(){
+    var l=(typeof lang==="string"&&PH[lang])?lang:"en";
+    try{localStorage.setItem("lang",l);localStorage.setItem("crop_lang",l)}catch(e){}
+    sel.innerHTML='<option value="" selected disabled>'+PH[l]+'</option>'+CL.map(function(c){
+      return '<option value="'+c[0]+'">'+c[1]+' '+VN[c[0]][l]+'</option>';
+    }).join("");
+  }
+  sel.addEventListener("change",function(){
+    var k=this.value;
+    if(!k)return;
+    location.href=(k==="tomato")?"tomato-prices.html":"crop-prices.htm
 </body>
 </html>
