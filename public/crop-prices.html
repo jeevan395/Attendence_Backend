@@ -6,10 +6,10 @@
 <title>Crop prices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&family=Noto+Sans+Kannada:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;700;800&family=Noto+Sans+Telugu:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&family=Noto+Sans+Kannada:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--green:#16a34a;--up:#15803d;--down:#dc2626;--card:#fff;--ink:#17181a;--soft:#4b5563;--line:#e7e5e0;--page:#fbfaf8;--fnt:'Inter','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif;--fnt2:'Manrope','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif}
-@media (prefers-color-scheme:dark){:root{--card:#1a1d18;--ink:#f3f4f1;--soft:#b4b9b0;--line:#2a2d27;--page:#10120f;--up:#4ade80;--down:#f87171}}
+:root{--green:#16a34a;--up:#15803d;--down:#dc2626;--card:#fff;--ink:#17181a;--soft:#4b5563;--line:#e7e5e0;--page:#fbfaf8;--poster:#fff4e9;--fnt:'Inter','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif;--fnt2:'Manrope','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif;--fnt3:'Plus Jakarta Sans','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif}
+@media (prefers-color-scheme:dark){:root{--card:#1a1d18;--ink:#f3f4f1;--soft:#b4b9b0;--line:#2a2d27;--page:#10120f;--up:#4ade80;--down:#f87171;--poster:#2a2219}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font-family:var(--fnt);font-size:15px;line-height:1.45}
 .wrap{max-width:1000px;margin:0 auto;padding:16px 4vw 48px}
@@ -90,7 +90,43 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .tg.t{background:#dcfce7;color:#166534}
 .tg.o{background:var(--line);color:var(--soft)}
 .note{font-size:12px;color:var(--soft);margin:0 0 10px;text-align:center;grid-column:1/-1}
-/* no bold anywhere */
+/* ---- new front page ---- */
+.cropbar{display:flex;align-items:center;gap:6px;margin:12px 0}
+.cb{flex:none;min-width:46px;height:36px;border-radius:999px;border:1px solid #3FA34D;background:var(--card);color:#2f8a3e;font:14px var(--fnt3);padding:0 10px;cursor:pointer}
+.cb:disabled{opacity:.35;cursor:default}
+.cstrip{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cstrip::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;font:13px var(--fnt3);cursor:pointer;text-decoration:none}
+.chip i{font-style:normal;font-size:20px;line-height:1}
+.chip.on{border-color:#3FA34D;background:#e7f6ea;color:#14532d}
+@media (prefers-color-scheme:dark){.chip.on{background:#16301d;color:#bbf7d0}}
+#home .poster{position:relative;background:var(--poster);border-radius:16px;overflow:hidden;border:1px solid var(--line);padding-bottom:84px}
+.ban{position:relative;padding:22px 18px 46px;overflow:hidden;font-family:var(--fnt3)}
+.ban h2{margin:0;max-width:62%;font-size:30px;font-weight:800!important;line-height:1.1}
+.ban p{margin:6px 0 0;font-size:14px}
+.big{position:absolute;right:12px;top:12px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;font-size:58px;transform:rotate(-8deg)}
+.wave{display:block;width:100%;height:30px;margin-top:-29px;position:relative}
+.wave path{fill:var(--poster)}
+.daybar{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 10px}
+.dbtn{width:34px;height:34px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#3FA34D;font-size:20px;line-height:1;padding:0;cursor:pointer}
+.dbtn:disabled{opacity:.35;cursor:default}
+.dpick{position:relative;display:inline-flex;justify-content:center;min-width:150px;border:1px solid #3FA34D;background:#fff;border-radius:999px;padding:7px 16px;font:14px var(--fnt3);color:#2f8a3e;cursor:pointer}
+.dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.sortrow{text-align:right;margin:0 12px 8px}
+#grid{margin:0 12px;gap:9px;position:relative;z-index:2}
+#grid .card{border:0;border-left:4px solid #d3c6b6;border-radius:10px;padding:10px 12px}
+#grid button.card:nth-of-type(5n+1){border-left-color:#7FD6B5}
+#grid button.card:nth-of-type(5n+2){border-left-color:#F7C97A}
+#grid button.card:nth-of-type(5n+3){border-left-color:#9CC8F0}
+#grid button.card:nth-of-type(5n+4){border-left-color:#B9B4F0}
+#grid button.card:nth-of-type(5n+5){border-left-color:#F2A9C3}
+#home .pickbtn{margin-left:12px;margin-right:12px;width:calc(100% - 24px)}
+#home .picker{margin-left:12px;margin-right:12px}
+ .foot{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-family:var(--fnt3);font-weight:700!important;font-size:20px;letter-spacing:1px;background:linear-gradient(90deg,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lf{position:absolute;bottom:6px;font-size:40px;line-height:1;pointer-events:none}
+.lf.l{left:10px}
+.lf.r{right:10px;transform:scaleX(-1)}
+  /* no bold anywhere */
 *{font-weight:400!important}
 </style>
 </head>
@@ -107,13 +143,39 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
       <option value="kn">ಕನ್ನಡ</option>
     </select>
   </div>
-  <div id="home">
-    <h1 id="title">Crop prices</h1>
-    <p class="sub" id="sub">Price per kg</p>
-    <div class="datebar"><label id="dLbl" for="dt"></label><input type="date" id="dt"></div>
-    <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
-    <div class="picker" id="picker"></div>
-    <div class="grid" id="grid"></div>
+    <div id="home">
+    <div class="cropbar">
+      <button class="cb" id="cbL" type="button" aria-label="Previous crops">‹ <span id="cbLn"></span></button>
+      <div class="cstrip" id="cstrip"></div>
+      <button class="cb" id="cbR" type="button" aria-label="Next crops"><span id="cbRn"></span> ›</button>
+    </div>
+    <div class="poster" id="poster">
+      <div class="ban" id="ban">
+        <h2 id="title">Crop prices</h2>
+        <p id="sub">Price per kg</p>
+        <span class="big" id="big"></span>
+      </div>
+      <svg class="wave" viewBox="0 0 400 30" preserveAspectRatio="none"><path d="M0 30V14C80 -4 160 -4 240 12S350 22 400 6V30Z"/></svg>
+      <div class="daybar">
+        <button class="dbtn" id="dPrev" type="button" aria-label="Previous day">‹</button>
+        <label class="dpick"><span id="dLbl"></span><input type="date" id="dt"></label>
+        <button class="dbtn" id="dNext" type="button" aria-label="Next day">›</button>
+      </div>
+      <div class="sortrow">
+        <select class="lang" id="sortSel" aria-label="Sort">
+          <option value="high">Highest price</option>
+          <option value="low">Lowest price</option>
+          <option value="up">Biggest rise</option>
+          <option value="name" selected>Name A to Z</option>
+        </select>
+      </div>
+      <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
+      <div class="picker" id="picker"></div>
+      <div class="grid" id="grid"></div>
+            <div class="foot">JEEVAN . D</div>
+      <span class="lf l">🌿</span>
+      <span class="lf r">🌿</span>
+    </div>
   </div>
   <div id="detail"></div>
   <div class="soc" id="soc">
@@ -252,7 +314,68 @@ function find(name){if(!data)return null;for(var i=0;i<data.states.length;i++)if
 function msg(x){return'<div class="msg">'+esc(x)+'</div>'}
 function sortNames(a){return a.slice().sort(function(x,y){return stName(x).localeCompare(stName(y),loc())})}
 function filt(root,sel,q,noId){var s=0;q=q.trim().toLowerCase();root.querySelectorAll(sel).forEach(function(el){var m=!q||el.getAttribute("data-k").indexOf(q)>-1;el.style.display=m?"":"none";if(m)s++});document.getElementById(noId).style.display=s?"none":"block"}
-
+var CROPV={
+brinjal:{e:"🍆",g:"#ddd6fe,#f5d0fe",t:"#4c1d95",s:"#7c3aed"},
+cucumber:{e:"🥒",g:"#bbf7d0,#a5f3fc",t:"#14532d",s:"#15803d"},
+chilli:{e:"🌶️",g:"#fecaca,#fed7aa",t:"#7f1d1d",s:"#b91c1c"},
+onion:{e:"🧅",g:"#fbcfe8,#fecdd3",t:"#831843",s:"#be185d"},
+ladyfinger:{e:"🌿",g:"#d9f99d,#bbf7d0",t:"#365314",s:"#4d7c0f"},
+potato:{e:"🥔",g:"#f3e0c2,#e8c9a0",t:"#5c3d1e",s:"#92602f"},
+carrot:{e:"🥕",g:"#fed7aa,#fdba74",t:"#7c2d12",s:"#c2410c"},
+cabbage:{e:"🥬",g:"#dcfce7,#d9f99d",t:"#166534",s:"#15803d"},
+corn:{e:"🌽",g:"#fde68a,#fef08a",t:"#713f12",s:"#a16207"},
+banana:{e:"🍌",g:"#fef9c3,#fde68a",t:"#713f12",s:"#a16207"}
+};
+function skin(){
+  var v=CROPV[crop]||CROPV.brinjal;
+  var b=document.getElementById("ban");
+  b.style.background="linear-gradient(135deg,"+v.g+")";
+  b.style.color=v.t;
+  var cur=pickDate||(data&&data.today)||todayIST();
+  var sb=document.getElementById("sub");
+  sb.textContent=cur.split("-").reverse().join("/")+" · "+t("sub");
+  sb.style.color=v.s;
+  document.getElementById("big").textContent=v.e;
+}
+  var TOM={en:"Tomato",te:"టమాటా",hi:"टमाटर",ta:"தக்காளி",kn:"ಟೊಮೆಟೊ"};
+var CLIST=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
+function cropLabel(k){return k==="tomato"?(TOM[lang]||TOM.en):(CROPN[k][lang]||CROPN[k].en)}
+function stripCount(){
+  var s=document.getElementById("cstrip"),r=s.getBoundingClientRect(),l=0,rt=0;
+  s.querySelectorAll(".chip").forEach(function(c){
+    var b=c.getBoundingClientRect();
+    if(b.left<r.left-2)l++;
+    if(b.right>r.right+2)rt++;
+  });
+  document.getElementById("cbLn").textContent=l?l:"";
+  document.getElementById("cbRn").textContent=rt?rt:"";
+  document.getElementById("cbL").disabled=!l;
+  document.getElementById("cbR").disabled=!rt;
+}
+function drawStrip(){
+  var s=document.getElementById("cstrip");
+  s.innerHTML=CLIST.map(function(c){
+    var k=c[0],href=(k==="tomato")?"tomato-prices.html":"crop-prices.html?crop="+k;
+    return'<a class="chip'+(k===crop?" on":"")+'" href="'+href+'"><i>'+c[1]+'</i>'+esc(cropLabel(k))+'</a>';
+  }).join("");
+  var sv=0;try{sv=+sessionStorage.getItem("cstripX")||0}catch(e){}
+  s.scrollLeft=sv;
+  var on=s.querySelector(".chip.on");
+  if(on){
+    var r=s.getBoundingClientRect(),b=on.getBoundingClientRect();
+    if(b.left<r.left||b.right>r.right)s.scrollLeft+=(b.left+b.width/2)-(r.left+r.width/2);
+  }
+  stripCount();
+}
+document.getElementById("cstrip").addEventListener("scroll",function(){
+  try{sessionStorage.setItem("cstripX",this.scrollLeft)}catch(e){}
+  stripCount();
+});
+document.getElementById("cbL").addEventListener("click",function(){var s=document.getElementById("cstrip");s.scrollBy({left:-s.clientWidth*0.7,behavior:"smooth"})});
+document.getElementById("cbR").addEventListener("click",function(){var s=document.getElementById("cstrip");s.scrollBy({left:s.clientWidth*0.7,behavior:"smooth"})});
+window.addEventListener("resize",stripCount);
+window.addEventListener("load",stripCount);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(stripCount);
 var DTX={
 en:{date:"Date",natoday:"No prices yet for today",nod:"No prices for this day",tday:"Today",old:"Some prices are from earlier days",only:"prices only"},
 te:{date:"తేదీ",natoday:"ఈరోజుకి ఇంకా ధరలు లేవు",nod:"ఈ తేదీకి ధరలు లేవు",tday:"ఈరోజు",old:"కొన్ని ధరలు ముందు రోజులవి",only:"తేదీ ధరలు మాత్రమే చూపబడుతున్నాయి"},
@@ -271,11 +394,16 @@ function tag(dd){
   return'<span class="tg o">'+esc(new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"}))+'</span>';
 }
 function dateText(){
-  document.getElementById("dLbl").textContent=d("date");
   var dt=document.getElementById("dt");
   var td=(data&&data.today)||todayIST();
+  var cur=pickDate||td;
   dt.max=td;
-  dt.value=pickDate||td;
+  dt.value=cur;
+  var p=cur.split("-");
+  var s=new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  document.getElementById("dLbl").textContent=(cur===td?d("tday")+", ":"")+s;
+  document.getElementById("dNext").disabled=(cur>=td);
+  if(typeof skin==="function")skin();
 }
 function setText(){
   document.documentElement.lang=lang;
@@ -285,20 +413,48 @@ function setText(){
   document.getElementById("back").textContent=t("back");
   document.getElementById("pickBtn").textContent=pickOpen?t("done"):t("pick");
   document.getElementById("lang").value=lang;
-  dateText();
+    dateText();
+  if(typeof drawStrip==="function")drawStrip();
     if(typeof socialText==="function")socialText();
 }
+var sortBy="name";
+var WAS={en:"was",te:"ముందు",hi:"पहले",kn:"ಹಿಂದೆ",ta:"முன்"};
+var SORTX={
+en:["Highest price","Lowest price","Biggest rise","Name A to Z"],
+te:["అత్యధిక ధర","అత్యల్ప ధర","ఎక్కువ పెరుగుదల","పేరు ప్రకారం"],
+hi:["सबसे ऊँचा भाव","सबसे कम भाव","सबसे ज़्यादा बढ़त","नाम के अनुसार"],
+kn:["ಅತಿ ಹೆಚ್ಚು ಬೆಲೆ","ಅತಿ ಕಡಿಮೆ ಬೆಲೆ","ಹೆಚ್ಚು ಏರಿಕೆ","ಹೆಸರಿನ ಪ್ರಕಾರ"],
+ta:["அதிக விலை","குறைந்த விலை","அதிக உயர்வு","பெயர் வரிசை"]
+};
+function sortText(){
+  var o=document.getElementById("sortSel").options,x=SORTX[lang]||SORTX.en;
+  for(var i=0;i<4;i++)o[i].text=x[i];
+}
+function sortStates(){
+  var a=chosen.filter(function(n){return find(n)});
+  if(sortBy==="name")return sortNames(a);
+  return a.sort(function(x,y){
+    var A=find(x),B=find(y),av,bv;
+    if(sortBy==="up"){av=A.change;bv=B.change}else{av=A.price;bv=B.price}
+    if(av==null&&bv==null)return 0;
+    if(av==null)return 1;
+    if(bv==null)return -1;
+    return sortBy==="low"?av-bv:bv-av;
+  });
+}
+document.getElementById("sortSel").addEventListener("change",function(){sortBy=this.value;render()});
 function render(){
+  sortText();
   var g=document.getElementById("grid");
   if(status==="loading"&&!data){g.innerHTML=msg(t("loading"));return}
   if(status==="error"&&!data){g.innerHTML=msg(t("fail"));return}
   if(!data)return;
   if(!data.date){g.innerHTML=msg(d(pickDate?"nod":"natoday"));return}
   var td=data.today,nt=pickDate?'<p class="note">'+esc(dmy(pickDate)+" "+d("only"))+'</p>':(data.states.some(function(x){return x.d<td})?'<p class="note">'+esc(d("old"))+'</p>':'');
-  g.innerHTML=nt+sortNames(chosen).map(function(n){
+  g.innerHTML=nt+sortStates().map(function(n){
     var s=find(n),sec=(lang==="en"?"":'<span class="en">'+esc(enName(n))+'</span>');
-    if(!s)return'';
-    return'<button class="card" type="button" data-s="'+esc(n)+'"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+s.count+' '+esc(t("markets"))+tag(s.d)+'</p>'+chg(s.change)+'</div></button>'
+    var was=(s.change==null)?"":" · "+(WAS[lang]||WAS.en)+" "+fmt(Math.round((s.price-s.change)*100)/100);
+    return'<button class="card" type="button" data-s="'+esc(n)+'"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+s.count+' '+esc(t("markets"))+was+tag(s.d)+'</p>'+chg(s.change)+'</div></button>'
   }).join("");
 }
 function buildOrder(){
@@ -392,13 +548,17 @@ function load(){
     if(!data){status="error";render()}
   });
 }
-document.getElementById("dt").addEventListener("change",function(){
-  var v=this.value,td=(data&&data.today)||todayIST();
+function addDay(s,n){var p=s.split("-"),x=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+function goDay(v){
+  var td=(data&&data.today)||todayIST();
   if(!v||v>td)v=td;
   pickDate=(v===td)?null:v;
   if(shown)closeState();
-  data=null;status="loading";render();load();
-});
+  data=null;status="loading";dateText();render();load();
+}
+document.getElementById("dt").addEventListener("change",function(){goDay(this.value)});
+document.getElementById("dPrev").addEventListener("click",function(){goDay(addDay(pickDate||(data&&data.today)||todayIST(),-1))});
+document.getElementById("dNext").addEventListener("click",function(){goDay(addDay(pickDate||(data&&data.today)||todayIST(),1))});
 setText();render();load();
 setInterval(function(){if(!document.hidden)load()},5*60*1000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
