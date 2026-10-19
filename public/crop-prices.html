@@ -1013,6 +1013,18 @@ var payload={files:files};
   sel.addEventListener("change",function(){
     var k=this.value;
     if(!k)return;
-    location.href=(k==="tomato")?"tomato-prices.html":"crop-prices.htm
+       location.href=(k==="tomato")?"tomato-prices.html":"crop-prices.html?crop="+k;
+  });
+  draw();
+  if(typeof applyLang==="function"){
+    var _a=applyLang;
+    applyLang=function(){_a.apply(this,arguments);draw()};
+  }
+  if(typeof setText==="function"){
+    var _s=setText;
+    setText=function(){_s.apply(this,arguments);draw()};
+  }
+})();
+</script>
 </body>
 </html>
