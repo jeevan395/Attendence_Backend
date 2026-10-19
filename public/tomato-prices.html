@@ -123,12 +123,25 @@ svg{display:block;width:100%;height:auto}
 .sbox .sp{flex:0 0 auto;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#1c2420;color:#fff;border-radius:20px;padding:9px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:80vw;text-align:center}
 #toast.show{opacity:1}
+.cropbar{display:flex;align-items:center;gap:6px;margin:0 0 12px}
+.cbtn{flex:none;min-width:46px;height:36px;border-radius:999px;border:1px solid #3FA34D;background:#fff;color:#2f8a3e;font:14px "Plus Jakarta Sans",system-ui,sans-serif;padding:0 10px}
+.cbtn:disabled{opacity:.35;cursor:default}
+.cstrip{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cstrip::-webkit-scrollbar{display:none}
+.cchip{flex:none;display:flex;align-items:center;gap:6px;background:#fff;color:#1c2420;border:1.5px solid #e4e9e2;border-radius:999px;padding:6px 14px 6px 10px;font:13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}
+.cchip i{font-style:normal;font-size:20px;line-height:1}
+.cchip.on{border-color:#3FA34D;background:#e7f6ea;color:#14532d}
 </style>
 </head>
 <body>
 <div class="page">
     <div class="topnav-inner" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
     <a class="bk" href="home.html?agri=1" style="margin-bottom:0">← Back</a>
+  </div>
+    <div class="cropbar">
+    <button class="cbtn" id="cbL" type="button" aria-label="Previous crops">‹ <span id="cbLn"></span></button>
+    <div class="cstrip" id="cstrip"></div>
+    <button class="cbtn" id="cbR" type="button" aria-label="Next crops"><span id="cbRn"></span> ›</button>
   </div>
   <div class="top"><h1>Tomato prices</h1><span id="dt"></span></div>
 
@@ -986,7 +999,60 @@ $("spopNo").onclick=closeSp;
   };
 })();
 </script>
-  <div id="toast"></div>
+    <div id="toast"></div>
+<script>
+(function(){
+  var CL=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
+  var CN={
+    tomato:{en:"Tomato",te:"టమాటా",hi:"टमाटर",ta:"தக்காளி",kn:"ಟೊಮೆಟೊ"},
+    brinjal:{en:"Brinjal",te:"వంకాయ",hi:"बैंगन",ta:"கத்தரிக்காய்",kn:"ಬದನೆಕಾಯಿ"},
+    cucumber:{en:"Cucumber",te:"దోసకాయ",hi:"खीरा",ta:"வெள்ளரிக்காய்",kn:"ಸೌತೆಕಾಯಿ"},
+    chilli:{en:"Green chilli",te:"పచ్చిమిర్చి",hi:"हरी मिर्च",ta:"பச்சை மிளகாய்",kn:"ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ"},
+    onion:{en:"Onion",te:"ఉల్లిపాయ",hi:"प्याज",ta:"வெங்காயம்",kn:"ಈರುಳ್ಳಿ"},
+    ladyfinger:{en:"Ladies finger",te:"బెండకాయ",hi:"भिंडी",ta:"வெண்டைக்காய்",kn:"ಬೆಂಡೆಕಾಯಿ"},
+    banana:{en:"Banana",te:"అరటిపండు",hi:"केला",ta:"வாழைப்பழம்",kn:"ಬಾಳೆಹಣ್ಣು"},
+    potato:{en:"Potato",te:"బంగాళదుంప",hi:"आलू",ta:"உருளைக்கிழங்கு",kn:"ಆಲೂಗಡ್ಡೆ"},
+    carrot:{en:"Carrot",te:"క్యారెట్",hi:"गाजर",ta:"கேரட்",kn:"ಕ್ಯಾರೆಟ್"},
+    cabbage:{en:"Cabbage",te:"క్యాబేజీ",hi:"पत्ता गोभी",ta:"முட்டைகோஸ்",kn:"ಎಲೆಕೋಸು"},
+    corn:{en:"Corn",te:"మొక్కజొన్న",hi:"मक्का",ta:"மக்காச்சோளம்",kn:"ಮೆಕ್ಕೆಜೋಳ"}
+  };
+  var S=document.getElementById("cstrip");
+  function count(){
+    var r=S.getBoundingClientRect(),l=0,rt=0;
+    S.querySelectorAll(".cchip").forEach(function(c){
+      var b=c.getBoundingClientRect();
+      if(b.left<r.left-2)l++;
+      if(b.right>r.right+2)rt++;
+    });
+    document.getElementById("cbLn").textContent=l?l:"";
+    document.getElementById("cbRn").textContent=rt?rt:"";
+    document.getElementById("cbL").disabled=!l;
+    document.getElementById("cbR").disabled=!rt;
+  }
+  function draw(){
+    try{localStorage.setItem("crop_lang",lang)}catch(e){}
+    S.innerHTML=CL.map(function(c){
+      var k=c[0],href=(k==="tomato")?"tomato-prices.html":"crop-prices.html?crop="+k;
+      return '<a class="cchip'+(k==="tomato"?" on":"")+'" href="'+href+'"><i>'+c[1]+'</i>'+esc(CN[k][lang]||CN[k].en)+'</a>';
+    }).join("");
+    var sv=0;try{sv=+sessionStorage.getItem("cstripX")||0}catch(e){}
+    S.scrollLeft=sv;
+    count();
+  }
+  S.addEventListener("scroll",function(){
+    try{sessionStorage.setItem("cstripX",S.scrollLeft)}catch(e){}
+    count();
+  });
+  document.getElementById("cbL").addEventListener("click",function(){S.scrollBy({left:-S.clientWidth*0.7,behavior:"smooth"})});
+  document.getElementById("cbR").addEventListener("click",function(){S.scrollBy({left:S.clientWidth*0.7,behavior:"smooth"})});
+  window.addEventListener("resize",count);
+  window.addEventListener("load",count);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(count);
+  var _a=applyLang;
+  applyLang=function(){_a();draw()};
+  draw();
+})();
+</script>
   <button id="toTop" aria-label="Go to top">↑</button>
 <script>
 (function(){
