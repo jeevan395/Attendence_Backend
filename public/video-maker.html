@@ -107,71 +107,68 @@ function txt(x, t, size, weight, color, cx, cy, maxW, align){
 }
 
 function drawFront(x, dateTxt){
-  x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
-  rr(x, 296, 271, 487, 107, 53);
+  x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
+  rr(x, 60, 48, 300, 78, 39);
   x.fillStyle = GREEN; x.fill();
-  txt(x, dateTxt, 62, 800, CREAM, 540, 326, 440);
+  txt(x, dateTxt, 46, 800, CREAM, 210, 88, 270);
 
-  txt(x, 'టమాటా', 230, 800, RED, 540, 505, 900);
-  txt(x, 'ధరలు', 230, 800, RED, 540, 745, 900);
-  txt(x, 'Tomato prices today', 108, 800, GREEN, 540, 950, 940);
+  txt(x, 'టమాటా', 190, 800, RED, 380, 290, 640);
+  txt(x, 'ధరలు', 190, 800, RED, 380, 470, 640);
+  txt(x, 'Tomato prices today', 62, 800, GREEN, 380, 640, 640);
 
-  rr(x, 52, 1093, 976, 785, 50);
+  rr(x, 740, 50, 490, 620, 40);
   x.fillStyle = '#FFFFFF'; x.fill();
-  x.lineWidth = 5; x.strokeStyle = GREEN; x.stroke();
+  x.lineWidth = 4; x.strokeStyle = GREEN; x.stroke();
 
   const rows = [
-    ['ఇతర కూరగాయల ధరలు కూడా', 58, GREEN],
-    ['ఉన్నాయి', 58, GREEN],
-    ['100+ మార్కెట్లు · ప్రతి రోజు ధరలు', 58, RED],
-    ['100+ Indian markets · Daily prices', 54, '#2D5A3D'],
-    ['తెలుగు · English · हिंदी', 56, GREEN],
-    ['தமிழ் · ಕನ್ನಡ', 56, GREEN],
-    ['లింక్ డిస్క్రిప్షన్\u200cలో ఉంది', 58, RED],
-    ['Link in description', 54, RED]
+    ['ఇతర కూరగాయల ధరలు కూడా', 34, GREEN],
+    ['ఉన్నాయి', 34, GREEN],
+    ['100+ మార్కెట్లు · ప్రతి రోజు ధరలు', 34, RED],
+    ['100+ Indian markets · Daily prices', 32, '#2D5A3D'],
+    ['తెలుగు · English · हिंदी', 34, GREEN],
+    ['தமிழ் · ಕನ್ನಡ', 34, GREEN],
+    ['లింక్ డిస్క్రిప్షన్\u200cలో ఉంది', 34, RED],
+    ['Link in description', 32, RED]
   ];
-  rows.forEach((r, i) => txt(x, r[0], r[1], 800, r[2], 540, 1190 + i * 87, 880));
+  rows.forEach((r, i) => txt(x, r[0], r[1], 800, r[2], 985, 115 + i * 72, 430));
 }
 
 function drawEnd(x){
-  x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
-  txt(x, 'అన్ని కూరగాయల', 160, 800, RED, 540, 224, 900);
-  txt(x, 'ధరలు', 160, 800, RED, 540, 379, 900);
-  txt(x, 'All vegetable prices', 74, 800, GREEN, 540, 522, 900);
+  x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
+  txt(x, 'అన్ని కూరగాయల', 74, 800, RED, 220, 95, 360);
+  txt(x, 'ధరలు', 74, 800, RED, 220, 185, 360);
+  txt(x, 'All vegetable prices', 36, 800, GREEN, 220, 262, 360);
+
+  rr(x, 40, 320, 360, 360, 36);
+  x.fillStyle = '#FFFFFF'; x.fill();
+  x.lineWidth = 4; x.strokeStyle = GREEN; x.stroke();
+  txt(x, 'ప్రతి రోజు ధరల కోసం', 36, 800, RED, 220, 385, 320);
+  txt(x, 'లింక్ వాడండి', 36, 800, RED, 220, 440, 320);
+  txt(x, 'Use the link to know', 30, 800, GREEN, 220, 520, 320);
+  txt(x, 'prices daily', 30, 800, GREEN, 220, 562, 320);
+  txt(x, 'Link in description', 32, 800, RED, 220, 630, 320);
 
   const veg = [
-    ['టమాటా','Tomato'], ['వంకాయ','Brinjal'],
-    ['దోసకాయ','Cucumber'], ['పచ్చిమిర్చి','Green chilli'],
-    ['ఉల్లిపాయ','Onion'], ['బెండకాయ','Ladies finger'],
-    ['అరటిపండు','Banana'], ['బంగాళదుంప','Potato'],
-    ['క్యారెట్','Carrot'], ['క్యాబేజీ','Cabbage'],
-    ['మొక్కజొన్న','Corn']
+    ['టమాటా','Tomato'], ['వంకాయ','Brinjal'], ['దోసకాయ','Cucumber'],
+    ['పచ్చిమిర్చి','Green chilli'], ['ఉల్లిపాయ','Onion'], ['బెండకాయ','Ladies finger'],
+    ['అరటిపండు','Banana'], ['బంగాళదుంప','Potato'], ['క్యారెట్','Carrot'],
+    ['క్యాబేజీ','Cabbage'], ['మొక్కజొన్న','Corn']
   ];
   const colors = ['#7FD6B5','#F7C97A','#9CC8F0','#B9B4F0','#F2A9C3'];
   veg.forEach((v, i) => {
-    const row = Math.floor(i / 2), col = i % 2;
-    const full = (i === veg.length - 1 && col === 0);
-    const cx = col === 0 ? 51 : 548;
-    const cw = full ? 979 : 482;
-    const cy = 593 + row * 158;
+    const row = Math.floor(i / 3), col = i % 3;
+    const cx = 440 + col * 272, cy = 40 + row * 170, cw = 255, ch = 150;
     x.save();
-    rr(x, cx, cy, cw, 143, 14);
+    rr(x, cx, cy, cw, ch, 16);
     x.clip();
     x.fillStyle = colors[i % 5];
-    x.fillRect(cx, cy, cw, 143);
+    x.fillRect(cx, cy, cw, ch);
     x.fillStyle = '#FFFFFF';
-    x.fillRect(cx + 13, cy, cw - 13, 143);
+    x.fillRect(cx + 12, cy, cw - 12, ch);
     x.restore();
-    txt(x, v[0], 46, 800, GREEN, cx + 37, cy + 40, cw - 60, 'left');
-    txt(x, v[1], 36, 500, '#2D5A3D', cx + 37, cy + 107, cw - 60, 'left');
+    txt(x, v[0], 36, 800, GREEN, cx + 30, cy + 52, cw - 45, 'left');
+    txt(x, v[1], 28, 500, '#2D5A3D', cx + 30, cy + 108, cw - 45, 'left');
   });
-
-  rr(x, 52, 1567, 976, 276, 50);
-  x.fillStyle = '#FFFFFF'; x.fill();
-  x.lineWidth = 5; x.strokeStyle = GREEN; x.stroke();
-  txt(x, 'ప్రతి రోజు ధరల కోసం లింక్ వాడండి', 58, 800, RED, 540, 1636, 900);
-  txt(x, 'Use the link to know prices daily', 48, 800, GREEN, 540, 1720, 900);
-  txt(x, 'Link in description', 44, 800, RED, 540, 1786, 900);
 }
 
 /* ---------- page logic ---------- */
@@ -272,9 +269,9 @@ makeBtn.onclick = async () => {
     const p = iso.split('-');
     const dateTxt = p[2] + '-' + p[1] + '-' + p[0];
 
-    const front = document.createElement('canvas'); front.width = W; front.height = H;
+    const front = document.createElement('canvas'); front.width = CW; front.height = CH;
     drawFront(front.getContext('2d'), dateTxt);
-    const end = document.createElement('canvas'); end.width = W; end.height = H;
+    const end = document.createElement('canvas'); end.width = CW; end.height = CH;
     drawEnd(end.getContext('2d'));
 
     v = document.createElement('video');
@@ -329,7 +326,7 @@ makeBtn.onclick = async () => {
     let lastT = -1, lastMove = 0;
     v.onended = () => { videoDone = true; };
 
-    fit(front, W, H);
+    fit(front, CW, CH);
     rec.start(500);
     const recStart = performance.now();
 
@@ -338,7 +335,7 @@ makeBtn.onclick = async () => {
       if (cancelled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
       if (stalled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
       if (phase === 0) {
-        fit(front, W, H);
+        fit(front, CW, CH);
         say('Making… front picture');
         if ((now - t0) / 1000 >= 3) {
           phase = 1;
@@ -359,7 +356,7 @@ makeBtn.onclick = async () => {
         }
         if (videoDone || v.ended) { phase = 2; tEnd = now; }
       } else {
-        fit(end, W, H);
+        fit(end, CW, CH);
         say('Making… end picture');
         if ((now - tEnd) / 1000 >= 6) { rec.stop(); return; }
       }
