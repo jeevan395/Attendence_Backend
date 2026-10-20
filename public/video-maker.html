@@ -19,7 +19,7 @@ input[type=date]{width:100%;padding:12px;border:1px solid #eceeec;border-radius:
 .pick{display:block;width:100%;text-align:center;padding:14px;border:2px dashed #14532D;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;background:#fff;}
 .pick input{display:none;}
 .fname{font-size:12.5px;color:#6b7280;margin-top:8px;word-break:break-all;}
-button{width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#14532D;color:#fff;}
+button{width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#3E9B67;color:#fff;}
 button:disabled{background:#c9d3cc;color:#fff;cursor:not-allowed;}
 #cancelBtn{display:none;margin-top:10px;background:#fff;color:#B3261E;border:2px solid #B3261E;}
 .status{font-size:14px;margin-top:10px;min-height:20px;color:#B3261E;font-weight:700;}
@@ -216,7 +216,8 @@ makeBtn.onclick = async () => {
   outBlob = null;
   cancelled = false;
   curRec = null;
-  let ac = null, v = null;
+    let ac = null, v = null;
+  let stalled = false;
 
   try {
     if (!window.MediaRecorder) { say('This phone browser cannot make video. Use Chrome.', RED); makeBtn.disabled = false; return; }
@@ -261,9 +262,7 @@ makeBtn.onclick = async () => {
     OH = oh % 2 ? oh + 1 : oh;
 
     const c = document.createElement('canvas'); c.width = W; c.height = OH;
-    const x = c.getContext('2d');
-    x.imageSmoothingEnabled = true;
-    x.imageSmoothingQuality = 'high';
+        const x = c.getContext('2d');
     x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
 
     const stream = c.captureStream(30);
@@ -280,7 +279,7 @@ makeBtn.onclick = async () => {
       'video/webm'
     ];
     const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-    const opts = { videoBitsPerSecond: 8000000 };
+    const opts = { videoBitsPerSecond: 6000000 };
     if (mime) opts.mimeType = mime;
     const rec = new MediaRecorder(stream, opts);
     curRec = rec;
@@ -293,22 +292,26 @@ makeBtn.onclick = async () => {
     let phase = 0;
     let t0 = performance.now();
     let tEnd = 0;
-    let videoDone = false;
+        let videoDone = false;
+    let lastT = -1, lastMove = 0;
     v.onended = () => { videoDone = true; };
 
     rec.start(500);
 
     function frame(){
       const now = performance.now();
-      if (cancelled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
+           if (cancelled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
+      if (stalled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
       if (phase === 0) {
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
         x.drawImage(front, 0, (OH - H) / 2);
         say('Making… front picture');
         if ((now - t0) / 1000 >= 3) {
-          phase = 1;
+                    phase = 1;
+          lastMove = now;
+          try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {}
           v.currentTime = 0;
-          v.play().catch(() => { v.muted = true; v.play().catch(() => { videoDone = true; }); });
+          v.play().catch(() => { v.muted = true; v.play().catch(() => { stalled = true; }); });
         }
       } else if (phase === 1) {
         const vw = v.videoWidth || W, vh = v.videoHeight || H;
@@ -317,7 +320,9 @@ makeBtn.onclick = async () => {
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
         x.drawImage(v, (W - dw) / 2, (OH - dh) / 2, dw, dh);
         const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
-        say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
+                say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
+        if (v.currentTime > lastT + 0.01) { lastT = v.currentTime; lastMove = now; }
+        else if (now - lastMove > 8000 && !(videoDone || v.ended)) { stalled = true; }
         if (videoDone || v.ended) { phase = 2; tEnd = now; }
       } else {
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
@@ -332,7 +337,8 @@ makeBtn.onclick = async () => {
     await done;
     try { v.pause(); URL.revokeObjectURL(v.src); } catch (e) {}
     try { if (ac) ac.close(); } catch (e) {}
-    chk();
+        chk();
+    if (stalled) throw new Error('stalled');
 
     outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
     outName = 'tomato-prices-' + dateTxt + '.' + ext;
@@ -343,7 +349,8 @@ makeBtn.onclick = async () => {
   } catch (e) {
     try { if (v) { v.pause(); URL.revokeObjectURL(v.src); } } catch (e2) {}
     try { if (ac) ac.close(); } catch (e2) {}
-    if (cancelled) say('Cancelled.', RED);
+       if (cancelled) say('Cancelled.', RED);
+    else if (stalled) say('Your recording did not play. Try again or use a shorter recording.', RED);
     else say('Could not make the video. Try a shorter recording.', RED);
   }
   cancelBtn.style.display = 'none';
