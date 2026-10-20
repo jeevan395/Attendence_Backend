@@ -21,8 +21,7 @@ input[type=date]{width:100%;padding:12px;border:1px solid #eceeec;border-radius:
 .fname{font-size:12.5px;color:#6b7280;margin-top:8px;word-break:break-all;}
 button{width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#3E9B67;color:#fff;}
 button:disabled{background:#c9d3cc;color:#fff;cursor:not-allowed;}
-#cancelBtn{display:none;margin-top:10px;background:#fff;color:#B3261E;border:2px solid #B3261E;}
-.status{font-size:14px;margin-top:10px;min-height:20px;color:#B3261E;font-weight:700;}
+#cancelBtn{display:none;width:auto;margin:10px auto 0;padding:8px 20px;font-size:13px;background:#fff;color:#B3261E;border:1.5px solid #B3261E;}.status{font-size:14px;margin-top:10px;min-height:20px;color:#B3261E;font-weight:700;}
 video{width:100%;max-width:240px;display:block;margin:12px auto 0;border-radius:10px;background:#000;}
 .note{font-size:12.5px;color:#6b7280;margin-top:8px;}
 </style>
@@ -256,10 +255,7 @@ makeBtn.onclick = async () => {
     }
 
     /* output shape = same shape as the recording (no side bars) */
-    const vw0 = v.videoWidth || W, vh0 = v.videoHeight || H;
-    let oh = Math.round(W * vh0 / vw0);
-    oh = Math.max(H, Math.min(2560, oh));
-    OH = oh % 2 ? oh + 1 : oh;
+        OH = H;
 
     const c = document.createElement('canvas'); c.width = W; c.height = OH;
         const x = c.getContext('2d');
