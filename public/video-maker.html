@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Make video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="imgFonts" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;800&family=Noto+Sans+Telugu:wght@800&family=Noto+Sans+Devanagari:wght@800&family=Noto+Sans+Tamil:wght@800&family=Noto+Sans+Kannada:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;}
+body{margin:0;background:#FFF4E9;font-family:Arial,sans-serif;color:#14532D;}
+.wrap{max-width:480px;margin:0 auto;padding:20px 16px 60px;}
+.back{display:inline-block;background:#fff;border:1px solid #E4E7EC;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:#667085;text-decoration:none;margin-bottom:14px;}
+h1{font-size:22px;margin:0 0 16px;}
+.card{background:#fff;border:1px solid #eceeec;border-radius:14px;padding:16px;margin-bottom:14px;}
+.card label{display:block;font-size:13px;font-weight:700;margin-bottom:8px;}
+input[type=date]{width:100%;padding:12px;border:1px solid #eceeec;border-radius:8px;font-size:16px;background:#fafafa;}
+.pick{display:block;width:100%;text-align:center;padding:14px;border:2px dashed #14532D;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;background:#fff;}
+.pick input{display:none;}
+.fname{font-size:12.5px;color:#6b7280;margin-top:8px;word-break:break-all;}
+button{width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#14532D;color:#fff;}
+button:disabled{background:#c9d3cc;color:#fff;cursor:not-allowed;}
+.status{font-size:14px;margin-top:10px;min-height:20px;color:#B3261E;font-weight:700;}
+video{width:100%;max-width:240px;display:block;margin:12px auto 0;border-radius:10px;background:#000;}
+.note{font-size:12.5px;color:#6b7280;margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="admin.html">← Admin</a>
+  <h1>Make today's video</h1>
+
+  <div class="card">
+    <label>1. Date</label>
+    <input type="date" id="vDate">
+  </div>
+
+  <div class="card">
+    <label>2. Your recording</label>
+    <label class="pick" for="vFile">📂 Pick video from gallery
+      <input type="file" id="vFile" accept="video/*">
+    </label>
+    <div class="fname" id="fName">No video picked</div>
+  </div>
+
+  <div class="card">
+    <label>3. Make</label>
+    <button id="makeBtn" disabled>🎬 Make video</button>
+    <div class="status" id="status"></div>
+    <div class="note">Keep this page open and the screen on until it finishes.</div>
+  </div>
+
+  <div class="card">
+    <label>4. Download</label>
+    <button id="dlBtn" disabled>📥 Download video</button>
+    <video id="preview" controls playsinline style="display:none;"></video>
+  </div>
+</div>
+
+<script>
+const W = 1080, H = 1920;
+const GREEN = '#14532D', RED = '#B3261E', CREAM = '#FFF4E9';
+const F = '"Manrope","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
+
+function todayIST(){
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+document.getElementById('vDate').value = todayIST();
+
+/* ---------- fonts ---------- */
+const fontsReady = (async () => {
+  const samples = [
+    ['Manrope','Tomato prices today 0123456789 100+ Indian markets Daily prices Link in description English All vegetable Use the link to know daily Brinjal Cucumber Green chilli Onion Ladies finger Banana Potato Carrot Cabbage Corn'],
+    ['Noto Sans Telugu','టమాటా ధరలు ఇతర కూరగాయల కూడా ఉన్నాయి మార్కెట్లు ప్రతి రోజు తెలుగు లింక్ డిస్క్రిప్షన్\u200cలో ఉంది అన్ని వంకాయ దోసకాయ పచ్చిమిర్చి ఉల్లిపాయ బెండకాయ అరటిపండు బంగాళదుంప క్యారెట్ క్యాబేజీ మొక్కజొన్న కోసం లింక్ వాడండి'],
+    ['Noto Sans Devanagari','हिंदी'],
+    ['Noto Sans Tamil','தமிழ்'],
+    ['Noto Sans Kannada','ಕನ್ನಡ']
+  ];
+  try {
+    await Promise.all(samples.map(s => document.fonts.load('800 50px "' + s[0] + '"', s[1])));
+    await document.fonts.load('500 36px "Manrope"', 'Tomato Brinjal Cucumber Green chilli Onion Ladies finger Banana Potato Carrot Cabbage Corn');
+  } catch (e) {}
+})();
+
+/* ---------- drawing helpers ---------- */
+function rr(x, px, py, w, h, r){
+  x.beginPath();
+  x.moveTo(px + r, py);
+  x.arcTo(px + w, py, px + w, py + h, r);
+  x.arcTo(px + w, py + h, px, py + h, r);
+  x.arcTo(px, py + h, px, py, r);
+  x.arcTo(px, py, px + w, py, r);
+  x.closePath();
+}
+function txt(x, t, size, weight, color, cx, cy, maxW, align){
+  let s = size;
+  x.textAlign = align || 'center';
+  x.textBaseline = 'middle';
+  x.fillStyle = color;
+  x.font = weight + ' ' + s + 'px ' + F;
+  while (x.measureText(t).width > maxW && s > 20) { s -= 2; x.font = weight + ' ' + s + 'px ' + F; }
+  x.fillText(t, cx, cy);
+}
+
+function drawFront(x, dateTxt){
+  x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
+  rr(x, 296, 271, 487, 107, 53);
+  x.fillStyle = GREEN; x.fill();
+  txt(x, dateTxt, 62, 800, CREAM, 540, 326, 440);
+
+  txt(x, 'టమాటా', 230, 800, RED, 540, 505, 900);
+  txt(x, 'ధరలు', 230, 800, RED, 540, 745, 900);
+  txt(x, 'Tomato prices today', 108, 800, GREEN, 540, 950, 940);
+
+  rr(x, 52, 1093, 976, 785, 50);
+  x.fillStyle = '#FFFFFF'; x.fill();
+  x.lineWidth = 5; x.strokeStyle = GREEN; x.stroke();
+
+  const rows = [
+    ['ఇతర కూరగాయల ధరలు కూడా', 58, GREEN],
+    ['ఉన్నాయి', 58, GREEN],
+    ['100+ మార్కెట్లు · ప్రతి రోజు ధరలు', 58, RED],
+    ['100+ Indian markets · Daily prices', 54, '#2D5A3D'],
+    ['తెలుగు · English · हिंदी', 56, GREEN],
+    ['தமிழ் · ಕನ್ನಡ', 56, GREEN],
+    ['లింక్ డిస్క్రిప్షన్\u200cలో ఉంది', 58, RED],
+    ['Link in description', 54, RED]
+  ];
+  rows.forEach((r, i) => txt(x, r[0], r[1], 800, r[2], 540, 1190 + i * 87, 880));
+}
+
+function drawEnd(x){
+  x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
+  txt(x, 'అన్ని కూరగాయల', 160, 800, RED, 540, 224, 900);
+  txt(x, 'ధరలు', 160, 800, RED, 540, 379, 900);
+  txt(x, 'All vegetable prices', 74, 800, GREEN, 540, 522, 900);
+
+  const veg = [
+    ['టమాటా','Tomato'], ['వంకాయ','Brinjal'],
+    ['దోసకాయ','Cucumber'], ['పచ్చిమిర్చి','Green chilli'],
+    ['ఉల్లిపాయ','Onion'], ['బెండకాయ','Ladies finger'],
+    ['అరటిపండు','Banana'], ['బంగాళదుంప','Potato'],
+    ['క్యారెట్','Carrot'], ['క్యాబేజీ','Cabbage'],
+    ['మొక్కజొన్న','Corn']
+  ];
+  const colors = ['#7FD6B5','#F7C97A','#9CC8F0','#B9B4F0','#F2A9C3'];
+  veg.forEach((v, i) => {
+    const row = Math.floor(i / 2), col = i % 2;
+    const full = (i === veg.length - 1 && col === 0);
+    const cx = col === 0 ? 51 : 548;
+    const cw = full ? 979 : 482;
+    const cy = 593 + row * 158;
+    x.save();
+    rr(x, cx, cy, cw, 143, 14);
+    x.clip();
+    x.fillStyle = colors[i % 5];
+    x.fillRect(cx, cy, cw, 143);
+    x.fillStyle = '#FFFFFF';
+    x.fillRect(cx + 13, cy, cw - 13, 143);
+    x.restore();
+    txt(x, v[0], 46, 800, GREEN, cx + 37, cy + 40, cw - 60, 'left');
+    txt(x, v[1], 36, 500, '#2D5A3D', cx + 37, cy + 107, cw - 60, 'left');
+  });
+
+  rr(x, 52, 1567, 976, 276, 50);
+  x.fillStyle = '#FFFFFF'; x.fill();
+  x.lineWidth = 5; x.strokeStyle = GREEN; x.stroke();
+  txt(x, 'ప్రతి రోజు ధరల కోసం లింక్ వాడండి', 58, 800, RED, 540, 1636, 900);
+  txt(x, 'Use the link to know prices daily', 48, 800, GREEN, 540, 1720, 900);
+  txt(x, 'Link in description', 44, 800, RED, 540, 1786, 900);
+}
+
+/* ---------- page logic ---------- */
+const fileEl = document.getElementById('vFile');
+const makeBtn = document.getElementById('makeBtn');
+const dlBtn = document.getElementById('dlBtn');
+const statusEl = document.getElementById('status');
+const preview = document.getElementById('preview');
+let pickedFile = null;
+let outBlob = null;
+let outName = 'tomato-prices.mp4';
+
+function say(t){ statusEl.textContent = t; }
+
+fileEl.onchange = () => {
+  pickedFile = fileEl.files[0] || null;
+  document.getElementById('fName').textContent = pickedFile ? pickedFile.name : 'No video picked';
+  makeBtn.disabled = !pickedFile;
+  dlBtn.disabled = true;
+  preview.style.display = 'none';
+  outBlob = null;
+  say('');
+};
+
+makeBtn.onclick = async () => {
+  if (!pickedFile) return;
+  makeBtn.disabled = true;
+  dlBtn.disabled = true;
+  preview.style.display = 'none';
+  outBlob = null;
+
+  try {
+    if (!window.MediaRecorder) { say('This phone browser cannot make video. Use Chrome.'); makeBtn.disabled = false; return; }
+
+    /* audio setup right at the tap */
+    let ac = null, dest = null;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      dest = ac.createMediaStreamDestination();
+    } catch (e) { ac = null; dest = null; }
+
+    say('Getting ready…');
+    await fontsReady;
+
+    const iso = document.getElementById('vDate').value || todayIST();
+    const p = iso.split('-');
+    const dateTxt = p[2] + '-' + p[1] + '-' + p[0];
+
+    const front = document.createElement('canvas'); front.width = W; front.height = H;
+    drawFront(front.getContext('2d'), dateTxt);
+    const end = document.createElement('canvas'); end.width = W; end.height = H;
+    drawEnd(end.getContext('2d'));
+
+    const v = document.createElement('video');
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.src = URL.createObjectURL(pickedFile);
+    await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('video')); });
+
+    if (ac && dest) {
+      try { ac.createMediaElementSource(v).connect(dest); } catch (e) { dest = null; }
+    }
+
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
+
+    const stream = c.captureStream(30);
+    if (dest) {
+      const at = dest.stream.getAudioTracks()[0];
+      if (at) stream.addTrack(at);
+    }
+
+    const types = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const opts = { videoBitsPerSecond: 6000000 };
+    if (mime) opts.mimeType = mime;
+    const rec = new MediaRecorder(stream, opts);
+    const ext = (rec.mimeType || mime).indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+
+    const done = new Promise(res => { rec.onstop = res; });
+
+    let phase = 0;
+    let t0 = performance.now();
+    let tEnd = 0;
+    let videoDone = false;
+    v.onended = () => { videoDone = true; };
+
+    rec.start(500);
+
+    function frame(){
+      const now = performance.now();
+      if (phase === 0) {
+        x.drawImage(front, 0, 0);
+        const left = Math.max(0, 3 - (now - t0) / 1000);
+        say('Making… front picture');
+        if (left <= 0) {
+          phase = 1;
+          v.currentTime = 0;
+          v.play().catch(() => { v.muted = true; v.play().catch(() => { videoDone = true; }); });
+        }
+      } else if (phase === 1) {
+        const vw = v.videoWidth || W, vh = v.videoHeight || H;
+        const s = Math.min(W / vw, H / vh);
+        const dw = vw * s, dh = vh * s;
+        x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
+        x.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
+        say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
+        if (videoDone || v.ended) { phase = 2; tEnd = now; }
+      } else {
+        x.drawImage(end, 0, 0);
+        say('Making… end picture');
+        if ((now - tEnd) / 1000 >= 3) { rec.stop(); return; }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    await done;
+    try { v.pause(); URL.revokeObjectURL(v.src); } catch (e) {}
+    try { if (ac) ac.close(); } catch (e) {}
+
+    outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+    outName = 'tomato-prices-' + dateTxt + '.' + ext;
+    preview.src = URL.createObjectURL(outBlob);
+    preview.style.display = 'block';
+    dlBtn.disabled = false;
+    makeBtn.disabled = false;
+    statusEl.style.color = GREEN;
+    say('✓ Video ready. Tap Download.');
+  } catch (e) {
+    statusEl.style.color = RED;
+    say('Could not make the video. Try a shorter recording.');
+    makeBtn.disabled = false;
+  }
+};
+
+dlBtn.onclick = () => {
+  if (!outBlob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(outBlob);
+  a.download = outName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+};
+</script>
+</body>
+</html>
