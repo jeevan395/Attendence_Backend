@@ -213,8 +213,10 @@ makeBtn.onclick = async () => {
   dlBtn.disabled = true;
   preview.style.display = 'none';
   outBlob = null;
-  cancelled = false;
+    cancelled = false;
   curRec = null;
+  preview.removeAttribute('src');
+  preview.load();
     let ac = null, v = null;
   let stalled = false;
 
@@ -280,7 +282,7 @@ makeBtn.onclick = async () => {
       'video/webm'
     ];
     const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-    const opts = { videoBitsPerSecond: 8000000 };
+    const opts = { videoBitsPerSecond: 6000000 };
     if (mime) opts.mimeType = mime;
     const rec = new MediaRecorder(stream, opts);
     curRec = rec;
@@ -319,7 +321,7 @@ makeBtn.onclick = async () => {
         const s = Math.min(W / vw, OH / vh);
         const dw = vw * s, dh = vh * s;
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
-        x.filter = 'saturate(1.35)';         x.drawImage(v, (W - dw) / 2, (OH - dh) / 2, dw, dh);         x.filter = 'none';
+        x.drawImage(v, (W - dw) / 2, (OH - dh) / 2, dw, dh);
         const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
                 say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
         if (v.currentTime > lastT + 0.01) { lastT = v.currentTime; lastMove = now; }
