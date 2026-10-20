@@ -326,7 +326,11 @@ x.imageSmoothingQuality = 'high';
         const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
                 say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
         if (v.currentTime > lastT + 0.01) { lastT = v.currentTime; lastMove = now; }
-        else if (now - lastMove > 8000 && !(videoDone || v.ended)) { stalled = true; }
+               else if (!(videoDone || v.ended)) {
+          const nearEnd = isFinite(v.duration) && v.currentTime >= v.duration - 1;
+          if (nearEnd && now - lastMove > 1500) { videoDone = true; }
+          else if (now - lastMove > 8000) { stalled = true; }
+        }
         if (videoDone || v.ended) { phase = 2; tEnd = now; }
       } else {
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
