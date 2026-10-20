@@ -64,6 +64,7 @@ const W = 1080, H = 1920;
 const CW = 1280, CH = 720; /* output video is WIDE (16:9) so YouTube treats it as a normal video, not a Short */
 const GREEN = '#14532D', RED = '#B3261E', CREAM = '#FFF4E9';
 const F = '"Manrope","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
+const PLAY_SPEED = 0.8; /* recording plays a little slower so the phone can keep up */
 const HOLD_SEC = 3; /* extra seconds to stay on the last picture of your recording */
 
 function todayIST(){
@@ -343,6 +344,7 @@ makeBtn.onclick = async () => {
           lastMove = now;
           try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {}
           v.currentTime = 0;
+          try { v.defaultPlaybackRate = PLAY_SPEED; v.playbackRate = PLAY_SPEED; } catch (e) {}
           v.play().catch(() => { v.muted = true; v.play().catch(() => { stalled = true; }); });
         }
       } else if (phase === 1) {
@@ -358,11 +360,9 @@ makeBtn.onclick = async () => {
         }
         if (videoDone || v.ended) {
           phase = 2; tEnd = now;
-          /* jump to the very last picture of your recording and stay there */
-          try { if (isFinite(v.duration)) { v.pause(); v.currentTime = Math.max(0, v.duration - 0.05); } } catch (e) {}
         }
       } else if (phase === 2) {
-        /* HOLD: stay on the last picture of your recording a few extra seconds */
+        /* HOLD: stay on the last picture (no jump), a few extra seconds */
         fit(v, v.videoWidth || W, v.videoHeight || H);
         say('Making… finishing your recording');
         if ((now - tEnd) / 1000 >= HOLD_SEC) { phase = 3; tEnd = now; }
