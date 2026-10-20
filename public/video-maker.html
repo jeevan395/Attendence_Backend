@@ -369,7 +369,7 @@ x.imageSmoothingQuality = 'high';
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
         x.drawImage(end, 0, (OH - H) / 2);
         say('Making… end picture');
-        if ((now - tEnd) / 1000 >= 3) { rec.stop(); return; }
+        if ((now - tEnd) / 1000 >= 6) { rec.stop(); return; }
       }
       requestAnimationFrame(frame);
     }
