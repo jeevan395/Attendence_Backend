@@ -20,6 +20,7 @@ h1{font-size:22px;margin:0 0 16px;}
 .status{font-size:14px;margin-top:12px;min-height:20px;color:#14532D;font-weight:700;text-align:center;}
 .note{font-size:12.5px;color:#6b7280;margin-top:8px;text-align:center;}
 button{width:100%;padding:12px;border:1px solid #14532D;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;background:#fff;color:#14532D;margin-top:12px;display:none;}
+#cancelBtn{border-color:#B3261E;color:#B3261E;}
 </style>
 </head>
 <body>
@@ -33,6 +34,7 @@ button{width:100%;padding:12px;border:1px solid #14532D;border-radius:10px;font-
     </label>
     <div class="status" id="status"></div>
     <div class="note">Pick your recording. The video downloads by itself. Keep this page open and the screen on.</div>
+    <button id="cancelBtn">✖ Cancel</button>
     <button id="dlBtn">📥 Download again</button>
   </div>
 </div>
@@ -172,6 +174,17 @@ function saveFile(){
 }
 dlBtn.onclick = saveFile;
 
+const cancelBtn = document.getElementById('cancelBtn');
+let cancelled = false;
+let curRec = null;
+function chk(){ if (cancelled) throw new Error('cancel'); }
+cancelBtn.onclick = () => {
+  cancelled = true;
+  cancelBtn.style.display = 'none';
+  say('Stopping…');
+  try { if (curRec && curRec.state !== 'inactive') curRec.stop(); } catch (e) {}
+};
+
 fileEl.onchange = () => {
   const file = fileEl.files[0];
   if (file) makeVideo(file);
@@ -181,12 +194,17 @@ async function makeVideo(pickedFile){
   pickBtn.classList.add('busy');
   dlBtn.style.display = 'none';
   outBlob = null;
+  cancelled = false;
+  curRec = null;
+  let ac = null;
+  let v = null;
 
   try {
     if (!window.MediaRecorder) { say('This phone browser cannot make video. Use Chrome.', RED); pickBtn.classList.remove('busy'); return; }
 
     /* audio setup right at the tap */
-    let ac = null, dest = null;
+    let dest = null;
+    cancelBtn.style.display = 'block';
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') ac.resume();
@@ -195,6 +213,7 @@ async function makeVideo(pickedFile){
 
     say('Getting ready…');
     await fontsReady;
+    chk();
 
     const iso = todayIST();
     const p = iso.split('-');
@@ -205,11 +224,12 @@ async function makeVideo(pickedFile){
     const end = document.createElement('canvas'); end.width = W; end.height = H;
     drawEnd(end.getContext('2d'));
 
-    const v = document.createElement('video');
+    v = document.createElement('video');
     v.playsInline = true;
     v.preload = 'auto';
     v.src = URL.createObjectURL(pickedFile);
     await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('video')); });
+    chk();
 
     if (ac && dest) {
       try { ac.createMediaElementSource(v).connect(dest); } catch (e) { dest = null; }
@@ -244,6 +264,7 @@ async function makeVideo(pickedFile){
     const opts = { videoBitsPerSecond: 8000000 };
     if (mime) opts.mimeType = mime;
     const rec = new MediaRecorder(stream, opts);
+    curRec = rec;
     const ext = (rec.mimeType || mime).indexOf('mp4') >= 0 ? 'mp4' : 'webm';
     const chunks = [];
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -260,6 +281,7 @@ async function makeVideo(pickedFile){
 
     function frame(){
       const now = performance.now();
+      if (cancelled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
       if (phase === 0) {
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
         x.drawImage(front, 0, (OH - H) / 2);
@@ -291,6 +313,7 @@ async function makeVideo(pickedFile){
     await done;
     try { v.pause(); URL.revokeObjectURL(v.src); } catch (e) {}
     try { if (ac) ac.close(); } catch (e) {}
+    chk();
 
     outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
     outName = 'tomato-prices-' + dateTxt + '.' + ext;
@@ -298,8 +321,13 @@ async function makeVideo(pickedFile){
     saveFile();
     dlBtn.style.display = 'block';
   } catch (e) {
-    say('Could not make the video. Try a shorter recording.', RED);
+    try { if (v) { v.pause(); URL.revokeObjectURL(v.src); } } catch (e2) {}
+    try { if (ac) ac.close(); } catch (e2) {}
+    if (cancelled) say('Cancelled. Tap Make video to start again.', RED);
+    else say('Could not make the video. Try a shorter recording.', RED);
   }
+  cancelBtn.style.display = 'none';
+  curRec = null;
   pickBtn.classList.remove('busy');
   fileEl.value = '';
 }
