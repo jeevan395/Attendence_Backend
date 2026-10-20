@@ -280,7 +280,7 @@ makeBtn.onclick = async () => {
       'video/webm'
     ];
     const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-    const opts = { videoBitsPerSecond: 12000000 };
+    const opts = { videoBitsPerSecond: 8000000 };
     if (mime) opts.mimeType = mime;
     const rec = new MediaRecorder(stream, opts);
     curRec = rec;
@@ -352,7 +352,7 @@ makeBtn.onclick = async () => {
     try { if (ac) ac.close(); } catch (e2) {}
        if (cancelled) say('Cancelled.', RED);
     else if (stalled) say('Your recording did not play. Try again or use a shorter recording.', RED);
-    else say('Could not make the video. Try a shorter recording.', RED);
+    else say('Could not make the video: ' + (e && e.message ? e.message : 'unknown'), RED);
   }
   cancelBtn.style.display = 'none';
   curRec = null;
