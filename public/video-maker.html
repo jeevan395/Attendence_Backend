@@ -14,16 +14,12 @@ body{margin:0;background:#FFF4E9;font-family:Arial,sans-serif;color:#14532D;}
 .back{display:inline-block;background:#fff;border:1px solid #E4E7EC;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:#667085;text-decoration:none;margin-bottom:14px;}
 h1{font-size:22px;margin:0 0 16px;}
 .card{background:#fff;border:1px solid #eceeec;border-radius:14px;padding:16px;margin-bottom:14px;}
-.card label{display:block;font-size:13px;font-weight:700;margin-bottom:8px;}
-input[type=date]{width:100%;padding:12px;border:1px solid #eceeec;border-radius:8px;font-size:16px;background:#fafafa;}
-.pick{display:block;width:100%;text-align:center;padding:14px;border:2px dashed #14532D;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;background:#fff;}
+.pick{display:block;width:100%;text-align:center;padding:18px;border-radius:12px;font-weight:700;font-size:17px;cursor:pointer;background:#14532D;color:#fff;}
+.pick.busy{background:#c9d3cc;cursor:not-allowed;pointer-events:none;}
 .pick input{display:none;}
-.fname{font-size:12.5px;color:#6b7280;margin-top:8px;word-break:break-all;}
-button{width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#14532D;color:#fff;}
-button:disabled{background:#c9d3cc;color:#fff;cursor:not-allowed;}
-.status{font-size:14px;margin-top:10px;min-height:20px;color:#B3261E;font-weight:700;}
-video{width:100%;max-width:240px;display:block;margin:12px auto 0;border-radius:10px;background:#000;}
-.note{font-size:12.5px;color:#6b7280;margin-top:8px;}
+.status{font-size:14px;margin-top:12px;min-height:20px;color:#14532D;font-weight:700;text-align:center;}
+.note{font-size:12.5px;color:#6b7280;margin-top:8px;text-align:center;}
+button{width:100%;padding:12px;border:1px solid #14532D;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;background:#fff;color:#14532D;margin-top:12px;display:none;}
 </style>
 </head>
 <body>
@@ -32,41 +28,24 @@ video{width:100%;max-width:240px;display:block;margin:12px auto 0;border-radius:
   <h1>Make today's video</h1>
 
   <div class="card">
-    <label>1. Date</label>
-    <input type="date" id="vDate">
-  </div>
-
-  <div class="card">
-    <label>2. Your recording</label>
-    <label class="pick" for="vFile">📂 Pick video from gallery
+    <label class="pick" id="pickBtn" for="vFile">🎬 Make video
       <input type="file" id="vFile" accept="video/*">
     </label>
-    <div class="fname" id="fName">No video picked</div>
-  </div>
-
-  <div class="card">
-    <label>3. Make</label>
-    <button id="makeBtn" disabled>🎬 Make video</button>
     <div class="status" id="status"></div>
-    <div class="note">Keep this page open and the screen on until it finishes.</div>
-  </div>
-
-  <div class="card">
-    <label>4. Download</label>
-    <button id="dlBtn" disabled>📥 Download video</button>
-    <video id="preview" controls playsinline style="display:none;"></video>
+    <div class="note">Pick your recording. The video downloads by itself. Keep this page open and the screen on.</div>
+    <button id="dlBtn">📥 Download again</button>
   </div>
 </div>
 
 <script>
 const W = 1080, H = 1920;
+let OH = H; /* output height: matches the recording shape */
 const GREEN = '#14532D', RED = '#B3261E', CREAM = '#FFF4E9';
 const F = '"Manrope","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
 
 function todayIST(){
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 }
-document.getElementById('vDate').value = todayIST();
 
 /* ---------- fonts ---------- */
 const fontsReady = (async () => {
@@ -173,35 +152,38 @@ function drawEnd(x){
 
 /* ---------- page logic ---------- */
 const fileEl = document.getElementById('vFile');
-const makeBtn = document.getElementById('makeBtn');
+const pickBtn = document.getElementById('pickBtn');
 const dlBtn = document.getElementById('dlBtn');
 const statusEl = document.getElementById('status');
-const preview = document.getElementById('preview');
-let pickedFile = null;
 let outBlob = null;
 let outName = 'tomato-prices.mp4';
 
-function say(t){ statusEl.textContent = t; }
+function say(t, color){ statusEl.textContent = t; statusEl.style.color = color || GREEN; }
+
+function saveFile(){
+  if (!outBlob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(outBlob);
+  a.download = outName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+dlBtn.onclick = saveFile;
 
 fileEl.onchange = () => {
-  pickedFile = fileEl.files[0] || null;
-  document.getElementById('fName').textContent = pickedFile ? pickedFile.name : 'No video picked';
-  makeBtn.disabled = !pickedFile;
-  dlBtn.disabled = true;
-  preview.style.display = 'none';
-  outBlob = null;
-  say('');
+  const file = fileEl.files[0];
+  if (file) makeVideo(file);
 };
 
-makeBtn.onclick = async () => {
-  if (!pickedFile) return;
-  makeBtn.disabled = true;
-  dlBtn.disabled = true;
-  preview.style.display = 'none';
+async function makeVideo(pickedFile){
+  pickBtn.classList.add('busy');
+  dlBtn.style.display = 'none';
   outBlob = null;
 
   try {
-    if (!window.MediaRecorder) { say('This phone browser cannot make video. Use Chrome.'); makeBtn.disabled = false; return; }
+    if (!window.MediaRecorder) { say('This phone browser cannot make video. Use Chrome.', RED); pickBtn.classList.remove('busy'); return; }
 
     /* audio setup right at the tap */
     let ac = null, dest = null;
@@ -214,7 +196,7 @@ makeBtn.onclick = async () => {
     say('Getting ready…');
     await fontsReady;
 
-    const iso = document.getElementById('vDate').value || todayIST();
+    const iso = todayIST();
     const p = iso.split('-');
     const dateTxt = p[2] + '-' + p[1] + '-' + p[0];
 
@@ -233,9 +215,17 @@ makeBtn.onclick = async () => {
       try { ac.createMediaElementSource(v).connect(dest); } catch (e) { dest = null; }
     }
 
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    /* output shape = same shape as the recording (no side bars) */
+    const vw0 = v.videoWidth || W, vh0 = v.videoHeight || H;
+    let oh = Math.round(W * vh0 / vw0);
+    oh = Math.max(H, Math.min(2560, oh));
+    OH = oh % 2 ? oh + 1 : oh;
+
+    const c = document.createElement('canvas'); c.width = W; c.height = OH;
     const x = c.getContext('2d');
-    x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = 'high';
+    x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
 
     const stream = c.captureStream(30);
     if (dest) {
@@ -251,7 +241,7 @@ makeBtn.onclick = async () => {
       'video/webm'
     ];
     const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-    const opts = { videoBitsPerSecond: 6000000 };
+    const opts = { videoBitsPerSecond: 8000000 };
     if (mime) opts.mimeType = mime;
     const rec = new MediaRecorder(stream, opts);
     const ext = (rec.mimeType || mime).indexOf('mp4') >= 0 ? 'mp4' : 'webm';
@@ -271,25 +261,26 @@ makeBtn.onclick = async () => {
     function frame(){
       const now = performance.now();
       if (phase === 0) {
-        x.drawImage(front, 0, 0);
-        const left = Math.max(0, 3 - (now - t0) / 1000);
+        x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
+        x.drawImage(front, 0, (OH - H) / 2);
         say('Making… front picture');
-        if (left <= 0) {
+        if ((now - t0) / 1000 >= 3) {
           phase = 1;
           v.currentTime = 0;
           v.play().catch(() => { v.muted = true; v.play().catch(() => { videoDone = true; }); });
         }
       } else if (phase === 1) {
         const vw = v.videoWidth || W, vh = v.videoHeight || H;
-        const s = Math.min(W / vw, H / vh);
+        const s = Math.min(W / vw, OH / vh);
         const dw = vw * s, dh = vh * s;
-        x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
-        x.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
+        x.drawImage(v, (W - dw) / 2, (OH - dh) / 2, dw, dh);
         const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
         say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
         if (videoDone || v.ended) { phase = 2; tEnd = now; }
       } else {
-        x.drawImage(end, 0, 0);
+        x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
+        x.drawImage(end, 0, (OH - H) / 2);
         say('Making… end picture');
         if ((now - tEnd) / 1000 >= 3) { rec.stop(); return; }
       }
@@ -303,29 +294,15 @@ makeBtn.onclick = async () => {
 
     outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
     outName = 'tomato-prices-' + dateTxt + '.' + ext;
-    preview.src = URL.createObjectURL(outBlob);
-    preview.style.display = 'block';
-    dlBtn.disabled = false;
-    makeBtn.disabled = false;
-    statusEl.style.color = GREEN;
-    say('✓ Video ready. Tap Download.');
+    say('✓ Video ready. Downloading…');
+    saveFile();
+    dlBtn.style.display = 'block';
   } catch (e) {
-    statusEl.style.color = RED;
-    say('Could not make the video. Try a shorter recording.');
-    makeBtn.disabled = false;
+    say('Could not make the video. Try a shorter recording.', RED);
   }
-};
-
-dlBtn.onclick = () => {
-  if (!outBlob) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(outBlob);
-  a.download = outName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
-};
+  pickBtn.classList.remove('busy');
+  fileEl.value = '';
+}
 </script>
 </body>
 </html>
