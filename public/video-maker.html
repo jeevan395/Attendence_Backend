@@ -291,9 +291,9 @@ makeBtn.onclick = async () => {
     x.imageSmoothingQuality = 'high';
     function fit(src, sw, sh){
       x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
-      const s = Math.max(CW / sw, CH / sh);
-      const dw = sw * s, dh = sh * s;
-      x.drawImage(src, 0, 0, CW, CH);
+      const s = Math.min(CW / sw, CH / sh);
+const dw = sw * s, dh = sh * s;
+x.drawImage(src, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
     }
     const stream = c.captureStream(30);
     if (dest) {
