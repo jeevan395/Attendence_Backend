@@ -255,12 +255,17 @@ makeBtn.onclick = async () => {
     }
 
     /* output shape = same shape as the recording (no side bars) */
-        OH = H;
+       const vw0 = v.videoWidth || 720, vh0 = v.videoHeight || 1280;
+    const PW = 720;
+    let PH = Math.round(PW * vh0 / vw0);
+    PH = Math.max(1280, Math.min(1720, PH));
+    PH = PH % 2 ? PH + 1 : PH;
+    OH = Math.round(PH * W / PW);
 
-    const c = document.createElement('canvas'); c.width = W; c.height = OH;
-        const x = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = PW; c.height = PH;
+    const x = c.getContext('2d');
+    x.scale(PW / W, PW / W);
     x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
-
     const stream = c.captureStream(30);
     if (dest) {
       const at = dest.stream.getAudioTracks()[0];
@@ -275,7 +280,7 @@ makeBtn.onclick = async () => {
       'video/webm'
     ];
     const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-    const opts = { videoBitsPerSecond: 6000000 };
+    const opts = { videoBitsPerSecond: 12000000 };
     if (mime) opts.mimeType = mime;
     const rec = new MediaRecorder(stream, opts);
     curRec = rec;
