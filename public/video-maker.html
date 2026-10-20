@@ -189,6 +189,38 @@ let curRec = null;
 
 function say(t, color){ statusEl.style.color = color || GREEN; statusEl.textContent = t; }
 function chk(){ if (cancelled) throw new Error('cancel'); }
+async function fixDuration(blob, sec){
+  try {
+    const headLen = Math.min(blob.size, 262144);
+    const buf = await blob.slice(0, headLen).arrayBuffer();
+    const dv = new DataView(buf);
+    const tag = o => String.fromCharCode(dv.getUint8(o), dv.getUint8(o+1), dv.getUint8(o+2), dv.getUint8(o+3));
+    let mt = 1000;
+    const set = (o, d, ver) => {
+      if (ver === 1) { dv.setUint32(o, Math.floor(d / 4294967296)); dv.setUint32(o + 4, d >>> 0); }
+      else dv.setUint32(o, d);
+    };
+    const walk = (start, end) => {
+      let o = start;
+      while (o + 8 <= end) {
+        const size = dv.getUint32(o), t = tag(o + 4);
+        if (size < 8) break;
+        const b = o + 8, stop = Math.min(o + size, end), ver = dv.getUint8(b);
+        if (t === 'moov' || t === 'trak' || t === 'mdia' || t === 'mvex') walk(b, stop);
+        else if (t === 'mvhd' || t === 'mdhd') {
+          const ts = dv.getUint32(b + (ver === 1 ? 20 : 12));
+          if (t === 'mvhd') mt = ts;
+          set(b + (ver === 1 ? 24 : 16), Math.round(sec * ts), ver);
+        }
+        else if (t === 'tkhd') set(b + (ver === 1 ? 28 : 20), Math.round(sec * mt), ver);
+        else if (t === 'mehd') set(b + 4, Math.round(sec * mt), ver);
+        o += size;
+      }
+    };
+    walk(0, headLen);
+    return new Blob([buf, blob.slice(headLen)], { type: blob.type });
+  } catch (e) { return blob; }
+}
 
 fileEl.onchange = () => {
   pickedFile = fileEl.files[0] || null;
@@ -300,7 +332,8 @@ x.imageSmoothingQuality = 'high';
     let lastT = -1, lastMove = 0;
     v.onended = () => { videoDone = true; };
 
-    rec.start(500);
+       rec.start(500);
+    const recStart = performance.now();
 
     function frame(){
       const now = performance.now();
@@ -348,7 +381,8 @@ x.imageSmoothingQuality = 'high';
         chk();
     if (stalled) throw new Error('stalled');
 
-    outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+       outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+    if (ext === 'mp4') outBlob = await fixDuration(outBlob, (performance.now() - recStart) / 1000);
     outName = 'tomato-prices-' + dateTxt + '.' + ext;
     preview.src = URL.createObjectURL(outBlob);
     preview.style.display = 'block';
