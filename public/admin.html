@@ -355,7 +355,7 @@ tr:last-child td{border-bottom:none;}
         <div class="t-warn" id="tWarn">⚠️ This is a PAST date. Saving will change old prices.</div>
         <div id="tList">Loading…</div>
         <button class="btn pri" id="tSaveBtn" style="margin-top:16px;width:100%;padding:14px;font-size:15px;">Save prices</button>
-      </div>
+<button class="btn sm" id="tImgBtn" style="margin-top:10px;width:100%;padding:14px;font-size:15px;">📥 Download video image</button>      </div>
             <div class="panel">
                 <h3>Comments</h3>
         <select id="cCrop" class="shop-select">
@@ -923,6 +923,100 @@ document.getElementById('tSaveBtn').onclick = async () => {
     loadTomato();
   } catch (e) { showMsg('tomMsg', 'Server error', 'error'); }
 };
+/* ---------------- DOWNLOAD VIDEO IMAGE ---------------- */
+async function downloadFrontImage(){
+  const btn = document.getElementById('tImgBtn');
+  btn.textContent = 'Please wait…';
+  try {
+    if (!document.getElementById('imgFonts')) {
+      const l = document.createElement('link');
+      l.id = 'imgFonts';
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@800&family=Noto+Sans+Telugu:wght@800&family=Noto+Sans+Devanagari:wght@800&family=Noto+Sans+Tamil:wght@800&family=Noto+Sans+Kannada:wght@800&display=swap';
+      document.head.appendChild(l);
+      await new Promise(r => { l.onload = r; l.onerror = r; });
+    }
+    const samples = [
+      ['Manrope','Tomato prices today 0123456789 100+ Indian markets Daily prices Link in description English'],
+      ['Noto Sans Telugu','టమాటా ధరలు ఇతర కూరగాయల కూడా ఉన్నాయి మార్కెట్లు ప్రతి రోజు తెలుగు లింక్ డిస్క్రిప్షన్\u200cలో ఉంది'],
+      ['Noto Sans Devanagari','हिंदी'],
+      ['Noto Sans Tamil','தமிழ்'],
+      ['Noto Sans Kannada','ಕನ್ನಡ']
+    ];
+    await Promise.all(samples.map(s => document.fonts.load('800 50px "' + s[0] + '"', s[1])));
+
+    const iso = document.getElementById('tDate').value || todayIST();
+    const p = iso.split('-');
+    const dateTxt = p[2] + '-' + p[1] + '-' + p[0];
+
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1920;
+    const x = c.getContext('2d');
+    const F = '"Manrope","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
+    const GREEN = '#14532D', RED = '#B3261E';
+
+    function rr(px, py, w, h, r){
+      x.beginPath();
+      x.moveTo(px + r, py);
+      x.arcTo(px + w, py, px + w, py + h, r);
+      x.arcTo(px + w, py + h, px, py + h, r);
+      x.arcTo(px, py + h, px, py, r);
+      x.arcTo(px, py, px + w, py, r);
+      x.closePath();
+    }
+    function line(t, size, color, y, maxW){
+      let s = size;
+      x.fillStyle = color;
+      x.font = '800 ' + s + 'px ' + F;
+      while (x.measureText(t).width > maxW && s > 20) { s -= 2; x.font = '800 ' + s + 'px ' + F; }
+      x.fillText(t, 540, y);
+    }
+
+    x.fillStyle = '#FFF4E9';
+    x.fillRect(0, 0, 1080, 1920);
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+
+    rr(296, 271, 487, 107, 53);
+    x.fillStyle = GREEN; x.fill();
+    line(dateTxt, 62, '#FFF4E9', 326, 440);
+
+    line('టమాటా', 230, RED, 505, 900);
+    line('ధరలు', 230, RED, 745, 900);
+    line('Tomato prices today', 108, GREEN, 950, 940);
+
+    rr(52, 1093, 976, 785, 50);
+    x.fillStyle = '#FFFFFF'; x.fill();
+    x.lineWidth = 5; x.strokeStyle = GREEN; x.stroke();
+
+    const rows = [
+      ['ఇతర కూరగాయల ధరలు కూడా', 58, GREEN],
+      ['ఉన్నాయి', 58, GREEN],
+      ['100+ మార్కెట్లు · ప్రతి రోజు ధరలు', 58, RED],
+      ['100+ Indian markets · Daily prices', 54, '#2D5A3D'],
+      ['తెలుగు · English · हिंदी', 56, GREEN],
+      ['தமிழ் · ಕನ್ನಡ', 56, GREEN],
+      ['లింక్ డిస్క్రిప్షన్\u200cలో ఉంది', 58, RED],
+      ['Link in description', 54, RED]
+    ];
+    rows.forEach((r, i) => line(r[0], r[1], r[2], 1190 + i * 87, 880));
+
+    c.toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'tomato-prices-' + dateTxt + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+  } catch (e) {
+    showMsg('tomMsg', 'Could not make image', 'error');
+  }
+  btn.textContent = '📥 Download video image';
+}
+document.getElementById('tImgBtn').onclick = downloadFrontImage;
+
 /* ---------------- NOTIFICATIONS ---------------- */
 const NAPI = "https://attendence-backend-c50y.onrender.com/api/marketplace";
 let nfSources = [];
