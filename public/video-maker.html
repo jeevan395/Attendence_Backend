@@ -266,6 +266,7 @@ makeBtn.onclick = async () => {
 
     const c = document.createElement('canvas'); c.width = PW; c.height = PH;
     const x = c.getContext('2d');
+x.imageSmoothingQuality = 'high';
     x.scale(PW / W, PW / W);
     x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
     const stream = c.captureStream(30);
