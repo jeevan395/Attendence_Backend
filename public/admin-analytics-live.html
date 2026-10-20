@@ -94,12 +94,12 @@
   .tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#EFEBE0;color:var(--ink-soft);font:500 11px 'IBM Plex Sans',sans-serif;vertical-align:middle}
   .menu-btn{ display:none; }
 @media (max-width:700px){
-  body{ flex-direction:column; }
+  body{ display:block; }
   .menu-btn{ display:block; margin:12px 14px 0; align-self:flex-start; background:#fff; border:1px solid #9CCFB0; color:#1F5A36; padding:8px 14px; border-radius:8px; font:inherit; font-size:13px; cursor:pointer; }
   .rail{ display:none; width:100%; height:auto; position:static; padding:12px 14px; border-right:0; border-bottom:1px solid #C9E6D3; }
   .rail.open{ display:block; }
   .rail-foot{ display:none; }
-  main{ padding:16px 14px 40px; }
+  main{ padding:16px 14px calc(110px + env(safe-area-inset-bottom,0px)); }
   .panel{ padding:16px; overflow-x:auto; }
   .chart-wrap.tall{ height:240px; }
 }
