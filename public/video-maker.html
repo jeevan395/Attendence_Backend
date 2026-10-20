@@ -61,7 +61,7 @@ video{width:100%;max-width:240px;display:block;margin:12px auto 0;border-radius:
 
 <script>
 const W = 1080, H = 1920;
-let OH = H; /* output height: matches the recording shape */
+const CW = 1280, CH = 720; /* output video is WIDE (16:9) so YouTube treats it as a normal video, not a Short */
 const GREEN = '#14532D', RED = '#B3261E', CREAM = '#FFF4E9';
 const F = '"Manrope","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
 
@@ -245,11 +245,11 @@ makeBtn.onclick = async () => {
   dlBtn.disabled = true;
   preview.style.display = 'none';
   outBlob = null;
-    cancelled = false;
+  cancelled = false;
   curRec = null;
   preview.removeAttribute('src');
   preview.load();
-    let ac = null, v = null;
+  let ac = null, v = null;
   let stalled = false;
 
   try {
@@ -288,19 +288,16 @@ makeBtn.onclick = async () => {
       try { ac.createMediaElementSource(v).connect(dest); } catch (e) { dest = null; }
     }
 
-    /* output shape = same shape as the recording (no side bars) */
-       const vw0 = v.videoWidth || 720, vh0 = v.videoHeight || 1280;
-    const PW = 720;
-    let PH = Math.round(PW * vh0 / vw0);
-    PH = Math.max(1280, Math.min(1720, PH));
-    PH = PH % 2 ? PH + 1 : PH;
-    OH = Math.round(PH * W / PW);
-
-    const c = document.createElement('canvas'); c.width = PW; c.height = PH;
+    /* WIDE output canvas (1280x720). Every picture is centred with cream sides. */
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d');
-x.imageSmoothingQuality = 'high';
-    x.scale(PW / W, PW / W);
-    x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
+    x.imageSmoothingQuality = 'high';
+    function fit(src, sw, sh){
+      x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
+      const s = Math.min(CW / sw, CH / sh);
+      const dw = sw * s, dh = sh * s;
+      x.drawImage(src, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
+    }
     const stream = c.captureStream(30);
     if (dest) {
       const at = dest.stream.getAudioTracks()[0];
@@ -328,48 +325,41 @@ x.imageSmoothingQuality = 'high';
     let phase = 0;
     let t0 = performance.now();
     let tEnd = 0;
-        let videoDone = false;
+    let videoDone = false;
     let lastT = -1, lastMove = 0;
     v.onended = () => { videoDone = true; };
 
-       x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
-x.drawImage(front, 0, (OH - H) / 2);
-rec.start(500);
+    fit(front, W, H);
+    rec.start(500);
     const recStart = performance.now();
 
     function frame(){
       const now = performance.now();
-           if (cancelled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
+      if (cancelled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
       if (stalled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
       if (phase === 0) {
-        x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
-        x.drawImage(front, 0, (OH - H) / 2);
+        fit(front, W, H);
         say('Making… front picture');
         if ((now - t0) / 1000 >= 3) {
-                    phase = 1;
+          phase = 1;
           lastMove = now;
           try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {}
           v.currentTime = 0;
           v.play().catch(() => { v.muted = true; v.play().catch(() => { stalled = true; }); });
         }
       } else if (phase === 1) {
-        const vw = v.videoWidth || W, vh = v.videoHeight || H;
-        const s = Math.min(W / vw, OH / vh);
-        const dw = vw * s, dh = vh * s;
-        x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
-                      x.drawImage(v, (W - dw) / 2, (OH - dh) / 2, dw, dh);
+        fit(v, v.videoWidth || W, v.videoHeight || H);
         const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
-                say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
+        say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
         if (v.currentTime > lastT + 0.01) { lastT = v.currentTime; lastMove = now; }
-               else if (!(videoDone || v.ended)) {
+        else if (!(videoDone || v.ended)) {
           const nearEnd = isFinite(v.duration) && v.currentTime >= v.duration - 1;
           if (nearEnd && now - lastMove > 1500) { videoDone = true; }
           else if (now - lastMove > 8000) { stalled = true; }
         }
         if (videoDone || v.ended) { phase = 2; tEnd = now; }
       } else {
-        x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
-        x.drawImage(end, 0, (OH - H) / 2);
+        fit(end, W, H);
         say('Making… end picture');
         if ((now - tEnd) / 1000 >= 6) { rec.stop(); return; }
       }
@@ -380,10 +370,10 @@ rec.start(500);
     await done;
     try { v.pause(); URL.revokeObjectURL(v.src); } catch (e) {}
     try { if (ac) ac.close(); } catch (e) {}
-        chk();
+    chk();
     if (stalled) throw new Error('stalled');
 
-       outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+    outBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
     if (ext === 'mp4') outBlob = await fixDuration(outBlob, (performance.now() - recStart) / 1000);
     outName = 'tomato-prices-' + dateTxt + '.' + ext;
     preview.src = URL.createObjectURL(outBlob);
@@ -393,7 +383,7 @@ rec.start(500);
   } catch (e) {
     try { if (v) { v.pause(); URL.revokeObjectURL(v.src); } } catch (e2) {}
     try { if (ac) ac.close(); } catch (e2) {}
-       if (cancelled) say('Cancelled.', RED);
+    if (cancelled) say('Cancelled.', RED);
     else if (stalled) say('Your recording did not play. Try again or use a shorter recording.', RED);
     else say('Could not make the video: ' + (e && e.message ? e.message : 'unknown'), RED);
   }
