@@ -332,7 +332,9 @@ x.imageSmoothingQuality = 'high';
     let lastT = -1, lastMove = 0;
     v.onended = () => { videoDone = true; };
 
-       rec.start(500);
+       x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
+x.drawImage(front, 0, (OH - H) / 2);
+rec.start(500);
     const recStart = performance.now();
 
     function frame(){
