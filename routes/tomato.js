@@ -317,12 +317,13 @@ router.get("/social", async (req, res) => {
   try {
     const crop = cleanCrop(req.query.crop);
     const vid = String(req.query.visitorId || "").slice(0, 64);
-    const [[l]] = await pool.query("SELECT COUNT(*) AS n FROM crop_likes WHERE crop = ?", [crop]);
+    const today = todayIST();
+    const [[l]] = await pool.query("SELECT COUNT(*) AS n FROM crop_likes WHERE crop = ? AND day = ?", [crop, today]);
     const [[c]] = await pool.query("SELECT COUNT(*) AS n FROM tomato_comments WHERE crop = ?", [crop]);
     const [[s]] = await pool.query("SELECT COUNT(*) AS n FROM crop_shares WHERE crop = ?", [crop]);
     let liked = false;
     if (vid) {
-      const [r] = await pool.query("SELECT 1 FROM crop_likes WHERE crop = ? AND visitor_id = ? LIMIT 1", [crop, vid]);
+      const [r] = await pool.query("SELECT 1 FROM crop_likes WHERE crop = ? AND visitor_id = ? AND day = ? LIMIT 1", [crop, vid, today]);
       liked = r.length > 0;
     }
     res.json({ crop, likes: l.n, liked, comments: c.n, shares: s.n });
@@ -331,33 +332,34 @@ router.get("/social", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
-
-// POST /api/tomato/like  body: { crop, visitorId }  (no login) - tap again to remove the like
 router.post("/like", async (req, res) => {
   try {
     const b = req.body || {};
     const crop = cleanCrop(b.crop);
     const vid = String(b.visitorId || "").slice(0, 64);
     if (!vid) return res.status(400).json({ error: "No id" });
-    const [r] = await pool.query("SELECT 1 FROM crop_likes WHERE crop = ? AND visitor_id = ? LIMIT 1", [crop, vid]);
+    const today = todayIST();
+    const [r] = await pool.query("SELECT 1 FROM crop_likes WHERE crop = ? AND visitor_id = ? AND day = ? LIMIT 1", [crop, vid, today]);
     let liked;
     if (r.length) {
       await pool.query("DELETE FROM crop_likes WHERE crop = ? AND visitor_id = ?", [crop, vid]);
       liked = false;
     } else {
-      await pool.query("INSERT IGNORE INTO crop_likes (crop, visitor_id, day) VALUES (?, ?, ?)", [crop, vid, todayIST()]);
+      const [o] = await pool.query("SELECT 1 FROM crop_likes WHERE crop = ? AND visitor_id = ? LIMIT 1", [crop, vid]);
+      if (o.length) {
+        await pool.query("UPDATE crop_likes SET day = ? WHERE crop = ? AND visitor_id = ?", [today, crop, vid]);
+      } else {
+        await pool.query("INSERT IGNORE INTO crop_likes (crop, visitor_id, day) VALUES (?, ?, ?)", [crop, vid, today]);
+      }
       liked = true;
     }
-    const [[l]] = await pool.query("SELECT COUNT(*) AS n FROM crop_likes WHERE crop = ?", [crop]);
+    const [[l]] = await pool.query("SELECT COUNT(*) AS n FROM crop_likes WHERE crop = ? AND day = ?", [crop, today]);
     res.json({ ok: true, liked, likes: l.n });
   } catch (e) {
     console.error("like error:", e);
     res.status(500).json({ error: "Server error" });
   }
-});
-
-// POST /api/tomato/share  body: { crop }  (login required)
-router.post("/share", async (req, res) => {
+});router.post("/share", async (req, res) => {
   try {
     const uid = await userFromToken(req);
     if (!uid) return res.status(401).json({ error: "Please log in" });
