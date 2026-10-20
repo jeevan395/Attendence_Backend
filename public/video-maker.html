@@ -64,6 +64,7 @@ const W = 1080, H = 1920;
 const CW = 1280, CH = 720; /* output video is WIDE (16:9) so YouTube treats it as a normal video, not a Short */
 const GREEN = '#14532D', RED = '#B3261E', CREAM = '#FFF4E9';
 const F = '"Manrope","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
+const HOLD_SEC = 3; /* extra seconds to stay on the last picture of your recording */
 
 function todayIST(){
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -292,8 +293,8 @@ makeBtn.onclick = async () => {
     function fit(src, sw, sh){
       x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
       const s = Math.min(CW / sw, CH / sh);
-const dw = sw * s, dh = sh * s;
-x.drawImage(src, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
+      const dw = sw * s, dh = sh * s;
+      x.drawImage(src, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
     }
     const stream = c.captureStream(30);
     if (dest) {
@@ -351,10 +352,20 @@ x.drawImage(src, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
         if (v.currentTime > lastT + 0.01) { lastT = v.currentTime; lastMove = now; }
         else if (!(videoDone || v.ended)) {
           const nearEnd = isFinite(v.duration) && v.currentTime >= v.duration - 1;
-          if (nearEnd && now - lastMove > 1500) { videoDone = true; }
+          /* wait longer (3 sec) before deciding the recording is finished */
+          if (nearEnd && now - lastMove > 3000) { videoDone = true; }
           else if (now - lastMove > 8000) { stalled = true; }
         }
-        if (videoDone || v.ended) { phase = 2; tEnd = now; }
+        if (videoDone || v.ended) {
+          phase = 2; tEnd = now;
+          /* jump to the very last picture of your recording and stay there */
+          try { if (isFinite(v.duration)) { v.pause(); v.currentTime = Math.max(0, v.duration - 0.05); } } catch (e) {}
+        }
+      } else if (phase === 2) {
+        /* HOLD: stay on the last picture of your recording a few extra seconds */
+        fit(v, v.videoWidth || W, v.videoHeight || H);
+        say('Making… finishing your recording');
+        if ((now - tEnd) / 1000 >= HOLD_SEC) { phase = 3; tEnd = now; }
       } else {
         fit(end, CW, CH);
         say('Making… end picture');
