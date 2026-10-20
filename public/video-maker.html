@@ -322,7 +322,9 @@ x.imageSmoothingQuality = 'high';
         const s = Math.min(W / vw, OH / vh);
         const dw = vw * s, dh = vh * s;
         x.fillStyle = CREAM; x.fillRect(0, 0, W, OH);
+                x.filter = 'brightness(0.75) contrast(2)';
         x.drawImage(v, (W - dw) / 2, (OH - dh) / 2, dw, dh);
+        x.filter = 'none';
         const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
                 say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
         if (v.currentTime > lastT + 0.01) { lastT = v.currentTime; lastMove = now; }
