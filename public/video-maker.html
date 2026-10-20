@@ -293,7 +293,7 @@ makeBtn.onclick = async () => {
       x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
       const s = Math.max(CW / sw, CH / sh);
       const dw = sw * s, dh = sh * s;
-      x.drawImage(src, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
+      x.drawImage(src, 0, 0, CW, CH);
     }
     const stream = c.captureStream(30);
     if (dest) {
