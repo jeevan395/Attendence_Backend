@@ -55,6 +55,7 @@ video{width:100%;max-width:240px;display:block;margin:12px auto 0;border-radius:
   <div class="card">
     <label>4. Download</label>
     <button id="dlBtn" disabled>📥 Download video</button>
+    <button id="thumbBtn" style="margin-top:10px;background:#14532D;">🖼️ Download thumbnail</button>
     <video id="preview" controls playsinline style="display:none;"></video>
   </div>
 </div>
@@ -399,7 +400,24 @@ makeBtn.onclick = async () => {
   curRec = null;
   makeBtn.disabled = false;
 };
-
+document.getElementById('thumbBtn').onclick = async () => {
+  await fontsReady;
+  const iso = document.getElementById('vDate').value || todayIST();
+  const p = iso.split('-');
+  const dateTxt = p[2] + '-' + p[1] + '-' + p[0];
+  const c = document.createElement('canvas');
+  c.width = CW; c.height = CH;
+  drawFront(c.getContext('2d'), dateTxt);
+  c.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'thumbnail-' + dateTxt + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }, 'image/jpeg', 0.92);
+};
 dlBtn.onclick = () => {
   if (!outBlob) return;
   const a = document.createElement('a');
