@@ -11,7 +11,7 @@
   var origFetch = window.fetch.bind(window);
   var gate, tab = 'create', mode = 'main', attempts = 0;
   var pending = null;
-  var QUICK_PAGES = ['tomato', 'brinjal', 'cucumber', 'chilli', 'onion', 'ladyfinger', 'potato', 'carrot', 'cabbage', 'corn'];
+  var QUICK_PAGES = ['tomato', 'brinjal', 'cucumber', 'chilli', 'onion', 'ladyfinger', 'potato', 'carrot', 'cabbage', 'corn', 'banana'];
   function isQuick() { return QUICK_PAGES.indexOf(window.LM_SOURCE) > -1; }
 
   function apiPath(input) {
