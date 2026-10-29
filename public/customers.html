@@ -216,7 +216,7 @@ function getLoginData(){ try { return JSON.parse(localStorage.getItem('loginData
 const loginData = getLoginData();
 if (!loginData.shop_id) { alert('Session expired. Please log in again.'); window.location.href = 'index.html'; }
 const SHOP_ID = loginData.shop_id ? loginData.shop_id.toUpperCase() : '';
-const API_BASE = 'https://attendence-backend-c50y.onrender.com/api/customers';
+const API_BASE = window.location.origin + '/api/customers';
 const SHOP_NAME = loginData.shop_name || 'our shop';
 
 let customers = [];
