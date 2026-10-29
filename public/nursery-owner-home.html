@@ -605,7 +605,7 @@ window.addEventListener('pageshow', function(e){
       </div>
     </div>
 <script>
-  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+  const API_BASE = window.location.origin + '/api';
 
   // ---- Dynamic shop_id from login data, never hardcoded ----
   function getLoginData(){
