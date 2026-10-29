@@ -207,8 +207,7 @@
     </div>
 
 <script>
-  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
-
+  const API_BASE = window.location.origin + '/api';
   function getLoginData(){
     try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
     catch(e){ return {}; }
@@ -237,8 +236,8 @@
 
   async function loadLocations(){
     try {
-      const API_BASE = window.location.origin + '/api';
-      const data = await res.json();
+      const res = await fetch(`${API_BASE}/stock/locations?shop_id=${encodeURIComponent(SHOP_ID)}`);
+const data = await res.json();
       if (!res.ok) { showMsg(data.error || 'Could not load locations', 'error'); return; }
 
       currentMax = data.max_locations || 0;
