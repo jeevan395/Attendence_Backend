@@ -238,7 +238,7 @@ td{padding:8px 4px;border-bottom:1px solid #f0f2f1}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-var API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+var API_BASE = window.location.origin + '/api';
 
 function getLoginData(){
   try { return JSON.parse(localStorage.getItem('loginData') || '{}'); }
