@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -14,6 +15,13 @@ const adminRoutes = require('./routes/admin');
 const { startWatcher } = require('./sockets/watcher');
 
 const app = express();
+
+// ---- Home page opens first (must stay ABOVE express.static) ----
+app.get('/', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.sendFile(path.join(__dirname, 'public', 'home.html'));
+});
+
 app.use(express.static('public', {
   etag: false,
   lastModified: false,
