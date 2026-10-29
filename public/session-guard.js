@@ -12,7 +12,8 @@
   if (window.__sessionGuardLoaded) return;
   window.__sessionGuardLoaded = true;
 
-  const API = 'https://attendence-backend-c50y.onrender.com';
+  // Uses the same address the page was opened on (works on old and new address)
+  const API = window.location.origin;
   const INACTIVITY_LIMIT_MS = 5 * 60 * 1000; // 5 minutes
   const ACTIVITY_KEY = 'lastActivityTs';
 
