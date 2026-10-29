@@ -237,7 +237,7 @@
 
   async function loadLocations(){
     try {
-      const res = await fetch(`${API_BASE}/stock/location-list?shop_id=${SHOP_ID}`);
+      const API_BASE = window.location.origin + '/api';
       const data = await res.json();
       if (!res.ok) { showMsg(data.error || 'Could not load locations', 'error'); return; }
 
