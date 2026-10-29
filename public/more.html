@@ -28,7 +28,7 @@ input:checked + .slider::before{transform:translateX(18px);}
 </div>
 <p id="statusMsg" style="text-align:center;margin-top:10px;font-size:13px;color:#16a34a;"></p>
 <script>
-const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+const API_BASE = window.location.origin + '/api';
 let loginData = JSON.parse(localStorage.getItem('loginData') || '{}');
 const toggle = document.getElementById('invoiceToggle');
 
