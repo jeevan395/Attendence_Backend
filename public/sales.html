@@ -502,7 +502,7 @@
 
 <script>
   // ---------------- Setup / employee context ----------------
-  const API_BASE = 'https://attendence-backend-c50y.onrender.com';
+  const API_BASE = window.location.origin;
   let loginData = {};
   try { loginData = JSON.parse(localStorage.getItem('loginData') || '{}'); } catch (e) {}
   if (!loginData.emp_id) { window.location.href = 'index.html'; }
