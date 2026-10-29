@@ -437,7 +437,7 @@ document.getElementById('locInput').addEventListener('keyup', e => {
   if (e.key === 'Enter') document.getElementById('btnLocation').click();
 });
 
-  const API_BASE = "https://attendence-backend-c50y.onrender.com";
+  const API_BASE = window.location.origin;
 const ACCENTS = ["#2F6FED","#D9642F","#1F9D6E","#8B5CF6","#B8860B","#0EA5A5"];
 
 function accentFor(id){
