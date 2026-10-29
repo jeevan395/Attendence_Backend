@@ -437,7 +437,7 @@ function formatShort(n){
   if(n >= 1000) return (n/1000).toFixed(2).replace(/\.00$/,'') + 'K';
   return String(n);
 }
-  const API_BASE = 'https://attendence-backend-c50y.onrender.com/api';
+  const API_BASE = window.location.origin + '/api';
 
   // ---- Dynamic shop_id from login data (was hardcoded to 'BSS001' before) ----
   function getLoginData(){
