@@ -265,7 +265,7 @@ window.addEventListener('pageshow', function(e){
 
 <script>
 //* ============ LOGIN LOGIC ============ */
-const GATE_API_BASE = "https://attendence-backend-c50y.onrender.com";
+const GATE_API_BASE = window.location.origin;
 const dashboardRoot = document.getElementById('dashboardRoot');
 const shopGate = document.getElementById('shopGate');
 let mobileNumber = "", loginData = {};
