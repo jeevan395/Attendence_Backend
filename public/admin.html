@@ -399,9 +399,8 @@ tr:last-child td{border-bottom:none;}
   const isOpen = form.style.display === 'block';
   form.style.display = isOpen ? 'none' : 'block';
   btn.textContent = isOpen ? '+ Add business' : '− Hide form';
-};
-const API = "https://attendence-backend-c50y.onrender.com/api/admin";
-const TAPI = "https://attendence-backend-c50y.onrender.com/api/tomato"; // NEW
+};const API = window.location.origin + "/api/admin";
+  const TAPI = window.location.origin + "/api/tomato";
 let mobileNumber = "", adminData = {};
   let editingShopId = null;
 let businesses = [];
@@ -1019,8 +1018,7 @@ async function downloadFrontImage(){
 document.getElementById('tImgBtn').onclick = downloadFrontImage;
 
 /* ---------------- NOTIFICATIONS ---------------- */
-const NAPI = "https://attendence-backend-c50y.onrender.com/api/marketplace";
-let nfSources = [];
+const NAPI = window.location.origin + "/api/marketplace";let nfSources = [];
 
 function nfKeyVal(){ return document.getElementById('nfKey').value.trim(); }
 
