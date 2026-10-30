@@ -62,11 +62,13 @@ video{width:100%;max-width:240px;display:block;margin:12px auto 0;border-radius:
 
 <script>
 const W = 1080, H = 1920;
-const CW = 1280, CH = 720; /* output video is WIDE (16:9) so YouTube treats it as a normal video, not a Short */
+const CW = 1080, CH = 1920; /* output video is now VERTICAL (9:16) so YouTube treats it as a Short */
+const TW = 1280, TH = 720; /* thumbnail picture keeps its own wide size (unchanged) */
 const GREEN = '#14532D', RED = '#B3261E', CREAM = '#FFF4E9';
 const F = '"Manrope","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
 const PLAY_SPEED = 0.8; /* recording plays a little slower so the phone can keep up */
 const HOLD_SEC = 3; /* extra seconds to stay on the last picture of your recording */
+const END_SEC = 6; /* how long the end picture stays */
 
 function todayIST(){
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -77,8 +79,8 @@ document.getElementById('vDate').value = todayIST();
 /* ---------- fonts ---------- */
 const fontsReady = (async () => {
   const samples = [
-    ['Manrope','Tomato prices today 0123456789 100+ Indian markets Daily prices Link in description English All vegetable Use the link to know daily Brinjal Cucumber Green chilli Onion Ladies finger Banana Potato Carrot Cabbage Corn'],
-    ['Noto Sans Telugu','టమాటా ధరలు ఇతర కూరగాయల కూడా ఉన్నాయి మార్కెట్లు ప్రతి రోజు తెలుగు లింక్ డిస్క్రిప్షన్\u200cలో ఉంది అన్ని వంకాయ దోసకాయ పచ్చిమిర్చి ఉల్లిపాయ బెండకాయ అరటిపండు బంగాళదుంప క్యారెట్ క్యాబేజీ మొక్కజొన్న కోసం లింక్ వాడండి'],
+    ['Manrope','Tomato prices today 0123456789 100+ Indian markets Daily prices Link in description English All vegetable Use the link to know daily Brinjal Cucumber Green chilli Onion Ladies finger Banana Potato Carrot Cabbage Corn Visit our website mylocalmart.onrender.com'],
+    ['Noto Sans Telugu','టమాటా ధరలు ఇతర కూరగాయల కూడా ఉన్నాయి మార్కెట్లు ప్రతి రోజు తెలుగు లింక్ డిస్క్రిప్షన్\u200cలో ఉంది అన్ని వంకాయ దోసకాయ పచ్చిమిర్చి ఉల్లిపాయ బెండకాయ అరటిపండు బంగాళదుంప క్యారెట్ క్యాబేజీ మొక్కజొన్న కోసం లింక్ వాడండి వెబ్\u200cసైట్ చూడండి'],
     ['Noto Sans Devanagari','हिंदी'],
     ['Noto Sans Tamil','தமிழ்'],
     ['Noto Sans Kannada','ಕನ್ನಡ']
@@ -109,8 +111,9 @@ function txt(x, t, size, weight, color, cx, cy, maxW, align){
   x.fillText(t, cx, cy);
 }
 
+/* front picture: now used ONLY for the thumbnail button (not inside the video) */
 function drawFront(x, dateTxt){
-  x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
+  x.fillStyle = CREAM; x.fillRect(0, 0, TW, TH);
   rr(x, 60, 48, 300, 78, 39);
   x.fillStyle = GREEN; x.fill();
   txt(x, dateTxt, 46, 800, CREAM, 210, 88, 270);
@@ -136,20 +139,11 @@ function drawFront(x, dateTxt){
   rows.forEach((r, i) => txt(x, r[0], r[1], 800, r[2], 985, 115 + i * 72, 430));
 }
 
+/* end picture: VERTICAL 1080x1920 with website name */
 function drawEnd(x){
   x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
-  txt(x, 'అన్ని కూరగాయల', 74, 800, RED, 220, 95, 360);
-  txt(x, 'ధరలు', 74, 800, RED, 220, 185, 360);
-  txt(x, 'All vegetable prices', 36, 800, GREEN, 220, 262, 360);
-
-  rr(x, 40, 320, 360, 360, 36);
-  x.fillStyle = '#FFFFFF'; x.fill();
-  x.lineWidth = 4; x.strokeStyle = GREEN; x.stroke();
-  txt(x, 'ప్రతి రోజు ధరల కోసం', 36, 800, RED, 220, 385, 320);
-  txt(x, 'లింక్ వాడండి', 36, 800, RED, 220, 440, 320);
-  txt(x, 'Use the link to know', 30, 800, GREEN, 220, 520, 320);
-  txt(x, 'prices daily', 30, 800, GREEN, 220, 562, 320);
-  txt(x, 'Link in description', 32, 800, RED, 220, 630, 320);
+  txt(x, 'అన్ని కూరగాయల ధరలు', 96, 800, RED, 540, 150, 980);
+  txt(x, 'All vegetable prices', 56, 800, GREEN, 540, 255, 980);
 
   const veg = [
     ['టమాటా','Tomato'], ['వంకాయ','Brinjal'], ['దోసకాయ','Cucumber'],
@@ -159,19 +153,26 @@ function drawEnd(x){
   ];
   const colors = ['#7FD6B5','#F7C97A','#9CC8F0','#B9B4F0','#F2A9C3'];
   veg.forEach((v, i) => {
-    const row = Math.floor(i / 3), col = i % 3;
-    const cx = 440 + col * 272, cy = 40 + row * 170, cw = 255, ch = 150;
-    x.save();
-    rr(x, cx, cy, cw, ch, 16);
-    x.clip();
+    const row = Math.floor(i / 2), col = i % 2;
+    const cw = 470, ch = 150;
+    const cx = (i === 10) ? 305 : 60 + col * 490;
+    const cy = 330 + row * 166;
     x.fillStyle = colors[i % 5];
-    x.fillRect(cx, cy, cw, ch);
+    rr(x, cx, cy, cw, ch, 20); x.fill();
     x.fillStyle = '#FFFFFF';
-    x.fillRect(cx + 12, cy, cw - 12, ch);
-    x.restore();
-    txt(x, v[0], 36, 800, GREEN, cx + 30, cy + 52, cw - 45, 'left');
-    txt(x, v[1], 28, 500, '#2D5A3D', cx + 30, cy + 108, cw - 45, 'left');
+    rr(x, cx + 14, cy, cw - 14, ch, 18); x.fill();
+    txt(x, v[0], 46, 800, GREEN, cx + 44, cy + 55, cw - 70, 'left');
+    txt(x, v[1], 34, 500, '#2D5A3D', cx + 44, cy + 110, cw - 70, 'left');
   });
+
+  txt(x, 'వెబ్\u200cసైట్ చూడండి', 60, 800, RED, 540, 1385, 980);
+  txt(x, 'Visit our website', 44, 800, GREEN, 540, 1452, 980);
+  txt(x, '👇', 76, 800, GREEN, 540, 1530, 300);
+
+  rr(x, 100, 1580, 880, 110, 24);
+  x.fillStyle = '#E3F4E8'; x.fill();
+  x.lineWidth = 5; x.strokeStyle = GREEN; x.stroke();
+  txt(x, 'mylocalmart.onrender.com', 58, 800, GREEN, 540, 1635, 820);
 }
 
 /* ---------- page logic ---------- */
@@ -272,8 +273,6 @@ makeBtn.onclick = async () => {
     const p = iso.split('-');
     const dateTxt = p[2] + '-' + p[1] + '-' + p[0];
 
-    const front = document.createElement('canvas'); front.width = CW; front.height = CH;
-    drawFront(front.getContext('2d'), dateTxt);
     const end = document.createElement('canvas'); end.width = CW; end.height = CH;
     drawEnd(end.getContext('2d'));
 
@@ -288,7 +287,7 @@ makeBtn.onclick = async () => {
       try { ac.createMediaElementSource(v).connect(dest); } catch (e) { dest = null; }
     }
 
-    /* WIDE output canvas (1280x720). Every picture is centred with cream sides. */
+    /* VERTICAL output canvas (1080x1920). Every picture is centred with cream sides. */
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d');
     x.imageSmoothingQuality = 'high';
@@ -322,33 +321,28 @@ makeBtn.onclick = async () => {
 
     const done = new Promise(res => { rec.onstop = res; });
 
-    let phase = 0;
-    let t0 = performance.now();
+    /* phase 1 = your recording, phase 2 = hold last picture, phase 3 = end picture */
+    let phase = 1;
     let tEnd = 0;
     let videoDone = false;
-    let lastT = -1, lastMove = 0;
+    let lastT = -1, lastMove = performance.now();
     v.onended = () => { videoDone = true; };
 
-    fit(front, CW, CH);
+    x.fillStyle = CREAM; x.fillRect(0, 0, CW, CH);
     rec.start(500);
     const recStart = performance.now();
+
+    /* start playing your recording right away (no front picture) */
+    try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {}
+    v.currentTime = 0;
+    try { v.defaultPlaybackRate = PLAY_SPEED; v.playbackRate = PLAY_SPEED; } catch (e) {}
+    v.play().catch(() => { v.muted = true; v.play().catch(() => { stalled = true; }); });
 
     function frame(){
       const now = performance.now();
       if (cancelled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
       if (stalled) { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} return; }
-      if (phase === 0) {
-        fit(front, CW, CH);
-        say('Making… front picture');
-        if ((now - t0) / 1000 >= 3) {
-          phase = 1;
-          lastMove = now;
-          try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {}
-          v.currentTime = 0;
-          try { v.defaultPlaybackRate = PLAY_SPEED; v.playbackRate = PLAY_SPEED; } catch (e) {}
-          v.play().catch(() => { v.muted = true; v.play().catch(() => { stalled = true; }); });
-        }
-      } else if (phase === 1) {
+      if (phase === 1) {
         fit(v, v.videoWidth || W, v.videoHeight || H);
         const total = isFinite(v.duration) ? Math.round(v.duration) : 0;
         say('Making… your recording ' + Math.round(v.currentTime) + ' / ' + total + ' sec');
@@ -370,7 +364,7 @@ makeBtn.onclick = async () => {
       } else {
         fit(end, CW, CH);
         say('Making… end picture');
-        if ((now - tEnd) / 1000 >= 6) { rec.stop(); return; }
+        if ((now - tEnd) / 1000 >= END_SEC) { rec.stop(); return; }
       }
       requestAnimationFrame(frame);
     }
@@ -406,7 +400,7 @@ document.getElementById('thumbBtn').onclick = async () => {
   const p = iso.split('-');
   const dateTxt = p[2] + '-' + p[1] + '-' + p[0];
   const c = document.createElement('canvas');
-  c.width = CW; c.height = CH;
+  c.width = TW; c.height = TH;
   drawFront(c.getContext('2d'), dateTxt);
   c.toBlob(b => {
     const a = document.createElement('a');
