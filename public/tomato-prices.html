@@ -2,745 +2,585 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tomato prices</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crop prices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&family=Great+Vibes&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;700;800&family=Noto+Sans+Telugu:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&family=Noto+Sans+Kannada:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f6f2;--card:#fff;--ink:#1c2420;--muted:#6f7a72;--line:#e4e9e2;--red:#d8392b;--redbg:#fdeceb;--green:#2f6b3f}
+:root{--green:#16a34a;--up:#15803d;--down:#dc2626;--card:#fff;--ink:#17181a;--soft:#4b5563;--line:#e7e5e0;--page:#fbfaf8;--poster:#fff4e9;--fnt:'Inter','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif;--fnt2:'Manrope','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif;--fnt3:'Plus Jakarta Sans','Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada',sans-serif}
+@media (prefers-color-scheme:dark){:root{--card:#1a1d18;--ink:#f3f4f1;--soft:#b4b9b0;--line:#2a2d27;--page:#10120f;--up:#4ade80;--down:#f87171;--poster:#2a2219}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.5}
-.page{max-width:440px;margin:0 auto;padding:18px 14px 40px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-.top h1{font-size:22px;margin:0;font-weight:700}
-.top span{font-size:13px;color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px 14px;margin-bottom:14px}
-.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.head h2{font-size:16px;margin:0;font-weight:700}
-button,select{font:inherit}
-button{cursor:pointer}
-select{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 10px;font-size:13px}
-.mk{border:1.5px solid var(--red);background:var(--redbg);color:var(--red);font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px}
-.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chip{border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;padding:6px 12px;border-radius:999px}
-.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.note{font-size:12px;color:var(--muted);min-height:18px;margin:2px 0 8px}
-.legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end;margin-bottom:4px}
-.legend span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
-.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
-svg{display:block;width:100%;height:auto}
-.item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
-.item:last-child{border-bottom:0}
-.item .nm{display:flex;align-items:center;gap:9px;font-size:15px}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.item .pr{display:flex;align-items:baseline;gap:12px}
-.item .ch{font-size:12px;font-weight:500}
-.item .val{font-size:18px;font-weight:700;min-width:56px;text-align:right}
-  .box{font-size:12px;color:var(--muted);margin-left:8px}
-.up{color:var(--green)}.down{color:var(--red)}.same{color:var(--muted)}
-.empty{padding:26px 6px;text-align:center;color:var(--muted);font-size:14px}
-.overlay{position:fixed;inset:0;background:rgba(20,28,22,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
-.overlay.open{display:flex}
-.sheet{background:#fff;width:100%;max-width:440px;border-radius:20px 20px 0 0;padding:16px 18px 20px;max-height:80vh;overflow:auto}
-.sheet h3{margin:0 0 6px;font-size:16px}
-.sheet label{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
-.sheet input{width:20px;height:20px;accent-color:var(--red)}
-.msg{color:var(--red);font-size:13px;min-height:20px;margin-top:6px}
-.done{width:100%;background:var(--red);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;margin-top:6px}
-.poster{position:relative;background:#fff4e9;border-radius:16px;overflow:hidden;margin-bottom:14px;text-align:center;padding-bottom:80px;border:1px solid var(--line)}
-.phead{display:block;width:100%;height:auto}
-.ptitle{font-family:"Great Vibes","Brush Script MT",cursive;font-size:29px;color:#5a4636;line-height:1.2;margin-top:-4px;padding:0 6px}
-.pdate{color:#5b6cf0;font-size:22px;margin:2px 0 16px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;margin:0 14px;text-align:left}
-.prow{background:#fff;border-radius:10px;padding:10px 12px;border-left:4px solid #d3c6b6;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.grid .prow:nth-child(5n+1){border-left-color:#7FD6B5}
-.grid .prow:nth-child(5n+2){border-left-color:#F7C97A}
-.grid .prow:nth-child(5n+3){border-left-color:#9CC8F0}
-.grid .prow:nth-child(5n+4){border-left-color:#B9B4F0}
-.grid .prow:nth-child(5n+5){border-left-color:#F2A9C3}
-.pl{min-width:0}
-.pn{font-size:16px;line-height:1.3;word-break:break-word}
-.pk{font-size:13px;white-space:nowrap}
-.ps{font-size:13px;color:#9a8a7a;margin-top:3px} .ps .tm{font-size:11.5px}
-.pr{text-align:right;flex-shrink:0}
-.pp{font-size:18px;font-weight:500}
-.pc{font-size:14px;font-weight:500}
-.pc.u{color:#b3261e}.pc.d{color:#1b7a3a}.pc.z{color:#9a8a7a}
-.pfoot{position:absolute;left:0;right:0;bottom:14px;font-weight:700;font-size:22px;letter-spacing:1px;background:linear-gradient(90deg,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lfl,.lfr{position:absolute;bottom:0;pointer-events:none}
-.lfl{left:0;width:64px}
-.lfr{right:0;width:58px}
-.sortrow{text-align:right;margin-bottom:8px}
-  .page{max-width:min(100%,960px);padding:clamp(10px,3vw,28px) clamp(10px,3vw,24px) 40px}
-.sheet{max-width:560px}
-.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(8px,2vw,14px);margin:0 clamp(10px,3vw,24px)}
-.ptitle{font-size:clamp(24px,6vw,44px)}
-.pdate{font-size:clamp(18px,4.5vw,28px)}
-.pfoot{font-size:clamp(18px,4.5vw,28px)}
-.lfl{width:clamp(50px,14vw,110px)}
-.lfr{width:clamp(46px,13vw,100px)}
-@media (min-width:700px){
-  .poster{padding-bottom:100px}
-  .pn{font-size:18px}
-  .pp{font-size:20px}
-}
-  @media (min-width:700px){
-  .grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-}
-.grid{position:relative;z-index:2}
-.pc.u{color:#1b7a3a}
-.pc.d{color:#b3261e}
-.ps{color:#5f5246}
-#chart svg{max-width:640px;margin:0 auto}
-.legend em{font-style:normal;color:#b3261e;margin-left:4px}
-  .bk{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;background:#fff;color:#1c2420;border:1px solid #e4e9e2;border-radius:20px;padding:8px 16px;font:600 14px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}
-.topnav-inner .ma-user{color:#1c2420;font-size:13px}
-.topnav-inner .ma-user button{border:1px solid #c9d3cb;color:#1c2420;background:#fff}
-#cmText{width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:14px;resize:vertical}
-.cm{padding:10px 0;border-bottom:1px solid var(--line)}
-.cm:last-child{border-bottom:0}
-.cm b{font-size:14px}
-.cm small{color:var(--muted);font-size:11.5px;margin-left:6px}
-.cm p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-word}
-#pop{align-items:center;padding:16px}
-#pop .sheet{border-radius:20px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
-#popList{flex:1;min-height:0;overflow-y:auto}
-  .daybar{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px}
-.dbtn{width:34px;height:34px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#1F5A36;font-size:20px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
-.dbtn:disabled{opacity:.35;cursor:default}
-.dpick{position:relative;display:inline-flex;align-items:center;border:1px solid #3FA34D;background:#fff;border-radius:999px;padding:7px 16px;font-weight:700;font-size:14px;color:#1F5A36;cursor:pointer}
-.dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 14px 16px;text-align:left}
-.srow .pdate{margin:0}
-.sbox{display:none;align-items:center;gap:14px;background:#fff;border-radius:10px;border-left:4px solid #F7C97A;padding:5px 10px}
-.sl{font-size:11px;color:#9a8a7a}
-.sn{font-size:14px}
-.sp{font-size:15px;font-weight:500} .sp .pc{margin-left:16px;font-size:14px} .sbox{margin:0 14px 14px;justify-content:space-between;text-align:left} .pr{display:flex;align-items:baseline;gap:8px;justify-content:flex-end} .pp{order:2} .pc{order:1} .sp{display:flex;flex-direction:row-reverse;align-items:baseline;gap:14px} .sp .pc{margin-left:0} @media (max-width:600px){ .grid{grid-template-columns:1fr} .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:center} .pl{display:contents} .pn{grid-column:1/-1} .ps{grid-column:1;grid-row:2;margin-top:0;min-width:0} .pr{grid-column:2;grid-row:2;display:flex;align-items:baseline;gap:8px;justify-content:flex-end} .pp{font-size:16px} .pc{font-size:14px} }
-@media (min-width:601px) and (max-width:899px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (min-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}} #toTop{position:fixed;left:14px;bottom:20px;width:46px;height:46px;border-radius:50%;border:0;background:#1F5A36;color:#fff;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center;z-index:8;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#toTop.show{display:flex}
-.sbox{align-items:flex-start;gap:10px;padding:8px 10px}
-.sbox .sn{flex:1 1 0;min-width:0;line-height:1.4;word-break:break-word}
-.sbox .sp{flex:0 0 auto;white-space:nowrap}
-#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#1c2420;color:#fff;border-radius:20px;padding:9px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:80vw;text-align:center}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--fnt);font-size:15px;line-height:1.45}
+.wrap{max-width:1000px;margin:0 auto;padding:16px 4vw 48px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 16px;font:600 14px var(--fnt);cursor:pointer;text-decoration:none}
+.lang{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 12px;font:600 14px var(--fnt);cursor:pointer}
+h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin:18px 0 2px;text-align:center}
+.sub{text-align:center;color:var(--soft);margin:0 0 14px}
+.pickbtn{display:block;width:100%;max-width:420px;margin:0 auto 12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--fnt);cursor:pointer}
+.picker{display:none;max-width:420px;margin:0 auto 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.pl{max-height:52vh;overflow:auto}
+.picker label{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+.picker label:last-of-type{border-bottom:0}
+.picker input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);flex:none}
+.srch{display:block;width:100%;padding:10px 12px;font:15px var(--fnt);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;margin:0 0 10px}
+.srch:focus{outline:2px solid var(--green);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;display:block}
+.card.nc{cursor:default}
+.card:active{transform:scale(.99)}
+.card.nc:active{transform:none}
+.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.r1,.r2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.r2{margin-top:3px}
+.te{font-family:var(--fnt2);font-weight:700;font-size:16px;margin:0;line-height:1.25}
+.en{font-family:var(--fnt);font-size:11px;font-weight:400;color:var(--soft);margin-left:5px}
+.price{font-family:var(--fnt2);font-weight:700;font-size:18px;margin:0;line-height:1.2;white-space:nowrap}
+.price small{font-size:11px;font-weight:600;color:var(--soft)}
+.sm{font-size:11.5px;color:var(--soft);margin:0}
+.mm{font-size:13px;margin:0}
+.upd{font-size:11px;color:var(--soft);margin:4px 0 0}
+.chg{font-weight:600;font-size:13px;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}.same{color:var(--soft)}
+.none{font-size:13px;color:var(--soft);margin:6px 0 0}
+.msg{text-align:center;color:var(--soft);padding:40px 10px;grid-column:1/-1}
+#detail{display:none}
+.dh{font-family:var(--fnt2);font-weight:800;font-size:20px;margin:14px 0 10px}
+.topnav-inner{display:flex;justify-content:flex-end;margin-bottom:8px}
+.topnav-inner:empty{display:none}
+.topnav-inner .ma-user{color:var(--ink);font-size:13px}
+.topnav-inner .ma-user button{border:1px solid var(--line);color:var(--ink);background:var(--card)}
+/* market cards inside a state: a little more space between lines */
+#mg .card{padding:12px 14px}
+#mg .r2{margin-top:8px}
+#mg .upd{margin-top:8px}
+.datebar{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 12px}
+.datebar label{font-size:13px;font-weight:600;color:var(--soft)}
+.datebar input{padding:8px 10px;font:14px var(--fnt);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
+.datebar input:focus{outline:2px solid var(--green);outline-offset:1px}
+/* like / comments / share */
+.soc{max-width:640px;margin:26px auto 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.sbar{display:flex;gap:8px;flex-wrap:wrap}
+.sb{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:6px 12px;font:600 13px var(--fnt);cursor:pointer}
+.sb.on{color:var(--down);border-color:var(--down)}
+.spanel{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}
+.spanel.open{display:flex}
+.spanel a,.spanel button{display:inline-block;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:600 13px var(--fnt);cursor:pointer;text-decoration:none}
+.spanel button:disabled{opacity:.5}
+.slist{margin-top:4px;max-height:300px;overflow:auto}
+.sc{padding:8px 0;border-top:1px solid var(--line)}
+.sc:first-child{border-top:0}
+.sn{font-size:12.5px;font-weight:600;margin:0}
+.sn span{font-weight:400;color:var(--soft);font-size:11px;margin-left:6px}
+.st{font-size:13.5px;margin:2px 0 0;white-space:pre-wrap;word-break:break-word}
+.snone{font-size:13px;color:var(--soft);margin:4px 0}
+.sform{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.sform textarea{flex:1;resize:none;padding:8px 10px;font:14px var(--fnt);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
+.sform textarea:focus{outline:2px solid var(--green);outline-offset:1px}
+.sform button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 13px var(--fnt);cursor:pointer}
+.smsg{font-size:12px;color:var(--soft);margin:6px 0 0;min-height:14px}
+/* up arrow: bottom right */
+#upBtn{position:fixed;left:16px;bottom:18px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);display:none;align-items:center;justify-content:center;z-index:50;padding:0}
+#upBtn.show{display:flex}
+/* Copied popup */
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#17181a;color:#fff;border-radius:20px;padding:9px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:80vw;text-align:center}
 #toast.show{opacity:1}
-.cropbar{display:flex;align-items:center;gap:6px;margin:0 0 12px}
-.cbtn{flex:none;min-width:46px;height:36px;border-radius:999px;border:1px solid #3FA34D;background:#fff;color:#2f8a3e;font:14px "Plus Jakarta Sans",system-ui,sans-serif;padding:0 10px}
-.cbtn:disabled{opacity:.35;cursor:default}
+.tg{display:inline-block;font-size:11px;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.tg.t{background:#dcfce7;color:#166534}
+.tg.o{background:var(--line);color:var(--soft)}
+.note{font-size:12px;color:var(--soft);margin:0 0 10px;text-align:center;grid-column:1/-1}
+/* ---- new front page ---- */
+.cropbar{display:flex;align-items:center;gap:6px;margin:12px 0}
+.cb{flex:none;min-width:46px;height:36px;border-radius:999px;border:1px solid #3FA34D;background:var(--card);color:#2f8a3e;font:14px var(--fnt3);padding:0 10px;cursor:pointer}
+.cb:disabled{opacity:.35;cursor:default}
 .cstrip{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .cstrip::-webkit-scrollbar{display:none}
-.cchip{flex:none;display:flex;align-items:center;gap:6px;background:#fff;color:#1c2420;border:1.5px solid #e4e9e2;border-radius:999px;padding:6px 14px 6px 10px;font:13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}
-.cchip i{font-style:normal;font-size:20px;line-height:1}
-.cchip.on{border-color:#3FA34D;background:#e7f6ea;color:#14532d}
+.chip{flex:none;display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;font:13px var(--fnt3);cursor:pointer;text-decoration:none}
+.chip i{font-style:normal;font-size:20px;line-height:1}
+.chip.on{border-color:#3FA34D;background:#e7f6ea;color:#14532d}
+@media (prefers-color-scheme:dark){.chip.on{background:#16301d;color:#bbf7d0}}
+#home .poster{position:relative;background:var(--poster);border-radius:16px;overflow:hidden;border:1px solid var(--line);padding-bottom:84px}
+.ban{position:relative;padding:22px 18px 46px;overflow:hidden;font-family:var(--fnt3)}
+.ban h2{margin:0;max-width:62%;font-size:30px;font-weight:800!important;line-height:1.1}
+.ban p{margin:6px 0 0;font-size:14px}
+.big{position:absolute;right:12px;top:12px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;font-size:58px;transform:rotate(-8deg)}
+.wave{display:block;width:100%;height:30px;margin-top:-29px;position:relative}
+.wave path{fill:var(--poster)}
+.daybar{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 10px}
+.dbtn{width:34px;height:34px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#3FA34D;font-size:20px;line-height:1;padding:0;cursor:pointer}
+.dbtn:disabled{opacity:.35;cursor:default}
+.dpick{position:relative;display:inline-flex;justify-content:center;min-width:150px;border:1px solid #3FA34D;background:#fff;border-radius:999px;padding:7px 16px;font:14px var(--fnt3);color:#2f8a3e;cursor:pointer}
+.dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.sortrow{text-align:right;margin:0 12px 8px}
+#grid{margin:0 12px;gap:9px;position:relative;z-index:2}
+#grid .card{border:0;border-left:4px solid #d3c6b6;border-radius:10px;padding:10px 12px}
+#grid button.card:nth-of-type(5n+1){border-left-color:#7FD6B5}
+#grid button.card:nth-of-type(5n+2){border-left-color:#F7C97A}
+#grid button.card:nth-of-type(5n+3){border-left-color:#9CC8F0}
+#grid button.card:nth-of-type(5n+4){border-left-color:#B9B4F0}
+#grid button.card:nth-of-type(5n+5){border-left-color:#F2A9C3}
+#home .pickbtn{margin-left:12px;margin-right:12px;width:calc(100% - 24px)}
+#home .picker{margin-left:12px;margin-right:12px}
+ .foot{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-family:var(--fnt3);font-weight:700!important;font-size:20px;letter-spacing:1px;background:linear-gradient(90deg,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lf{position:absolute;bottom:6px;font-size:40px;line-height:1;pointer-events:none}
+.lf.l{left:10px}
+.lf.r{right:10px;transform:scaleX(-1)}
+  /* no bold anywhere */
+*{font-weight:400!important}
 </style>
 </head>
 <body>
-<div class="page">
-    <div class="topnav-inner" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-    <a class="bk" href="home.html?agri=1" style="margin-bottom:0">← Back</a>
-  </div>
-    <div class="cropbar">
-    <button class="cbtn" id="cbL" type="button" aria-label="Previous crops">‹ <span id="cbLn"></span></button>
-    <div class="cstrip" id="cstrip"></div>
-    <button class="cbtn" id="cbR" type="button" aria-label="Next crops"><span id="cbRn"></span> ›</button>
-  </div>
-  <div class="top"><h1>Tomato prices</h1><span id="dt"></span></div>
-
-      <div class="sortrow">
-        <select id="langSel" onchange="setLang(this.value)" aria-label="Language"></select>
-    <select id="sortSel" onchange="sortBy=this.value;renderList()" aria-label="Sort prices">
-      <option value="high">Highest price</option>
-      <option value="low">Lowest price</option>
-      <option value="up">Biggest rise</option>
-      <option value="name" selected>Name A to Z</option>
+<div class="wrap">
+  <div class="topnav-inner"></div>
+  <div class="top">
+    <a class="back" id="back" href="home.html?agri=1">← Back</a>
+    <select class="lang" id="lang" aria-label="Language">
+      <option value="en">English</option>
+      <option value="te">తెలుగు</option>
+      <option value="hi">हिन्दी</option>
+      <option value="ta">தமிழ்</option>
+      <option value="kn">ಕನ್ನಡ</option>
     </select>
   </div>
-
-  <div class="poster">
-    <img class="phead" src="header.jpg" alt="">
-    <div class="ptitle">Dj Tomato 🍅 prices 🪙 Updates 💵</div>
-  <div class="pdate" id="pdate"></div>
-<div class="daybar">
-  <button class="dbtn" id="dPrev" aria-label="Previous day">‹</button>
-  <label class="dpick"><span id="dLbl"></span><input type="date" id="dIn"></label>
-  <button class="dbtn" id="dNext" aria-label="Next day">›</button>
-</div>
-    <div class="sbox" id="sbox"></div> <div id="list"><div class="empty">Loading prices...</div></div>
-    <div class="pfoot">JEEVAN . D</div>
-    <img class="lfl" src="leaf-left.png" alt="">
-    <img class="lfr" src="leaf-right.png" alt="">
-  </div>
-
-  <div class="card">
-    <div class="head">
-      <h2>Price chart</h2>
-      <button class="mk" id="mkBtn" onclick="openPop()">Select markets</button>
+    <div id="home">
+    <div class="cropbar">
+      <button class="cb" id="cbL" type="button" aria-label="Previous crops">‹ <span id="cbLn"></span></button>
+      <div class="cstrip" id="cstrip"></div>
+      <button class="cb" id="cbR" type="button" aria-label="Next crops"><span id="cbRn"></span> ›</button>
     </div>
-    <div class="row" id="ranges"></div>
-    <div class="row" id="types"></div>
-    <div class="note" id="note"></div>
-    <div class="legend" id="legend"></div>
-        <div id="chart"></div>
-  </div>
-  <div class="card">
-        <div class="head"><h2>Comments</h2></div>
-    <div class="row">
-      <button class="chip" id="sLike"><span id="sLikeI">♡</span> Like <span id="sLikeN">0</span></button>
-      <button class="chip" id="sShare">↗ Share</button>
+    <div class="poster" id="poster">
+      <div class="ban" id="ban">
+        <h2 id="title">Crop prices</h2>
+        <p id="sub">Price per kg</p>
+        <span class="big" id="big"></span>
+      </div>
+      <svg class="wave" viewBox="0 0 400 30" preserveAspectRatio="none"><path d="M0 30V14C80 -4 160 -4 240 12S350 22 400 6V30Z"/></svg>
+      <div class="daybar">
+        <button class="dbtn" id="dPrev" type="button" aria-label="Previous day">‹</button>
+        <label class="dpick"><span id="dLbl"></span><input type="date" id="dt"></label>
+        <button class="dbtn" id="dNext" type="button" aria-label="Next day">›</button>
+      </div>
+      <div class="sortrow">
+        <select class="lang" id="sortSel" aria-label="Sort">
+          <option value="high">Highest price</option>
+          <option value="low">Lowest price</option>
+          <option value="up">Biggest rise</option>
+          <option value="name" selected>Name A to Z</option>
+        </select>
+      </div>
+      <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
+      <div class="picker" id="picker"></div>
+      <div class="grid" id="grid"></div>
+            <div class="foot">JEEVAN . D</div>
+      <span class="lf l">🌿</span>
+      <span class="lf r">🌿</span>
     </div>
-    <div class="row" id="sPanel" style="display:none">
-            <button class="chip" id="sCopy">Copy link</button>
-      
-<button class="chip" id="sImg">🖼 Image</button>
-<button class="chip" id="sPdf">📄 PDF</button>
+  </div>
+  <div id="detail"></div>
+  <div class="soc" id="soc">
+    <div class="sbar">
+      <button type="button" class="sb" id="sLike"><span id="sLikeI">♡</span> <span id="sLikeT"></span> <span id="sLikeN">0</span></button>
+      <button type="button" class="sb" id="sCmt">💬 <span id="sCmtT"></span> <span id="sCmtN">0</span></button>
+      <button type="button" class="sb" id="sShare">↗ <span id="sShareT"></span></button>
     </div>
-    <textarea id="cmText" maxlength="500" placeholder="Write a comment..."></textarea>
-    <button class="done" id="cmPost">Post</button>
-    <div class="msg" id="cmMsg"></div>
-        <div id="cmList"></div>
+    <div class="spanel" id="sPanel">
+            <button type="button" id="sCopy"></button>
+      <button type="button" id="sPic"></button>
+      <button type="button" id="sPdf"></button>
+    </div>
+    <div class="sform">
+      <textarea id="sTxt" rows="2" maxlength="500"></textarea>
+      <button type="button" id="sPost"></button>
+    </div>
+    <p class="smsg" id="sMsg"></p>
+    <div class="slist" id="sList"></div>
   </div>
 </div>
-<div class="overlay" id="spop" style="align-items:center;padding:16px">
-  <div class="sheet" style="border-radius:20px;max-width:340px">
-    <h3 id="spopT"></h3>
-    <button class="done" id="spopImg"></button>
-    <button class="chip" id="spopPdf" style="width:100%;margin-top:8px;padding:10px">📄 Share as PDF</button>
-    <button class="chip" id="spopNo" style="width:100%;margin-top:8px;padding:10px">Cancel</button>
-  </div>
-</div>
-<div class="overlay" id="pop" onclick="if(event.target===this)closePop()">
-  <div class="sheet">
-    <h3>Select markets</h3>
-<div style="display:flex;gap:8px;margin-bottom:6px"><button class="chip" onclick="selAll(true)">Select all</button><button class="chip" onclick="selAll(false)">Deselect all</button></div>
-    <div id="popList"></div>
-    <div class="msg" id="popMsg"></div>
-    <button class="done" onclick="closePop()">Done</button>
-  </div>
-</div>
-
+<button type="button" id="upBtn" aria-label="Up">↑</button>
+<div id="toast"></div>
 <script>
-var API = "";  // empty = same website
+var API="";
+var LOC={en:"en-IN",te:"te-IN",hi:"hi-IN",ta:"ta-IN",kn:"kn-IN"};
+var UI={
+en:{back:"← Back",title:"prices",sub:"Price per kg",unit:"/kg",pick:"Select other states",done:"Done",loading:"Loading prices...",none:"No price today",markets:"markets",updated:"Updated",min:"Min",max:"Max",same:"no change",na:"Prices are not available yet. Please check again soon.",fail:"Could not load prices. Check your internet and refresh.",all:"Select all",search:"Search state",msearch:"Search market",nores:"Nothing found"},
+te:{back:"← వెనక్కి",title:"ధరలు",sub:"కిలో ధర",unit:"/కిలో",pick:"ఇతర రాష్ట్రాలను ఎంచుకోండి",done:"పూర్తి",loading:"ధరలు లోడ్ అవుతున్నాయి...",none:"ఈరోజు ధర లేదు",markets:"మార్కెట్లు",updated:"అప్‌డేట్",min:"కనిష్ట",max:"గరిష్ట",same:"మార్పు లేదు",na:"ధరలు ఇంకా అందుబాటులో లేవు. కొంతసేపటి తర్వాత చూడండి.",fail:"ధరలు లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",all:"అన్నీ ఎంచుకోండి",search:"రాష్ట్రం వెతకండి",msearch:"మార్కెట్ వెతకండి",nores:"ఏమీ దొరకలేదు"},
+hi:{back:"← वापस",title:"के भाव",sub:"प्रति किलो भाव",unit:"/किलो",pick:"दूसरे राज्य चुनें",done:"हो गया",loading:"भाव लोड हो रहे हैं...",none:"आज का भाव नहीं",markets:"मंडियां",updated:"अपडेट",min:"न्यूनतम",max:"अधिकतम",same:"कोई बदलाव नहीं",na:"भाव अभी उपलब्ध नहीं हैं। कृपया बाद में देखें।",fail:"भाव लोड नहीं हो सके। इंटरनेट जांचें और पुनः प्रयास करें।",all:"सभी चुनें",search:"राज्य खोजें",msearch:"मंडी खोजें",nores:"कुछ नहीं मिला"},
+ta:{back:"← பின்னால்",title:"விலை",sub:"ஒரு கிலோ விலை",unit:"/கிலோ",pick:"மற்ற மாநிலங்களைத் தேர்ந்தெடுக்கவும்",done:"முடிந்தது",loading:"விலைகள் ஏற்றப்படுகின்றன...",none:"இன்று விலை இல்லை",markets:"சந்தைகள்",updated:"புதுப்பிப்பு",min:"குறைந்தபட்சம்",max:"அதிகபட்சம்",same:"மாற்றம் இல்லை",na:"விலைகள் இன்னும் கிடைக்கவில்லை. சிறிது நேரம் கழித்துப் பார்க்கவும்.",fail:"விலைகளை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",all:"அனைத்தையும் தேர்ந்தெடு",search:"மாநிலத்தைத் தேடுங்கள்",msearch:"சந்தையைத் தேடுங்கள்",nores:"எதுவும் கிடைக்கவில்லை"},
+kn:{back:"← ಹಿಂದೆ",title:"ಬೆಲೆ",sub:"ಪ್ರತಿ ಕೆಜಿ ಬೆಲೆ",unit:"/ಕೆಜಿ",pick:"ಇತರ ರಾಜ್ಯಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",done:"ಮುಗಿಯಿತು",loading:"ಬೆಲೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",none:"ಇಂದು ಬೆಲೆ ಇಲ್ಲ",markets:"ಮಾರುಕಟ್ಟೆಗಳು",updated:"ಅಪ್‌ಡೇಟ್",min:"ಕನಿಷ್ಠ",max:"ಗರಿಷ್ಠ",same:"ಬದಲಾವಣೆ ಇಲ್ಲ",na:"ಬೆಲೆಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ನೋಡಿ.",fail:"ಬೆಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",all:"ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ",search:"ರಾಜ್ಯ ಹುಡುಕಿ",msearch:"ಮಾರುಕಟ್ಟೆ ಹುಡುಕಿ",nores:"ಏನೂ ಸಿಗಲಿಲ್ಲ"}
+};
+var CROPN={
+brinjal:{en:"Brinjal",te:"వంకాయ",hi:"बैंगन",ta:"கத்தரிக்காய்",kn:"ಬದನೆಕಾಯಿ"},
+cucumber:{en:"Cucumber",te:"దోసకాయ",hi:"खीरा",ta:"வெள்ளரிக்காய்",kn:"ಸೌತೆಕಾಯಿ"},
+chilli:{en:"Green chilli",te:"పచ్చిమిర్చి",hi:"हरी मिर्च",ta:"பச்சை மிளகாய்",kn:"ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ"},
+onion:{en:"Onion",te:"ఉల్లిపాయ",hi:"प्याज",ta:"வெங்காயம்",kn:"ಈರುಳ್ಳಿ"},
+ladyfinger:{en:"Ladies finger",te:"బెండకాయ",hi:"भिंडी",ta:"வெண்டைக்காய்",kn:"ಬೆಂಡೆಕಾಯಿ"},
+potato:{en:"Potato",te:"బంగాళదుంప",hi:"आलू",ta:"உருளைக்கிழங்கு",kn:"ಆಲೂಗಡ್ಡೆ"},
+carrot:{en:"Carrot",te:"క్యారెట్",hi:"गाजर",ta:"கேரட்",kn:"ಕ್ಯಾರೆಟ್"},
+cabbage:{en:"Cabbage",te:"క్యాబేజీ",hi:"पत्ता गोभी",ta:"முட்டைகோஸ்",kn:"ಎಲೆಕೋಸು"},
+corn:{en:"Corn",te:"మొక్కజొన్న",hi:"मक्का",ta:"மக்காச்சோளம்",kn:"ಮೆಕ್ಕೆಜೋಳ"},
+banana:{en:"Banana",te:"అరటిపండు",hi:"केला",ta:"வாழைப்பழம்",kn:"ಬಾಳೆಹಣ್ಣು"}
+};
+var ST={
+"Andhra Pradesh":{te:"ఆంధ్రప్రదేశ్",hi:"आंध्र प्रदेश",ta:"ஆந்திரப் பிரதேசம்",kn:"ಆಂಧ್ರ ಪ್ರದೇಶ"},
+"Telangana":{te:"తెలంగాణ",hi:"तेलंगाना",ta:"தெலங்கானா",kn:"ತೆಲಂಗಾಣ"},
+"Tamil Nadu":{te:"తమిళనాడు",hi:"तमिलनाडु",ta:"தமிழ்நாடு",kn:"ತಮಿಳುನಾಡು"},
+"Karnataka":{te:"కర్ణాటక",hi:"कर्नाटक",ta:"கர்நாடகா",kn:"ಕರ್ನಾಟಕ"},
+"NCT of Delhi":{te:"ఢిల్లీ",hi:"दिल्ली",ta:"டெல்லி",kn:"ದೆಹಲಿ"},
+"Maharashtra":{te:"మహారాష్ట్ర",hi:"महाराष्ट्र",ta:"மகாராஷ்டிரா",kn:"ಮಹಾರಾಷ್ಟ್ರ"},
+"Kerala":{te:"కేరళ",hi:"केरल",ta:"கேரளா",kn:"ಕೇರಳ"},
+"Odisha":{te:"ఒడిశా",hi:"ओडिशा",ta:"ஒடிசா",kn:"ಒಡಿಶಾ"},
+"Gujarat":{te:"గుజరాత్",hi:"गुजरात",ta:"குஜராத்",kn:"ಗುಜರಾತ್"},
+"Rajasthan":{te:"రాజస్థాన్",hi:"राजस्थान",ta:"ராஜஸ்தான்",kn:"ರಾಜಸ್ಥಾನ"},
+"Madhya Pradesh":{te:"మధ్యప్రదేశ్",hi:"मध्य प्रदेश",ta:"மத்தியப் பிரதேசம்",kn:"ಮಧ್ಯ ಪ್ರದೇಶ"},
+"Uttar Pradesh":{te:"ఉత్తరప్రదేశ్",hi:"उत्तर प्रदेश",ta:"உத்தரப் பிரதேசம்",kn:"ಉತ್ತರ ಪ್ರದೇಶ"},
+"Bihar":{te:"బీహార్",hi:"बिहार",ta:"பீகார்",kn:"ಬಿಹಾರ"},
+"West Bengal":{te:"పశ్చిమ బెంగాల్",hi:"पश्चिम बंगाल",ta:"மேற்கு வங்காளம்",kn:"ಪಶ್ಚಿಮ ಬಂಗಾಳ"},
+"Punjab":{te:"పంజాబ్",hi:"पंजाब",ta:"பஞ்சாப்",kn:"ಪಂಜಾಬ್"},
+"Haryana":{te:"హర్యానా",hi:"हरियाणा",ta:"ஹரியானா",kn:"ಹರಿಯಾಣ"},
+"Chattisgarh":{te:"ఛత్తీస్‌గఢ్",hi:"छत्तीसगढ़",ta:"சத்தீஸ்கர்",kn:"ಛತ್ತೀಸ್‌ಗಢ"},
+"Jharkhand":{te:"జార్ఖండ్",hi:"झारखंड",ta:"ஜார்கண்ட்",kn:"ಜಾರ್ಖಂಡ್"},
+"Assam":{te:"అస్సాం",hi:"असम",ta:"அசாம்",kn:"ಅಸ್ಸಾಂ"},
+"Uttarakhand":{te:"ఉత్తరాఖండ్",hi:"उत्तराखंड",ta:"உத்தராகண்ட்",kn:"ಉತ್ತರಾಖಂಡ"},
+"Himachal Pradesh":{te:"హిమాచల్ ప్రదేశ్",hi:"हिमाचल प्रदेश",ta:"இமாச்சலப் பிரதேசம்",kn:"ಹಿಮಾಚಲ ಪ್ರದೇಶ"},
+"Goa":{te:"గోవా",hi:"गोवा",ta:"கோவா",kn:"ಗೋವಾ"},
+"Andaman and Nicobar":{te:"అండమాన్ నికోబార్",hi:"अंडमान और निकोबार",ta:"அந்தமான் நிக்கோபார்",kn:"ಅಂಡಮಾನ್ ಮತ್ತು ನಿಕೋಬಾರ್"},
+"Chandigarh":{te:"చండీగఢ్",hi:"चंडीगढ़",ta:"சண்டிகர்",kn:"ಚಂಡೀಗಢ"},
+"Jammu and Kashmir":{te:"జమ్మూ కాశ్మీర్",hi:"जम्मू और कश्मीर",ta:"ஜம்மு காஷ்மீர்",kn:"ಜಮ್ಮು ಮತ್ತು ಕಾಶ್ಮೀರ"},
+"Keralam":{te:"కేరళ",hi:"केरल",ta:"கேரளா",kn:"ಕೇರಳ"},
+"Meghalaya":{te:"మేఘాలయ",hi:"मेघालय",ta:"மேகாலயா",kn:"ಮೇಘಾಲಯ"},
+"Tripura":{te:"త్రిపుర",hi:"त्रिपुरा",ta:"திரிபுரா",kn:"ತ್ರಿಪುರ"},
+"Arunachal Pradesh":{te:"అరుణాచల్ ప్రదేశ్",hi:"अरुणाचल प्रदेश",ta:"அருணாச்சலப் பிரதேசம்",kn:"ಅರುಣಾಚಲ ಪ್ರದೇಶ"},
+"Manipur":{te:"మణిపూర్",hi:"मणिपुर",ta:"மணிப்பூர்",kn:"ಮಣಿಪುರ"},
+"Mizoram":{te:"మిజోరం",hi:"मिज़ोरम",ta:"மிசோரம்",kn:"ಮಿಜೋರಾಂ"},
+"Nagaland":{te:"నాగాలాండ్",hi:"नागालैंड",ta:"நாகாலாந்து",kn:"ನಾಗಾಲ್ಯಾಂಡ್"},
+"Sikkim":{te:"సిక్కిం",hi:"सिक्किम",ta:"சிக்கிம்",kn:"ಸಿಕ್ಕಿಂ"},
+"Puducherry":{te:"పుదుచ్చేరి",hi:"पुडुचेरी",ta:"புதுச்சேரி",kn:"ಪುದುಚೇರಿ"},
+"Ladakh":{te:"లడఖ్",hi:"लद्दाख",ta:"லடாக்",kn:"ಲಡಾಖ್"},
+"Lakshadweep":{te:"లక్షద్వీప్",hi:"लक्षद्वीप",ta:"லட்சத்தீவு",kn:"ಲಕ್ಷದ್ವೀಪ"},
+"Chhattisgarh":{te:"ఛత్తీస్‌గఢ్",hi:"छत्तीसगढ़",ta:"சத்தீஸ்கர்",kn:"ಛತ್ತೀಸ್‌ಗಢ"},
+"Delhi":{te:"ఢిల్లీ",hi:"दिल्ली",ta:"டெல்லி",kn:"ದೆಹಲಿ"}
+};
+/* Market name translations (key = English name in lower case). Names not listed stay in English. Add more lines here any time. */
+var MK={
+"bowenpally":{te:"బోయినపల్లి",hi:"बोवेनपल्ली",ta:"போவென்பள்ளி",kn:"ಬೋವೆನ್‌ಪಲ್ಲಿ"},
+"koyambedu":{te:"కోయంబేడు",hi:"कोयम्बेडु",ta:"கோயம்பேடு",kn:"ಕೊಯಂಬೇಡು"},
+"azadpur":{te:"ఆజాద్‌పూర్",hi:"आज़ादपुर",ta:"ஆசாத்பூர்",kn:"ಆಜಾದ್‌ಪುರ"},
+"madanapalli":{te:"మదనపల్లె",hi:"मदनपल्ली",ta:"மதனபள்ளி",kn:"ಮದನಪಲ್ಲಿ"},
+"madanapalle":{te:"మదనపల్లె",hi:"मदनपल्ली",ta:"மதனபள்ளி",kn:"ಮದನಪಲ್ಲಿ"},
+"kothapet":{te:"కొత్తపేట",hi:"कोठापेट",ta:"கொத்தபேட்",kn:"ಕೊತ್ತಪೇಟ"},
+"vashi":{te:"వాషి",hi:"वाशी",ta:"வாஷி",kn:"ವಾಶಿ"},
+"yeshwanthpur":{te:"యశ్వంతపూర్",hi:"यशवंतपुर",ta:"யஷ்வந்த்பூர்",kn:"ಯಶವಂತಪುರ"},
+"bangalore":{te:"బెంగళూరు",hi:"बेंगलुरु",ta:"பெங்களூரு",kn:"ಬೆಂಗಳೂರು"},
+"chennai":{te:"చెన్నై",hi:"चेन्नई",ta:"சென்னை",kn:"ಚೆನ್ನೈ"},
+"hyderabad":{te:"హైదరాబాద్",hi:"हैदराबाद",ta:"ஹைதராபாத்",kn:"ಹೈದರಾಬಾದ್"},
+"delhi":{te:"ఢిల్లీ",hi:"दिल्ली",ta:"டெல்லி",kn:"ದೆಹಲಿ"},
+"mumbai":{te:"ముంబై",hi:"मुंबई",ta:"மும்பை",kn:"ಮುಂಬೈ"},
+"pune":{te:"పుణె",hi:"पुणे",ta:"புனே",kn:"ಪುಣೆ"},
+"vijayawada":{te:"విజయవాడ",hi:"विजयवाड़ा",ta:"விஜயவாடா",kn:"ವಿಜಯವಾಡ"},
+"guntur":{te:"గుంటూరు",hi:"गुंटूर",ta:"குண்டூர்",kn:"ಗುಂಟೂರು"},
+"visakhapatnam":{te:"విశాఖపట్నం",hi:"विशाखापत्तनम",ta:"விசாகப்பட்டினம்",kn:"ವಿಶಾಖಪಟ್ಟಣಂ"},
+"kurnool":{te:"కర్నూలు",hi:"कुरनूल",ta:"கர்னூல்",kn:"ಕರ್ನೂಲು"},
+"tirupati":{te:"తిరుపతి",hi:"तिरुपति",ta:"திருப்பதி",kn:"ತಿರುಪತಿ"},
+"warangal":{te:"వరంగల్",hi:"वारंगल",ta:"வாரங்கல்",kn:"ವಾರಂಗಲ್"},
+"coimbatore":{te:"కోయంబత్తూరు",hi:"कोयंबटूर",ta:"கோயம்புத்தூர்",kn:"ಕೊಯಮತ್ತೂರು"},
+"madurai":{te:"మదురై",hi:"मदुरै",ta:"மதுரை",kn:"ಮಧುರೈ"},
+"salem":{te:"సేలం",hi:"सेलम",ta:"சேலம்",kn:"ಸೇಲಂ"},
+"mysore":{te:"మైసూరు",hi:"मैसूर",ta:"மைசூரு",kn:"ಮೈಸೂರು"},
+"hubli":{te:"హుబ్లీ",hi:"हुबली",ta:"ஹுப்ளி",kn:"ಹುಬ್ಬಳ್ಳಿ"},
+"kolar":{te:"కోలార్",hi:"कोलार",ta:"கோலார்",kn:"ಕೋಲಾರ"}
+};
+var DEFAULT=["Andhra Pradesh","Telangana","Tamil Nadu","Karnataka","NCT of Delhi","Maharashtra"];
+var crop=(new URLSearchParams(location.search).get("crop")||"brinjal");
+if(!CROPN[crop])crop="brinjal";
+window.LM_SOURCE=crop;
+var lang="te";
+try{var sl=localStorage.getItem("crop_lang");if(sl&&UI[sl])lang=sl}catch(e){}
+var data=null,status="loading",pickOpen=false,shown=null,chosen=null,pickOrder=null,pickDate=(function(){var q=new URLSearchParams(location.search).get("date");return /^\d{4}-\d{2}-\d{2}$/.test(q||"")?q:null})(),reqId=0;try{chosen=JSON.parse(localStorage.getItem("crop_states")||"null")}catch(e){}
+if(!Array.isArray(chosen))chosen=DEFAULT.slice();
+if(!chosen.length)chosen=DEFAULT.slice();
 
-var PALETTE = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#0b8a0b','#6250d6','#e34948','#0e9aa7','#a0522d','#64748b','#c026d3','#7c8f1e','#d9480f','#3b5bdb','#862e9c'];
-var WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-var RG = [[7,'7 days'],[30,'30 days'],[180,'6 months'],[365,'1 year'],[1095,'3 years']];
-var TY = [['line','Line'],['col','Column'],['hbar','Horizontal bar'],['pie','Pie']];
-var INK = '#1c2420', MUT = '#6f7a72';
-
-var markets = [];      // from /api/tomato/today
-var colorOf = {};      // market_id -> color
-var todayStr = '';
-var sel = [];          // selected market ids
-var range = 7, type = 'line', sortBy = 'name';
-var hist = {};         // market_id -> { 'YYYY-MM-DD': price }
-var days = [];         // dates in the selected range
-var loadState = 'idle'; // idle | loading | error
-var reqId = 0;
-var SETT=null,VSETT=null;
-function isS(m){return /settlement/i.test(m.market_name)}
-var SN={te:'సెటిల్మెంట్ ధర',en:'Settlement Price',hi:'सेटलमेंट भाव',kn:'ಸೆಟಲ್ಮೆಂಟ್ ಬೆಲೆ',ta:'செட்டில்மென்ட் விலை'};
-var CN={te:'చిన్నమండెం',en:'Chinnamandem',hi:'चिन्नमंडेम',kn:'ಚಿನ್ನಮಂಡೆಂ',ta:'சின்னமண்டெம்'};
-function showSett(){
-  var b=document.getElementById('sbox');if(!b)return;
-  var s=viewDate?(viewRowsFor===viewDate?VSETT:null):SETT;
-  if(!s||s.price==null){b.style.display='flex';b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div><div class="sp">—</div>';return}
-  
-  b.style.display='flex';
-  var q=s.prev_price==null?null:Number(s.prev_price),dd=q==null?null:Math.round((Number(s.price)-q)*100)/100;var ch=dd==null?'':(dd>0?'<span class="pc u">▲ '+dd+'</span>':dd<0?'<span class="pc d">▼ '+(-dd)+'</span>':'<span class="pc z">–</span>');
-b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div><div class="sp">'+Number(s.price)+ch+'</div>';
+function t(k){return (UI[lang]&&UI[lang][k])||UI.en[k]}
+function loc(){return LOC[lang]||"en-IN"}
+function cropName(){return CROPN[crop][lang]||CROPN[crop].en}
+function enName(s){return s==="NCT of Delhi"?"Delhi":s}
+function stName(s){var e=ST[s];if(lang==="en"||!e)return enName(s);return e[lang]||enName(s)}
+function mname(m){var k=String(m).trim().toLowerCase(),e=MK[k];if(lang==="en"||!e)return m;return e[lang]||m}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return Number(n).toString()}
+function when(u,short){if(!u)return"";var d=new Date(u);if(isNaN(d))return"";var o={day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"};if(!short)o.year="numeric";var s=d.toLocaleString(loc(),o);return lang==="en"?s.replace(/\bam\b/,"AM").replace(/\bpm\b/,"PM"):s}
+function chg(c){if(c==null)return"";if(c>0)return'<span class="chg up">▲ ₹'+fmt(c)+'</span>';if(c<0)return'<span class="chg down">▼ ₹'+fmt(-c)+'</span>';return'<span class="chg same">'+esc(t("same"))+'</span>'}
+function find(name){if(!data)return null;for(var i=0;i<data.states.length;i++)if(data.states[i].state===name)return data.states[i];return null}
+function msg(x){return'<div class="msg">'+esc(x)+'</div>'}
+function sortNames(a){return a.slice().sort(function(x,y){return stName(x).localeCompare(stName(y),loc())})}
+function filt(root,sel,q,noId){var s=0;q=q.trim().toLowerCase();root.querySelectorAll(sel).forEach(function(el){var m=!q||el.getAttribute("data-k").indexOf(q)>-1;el.style.display=m?"":"none";if(m)s++});document.getElementById(noId).style.display=s?"none":"block"}
+var CROPV={
+brinjal:{e:"🍆",g:"#ddd6fe,#f5d0fe",t:"#4c1d95",s:"#7c3aed"},
+cucumber:{e:"🥒",g:"#bbf7d0,#a5f3fc",t:"#14532d",s:"#15803d"},
+chilli:{e:"🌶️",g:"#fecaca,#fed7aa",t:"#7f1d1d",s:"#b91c1c"},
+onion:{e:"🧅",g:"#fbcfe8,#fecdd3",t:"#831843",s:"#be185d"},
+ladyfinger:{e:"🌿",g:"#d9f99d,#bbf7d0",t:"#365314",s:"#4d7c0f"},
+potato:{e:"🥔",g:"#f3e0c2,#e8c9a0",t:"#5c3d1e",s:"#92602f"},
+carrot:{e:"🥕",g:"#fed7aa,#fdba74",t:"#7c2d12",s:"#c2410c"},
+cabbage:{e:"🥬",g:"#dcfce7,#d9f99d",t:"#166534",s:"#15803d"},
+corn:{e:"🌽",g:"#fde68a,#fef08a",t:"#713f12",s:"#a16207"},
+banana:{e:"🍌",g:"#fef9c3,#fde68a",t:"#713f12",s:"#a16207"}
+};
+function skin(){
+  var v=CROPV[crop]||CROPV.brinjal;
+  var b=document.getElementById("ban");
+  b.style.background="linear-gradient(135deg,"+v.g+")";
+  b.style.color=v.t;
+  var cur=pickDate||(data&&data.today)||todayIST();
+  var sb=document.getElementById("sub");
+  sb.textContent=cur.split("-").reverse().join("/")+" · "+t("sub");
+  sb.style.color=v.s;
+  document.getElementById("big").textContent=v.e;
 }
-
-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function pd(s){var p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]))}
-function fd(d){return d.toISOString().slice(0,10)}
-function addDays(s,n){var d=pd(s);d.setUTCDate(d.getUTCDate()+n);return fd(d)}
-function nameOf(id){for(var i=0;i<markets.length;i++)if(markets[i].market_id===id)return nm(markets[i].market_name);return ''}
-function avg(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s/a.length}
-function rangeText(){for(var i=0;i<RG.length;i++)if(RG[i][0]===range)return RG[i][1]}
-function tx(x,y,s,a,col,sz,wt){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'middle')+'" fill="'+(col||MUT)+'" font-size="'+(sz||11)+'" font-weight="'+(wt||400)+'" font-family="inherit">'+s+'</text>'}
-
-function allowed(t){return (t==='line'||t==='pie')?sel.length<=5:true}
-function fixType(){if(!allowed(type))type='hbar'}
-
-/* ---------- today's list ---------- */
-function renderList(){
-    showDay();
-  var box=document.getElementById('list');
-  if(viewDate&&viewRowsFor!==viewDate){box.innerHTML='<div class="empty">Loading prices...</div>';return}
-  var src=viewDate?viewRows:markets;
-  if(!markets.length){box.innerHTML='<div class="empty">No markets yet.</div>';return}
-  var r=src.map(function(m){
-    var p=m.price==null?null:Number(m.price), q=m.prev_price==null?null:Number(m.prev_price);
-    return {id:m.market_id,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:/tirupati|తిరుపతి/i.test(m.market_name)?28:m.box_kg),p:p,q:q,u:m.updated_at,d:(p!=null&&q!=null)?p-q:null};
+  var TOM={en:"Tomato",te:"టమాటా",hi:"टमाटर",ta:"தக்காளி",kn:"ಟೊಮೆಟೊ"};
+var CLIST=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
+function cropLabel(k){return k==="tomato"?(TOM[lang]||TOM.en):(CROPN[k][lang]||CROPN[k].en)}
+function stripCount(){
+  var s=document.getElementById("cstrip"),r=s.getBoundingClientRect(),l=0,rt=0;
+  s.querySelectorAll(".chip:not(.cl)").forEach(function(c){
+    var b=c.getBoundingClientRect();
+    if(b.left<r.left-2)l++;
+    if(b.right>r.right+2)rt++;
   });
-    r=r.filter(function(x){return x.p!=null});
-  if(!r.length){box.innerHTML='<div class="empty">'+(viewDate?NOD[lang]:t('no'))+'</div>';return}
-  r.sort(function(a,b){
-    if(sortBy==='name')return a.n.localeCompare(b.n);
-    var av,bv;
-    if(sortBy==='up'){av=a.d;bv=b.d}else{av=a.p;bv=b.p}
+  document.getElementById("cbLn").textContent=l?l:"";
+  document.getElementById("cbRn").textContent=rt?rt:"";
+  document.getElementById("cbL").disabled=!l;
+  document.getElementById("cbR").disabled=!rt;
+}
+function drawStrip(){
+  var s=document.getElementById("cstrip");
+  s.innerHTML=CLIST.map(function(c){
+    var k=c[0],href=(k==="tomato")?"tomato-prices.html":"crop-prices.html?crop="+k;
+    return'<a class="chip'+(k===crop?" on":"")+'" href="'+href+'"><i>'+c[1]+'</i>'+esc(cropLabel(k))+'</a>';
+  }).join("");
+  var sv=0;try{sv=+sessionStorage.getItem("cstripX")||0}catch(e){}
+  s.scrollLeft=sv;
+  var on=s.querySelector(".chip.on");
+  if(on){
+    var r=s.getBoundingClientRect(),b=on.getBoundingClientRect();
+    if(b.left<r.left||b.right>r.right)s.scrollLeft+=(b.left+b.width/2)-(r.left+r.width/2);
+  }
+  stripCount();
+}
+document.getElementById("cstrip").addEventListener("scroll",function(){
+  try{sessionStorage.setItem("cstripX",this.scrollLeft)}catch(e){}
+  stripCount();
+});
+document.getElementById("cbL").addEventListener("click",function(){var s=document.getElementById("cstrip");s.scrollBy({left:-s.clientWidth*0.7,behavior:"smooth"})});
+document.getElementById("cbR").addEventListener("click",function(){var s=document.getElementById("cstrip");s.scrollBy({left:s.clientWidth*0.7,behavior:"smooth"})});
+window.addEventListener("resize",stripCount);
+window.addEventListener("load",stripCount);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(stripCount);
+var DTX={
+en:{date:"Date",natoday:"No prices yet for today",nod:"No prices for this day",tday:"Today",old:"Some prices are from earlier days",only:"prices only"},
+te:{date:"తేదీ",natoday:"ఈరోజుకి ఇంకా ధరలు లేవు",nod:"ఈ తేదీకి ధరలు లేవు",tday:"ఈరోజు",old:"కొన్ని ధరలు ముందు రోజులవి",only:"తేదీ ధరలు మాత్రమే చూపబడుతున్నాయి"},
+hi:{date:"तारीख",natoday:"आज के भाव अभी नहीं आए",nod:"इस दिन के भाव नहीं हैं",tday:"आज",old:"कुछ भाव पिछले दिनों के हैं",only:"तारीख के भाव ही दिखाए जा रहे हैं"},
+ta:{date:"தேதி",natoday:"இன்றைய விலைகள் இன்னும் வரவில்லை",nod:"இந்த நாளுக்கு விலைகள் இல்லை",tday:"இன்று",old:"சில விலைகள் முந்தைய நாட்களுடையவை",only:"தேதி விலைகள் மட்டும் காட்டப்படுகின்றன"},
+kn:{date:"ದಿನಾಂಕ",natoday:"ಇಂದಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಬಂದಿಲ್ಲ",nod:"ಈ ದಿನದ ಬೆಲೆಗಳಿಲ್ಲ",tday:"ಇಂದು",old:"ಕೆಲವು ಬೆಲೆಗಳು ಹಿಂದಿನ ದಿನಗಳವು",only:"ದಿನಾಂಕದ ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ"}
+};
+function d(k){return (DTX[lang]&&DTX[lang][k])||DTX.en[k]}
+function todayIST(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}
+function dmy(x){return x.split("-").reverse().join("-")}
+function tag(dd){
+  if(pickDate||!dd)return"";
+  var td=(data&&data.today)||todayIST();
+  if(dd===td)return'<span class="tg t">'+esc(d("tday"))+'</span>';
+  var p=dd.split("-");
+  return'<span class="tg o">'+esc(new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"}))+'</span>';
+}
+function dateText(){
+  var dt=document.getElementById("dt");
+  var td=(data&&data.today)||todayIST();
+  var cur=pickDate||td;
+  dt.max=td;
+  dt.value=cur;
+  var p=cur.split("-");
+  var s=new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  document.getElementById("dLbl").textContent=(cur===td?d("tday")+", ":"")+s;
+  document.getElementById("dNext").disabled=(cur>=td);
+  if(typeof skin==="function")skin();
+}
+function setText(){
+  document.documentElement.lang=lang;
+  document.getElementById("title").textContent=cropName()+" "+t("title");
+  document.getElementById("sub").textContent=t("sub");
+  document.title=cropName()+" "+t("title");
+  document.getElementById("back").textContent=t("back");
+  document.getElementById("pickBtn").textContent=pickOpen?t("done"):t("pick");
+  document.getElementById("lang").value=lang;
+    dateText();
+  if(typeof drawStrip==="function")drawStrip();
+    if(typeof socialText==="function")socialText();
+}
+var sortBy="name";
+var WAS={en:"was",te:"ముందు",hi:"पहले",kn:"ಹಿಂದೆ",ta:"முன்"};
+var SORTX={
+en:["Highest price","Lowest price","Biggest rise","Name A to Z"],
+te:["అత్యధిక ధర","అత్యల్ప ధర","ఎక్కువ పెరుగుదల","పేరు ప్రకారం"],
+hi:["सबसे ऊँचा भाव","सबसे कम भाव","सबसे ज़्यादा बढ़त","नाम के अनुसार"],
+kn:["ಅತಿ ಹೆಚ್ಚು ಬೆಲೆ","ಅತಿ ಕಡಿಮೆ ಬೆಲೆ","ಹೆಚ್ಚು ಏರಿಕೆ","ಹೆಸರಿನ ಪ್ರಕಾರ"],
+ta:["அதிக விலை","குறைந்த விலை","அதிக உயர்வு","பெயர் வரிசை"]
+};
+function sortText(){
+  var o=document.getElementById("sortSel").options,x=SORTX[lang]||SORTX.en;
+  for(var i=0;i<4;i++)o[i].text=x[i];
+}
+function sortStates(){
+  var a=chosen.filter(function(n){return find(n)});
+  if(sortBy==="name")return sortNames(a);
+  return a.sort(function(x,y){
+    var A=find(x),B=find(y),av,bv;
+    if(sortBy==="up"){av=A.change;bv=B.change}else{av=A.price;bv=B.price}
     if(av==null&&bv==null)return 0;
     if(av==null)return 1;
     if(bv==null)return -1;
-    return sortBy==='low'?av-bv:bv-av;
+    return sortBy==="low"?av-bv:bv-av;
   });
-      box.innerHTML='<div class="grid">'+r.map(function(x){
-    var cls=x.d>0?'rise':x.d<0?'fall':'';
-    var ch=x.d==null?'':(x.d>0?'<div class="pc u">▲ '+x.d+'</div>':x.d<0?'<div class="pc d">▼ '+(-x.d)+'</div>':'<div class="pc z">–</div>');
-    var sub=[];
-    if(x.q!=null)sub.push(WAS[lang]+' '+x.q);
-    var tm=fmtTime(x.u);if(tm)sub.push('<span class="tm">'+tm+'</span>');
-    return '<div class="prow '+cls+'"><div class="pl"><div class="pn">'+esc(nm(x.n))+(x.b?' <span class="pk">'+x.b+'kg</span>':'')+'</div>'+(sub.length?'<div class="ps">'+sub.join(' · ')+'</div>':'')+'</div><div class="pr"><div class="pp">'+x.p+'</div>'+ch+'</div></div>';
-  }).join('')+'</div>';
 }
+document.getElementById("sortSel").addEventListener("change",function(){sortBy=this.value;render()});
+function render(){
+  sortText();
+  var g=document.getElementById("grid");
+  if(status==="loading"&&!data){g.innerHTML=msg(t("loading"));return}
+  if(status==="error"&&!data){g.innerHTML=msg(t("fail"));return}
+  if(!data)return;
+  if(!data.date){g.innerHTML=msg(d(pickDate?"nod":"natoday"));return}
+  var td=data.today,nt=pickDate?'<p class="note">'+esc(dmy(pickDate)+" "+d("only"))+'</p>':(data.states.some(function(x){return x.d<td})?'<p class="note">'+esc(d("old"))+'</p>':'');
+  g.innerHTML=nt+sortStates().map(function(n){
+    var s=find(n),sec=(lang==="en"?"":'<span class="en">'+esc(enName(n))+'</span>');
+    var was=(s.change==null)?"":" · "+(WAS[lang]||WAS.en)+" "+fmt(Math.round((s.price-s.change)*100)/100);
+    return'<button class="card" type="button" data-s="'+esc(n)+'"><div class="r1"><p class="te">'+esc(stName(n))+sec+'</p><p class="price">₹'+fmt(s.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+s.count+' '+esc(t("markets"))+was+tag(s.d)+'</p>'+chg(s.change)+'</div></button>'
+  }).join("");
+}
+function buildOrder(){
+  var names=chosen.slice();
+  if(data)data.states.forEach(function(s){if(names.indexOf(s.state)<0)names.push(s.state)});
+  DEFAULT.forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+  var on=sortNames(names.filter(function(n){return chosen.indexOf(n)>-1}));
+  var off=sortNames(names.filter(function(n){return chosen.indexOf(n)<0}));
+  return on.concat(off);
+}
+function renderPicker(){
+  var allOn=pickOrder.every(function(n){return chosen.indexOf(n)>-1});
+  document.getElementById("picker").innerHTML='<input class="srch" id="pq" type="search" placeholder="'+esc(t("search"))+'" autocomplete="off"><div class="pl"><label><input type="checkbox" data-all="1"'+(allOn?" checked":"")+'><b>'+esc(t("all"))+'</b></label>'+pickOrder.map(function(n){
+    var extra=(lang!=="en"&&ST[n])?'<span class="en">'+esc(enName(n))+'</span>':'';
+    return'<label data-k="'+esc((stName(n)+" "+enName(n)).toLowerCase())+'"><input type="checkbox" data-n="'+esc(n)+'"'+(chosen.indexOf(n)>-1?" checked":"")+'><span>'+esc(stName(n))+extra+'</span></label>'}).join('')+'<div class="msg" id="pn" style="display:none">'+esc(t("nores"))+'</div></div>';
+}
+function save(){try{localStorage.setItem("crop_states",JSON.stringify(chosen))}catch(e){}}
 
-/* ---------- x-axis labels ---------- */
-function xl(n){
-  var o=[];
-  for(var i=0;i<n;i++){
-    var d=pd(days[i]);
-    if(n===7)o.push([i,WD[d.getUTCDay()]]);
-    else if(n===30){if(i%5===0)o.push([i,d.getUTCDate()])}
-    else if(n===1095){if(d.getUTCMonth()===0&&d.getUTCDate()===1)o.push([i,d.getUTCFullYear()])}
-    else{if(d.getUTCDate()===1)o.push([i,MN[d.getUTCMonth()]])}
+document.getElementById("lang").addEventListener("change",function(){
+  lang=this.value;
+  try{localStorage.setItem("crop_lang",lang)}catch(e){}
+  setText();render();
+  if(pickOpen){pickOrder=buildOrder();renderPicker()}
+  if(shown)openState(shown,false);
+});
+document.getElementById("picker").addEventListener("input",function(e){
+  if(e.target.id==="pq")filt(this,"label[data-k]",e.target.value,"pn");
+});
+document.getElementById("picker").addEventListener("change",function(e){
+  var boxes=this.querySelectorAll("input[data-n]");
+  if(e.target.getAttribute("data-all")){
+    if(e.target.checked){chosen=[];boxes.forEach(function(b){b.checked=true;chosen.push(b.getAttribute("data-n"))})}
+    else{chosen=[DEFAULT[0]];boxes.forEach(function(b){b.checked=chosen.indexOf(b.getAttribute("data-n"))>-1})}
+    save();return;
   }
-  return o;
-}
-function seriesOf(id){var h=hist[id]||{};return days.map(function(d){return h[d]==null?null:h[d]})}
-
-var W=360,L=12,R=14,TP=22,B=28;
-
-/* ---------- line chart ---------- */
-function lineChart(){
-  var H=240,h=H-TP-B,n=range,k=sel.length,dayMode=(n===7&&k<=2);
-  var sers=sel.map(seriesOf),mn=Infinity,mx=-Infinity;
-  sers.forEach(function(a){a.forEach(function(v){if(v!=null){mn=Math.min(mn,v);mx=Math.max(mx,v)}})});
-  if(mn===Infinity)return '<div class="empty">No prices in this period.</div>';
-  var pad=(mx-mn)*(dayMode?0.3:0.12)||3;mn-=pad;mx+=pad;
-  var x0=n===7?L+16:L+4, x1=(k<=3&&!dayMode)?W-R-34:W-R-8;
-  function X(i){return x0+i/(n-1)*(x1-x0)}
-  function Y(v){return TP+h-(v-mn)/(mx-mn)*h}
-  var s='';
-  sers.forEach(function(a,j){
-    var d='',on=false;
-    a.forEach(function(v,i){if(v!=null){d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';on=true}});
-    s+='<path d="'+d+'" fill="none" stroke="'+colorOf[sel[j]]+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
-  });
-  if(dayMode){
-    for(var i=0;i<n;i++){
-      var vals=sers.map(function(a){return a[i]});
-      vals.forEach(function(v,j){
-        if(v==null)return;
-        s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.5" fill="'+colorOf[sel[j]]+'" stroke="#fff" stroke-width="1.5"/>';
-        var below=false;
-        if(k===2&&vals[0]!=null&&vals[1]!=null){below=(j===0)?(vals[0]<vals[1]):(vals[1]<=vals[0]);if(vals[0]===vals[1])below=(j===1)}
-        s+=tx(X(i).toFixed(1),(Y(v)+(below?18:-9)).toFixed(1),'₹'+v,'middle',INK,11,700);
-      });
-    }
-  }else if(k<=3){
-    var ends=[];
-    sers.forEach(function(a,j){
-      for(var i=a.length-1;i>=0;i--)if(a[i]!=null){ends.push({j:j,v:a[i],y:Y(a[i]),cy:Y(a[i])});break}
-    });
-    ends.sort(function(p,q){return p.y-q.y});
-    for(var e=1;e<ends.length;e++)if(ends[e].y-ends[e-1].y<14)ends[e].y=ends[e-1].y+14;
-    ends.forEach(function(e){
-      s+='<circle cx="'+X(n-1).toFixed(1)+'" cy="'+e.cy.toFixed(1)+'" r="4" fill="'+colorOf[sel[e.j]]+'" stroke="#fff" stroke-width="2"/>';
-      s+=tx((X(n-1)+8).toFixed(1),(e.y+4).toFixed(1),'₹'+e.v,'start',INK,12,700);
-    });
-  }
-  xl(n).forEach(function(p){s+=tx(X(p[0]).toFixed(1),H-8,p[1])});
-  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
-}
-
-/* ---------- column chart ---------- */
-function colChart(){
-  var H=240,h=H-TP-B,n=range,k=sel.length,bk=[],map={},w=W-L-R;
-  var sers=sel.map(seriesOf);
-  for(var i=0;i<n;i++){
-    var d=pd(days[i]),key,lab;
-    if(n===7){key=i;lab=WD[d.getUTCDay()]}
-    else if(n===30){key=Math.floor(i/3);lab=d.getUTCDate()}
-    else if(n===1095){key=d.getUTCFullYear();lab=d.getUTCFullYear()}
-    else{key=d.getUTCFullYear()*12+d.getUTCMonth();lab=MN[d.getUTCMonth()]}
-    if(!(key in map)){map[key]=bk.length;bk.push({lab:lab,sum:sel.map(function(){return 0}),c:sel.map(function(){return 0})})}
-    var b=bk[map[key]];b.lab=lab;
-    sers.forEach(function(a,j){if(a[i]!=null){b.sum[j]+=a[i];b.c[j]++}});
-  }
-  var mx=0;
-  bk.forEach(function(b){b.avg=b.sum.map(function(v,j){return b.c[j]?Math.round(v/b.c[j]):null});b.avg.forEach(function(v){if(v!=null)mx=Math.max(mx,v)})});
-  if(!mx)return '<div class="empty">No prices in this period.</div>';
-  var nb=bk.length,gw=w/nb,bw=Math.min(24,(gw-6)/k),base=TP+h,s='';
-  bk.forEach(function(b,gi){
-    var gx=L+gi*gw+(gw-bw*k)/2;
-    b.avg.forEach(function(v,j){
-      if(v==null)return;
-      var bh=v/mx*(h-12),x=gx+j*bw;
-      s+='<rect x="'+(x+0.5).toFixed(1)+'" y="'+(base-bh).toFixed(1)+'" width="'+Math.max(1,bw-1).toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="2" fill="'+colorOf[sel[j]]+'"/>';
-      if(bw>=13)s+=tx((x+bw/2).toFixed(1),(base-bh-4).toFixed(1),v,'middle',INK,11,500);
-    });
-    s+=tx((L+gi*gw+gw/2).toFixed(1),H-8,b.lab);
-  });
-  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
-}
-
-/* ---------- horizontal bar chart ---------- */
-function hbarChart(){
-  var rows=sel.map(function(id){
-    var vals=seriesOf(id).filter(function(v){return v!=null});
-    return {id:id,v:vals.length?Math.round(avg(vals)):null};
-  });
-  rows.sort(function(a,b){if(a.v==null)return 1;if(b.v==null)return -1;return b.v-a.v});
-  var any=rows.some(function(r){return r.v!=null});
-  if(!any)return '<div class="empty">No prices in this period.</div>';
-  var rh=32,top=4,nameW=100,maxW=186,H=top+rows.length*rh+4,mx=0,s='';
-  rows.forEach(function(r){if(r.v!=null)mx=Math.max(mx,r.v)});
-  rows.forEach(function(r,i){
-    var y=top+i*rh,nm=esc(nameOf(r.id));
-    s+=tx(nameW-8,y+19,nm,'end',INK,12.5,500);
-    if(r.v==null){s+=tx(nameW,y+19,'No data','start',MUT,12);return}
-    var bw=r.v/mx*maxW;
-    s+='<rect x="'+nameW+'" y="'+(y+5)+'" width="'+bw.toFixed(1)+'" height="20" rx="5" fill="'+colorOf[r.id]+'"/>';
-    s+=tx((nameW+bw+7).toFixed(1),y+20,'₹'+r.v,'start',INK,13,700);
-  });
-  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
-}
-
-/* ---------- pie chart (today's prices) ---------- */
-function pieChart(){
-  var items=[];
-  sel.forEach(function(id){
-    for(var i=0;i<markets.length;i++)if(markets[i].market_id===id){
-      var v=markets[i].price!=null?markets[i].price:markets[i].prev_price;
-      if(v!=null)items.push({id:id,v:Number(v)});
-    }
-  });
-  if(!items.length)return '<div class="empty">No prices to show.</div>';
-  var tot=0;items.forEach(function(x){tot+=x.v});
-  var cx=180,cy=112,r=96,a0=-Math.PI/2,s='';
-  if(items.length===1){
-    s='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+colorOf[items[0].id]+'"/>'+tx(cx,cy+5,'₹'+items[0].v,'middle','#fff',16,700);
-  }else items.forEach(function(x){
-    var a1=a0+x.v/tot*2*Math.PI,xa=cx+r*Math.cos(a0),ya=cy+r*Math.sin(a0),xb=cx+r*Math.cos(a1),yb=cy+r*Math.sin(a1);
-    s+='<path d="M'+cx+' '+cy+' L'+xa.toFixed(1)+' '+ya.toFixed(1)+' A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+xb.toFixed(1)+' '+yb.toFixed(1)+' Z" fill="'+colorOf[x.id]+'" stroke="#fff" stroke-width="2.5"/>';
-    var am=(a0+a1)/2;
-    s+=tx((cx+r*0.62*Math.cos(am)).toFixed(1),(cy+r*0.62*Math.sin(am)+5).toFixed(1),'₹'+x.v,'middle','#fff',13,700);
-    a0=a1;
-  });
-  return '<svg viewBox="0 0 360 224">'+s+'</svg>';
-}
-
-/* ---------- chart panel ---------- */
-function renderChart(){
-  fixType();
-  document.getElementById('mkBtn').textContent=t('mk')+' ('+sel.length+')';
-  document.getElementById('ranges').innerHTML=RG.map(function(r){return '<button class="chip'+(range===r[0]?' on':'')+'" onclick="setRange('+r[0]+')">'+r[1]+'</button>'}).join('');
-  document.getElementById('types').innerHTML=TY.filter(function(t){return allowed(t[0])}).map(function(t){return '<button class="chip'+(type===t[0]?' on':'')+'" onclick="setType(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
-  var note='';
-  if(type==='pie')note="Pie shows today's price of each market.";
-  else if(type==='hbar')note='Average price in the last '+rangeText()+', highest first.';
-  if(sel.length>5)note=(note?note+' ':'')+'Line and pie are hidden when more than 5 markets are selected.';
-  document.getElementById('note').textContent=note;
-  document.getElementById('legend').innerHTML=(type==='hbar')?'':sel.map(function(id){return '<span><i style="background:'+colorOf[id]+'"></i>'+esc(nameOf(id))+'</span>'}).join('');
-  var box=document.getElementById('chart');
-  if(!sel.length){box.innerHTML='<div class="empty">Select a market to see its chart.</div>';return}
-  if(type==='pie'){box.innerHTML=pieChart();return}
-  if(loadState==='loading'){box.innerHTML='<div class="empty">Loading chart...</div>';return}
-  if(loadState==='error'){box.innerHTML='<div class="empty">Could not load the chart. Check your internet and try again.</div>';return}
-  box.innerHTML=type==='line'?lineChart():type==='col'?colChart():hbarChart();
-}
-
-function loadHistory(){
-  var my=++reqId;
-  days=[];
-  for(var i=range-1;i>=0;i--)days.push(addDays(todayStr,-i));
-  if(!sel.length){hist={};loadState='idle';renderChart();return}
-  loadState='loading';renderChart();
-  var url=API+'/api/tomato/history?ids='+sel.join(',')+'&from='+days[0]+'&to='+todayStr;
-  fetch(url).then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
-    if(my!==reqId)return;
-    var h={};
-    sel.forEach(function(id){h[id]={}});
-    (j.rows||[]).forEach(function(row){
-      if(!h[row.market_id])h[row.market_id]={};
-      h[row.market_id][row.date]=Number(row.price);
-    });
-    hist=h;loadState='idle';renderChart();
-  }).catch(function(){
-    if(my!==reqId)return;
-    loadState='error';renderChart();
-  });
-}
-
-function setRange(n){range=n;loadHistory()}
-function setType(t){type=t;renderChart()}
-
-/* ---------- market picker ---------- */
-function renderPop(){
-  document.getElementById('popList').innerHTML=markets.map(function(m){
-    return '<label><input type="checkbox" '+(sel.indexOf(m.market_id)>-1?'checked':'')+' onchange="tog('+m.market_id+',this)"><span class="dot" style="background:'+colorOf[m.market_id]+'"></span>'+esc(m.market_name)+'</label>';
-  }).join('');
-}
-function tog(id,el){
-  if(el.checked){sel.push(id)}
+  var n=e.target.getAttribute("data-n");if(!n)return;
+  if(e.target.checked){if(chosen.indexOf(n)<0)chosen.push(n)}
   else{
-    if(sel.length===1){el.checked=true;document.getElementById('popMsg').textContent='Keep at least one market selected';return}
-    sel=sel.filter(function(x){return x!==id});
+    if(chosen.length<=1){e.target.checked=true;return}
+    chosen=chosen.filter(function(x){return x!==n});
   }
-  var order=markets.map(function(m){return m.market_id});
-  sel.sort(function(a,b){return order.indexOf(a)-order.indexOf(b)});
-  document.getElementById('popMsg').textContent='';
-  loadHistory();
-}
-function selAll(on){sel=on?markets.map(function(m){return m.market_id}):[];document.getElementById('popMsg').textContent='';renderPop();loadHistory()}
-function openPop(){renderPop();document.getElementById('pop').classList.add('open')}
-function closePop(){document.getElementById('pop').classList.remove('open')}
-
-/* ---------- start ---------- */
-fetch(API+'/api/tomato/today').then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
-  markets=j.markets||[];
-  todayStr=j.today;
- SETT=markets.filter(isS)[0]||null;markets=markets.filter(function(m){return !isS(m)});markets.forEach(function(m,i){colorOf[m.market_id]=PALETTE[i%PALETTE.length]});   document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  document.getElementById('pdate').textContent=todayStr.split('-').reverse().join('/');
- sel=markets.filter(function(m){var c=String(m.market_name).replace(/\s*\(\d+\s*kg box\)/,'').trim();var k=NAMEKEY[c.toLowerCase()];return k==='మదనపల్లి'||k==='కలకడ'}).map(function(m){return m.market_id});
-if(!sel.length)sel=markets.slice(0,2).map(function(m){return m.market_id});
-  renderList();
-  loadHistory();
-}).catch(function(){
-  document.getElementById('list').innerHTML='<div class="empty">Could not load prices. Check your internet and refresh.</div>';
-  document.getElementById('chart').innerHTML='';
+  save();
+  var a=this.querySelector("input[data-all]");
+  if(a)a.checked=pickOrder.every(function(x){return chosen.indexOf(x)>-1});
 });
-  var LANGS=[['te','తెలుగు'],['en','English'],['hi','हिंदी'],['kn','ಕನ್ನಡ'],['ta','தமிழ்']];
-var lang=localStorage.getItem('lang')||'te';
-var TXT={
- te:{h:'టమాటా ధరలు',high:'అత్యధిక ధర',low:'అత్యల్ప ధర',up:'ఎక్కువ పెరుగుదల',name:'పేరు ప్రకారం',pc:'ధరల చార్ట్',mk:'మార్కెట్లను ఎంచుకోండి',no:'ఈ రోజు ధరలు ఇంకా నవీకరించలేదు'},
- en:{h:'Tomato prices',high:'Highest price',low:'Lowest price',up:'Biggest rise',name:'Name A to Z',pc:'Price chart',mk:'Select markets',no:'No prices updated today yet'},
- hi:{h:'टमाटर भाव',high:'सबसे ऊँचा भाव',low:'सबसे कम भाव',up:'सबसे ज़्यादा बढ़त',name:'नाम के अनुसार',pc:'भाव चार्ट',mk:'मंडियाँ चुनें',no:'आज के भाव अभी अपडेट नहीं हुए'},
- kn:{h:'ಟೊಮೆಟೊ ಬೆಲೆಗಳು',high:'ಅತಿ ಹೆಚ್ಚು ಬೆಲೆ',low:'ಅತಿ ಕಡಿಮೆ ಬೆಲೆ',up:'ಹೆಚ್ಚು ಏರಿಕೆ',name:'ಹೆಸರಿನ ಪ್ರಕಾರ',pc:'ಬೆಲೆ ಚಾರ್ಟ್',mk:'ಮಾರುಕಟ್ಟೆ ಆಯ್ಕೆ ಮಾಡಿ',no:'ಇಂದಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಅಪ್‌ಡೇಟ್ ಆಗಿಲ್ಲ'},
- ta:{h:'தக்காளி விலை',high:'அதிக விலை',low:'குறைந்த விலை',up:'அதிக உயர்வு',name:'பெயர் வரிசை',pc:'விலை வரைபடம்',mk:'சந்தைகளைத் தேர்வு',no:'இன்றைய விலைகள் இன்னும் புதுப்பிக்கப்படவில்லை'}
-};
-var NAMES={
- 'కలకడ':{en:'Kalakada',hi:'कलकड़ा',kn:'ಕಲಕಡ',ta:'கலகடா'},
- 'కోలార్':{en:'Kolar',hi:'कोलार',kn:'ಕೋಲಾರ',ta:'கோலார்'},
- 'మదనపల్లి':{en:'Madanapalle',hi:'मदनपल्ली',kn:'ಮದನಪಲ್ಲಿ',ta:'மதனப்பள்ளி'},
- 'చింతామణి':{en:'Chintamani',hi:'चिंतामणि',kn:'ಚಿಂತಾಮಣಿ',ta:'சிந்தாமணி'},
- 'పలమనేరు':{en:'Palamaner',hi:'पलमनेर',kn:'ಪಲಮನೇರು',ta:'பலமனேர்'}
-};
-  var WAS={te:'ముందు',en:'was',hi:'पहले',kn:'ಹಿಂದೆ',ta:'முன்'};
-function fmtTime(u){if(!u)return '';var d=new Date(u);if(isNaN(d))return '';return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase()}
-function t(k){return (TXT[lang]||TXT.te)[k]}
-function nm(n){var c=String(n).replace(/\s*\(\d+\s*kg box\)/,'').trim();return (NAMES[c]&&NAMES[c][lang])||c}
-function applyLang(){
-  document.querySelector('.top h1').textContent=t('h');
-  document.querySelector('.card .head h2').textContent=t('pc');
-  var o=document.getElementById('sortSel').options;
-  o[0].text=t('high');o[1].text=t('low');o[2].text=t('up');o[3].text=t('name');
-  if(markets.length){renderList();renderChart();}
-}
-function setLang(l){lang=l;localStorage.setItem('lang',l);applyLang()}
-var ls=document.getElementById('langSel');
-ls.innerHTML=LANGS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===lang?' selected':'')+'>'+x[1]+'</option>'}).join('');
-applyLang();
-  var NAMES={
- 'కలకడ':{en:'Kalakada',hi:'कलकड़ा',kn:'ಕಲಕಡ',ta:'கலகடா'},
- 'కోలార్':{en:'Kolar',hi:'कोलार',kn:'ಕೋಲಾರ',ta:'கோலார்'},
- 'మదనపల్లి':{en:'Madanapalle',hi:'मदनपल्ली',kn:'ಮದನಪಲ್ಲಿ',ta:'மதனப்பள்ளி'},
- 'చింతామణి':{en:'Chintamani',hi:'चिंतामणि',kn:'ಚಿಂತಾಮಣಿ',ta:'சிந்தாமணி'},
- 'పలమనేరు':{en:'Palamaner',hi:'पलमनेर',kn:'ಪಲಮನೇರು',ta:'பலமனேர்'},
- 'కలికిరి':{en:'Kalikiri',hi:'कलिकिरी',kn:'ಕಲಿಕಿರಿ',ta:'கலிகிரி'},
- 'ఢిల్లీ':{en:'Delhi',hi:'दिल्ली',kn:'ದೆಹಲಿ',ta:'டெல்லி'},
- 'వడ్డిపల్లి':{en:'Vaddipalli',hi:'वड्डिपल्ली',kn:'ವಡ್ಡಿಪಲ್ಲಿ',ta:'வட்டிப்பள்ளி'},
- 'అనంతపురం':{en:'Anantapur',hi:'अनंतपुर',kn:'ಅನಂತಪುರ',ta:'அனந்தபுரம்'},
- 'V. కోట':{en:'V. Kota',hi:'वी. कोटा',kn:'ವಿ. ಕೋಟ',ta:'வி. கோட்டா'},
- 'పుంగనూరు':{en:'Punganur',hi:'पुंगनूर',kn:'ಪುಂಗನೂರು',ta:'புங்கனூர்'},
- 'నాసిక్':{en:'Nashik',hi:'नासिक',kn:'ನಾಸಿಕ್',ta:'நாசிக்'},
- 'బాగేపల్లి':{en:'Bagepalli',hi:'बागेपल्ली',kn:'ಬಾಗೇಪಲ್ಲಿ',ta:'பாகேபள்ளி'},
- 'తిరుపతి':{en:'Tirupati',hi:'तिरुपति',kn:'ತಿರುಪತಿ',ta:'திருப்பதி'},
- 'కోయంబేడు':{en:'Koyambedu',hi:'कोयम्बेडु',kn:'ಕೋಯಂಬೇಡು',ta:'கோயம்பேடு'}
-};
-var NAMEKEY={};
-Object.keys(NAMES).forEach(function(k){
-  NAMEKEY[k.toLowerCase()]=k;
-  ['en','hi','kn','ta'].forEach(function(l){NAMEKEY[NAMES[k][l].toLowerCase()]=k});
+document.getElementById("pickBtn").addEventListener("click",function(){
+  pickOpen=!pickOpen;
+  document.getElementById("picker").style.display=pickOpen?"block":"none";
+  document.getElementById("grid").style.display=pickOpen?"none":"";
+  if(pickOpen){pickOrder=buildOrder();renderPicker()}
+  else{pickOrder=null;render();window.scrollTo(0,0)}
+  setText();
 });
-function nm(n){
-  var c=String(n).replace(/\s*\(\d+\s*kg box\)/,'').trim();
-  var k=NAMEKEY[c.toLowerCase()];
- if(!k){var mm=c.match(/^(.*?)\s*\((Nati|Hybrid)\)$/i);if(mm){var k2=NAMEKEY[mm[1].trim().toLowerCase()];return (k2?(lang==='te'?k2:NAMES[k2][lang]):mm[1].trim())+' ('+mm[2]+')'}return c}
-  return lang==='te'?k:NAMES[k][lang];
-}
-  function chartH(){return Math.max(190,Math.min(300,Math.round(window.innerHeight*0.38)))}
-function fitW(){var c=document.getElementById('chart');var w=c?c.clientWidth:0;W=Math.max(300,Math.min(640,w||360))}
-function showLab(b,i,nb){return nb<=13||(nb<=24?i%2===0:b.m%6===0)}
+document.getElementById("grid").addEventListener("click",function(e){
+  var c=e.target.closest("[data-s]");if(c)openState(c.getAttribute("data-s"),true);
+});
+document.getElementById("detail").addEventListener("input",function(e){
+  if(e.target.id==="mq")filt(this,"#mg .card",e.target.value,"mn");
+});
 
-function bucketData(){
-  var n=range,sers=sel.map(seriesOf),bk=[],map={};
-  for(var i=0;i<n;i++){
-    var d=pd(days[i]),y=d.getUTCFullYear(),m=d.getUTCMonth(),key,lab;
-    if(n===7){key=i;lab=WD[d.getUTCDay()]}
-    else if(n===30){var w=Math.min(3,Math.floor((d.getUTCDate()-1)/7));key=y*1000+m*10+w;lab=MN[m]+' W'+(w+1)}
-    else{key=y*12+m;lab=MN[m]+(n===1095?' '+String(y).slice(2):'')}
-    if(!(key in map)){map[key]=bk.length;bk.push({lab:lab,m:m,sum:sel.map(function(){return 0}),c:sel.map(function(){return 0})})}
-    var b=bk[map[key]];
-    sers.forEach(function(a,j){if(a[i]!=null){b.sum[j]+=a[i];b.c[j]++}});
-  }
-  bk.forEach(function(b){b.v=b.sum.map(function(s,j){return b.c[j]?Math.round(s/b.c[j]):(n===7?0:null)})});
-  return bk;
+function openState(n,push){
+  var s=find(n);if(!s)return;shown=n;
+    var td=(data&&data.today)||todayIST();
+  var ms=s.markets.slice().sort(function(a,b){var x=a.d===td?0:1,y=b.d===td?0:1;if(x!==y)return x-y;return mname(a.market).localeCompare(mname(b.market),loc())});  var h='<h2 class="dh">'+esc(cropName())+' · '+esc(stName(n))+(pickDate?' · '+esc(dmy(pickDate)):'')+'</h2>';
+    var mnote=pickDate?dmy(pickDate)+" "+d("only"):(ms.some(function(m){return m.d<td})?d("old"):"");
+  if(mnote)h+='<p class="note">'+esc(mnote)+'</p>';
+  h+='<input class="srch" id="mq" type="search" placeholder="'+esc(t("msearch"))+'" autocomplete="off"><div class="grid" id="mg">';  h+=ms.map(function(m){
+    var mn=mname(m.market),extra=(mn!==m.market)?'<span class="en">'+esc(m.market)+'</span>':'';
+        return'<div class="card nc" data-k="'+esc((m.market+" "+mn).toLowerCase())+'"><div class="r1"><p class="te">'+esc(mn)+extra+tag(m.d)+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div>'+(pickDate?'':'<p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p>')+'</div>'}).join("");  h+='</div><div class="msg" id="mn" style="display:none">'+esc(t("nores"))+'</div>';
+  document.getElementById("detail").innerHTML=h;
+  document.getElementById("home").style.display="none";
+  document.getElementById("detail").style.display="block";
+  window.scrollTo(0,0);
+  if(push)history.pushState({d:1},"");
 }
+function closeState(){shown=null;document.getElementById("detail").style.display="none";document.getElementById("home").style.display="block"}
+window.addEventListener("popstate",closeState);
+document.getElementById("back").addEventListener("click",function(e){
+  if(shown){e.preventDefault();history.back()}
+});
 
-function lineChart(){
-  fitW();
-  var H=chartH(),h=H-TP-B,bk=bucketData(),n=bk.length,k=sel.length,mn=Infinity,mx=-Infinity;
-  bk.forEach(function(b){b.v.forEach(function(v){if(v!=null){mn=Math.min(mn,v);mx=Math.max(mx,v)}})});
-  if(mn===Infinity)return '<div class="empty">No prices in this period.</div>';
-  var all=(n<=8)||(n*k<=24);
-  var pad=(mx-mn)*0.15||3;
-  if(range===7)mn=0;else mn=Math.max(0,mn-pad);
-  mx+=pad;
-  var x0=L+14,x1=all?W-R-14:W-R-30;
-  function X(i){return n===1?(x0+x1)/2:x0+i/(n-1)*(x1-x0)}
-  function Y(v){return TP+h-(v-mn)/(mx-mn)*h}
-  var s='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(TP+h)+'" y2="'+(TP+h)+'" stroke="#e4e9e2"/>';
-  sel.forEach(function(id,j){
-    var d='',on=false,col=colorOf[id];
-    bk.forEach(function(b,i){var v=b.v[j];if(v!=null){d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';on=true}else on=false});
-    if(d)s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-    bk.forEach(function(b,i){var v=b.v[j];if(v!=null)s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(n>14?2.2:3.2)+'" fill="'+col+'" stroke="#fff" stroke-width="1"/>'});
-  });
-  if(all){
-    bk.forEach(function(b,i){
-      var it=[];
-      b.v.forEach(function(v){if(v!=null)it.push({v:v,y:Y(v)})});
-      it.sort(function(p,q){return q.y-p.y});
-      var last=1e9,pv=null;
-      it.forEach(function(o){
-        if(o.v===pv)return;
-        pv=o.v;
-        var ly=o.y-7;
-        if(last-ly<11)ly=last-11;
-        last=ly;
-        s+=tx(X(i).toFixed(1),Math.max(10,ly).toFixed(1),o.v,'middle',INK,9,500);
-      });
-    });
-  }else{
-    var ends=[];
-    sel.forEach(function(id,j){for(var i=n-1;i>=0;i--){var v=bk[i].v[j];if(v!=null){ends.push({v:v,x:X(i),y:Y(v)});break}}});
-    ends.sort(function(p,q){return p.y-q.y});
-    for(var e=1;e<ends.length;e++)if(ends[e].y-ends[e-1].y<11)ends[e].y=ends[e-1].y+11;
-    ends.forEach(function(o){s+=tx((o.x+7).toFixed(1),(o.y+3).toFixed(1),o.v,'start',INK,9,500)});
-  }
-  bk.forEach(function(b,i){if(showLab(b,i,n))s+=tx(X(i).toFixed(1),H-8,b.lab,'middle',MUT,10)});
-  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
-}
-
-function colChart(){
-  fitW();
-  var H=chartH(),h=H-TP-B,bk=bucketData(),nb=bk.length,k=sel.length,w=W-L-R,mx=0;
-  bk.forEach(function(b){b.v.forEach(function(v){if(v!=null)mx=Math.max(mx,v)})});
-  if(!mx)return '<div class="empty">No prices in this period.</div>';
-  var gw=w/nb,bw=Math.min(24,(gw-4)/k),base=TP+h,s='';
-  bk.forEach(function(b,gi){
-    var gx=L+gi*gw+(gw-bw*k)/2;
-    b.v.forEach(function(v,j){
-      if(v==null)return;
-      var bh=v/mx*(h-12),x=gx+j*bw;
-      s+='<rect x="'+(x+0.5).toFixed(1)+'" y="'+(base-bh).toFixed(1)+'" width="'+Math.max(1,bw-1).toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="2" fill="'+colorOf[sel[j]]+'"/>';
-      if(bw>=13)s+=tx((x+bw/2).toFixed(1),(base-bh-4).toFixed(1),v,'middle',INK,9,500);
-    });
-    if(showLab(b,gi,nb))s+=tx((L+gi*gw+gw/2).toFixed(1),H-8,b.lab,'middle',MUT,10);
-  });
-  return '<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
-}
-
-var _rc=renderChart;
-renderChart=function(){
-  _rc();
-  if(!sel.length)return;
-  var nt=document.getElementById('note'),extra='';
-  if(type==='line'||type==='col'){
-    extra=range===7?'Days with no price show 0.':range===30?'Weekly average price.':'Monthly average price.';
-    nt.textContent=(nt.textContent?nt.textContent+' ':'')+extra;
-  }
-  if(loadState!=='idle')return;
-  document.getElementById('legend').innerHTML=sel.map(function(id){
-    var hh=hist[id]||{},miss=0;
-    days.forEach(function(d){if(hh[d]==null)miss++});
-    return '<span><i style="background:'+colorOf[id]+'"></i>'+esc(nameOf(id))+(miss?'<em>· '+(miss===1?'1 day':miss+' days')+' missing</em>':'')+'</span>';
-  }).join('');
-};
-
-var _rt;
-window.addEventListener('resize',function(){clearTimeout(_rt);_rt=setTimeout(function(){if(markets.length)renderChart()},200)});
-var _ver=null;
-function refreshToday(){
-  fetch(API+'/api/tomato/today',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-    markets=j.markets||[];SETT=markets.filter(isS)[0]||null;markets=markets.filter(function(m){return !isS(m)});todayStr=j.today;
-    document.getElementById('pdate').textContent=todayStr.split('-').reverse().join('/');
-    document.getElementById('dt').textContent=pd(todayStr).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-    renderList();loadHistory();
-  }).catch(function(){});
-}
-function checkVersion(){
-  var nowIST=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
-  if(todayStr&&nowIST!==todayStr){refreshToday();return}
-  fetch(API+'/api/tomato/version',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-    if(_ver!==null&&j.v!==_ver)refreshToday();
-    _ver=j.v;
-  }).catch(function(){});
-}
-checkVersion();
-setInterval(checkVersion,2000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)checkVersion()});
-
-var viewDate='',viewRows=[],viewRowsFor='',dayReq=0;
-var NOD={te:'ఈ తేదీకి ధరలు లేవు',en:'No prices for this day',hi:'इस दिन के भाव नहीं हैं',kn:'ಈ ದಿನದ ಬೆಲೆಗಳು ಇಲ್ಲ',ta:'இந்த நாளுக்கான விலைகள் இல்லை'};
-function showDay(){showSett();
-  var d=viewDate||todayStr;
-  if(!d)return;
-  document.getElementById('pdate').textContent=d.split('-').reverse().join('/');
-  var s=pd(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  document.getElementById('dLbl').textContent=(d===todayStr?'Today, ':'')+s;
-  var i=document.getElementById('dIn');i.value=d;i.max=todayStr;
-  document.getElementById('dNext').disabled=(d>=todayStr);
-}
-function loadDay(d){
-  if(!todayStr)return;
-  if(!d||d>=todayStr){viewDate='';viewRows=[];viewRowsFor='';renderList();return}
-  viewDate=d;renderList();
-  var my=++dayReq;
-  fetch(API+'/api/tomato/today?date='+d,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('bad');return r.json()}).then(function(j){
-    if(my!==dayReq)return;
-    viewRows=j.markets||[];VSETT=viewRows.filter(isS)[0]||null;viewRows=viewRows.filter(function(m){return !isS(m)});viewRowsFor=d;renderList();
+function load(){
+  var my=++reqId;
+  fetch(API+"/api/crops/"+crop+(pickDate?"?date="+pickDate:""),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("bad");return r.json()}).then(function(j){
+    if(my!==reqId)return;
+    data=j;status="ok";dateText();render();
+    var mq=document.getElementById("mq");
+    if(shown&&!(mq&&mq.value))openState(shown,false);
   }).catch(function(){
-    if(my!==dayReq)return;
-    document.getElementById('list').innerHTML='<div class="empty">Could not load prices. Check your internet and try again.</div>';
+    if(my!==reqId)return;
+    if(!data){status="error";render()}
   });
 }
-document.getElementById('dPrev').onclick=function(){if(todayStr)loadDay(addDays(viewDate||todayStr,-1))};
-document.getElementById('dNext').onclick=function(){var d=viewDate||todayStr;if(todayStr&&d<todayStr)loadDay(addDays(d,1))};
-document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.value)};
-/* date link: a shared link like tomato-prices.html?date=2026-10-10 opens that day */
+function addDay(s,n){var p=s.split("-"),x=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+function goDay(v){
+  var td=(data&&data.today)||todayIST();
+  if(!v||v>td)v=td;
+  pickDate=(v===td)?null:v;
+  if(shown)closeState();
+  data=null;status="loading";dateText();render();load();
+}
+document.getElementById("dt").addEventListener("change",function(){goDay(this.value)});
+document.getElementById("dPrev").addEventListener("click",function(){goDay(addDay(pickDate||(data&&data.today)||todayIST(),-1))});
+document.getElementById("dNext").addEventListener("click",function(){goDay(addDay(pickDate||(data&&data.today)||todayIST(),1))});
+setText();render();load();
+setInterval(function(){if(!document.hidden)load()},5*60*1000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
+
+/* Up arrow (bottom right) */
 (function(){
-  var qd=new URLSearchParams(location.search).get('date');
-  if(!qd||!/^\d{4}-\d{2}-\d{2}$/.test(qd))return;
-  var tries=0,w=setInterval(function(){
-    tries++;
-    if(todayStr){clearInterval(w);loadDay(qd)}
-    else if(tries>100)clearInterval(w);
-  },200);
+  var b=document.getElementById("upBtn");
+  function chk(){b.classList.toggle("show",(window.pageYOffset||document.documentElement.scrollTop)>300)}
+  window.addEventListener("scroll",chk,{passive:true});
+  b.addEventListener("click",function(){window.scrollTo({top:0,behavior:"smooth"})});
+  chk();
 })();
 /* Copied popup */
 function toast(x){
-  var e=document.getElementById('toast');
-  e.textContent=x;e.classList.add('show');
-  clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('show')},1800);
+  var e=document.getElementById("toast");
+  e.textContent=x;e.classList.add("show");
+  clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("show")},1800);
 }
-var COPIED={te:'కాపీ అయింది',en:'Copied',hi:'कॉपी हो गया',kn:'ಕಾಪಿ ಆಯಿತು',ta:'நகலெடுக்கப்பட்டது'};</script>
-  <script>window.LM_SOURCE = 'tomato';</script>
-  <script src="market-auth.js"></script>
+</script>
+<script src="market-auth.js"></script>
 <script>
 (function () {
-  var base = (typeof API === "string") ? API : "";
   function store(k, v) {
     try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
     return null;
@@ -750,16 +590,15 @@ var COPIED={te:'కాపీ అయింది',en:'Copied',hi:'कॉपी �
 
   function post(path) {
     var h = { "Content-Type": "application/json" };
-    var t = store("lm_token");
-    if (t) h.Authorization = "Bearer " + t;
-    return fetch(base + "/api/tomato/" + path, {
-      method: "POST", headers: h, body: JSON.stringify({ visitorId: vid })
+    var tk = store("lm_token");
+    if (tk) h.Authorization = "Bearer " + tk;
+    return fetch("/api/tomato/" + path, {
+      method: "POST", headers: h, body: JSON.stringify({ visitorId: vid, crop: crop })
     }).catch(function () {});
   }
 
-  post("visit"); // counts this visit
+  post("visit");
 
-    // Ask at 25 sec, then every 20 sec if closed (max 2 times)
   var asks = 0;
   function ask() {
     if (store("lm_token") || asks >= 2) return;
@@ -768,305 +607,343 @@ var COPIED={te:'కాపీ అయింది',en:'Copied',hi:'कॉपी �
     window.requireLogin(function () { post("identify"); });
   }
   setTimeout(function () { ask(); setInterval(ask, 20000); }, 25000);
+
+  if (store("lm_token")) post("identify");
 })();
 </script>
-  <script>
-(function () {
-  var base = (typeof API === "string") ? API : "";
-  function tok() { try { return localStorage.getItem("lm_token"); } catch (e) { return null; } }
-  function nameNow() { try { return localStorage.getItem("lm_name") || "User"; } catch (e) { return "User"; } }
-  function when(s) {
-    var d = new Date(s); if (isNaN(d)) return "";
-    return d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
-  }
-  function load() {
-    fetch(base + "/api/tomato/comments").then(function (r) { return r.json(); }).then(function (j) {
-      var rows = j.rows || [];
-      document.getElementById("cmList").innerHTML = rows.length
-        ? rows.map(function (c) {
-            return '<div class="cm"><b>' + esc(c.user_name) + '</b><small>' + when(c.created_at) + '</small><p>' + esc(c.comment) + '</p></div>';
-          }).join("")
-        : '<div class="empty">No comments yet.</div>';
-    }).catch(function () {});
-  }
-  function send() {
-    var box = document.getElementById("cmText");
-    var text = box.value.trim();
-    var msg = document.getElementById("cmMsg");
-    msg.textContent = "";
-    if (!text) { msg.textContent = "Write something first"; return; }
-    if (!tok()) { if (window.requireLogin) window.requireLogin(function () {}); return; }
-    fetch(base + "/api/tomato/comments", {
-      method: "POST",
-           headers: (function(){var h={"Content-Type":"application/json"},t=tok();if(t)h.Authorization="Bearer "+t;return h})(),
-      body: JSON.stringify({ crop: "tomato", comment: text, name: nameNow(), visitorId: localStorage.getItem("tm_vid") })
-    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, s: r.status, j: j }; }); })
-      .then(function (x) {
-        if (x.s === 401) { if (window.requireLogin) window.requireLogin(function () {}); return; }
-        if (!x.ok) { msg.textContent = x.j.error || "Could not post"; return; }
-        box.value = ""; load();
-      }).catch(function () { msg.textContent = "Could not reach the server"; });
-  }
-    document.getElementById("cmPost").onclick = send;
-  document.getElementById("cmText").addEventListener("focus", function () {
-    if (!tok() && window.requireLogin) { this.blur(); window.requireLogin(function () {}); }
-  });
-  load();
-  setInterval(function () { if (!document.hidden) load(); }, 5000);
-})();
-</script>
- <script>
-(function(){
-  function $(i){return document.getElementById(i)}
-  function st(k){try{return localStorage.getItem(k)}catch(e){return null}}
-var vid=st("tm_vid"),liked=false;
-var SB={
-en:{copy:"Copy link",pic:"Share picture",pdf:"Share PDF",making:"Please wait...",nodata:"No prices to share yet"},
-te:{copy:"లింక్ కాపీ",pic:"ఫోటో షేర్",pdf:"PDF షేర్",making:"కొంచెం ఆగండి...",nodata:"షేర్ చేయడానికి ధరలు లేవు"},
-hi:{copy:"लिंक कॉपी",pic:"फोटो शेयर",pdf:"PDF शेयर",making:"थोड़ा रुकें...",nodata:"शेयर करने के लिए भाव नहीं हैं"},
-ta:{copy:"இணைப்பை நகலெடு",pic:"படம் பகிர்",pdf:"PDF பகிர்",making:"சிறிது காத்திருங்கள்...",nodata:"பகிர விலைகள் இல்லை"},
-kn:{copy:"ಲಿಂಕ್ ಕಾಪಿ",pic:"ಚಿತ್ರ ಹಂಚಿ",pdf:"PDF ಹಂಚಿ",making:"ಸ್ವಲ್ಪ ಕಾಯಿರಿ...",nodata:"ಹಂಚಲು ಬೆಲೆಗಳಿಲ್ಲ"}
+<script>
+/* Like, comments and share (this crop only) */
+var SOC={
+en:{like:"Like",cm:"Comments",share:"Share",wa:"WhatsApp",copy:"Copy link",copied:"Copied",pic:"Share picture",pdf:"Share PDF",making:"Please wait...",nodata:"No prices to share yet",write:"Write a comment...",post:"Post",none:"No comments yet",wait:"Please wait a little before the next comment",fail:"Could not post. Try again."},
+te:{like:"లైక్",cm:"కామెంట్లు",share:"షేర్",wa:"వాట్సాప్",copy:"లింక్ కాపీ",copied:"కాపీ అయింది",pic:"ఫోటో షేర్",pdf:"PDF షేర్",making:"కొంచెం ఆగండి...",nodata:"షేర్ చేయడానికి ధరలు లేవు",write:"కామెంట్ రాయండి...",post:"పోస్ట్",none:"ఇంకా కామెంట్లు లేవు",wait:"తర్వాతి కామెంట్ ముందు కొంచెం ఆగండి",fail:"పోస్ట్ కాలేదు. మళ్లీ ప్రయత్నించండి."},
+hi:{like:"पसंद",cm:"टिप्पणियाँ",share:"शेयर",wa:"व्हाट्सऐप",copy:"लिंक कॉपी",copied:"कॉपी हो गया",pic:"फोटो शेयर",pdf:"PDF शेयर",making:"थोड़ा रुकें...",nodata:"शेयर करने के लिए भाव नहीं हैं",write:"टिप्पणी लिखें...",post:"पोस्ट",none:"अभी कोई टिप्पणी नहीं",wait:"अगली टिप्पणी से पहले थोड़ा रुकें",fail:"पोस्ट नहीं हो सका। फिर कोशिश करें।"},
+ta:{like:"விருப்பம்",cm:"கருத்துகள்",share:"பகிர்",wa:"வாட்ஸ்அப்",copy:"இணைப்பை நகலெடு",copied:"நகலெடுக்கப்பட்டது",pic:"படம் பகிர்",pdf:"PDF பகிர்",making:"சிறிது காத்திருங்கள்...",nodata:"பகிர விலைகள் இல்லை",write:"கருத்தை எழுதுங்கள்...",post:"பதிவிடு",none:"இன்னும் கருத்துகள் இல்லை",wait:"அடுத்த கருத்துக்கு முன் சிறிது காத்திருங்கள்",fail:"பதிவிட முடியவில்லை. மீண்டும் முயற்சிக்கவும்."},
+kn:{like:"ಇಷ್ಟ",cm:"ಕಾಮೆಂಟ್‌ಗಳು",share:"ಹಂಚಿ",wa:"ವಾಟ್ಸಾಪ್",copy:"ಲಿಂಕ್ ಕಾಪಿ",copied:"ಕಾಪಿ ಆಯಿತು",pic:"ಚಿತ್ರ ಹಂಚಿ",pdf:"PDF ಹಂಚಿ",making:"ಸ್ವಲ್ಪ ಕಾಯಿರಿ...",nodata:"ಹಂಚಲು ಬೆಲೆಗಳಿಲ್ಲ",write:"ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ...",post:"ಪೋಸ್ಟ್",none:"ಇನ್ನೂ ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ",wait:"ಮುಂದಿನ ಕಾಮೆಂಟ್ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ",fail:"ಪೋಸ್ಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."}
 };
-function lbl(k){return (SB[lang]&&SB[lang][k])||SB.en[k]}
-function shareLabels(){$("sCopy").textContent=lbl("copy");$("sImg").textContent=lbl("pic");$("sPdf").textContent=lbl("pdf")}
-shareLabels();
-var _al=applyLang;applyLang=function(){_al();shareLabels()};
-  function api(p){
-    var h={"Content-Type":"application/json"},t=st("lm_token");
-    if(t)h.Authorization="Bearer "+t;
-    return fetch("/api/tomato/"+p,{method:"POST",headers:h,body:JSON.stringify({crop:"tomato",visitorId:vid})}).then(function(r){return r.json()});
+(function(){
+  function s(k){return (SOC[lang]&&SOC[lang][k])||SOC.en[k]}
+  function $(id){return document.getElementById(id)}
+  function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
+  var vid=store("tm_vid");
+  if(!vid){vid="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);store("tm_vid",vid)}
+  var liked=false,rows=[],busy=false,making=false;
+
+  function authHead(){var h={"Content-Type":"application/json"},tk=store("lm_token");if(tk)h.Authorization="Bearer "+tk;return h}
+  function api(path,body){return fetch("/api/tomato/"+path,{method:"POST",headers:authHead(),body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
+  function needLogin(cb){if(window.requireLogin)window.requireLogin(cb)}
+  function myName(){
+    try{var u=JSON.parse(store("lm_user")||"null");if(u&&(u.name||u.username))return String(u.name||u.username)}catch(e){}
+    return store("lm_name")||"User";
   }
-  function draw(n){
-    $("sLike").style.color=liked?"#d8392b":"";
+  function note(x){$("sMsg").textContent=x||""}
+      function shareUrl(){return location.origin+location.pathname+"?crop="+crop+(pickDate?"&date="+pickDate:"")}
+      function shareText(){return cropName()+" "+t("title")}
+
+  window.socialText=function(){
+    $("sLikeT").textContent=s("like");
+    $("sCmtT").textContent=s("cm");
+    $("sShareT").textContent=s("share");
+    $("sPic").textContent=s("pic");
+    $("sPdf").textContent=s("pdf");
+    $("sCopy").textContent=s("copy");
+    $("sTxt").placeholder=s("write");
+    $("sPost").textContent=s("post");
+    drawList();
+  };
+  function drawLike(n){
+    $("sLike").className="sb"+(liked?" on":"");
     $("sLikeI").textContent=liked?"♥":"♡";
     if(n!==undefined)$("sLikeN").textContent=n;
   }
-  fetch("/api/tomato/social?crop=tomato&visitorId="+encodeURIComponent(vid),{cache:"no-store"})
-    .then(function(r){return r.json()}).then(function(j){liked=!!j.liked;draw(j.likes)}).catch(function(){});
-  $("sLike").onclick=function(){
-    api("like").then(function(j){if(j&&j.ok){liked=j.liked;draw(j.likes)}}).catch(function(){});
-  };
-  /* date link: current page, plus ?date= when a past day is open */
-  function shareLink(){return location.origin+location.pathname+(viewDate?"?date="+viewDate:"")}
-  var url=location.origin+location.pathname;
-  function count(){api("share").catch(function(){})}
-  $("sShare").onclick=function(){
+  function drawList(){
+    $("sList").innerHTML=rows.length?rows.map(function(c){
+      return'<div class="sc"><p class="sn">'+esc(c.user_name)+'<span>'+esc(when(c.created_at,true))+'</span></p><p class="st">'+esc(c.comment)+'</p></div>'
+    }).join(""):'<p class="snone">'+esc(s("none"))+'</p>';
+  }
+  function loadSocial(){
+    fetch("/api/tomato/social?crop="+encodeURIComponent(crop)+"&visitorId="+encodeURIComponent(vid),{cache:"no-store"})
+      .then(function(r){return r.json()}).then(function(j){
+        liked=!!j.liked;drawLike(j.likes);$("sCmtN").textContent=j.comments;
+      }).catch(function(){});
+    fetch("/api/tomato/comments?crop="+encodeURIComponent(crop),{cache:"no-store"})
+      .then(function(r){return r.json()}).then(function(j){rows=j.rows||[];drawList()}).catch(function(){});
+  }
+
+  $("sLike").addEventListener("click",function(){
+    api("like",{crop:crop,visitorId:vid}).then(function(r){
+      if(r.j&&r.j.ok){liked=r.j.liked;drawLike(r.j.likes)}
+    }).catch(function(){});
+  });
+  $("sCmt").addEventListener("click",function(){$("sTxt").focus()});
+
+  $("sShare").addEventListener("click",function(){
     var p=$("sPanel");
-    if(p.style.display!=="none"){p.style.display="none";return}
-    if(!st("lm_token")){window.requireLogin(function(){p.style.display="flex"});return}
-    p.style.display="flex";
-  };
-  function rowsNow(){
-  var src=viewDate?viewRows:markets;
-  return src.filter(function(m){return m.price!=null}).map(function(m){return {n:nm(m.market_name),p:Number(m.price)}}).sort(function(a,b){return a.n.localeCompare(b.n)});
-}
-function dayNow(){return viewDate||todayStr}
-function homeUrl(){return location.origin+"/home.html"}
-var UNIT={te:"/బాక్స్",en:"/box",hi:"/बॉक्स",kn:"/ಬಾಕ್ಸ್",ta:"/பெட்டி"};
-/* Picture pages have NO link inside. PDF pages (withLink) carry a tappable link at the bottom. */
-function drawCard(list,pg,tot,withLink){
-  var W=720,RH=60,HD=100,footH=withLink?96:52,H=HD+list.length*RH+footH,c=document.createElement("canvas");
-  c.width=W;c.height=H;
-  var x=c.getContext("2d"),F="'Plus Jakarta Sans',system-ui,'Noto Sans Telugu',sans-serif";
-  x.fillStyle="#fff";x.fillRect(0,0,W,H);
-  x.fillStyle="#dcfce7";x.fillRect(0,0,W,HD);
-  x.textBaseline="middle";
-  x.fillStyle="#14532d";x.font="400 32px "+F;x.textAlign="left";
-  x.fillText(t("h"),24,40,W-200);
-x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 22px "+F;x.fillText("LocalMart",W-24,40);x.textAlign="left";
-  x.fillStyle="#6b8f78";x.font="400 21px "+F;
-  x.fillText(dayNow(),24,76,W-48);
-  var un=UNIT[lang]||UNIT.en;
-  list.forEach(function(r,i){
-    var y=HD+i*RH;
-    if(i%2===0){x.fillStyle="#f5f8f3";x.fillRect(0,y,W,RH)}
-    x.fillStyle="#17181a";x.font="400 22px "+F;x.textAlign="left";
-        x.fillText(r.n,24,y+RH/2,W-250);
-    x.textAlign="right";
-    x.font="400 17px "+F;x.fillStyle="#9ca3af";
-    var uw=x.measureText(un).width;
-    x.fillText(un,W-24,y+RH/2);
-    x.font="400 22px "+F;x.fillStyle="#17181a";
-    x.fillText("₹"+r.p,W-24-uw-6,y+RH/2);
+    if(p.classList.contains("open")){p.classList.remove("open");return}
+    if(!store("lm_token")){needLogin(function(){p.classList.add("open")});return}
+    p.classList.add("open");
   });
-  var fy=HD+list.length*RH;
-  x.fillStyle="#e7e5e0";x.fillRect(0,fy,W,2);
-  if(tot>1){x.textAlign="right";x.fillStyle="#b0b5bd";x.font="400 18px "+F;x.fillText(pg+" / "+tot,W-24,fy+30)}
-  var link=null;
-  if(withLink){
-    var u2=shareLink();
-    x.textAlign="left";x.font="400 20px "+F;x.fillStyle="#1d4ed8";
-    var wT=Math.min(x.measureText(u2).width,W-48);
-    x.fillText(u2,24,fy+68,W-48);
-    x.fillRect(24,fy+78,wT,2);
-    link={x:24,y:fy+50,w:wT,h:38,url:u2};
-  }
-  return {c:c,link:link};
-}
-  function mkPdf(pgs){
-  var enc=new TextEncoder(),parts=[],off=0,xr=[],N=pgs.length,FONT=3+4*N,total=FONT;
-  function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);off+=b.length}
-  function obj(n,dict,data){xr[n]=off;add(n+" 0 obj\n"+dict+"\n");if(data){add("stream\n");add(data);add("\nendstream\n")}add("endobj\n")}
-  add("%PDF-1.4\n");
-  var kids=[];for(var i=0;i<N;i++)kids.push((3+i*4)+" 0 R");
-  obj(1,"<</Type/Catalog/Pages 2 0 R>>");
-  obj(2,"<</Type/Pages/Count "+N+"/Kids["+kids.join(" ")+"]>>");
-  pgs.forEach(function(o,i){
-    var c=o.c,L=o.link,SC=595/c.width,H=(c.height*SC).toFixed(2),p=3+i*4,ct=p+1,im=p+2,an=p+3;
-    var bin=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]),jb=new Uint8Array(bin.length);
-    for(var k=0;k<bin.length;k++)jb[k]=bin.charCodeAt(k);
-    var cs="q 595 0 0 "+H+" 0 0 cm /Im0 Do Q";
-    var uu="";
-    if(L){
-      uu=L.url.replace(/[\\()]/g,"");
-      /* invisible real text so PDF viewers can detect and open the link */
-      cs+=" BT 3 Tr /F1 12 Tf "+(L.x*SC).toFixed(2)+" "+((c.height-(L.y+28))*SC).toFixed(2)+" Td ("+uu+") Tj ET";
-    }
-    obj(p,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 "+H+"]/Resources<</XObject<</Im0 "+im+" 0 R>>/Font<</F1 "+FONT+" 0 R>>>>/Contents "+ct+" 0 R"+(L?"/Annots["+an+" 0 R]":"")+">>");
-    obj(ct,"<</Length "+cs.length+">>",enc.encode(cs));
-    obj(im,"<</Type/XObject/Subtype/Image/Width "+c.width+"/Height "+c.height+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+jb.length+">>",jb);
-    if(L){
-      var x1=(L.x*SC).toFixed(2),x2=((L.x+L.w)*SC).toFixed(2),y1=((c.height-(L.y+L.h))*SC).toFixed(2),y2=((c.height-L.y)*SC).toFixed(2);
-      obj(an,"<</Type/Annot/Subtype/Link/F 4/Rect["+x1+" "+y1+" "+x2+" "+y2+"]/Border[0 0 0]/H/N/A<</S/URI/URI("+uu+")>>>>");
-    }else{obj(an,"<<>>")}
-  });
-  obj(FONT,"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
-  var xs=off;add("xref\n0 "+(total+1)+"\n0000000000 65535 f \n");
-  for(var n=1;n<=total;n++)add(("0000000000"+xr[n]).slice(-10)+" 00000 n \n");
-  add("trailer\n<</Size "+(total+1)+"/Root 1 0 R>>\nstartxref\n"+xs+"\n%%EOF");
-  return new Blob(parts,{type:"application/pdf"});
-}
-  function makeFiles(kind,rows){
-  var pages=[];
-  for(var i=0;i<rows.length;i+=14)pages.push(rows.slice(i,i+14));
-  if(!kind)kind=pages.length>2?"pdf":"img";
-  var cv=pages.map(function(p,i){return drawCard(p,i+1,pages.length,kind==="pdf")});
-  var base="tomato-"+dayNow();
-  if(kind==="pdf")return Promise.resolve([new File([mkPdf(cv)],base+".pdf",{type:"application/pdf"})]);
-  return Promise.all(cv.map(function(o,i){return new Promise(function(r){
-    o.c.toBlob(function(b){r(new File([b],base+(cv.length>1?"-"+(i+1):"")+".png",{type:"image/png"}))},"image/png");
-  })}));
-}
-function sendReport(kind){
-  var rows=rowsNow();if(!rows.length){toast(lbl("nodata"));return}toast(lbl("making"));
-  if(!rows.length){
-    /* no prices: share the link only */
-    var lt=t("h")+"\n"+shareLink();
-    if(navigator.share){navigator.share({text:lt}).then(count).catch(function(){})}
-    else{window.open("https://wa.me/?text="+encodeURIComponent(lt),"_blank");count()}
-    return;
-  }
-  makeFiles(kind,rows).then(function(files){
-    var txt=t("h")+"\n"+shareLink();
-    if(navigator.canShare&&navigator.canShare({files:files})){
-      navigator.share({files:files}).then(count).catch(function(){});
-    }else{
-      files.forEach(function(f,i){setTimeout(function(){
-        var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
-        document.body.appendChild(a);a.click();a.remove();
-      },i*400)});
-      count();
-    }
-  }).catch(function(){alert("Could not share. Try again.")});
-}
-function closeSp(){$("spop").classList.remove("open")}
-var SPT={
-  en:{n:"pictures will be sent",c:"Continue",p:"Send as PDF",x:"Cancel"},
-  te:{n:"ఫోటోలు పంపబడతాయి",c:"కొనసాగించు",p:"PDF గా పంపు",x:"రద్దు"},
-  hi:{n:"फोटो भेजे जाएंगे",c:"जारी रखें",p:"PDF में भेजें",x:"रद्द करें"},
-  ta:{n:"படங்கள் அனுப்பப்படும்",c:"தொடரவும்",p:"PDF ஆக அனுப்பு",x:"ரத்து"},
-  kn:{n:"ಚಿತ್ರಗಳನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತದೆ",c:"ಮುಂದುವರಿಸಿ",p:"PDF ಆಗಿ ಕಳುಹಿಸಿ",x:"ರದ್ದುಮಾಡಿ"}
-};
-$("sPdf").onclick=function(){sendReport("pdf")};
-$("sImg").onclick=function(){
-  var n=Math.ceil(rowsNow().length/14);
-  if(n<2){sendReport("img");return}
-  var SL=SPT[lang]||SPT.en;
-  $("spopT").textContent=n+" "+SL.n;
-  $("spopImg").textContent="🖼 "+SL.c;
-  $("spopPdf").textContent="📄 "+SL.p;
-  $("spopNo").textContent=SL.x;
-  $("spop").classList.add("open");
-};
-$("spopImg").onclick=function(){closeSp();sendReport("img")};
-$("spopPdf").onclick=function(){closeSp();sendReport("pdf")};
-$("spopNo").onclick=closeSp;
-  $("sCopy").onclick=function(){
-    var u=shareLink();
-    function ok(){toast(COPIED[lang]||COPIED.en);count()}
+  function countShare(){api("share",{crop:crop}).catch(function(){})}
+  $("sCopy").addEventListener("click",function(){
+    var u=shareUrl();
+    function ok(){toast(s("copied"));countShare()}
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok).catch(function(){window.prompt("",u)})}
     else{window.prompt("",u)}
-  };
-})();
-</script>
-    <div id="toast"></div>
-<script>
-(function(){
-  var CL=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
-  var CN={
-    tomato:{en:"Tomato",te:"టమాటా",hi:"टमाटर",ta:"தக்காளி",kn:"ಟೊಮೆಟೊ"},
-    brinjal:{en:"Brinjal",te:"వంకాయ",hi:"बैंगन",ta:"கத்தரிக்காய்",kn:"ಬದನೆಕಾಯಿ"},
-    cucumber:{en:"Cucumber",te:"దోసకాయ",hi:"खीरा",ta:"வெள்ளரிக்காய்",kn:"ಸೌತೆಕಾಯಿ"},
-    chilli:{en:"Green chilli",te:"పచ్చిమిర్చి",hi:"हरी मिर्च",ta:"பச்சை மிளகாய்",kn:"ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ"},
-    onion:{en:"Onion",te:"ఉల్లిపాయ",hi:"प्याज",ta:"வெங்காயம்",kn:"ಈರುಳ್ಳಿ"},
-    ladyfinger:{en:"Ladies finger",te:"బెండకాయ",hi:"भिंडी",ta:"வெண்டைக்காய்",kn:"ಬೆಂಡೆಕಾಯಿ"},
-    banana:{en:"Banana",te:"అరటిపండు",hi:"केला",ta:"வாழைப்பழம்",kn:"ಬಾಳೆಹಣ್ಣು"},
-    potato:{en:"Potato",te:"బంగాళదుంప",hi:"आलू",ta:"உருளைக்கிழங்கு",kn:"ಆಲೂಗಡ್ಡೆ"},
-    carrot:{en:"Carrot",te:"క్యారెట్",hi:"गाजर",ta:"கேரட்",kn:"ಕ್ಯಾರೆಟ್"},
-    cabbage:{en:"Cabbage",te:"క్యాబేజీ",hi:"पत्ता गोभी",ta:"முட்டைகோஸ்",kn:"ಎಲೆಕೋಸು"},
-    corn:{en:"Corn",te:"మొక్కజొన్న",hi:"मक्का",ta:"மக்காச்சோளம்",kn:"ಮೆಕ್ಕೆಜೋಳ"}
-  };
-  var S=document.getElementById("cstrip");
-  function count(){
-    var r=S.getBoundingClientRect(),l=0,rt=0;
-    s.querySelectorAll(".chip:not(.cl)").forEach(function(c){
-      var b=c.getBoundingClientRect();
-      if(b.left<r.left-2)l++;
-      if(b.right>r.right+2)rt++;
-    });
-    document.getElementById("cbLn").textContent=l?l:"";
-    document.getElementById("cbRn").textContent=rt?rt:"";
-    document.getElementById("cbL").disabled=!l;
-    document.getElementById("cbR").disabled=!rt;
-  }
-  function draw(){
-    try{localStorage.setItem("crop_lang",lang)}catch(e){}
-    S.innerHTML=CL.map(function(c){
-      var k=c[0],href=(k==="tomato")?"tomato-prices.html":"crop-prices.html?crop="+k;
-      return '<a class="cchip'+(k==="tomato"?" on":"")+'" href="'+href+'"><i>'+c[1]+'</i>'+esc(CN[k][lang]||CN[k].en)+'</a>';
-    }).join("");
-    var sv=0;try{sv=+sessionStorage.getItem("cstripX")||0}catch(e){}
-    S.scrollLeft=sv;
-    count();
-  }
-  S.addEventListener("scroll",function(){
-    try{sessionStorage.setItem("cstripX",S.scrollLeft)}catch(e){}
-    count();
   });
-  document.getElementById("cbL").addEventListener("click",function(){S.scrollBy({left:-S.clientWidth*0.7,behavior:"smooth"})});
-  document.getElementById("cbR").addEventListener("click",function(){S.scrollBy({left:S.clientWidth*0.7,behavior:"smooth"})});
-  window.addEventListener("resize",count);
-  window.addEventListener("load",count);
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(count);
-  var _a=applyLang;
-  applyLang=function(){_a();draw()};
-  draw();
+
+  /* ---------- Share as picture / PDF ---------- */
+  var W=900,ROWH=76,HEADH=150,PER=14;
+  var FAM="'Noto Sans Telugu','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Kannada','Inter',sans-serif";
+  var shareNote="";
+
+  /* short date for a pill, like "15 అక్టో" */
+  function rowTag(dd){
+    var p=dd.split("-");
+    return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"});
+  }
+  /* rounded pill shape on canvas */
+  function pillPath(x,px,py,w,h,r){
+    x.beginPath();
+    x.moveTo(px+r,py);
+    x.arcTo(px+w,py,px+w,py+h,r);
+    x.arcTo(px+w,py+h,px,py+h,r);
+    x.arcTo(px,py+h,px,py,r);
+    x.arcTo(px,py,px+w,py,r);
+    x.closePath();
+    x.fill();
+  }
+  /* Rows for the picture / PDF. Also sets shareNote (header note).
+     Pills only when today view has some older rows. Past date: no pills, note only. */
+  function shareRows(){
+    var out=[];shareNote="";
+    if(!data||!data.date)return out;
+    var td=data.today||todayIST(),src=[];
+    if(shown){
+      var st=find(shown);
+      if(st)src=st.markets.map(function(m){return{n:mname(m.market),p:m.price,c:m.change,dd:m.d}}).sort(function(a,b){var x=a.dd===td?0:1,y=b.dd===td?0:1;if(x!==y)return x-y;return a.n.localeCompare(b.n,loc())});
+    }else{
+      sortNames(chosen).forEach(function(n){var s2=find(n);if(s2)src.push({n:stName(n),p:s2.price,c:s2.change,dd:s2.d})});
+    }
+    var mixed=!pickDate&&src.some(function(r){return r.dd<td});
+    if(pickDate)shareNote=dmy(pickDate)+" "+d("only");
+    else if(mixed)shareNote=d("old");
+    src.forEach(function(r){
+      var o={n:r.n,p:r.p,c:r.c};
+      if(mixed){o.tg=(r.dd===td)?d("tday"):rowTag(r.dd);o.old=(r.dd!==td)}
+      out.push(o);
+    });
+    return out;
+  }
+  function chgText(c){
+    if(c==null)return{t:"",k:"#4b5563"};
+    if(c>0)return{t:"▲ ₹"+fmt(c),k:"#15803d"};
+    if(c<0)return{t:"▼ ₹"+fmt(-c),k:"#dc2626"};
+    return{t:t("same"),k:"#4b5563"};
+  }
+  /* Picture pages have NO link inside. PDF pages (withLink) carry the link at the bottom. */
+  function drawPage(list,idx,total,withLink){
+    var HH=HEADH+(shareNote?36:0);
+    var footH=withLink?120:64,H=HH+list.length*ROWH+footH;
+    var c=document.createElement("canvas");c.width=W;c.height=H;
+    var x=c.getContext("2d");
+    x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
+    x.fillStyle="#dcfce7";x.fillRect(0,0,W,HH);
+    x.textBaseline="alphabetic";
+    var head=cropName()+" "+t("title")+(shown?" · "+stName(shown):"");
+    x.fillStyle="#14532d";x.font="400 40px "+FAM;x.textAlign="left";
+    x.fillText(head,40,72,W-300);
+x.textAlign="right";x.fillStyle="#6b8f78";x.font="400 28px "+FAM;x.fillText("LocalMart",W-40,72);x.textAlign="left";
+    var dtxt=pickDate?dmy(pickDate):dmy(String((data&&data.date)||todayIST()).slice(0,10));
+        x.fillStyle="#6b8f78";x.font="400 26px "+FAM;
+    x.fillText(dtxt+"  ·  "+t("sub"),40,118,W-80);
+    if(shareNote){x.fillStyle="#4b5563";x.font="400 24px "+FAM;x.fillText(shareNote,40,154,W-80)}
+    list.forEach(function(r,i){
+      var top=HH+i*ROWH;
+      if(i%2===0){x.fillStyle="#f5f8f3";x.fillRect(0,top,W,ROWH)}
+      x.fillStyle="#17181a";x.font="400 28px "+FAM;x.textAlign="left";
+      x.fillText(r.n,40,top+48,W-380);
+      if(r.tg){
+        var nw=Math.min(x.measureText(r.n).width,W-380);
+        x.font="400 20px "+FAM;
+        var pw=x.measureText(r.tg).width+24,px=40+nw+14;
+        x.fillStyle=r.old?"#e7e5e0":"#dcfce7";
+        pillPath(x,px,top+22,pw,34,12);
+        x.fillStyle=r.old?"#4b5563":"#166534";
+        x.fillText(r.tg,px+12,top+46);
+      }
+            x.textAlign="right";
+      x.font="400 22px "+FAM;x.fillStyle="#9ca3af";
+      var uw=x.measureText(t("unit")).width;
+      x.fillText(t("unit"),W-40,top+48);
+      x.font="400 28px "+FAM;x.fillStyle="#17181a";
+      x.fillText("₹"+fmt(r.p),W-40-uw-8,top+48);
+    });
+    var fy=HH+list.length*ROWH;
+    x.strokeStyle="#e7e5e0";x.lineWidth=2;x.beginPath();x.moveTo(0,fy);x.lineTo(W,fy);x.stroke();
+    var link=null;
+    if(total>1)
+    {x.textAlign="right";x.fillStyle="#b0b5bd";x.font="400 22px "+FAM;x.fillText((idx+1)+" / "+total,W-40,fy+38)}
+    if(withLink){
+      var u=shareUrl();
+      x.textAlign="left";x.font="400 26px "+FAM;x.fillStyle="#1d4ed8";
+      var wTxt=Math.min(x.measureText(u).width,W-80);
+      x.fillText(u,40,fy+88,W-80);
+      x.fillRect(40,fy+94,wTxt,2);
+      link={x:40,y:fy+58,w:wTxt,h:48,url:u};
+    }
+    return{c:c,link:link};
+  }
+  function chunk(rows){var o=[];for(var i=0;i<rows.length;i+=PER)o.push(rows.slice(i,i+PER));return o}
+  function loadFonts(rows){
+    var txt=cropName()+" "+rows.map(function(r){return r.n+" "+(r.tg||"")}).join(" ")+" "+t("title")+t("unit")+t("sub")+t("same")+" "+shareNote+" "+d("tday")+" "+d("old")+" "+d("only");
+    var arr=["400 28px "+FAM,"400 40px "+FAM,"400 20px "+FAM,"400 24px "+FAM];
+    return Promise.all(arr.map(function(f){return document.fonts.load(f,txt)})).catch(function(){});
+  }
+  function b64bytes(url){
+    var b=atob(url.split(",")[1]),u=new Uint8Array(b.length);
+    for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    return u;
+  }
+  function makePdf(pages){
+  var enc=new TextEncoder(),chunks=[],off=0,offs=[],SC=0.75;
+  function add(v){var b=typeof v==="string"?enc.encode(v):v;chunks.push(b);off+=b.length}
+  function obj(n,head,stream){
+    offs[n]=off;add(n+" 0 obj\n"+head);
+    if(stream){add("\nstream\n");add(stream);add("\nendstream")}
+    add("\nendobj\n");
+  }
+  add("%PDF-1.4\n");
+  var kids=[],FONT=3+pages.length*4,total=FONT;
+  pages.forEach(function(p,i){kids.push((3+i*4)+" 0 R")});
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+pages.length+" >>");
+  pages.forEach(function(p,i){
+    var b=3+i*4,pw=(p.w*SC).toFixed(2),ph=(p.h*SC).toFixed(2);
+    var hasL=!!p.link;
+    var cs="q "+pw+" 0 0 "+ph+" 0 0 cm /Im0 Do Q";
+    if(hasL){
+      var L=p.link,url=L.url.replace(/[\\()]/g,"");
+      // invisible real text (render mode 3) so viewers can detect the URL
+      cs+=" BT 3 Tr /F1 19 Tf "+(L.x*SC).toFixed(2)+" "+((p.h-(L.y+30))*SC).toFixed(2)+" Td ("+url+") Tj ET";
+    }
+    obj(b,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+ph+"] /Resources << /XObject << /Im0 "+(b+2)+" 0 R >> /Font << /F1 "+FONT+" 0 R >> >> /Contents "+(b+1)+" 0 R"+(hasL?" /Annots ["+(b+3)+" 0 R]":"")+" >>");
+    obj(b+1,"<< /Length "+cs.length+" >>",cs);
+    obj(b+2,"<< /Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.jpg.length+" >>",p.jpg);
+    if(hasL){
+      var x1=(L.x*SC).toFixed(2),x2=((L.x+L.w)*SC).toFixed(2),y1=((p.h-(L.y+L.h))*SC).toFixed(2),y2=((p.h-L.y)*SC).toFixed(2);
+      obj(b+3,"<< /Type /Annot /Subtype /Link /F 4 /Rect ["+x1+" "+y1+" "+x2+" "+y2+"] /Border [0 0 0] /H /N /A << /S /URI /URI ("+url+") >> >>");
+    }else{obj(b+3,"<< >>")}
+  });
+  obj(FONT,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  var xr=off,x="xref\n0 "+(total+1)+"\n0000000000 65535 f \n";
+  for(var n=1;n<=total;n++)x+=("0000000000"+offs[n]).slice(-10)+" 00000 n \n";
+  x+="trailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF";
+  add(x);
+  return new Blob(chunks,{type:"application/pdf"});
+}
+  function deliver(files){
+    /* link goes once, as normal text with the share */
+   try{navigator.clipboard.writeText(shareUrl())}catch(e){}
+var payload={files:files};
+    if(navigator.canShare&&navigator.canShare({files:files})&&navigator.share){
+      return navigator.share(payload).then(countShare).catch(function(e){if(e&&e.name==="AbortError")return;download(files)});
+    }
+    download(files);countShare();
+    return Promise.resolve();
+  }
+  function download(files){
+    files.forEach(function(f,i){
+      setTimeout(function(){
+        var a=document.createElement("a"),u=URL.createObjectURL(f);
+        a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(u)},4000);
+      },i*400);
+    });
+  }
+    var CF={
+    en:{n:"pictures will be sent",c:"Continue",p:"Send as PDF",x:"Cancel"},
+    te:{n:"ఫోటోలు పంపబడతాయి",c:"కొనసాగించు",p:"PDF గా పంపు",x:"రద్దు"},
+    hi:{n:"फोटो भेजे जाएंगे",c:"जारी रखें",p:"PDF में भेजें",x:"रद्द करें"},
+    ta:{n:"படங்கள் அனுப்பப்படும்",c:"தொடரவும்",p:"PDF ஆக அனுப்பு",x:"ரத்து"},
+    kn:{n:"ಚಿತ್ರಗಳನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತದೆ",c:"ಮುಂದುವರಿಸಿ",p:"PDF ಆಗಿ ಕಳುಹಿಸಿ",x:"ರದ್ದುಮಾಡಿ"}
+  };
+  function askSend(count,cb){
+    var L=CF[lang]||CF.en;
+    var o=document.createElement("div");
+    o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px";
+    var b=document.createElement("div");
+    b.style.cssText="background:var(--card);color:var(--ink);border-radius:14px;padding:18px;max-width:340px;width:100%;text-align:center";
+    var m=document.createElement("p");
+    m.style.cssText="margin:0 0 6px;font-size:16px";
+    m.textContent=count+" "+L.n;
+    b.appendChild(m);
+    [["go",L.c,"var(--green)","#fff"],["pdf",L.p,"var(--card)","var(--ink)"],["no",L.x,"var(--card)","var(--soft)"]].forEach(function(a){
+      var k=document.createElement("button");
+      k.type="button";k.textContent=a[1];
+      k.style.cssText="display:block;width:100%;margin:8px 0 0;padding:11px;border-radius:10px;border:1px solid var(--line);font:15px var(--fnt);cursor:pointer;background:"+a[2]+";color:"+a[3];
+      k.addEventListener("click",function(){o.remove();cb(a[0])});
+      b.appendChild(k);
+    });
+    o.appendChild(b);
+    document.body.appendChild(o);
+  }
+  function run(kind,btn){
+    if(making)return;
+    var rows=shareRows();
+    if(!rows.length){toast(s("nodata"));return}
+    if(kind==="pic"){
+      var cnt=chunk(rows).length;
+      if(cnt>1){askSend(cnt,function(a){if(a==="go")run2("pic",btn);else if(a==="pdf")run2("pdf",btn)});return}
+    }
+    run2(kind,btn);
+  }
+  function run2(kind,btn){
+    if(making)return;
+    var rows=shareRows();
+    if(!rows.length){toast(s("nodata"));return}
+    making=true;btn.disabled=true;toast(s("making"));
+    loadFonts(rows).then(function(){
+      var parts=chunk(rows),withLink=true,pages=parts.map(function(l,i){return drawPage(l,i,parts.length,withLink)});
+      if(kind==="pic"){
+        return Promise.all(pages.map(function(p,i){
+          return new Promise(function(res){p.c.toBlob(function(b){res(new File([b],"prices-"+crop+"-"+(i+1)+".png",{type:"image/png"}))},"image/png")});
+        })).then(deliver);
+      }
+      var pp=pages.map(function(p){return{jpg:b64bytes(p.c.toDataURL("image/jpeg",0.92)),w:p.c.width,h:p.c.height,link:p.link}});
+      var blob=makePdf(pp);
+      return deliver([new File([blob],"prices-"+crop+".pdf",{type:"application/pdf"})]);
+    }).catch(function(){toast(s("fail"))}).then(function(){making=false;btn.disabled=false});
+  }
+  $("sPic").addEventListener("click",function(){run("pic",this)});
+  $("sPdf").addEventListener("click",function(){run("pdf",this)});
+
+  function postComment(){
+    if(busy)return;
+    var txt=$("sTxt").value.trim();
+    if(!txt)return;
+    if(!store("lm_token")){needLogin(function(){});return}
+    busy=true;note("");
+    api("comments",{crop:crop,comment:txt,name:myName(),visitorId:vid}).then(function(r){
+      busy=false;
+      if(r.s===401){needLogin(function(){});return}
+      if(r.s===429){note(s("wait"));return}
+      if(r.j&&r.j.ok){$("sTxt").value="";loadSocial()}
+      else note(s("fail"));
+    }).catch(function(){busy=false;note(s("fail"))});
+  }
+  $("sPost").addEventListener("click",postComment);
+  $("sTxt").addEventListener("focus",function(){if(!store("lm_token")){this.blur();needLogin(function(){$("sTxt").focus()})}});
+
+  socialText();
+  loadSocial();
+  setInterval(function(){if(!document.hidden)loadSocial()},5*60*1000);
 })();
 </script>
-  <button id="toTop" aria-label="Go to top">↑</button>
 <script>
-(function(){
-  var b=document.getElementById('toTop');
-  window.addEventListener('scroll',function(){b.classList.toggle('show',window.scrollY>300)});
-  b.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-})();
-</script>
- <script>
 (function(){
   var S=document.getElementById("cstrip");
   if(!S)return;
   if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  var WAIT=10000,SPEED=25,pos=0,last=0,endAt=0,hold=Date.now()+2000;
+  var WAIT=10000,SPEED=25,pos=0,last=0,hold=Date.now()+2000;
   function stop(){hold=Date.now()+WAIT}
   ["touchstart","touchmove","touchend","pointerdown","wheel"].forEach(function(ev){
     S.addEventListener(ev,stop,{passive:true});
@@ -1075,25 +952,39 @@ $("spopNo").onclick=closeSp;
     var b=document.getElementById(id);
     if(b)b.addEventListener("click",stop);
   });
+  function clones(){
+    if(S.querySelector(".cl"))return;
+    var a=S.querySelectorAll(".chip");
+    if(!a.length)return;
+    a.forEach(function(c){
+      var k=c.cloneNode(true);
+      k.className+=" cl";
+      k.setAttribute("aria-hidden","true");
+      k.tabIndex=-1;
+      S.appendChild(k);
+    });
+  }
   function frame(t){
     if(!last)last=t;
     var dt=Math.min(t-last,100);last=t;
-    if(Date.now()<hold){pos=S.scrollLeft;requestAnimationFrame(frame);return}
-    var max=S.scrollWidth-S.clientWidth;
-    if(max<=0){requestAnimationFrame(frame);return}
-    if(pos>=max-1){
-      if(!endAt)endAt=Date.now();
-      if(Date.now()-endAt>2000){pos=0;S.scrollLeft=0;endAt=0}
+    clones();
+    var f=S.querySelector(".chip"),c=S.querySelector(".cl");
+    if(!f||!c){requestAnimationFrame(frame);return}
+    var loop=c.offsetLeft-f.offsetLeft;
+    if(Date.now()<hold){
+      pos=S.scrollLeft;
+      if(pos>=loop){pos-=loop;S.scrollLeft=pos}
       requestAnimationFrame(frame);return;
     }
     pos+=SPEED*dt/1000;
+    if(pos>=loop)pos-=loop;
     S.scrollLeft=pos;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();
 </script>
-  <script>
+ <script>
 (function(){
   var CL=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
   var VN={
@@ -1136,7 +1027,7 @@ $("spopNo").onclick=closeSp;
   sel.addEventListener("change",function(){
     var k=this.value;
     if(!k)return;
-    location.href=(k==="tomato")?"tomato-prices.html":"crop-prices.html?crop="+k;
+       location.href=(k==="tomato")?"tomato-prices.html":"crop-prices.html?crop="+k;
   });
   draw();
   if(typeof applyLang==="function"){
@@ -1149,7 +1040,7 @@ $("spopNo").onclick=closeSp;
   }
 })();
 </script>
-  <script>
+ <script>
 (function(){
 var btn=document.getElementById("sLike"),ic=document.getElementById("sLikeI"),nm=document.getElementById("sLikeN");
 if(!btn||!ic||!nm)return;
@@ -1202,7 +1093,6 @@ new MutationObserver(function(){
 }).observe(nm,{childList:true,characterData:true,subtree:true});
 })();
 </script>
-</body>
 </body>
 </body>
 </html>
