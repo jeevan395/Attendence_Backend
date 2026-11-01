@@ -1019,7 +1019,7 @@ $("spopNo").onclick=closeSp;
   var S=document.getElementById("cstrip");
   function count(){
     var r=S.getBoundingClientRect(),l=0,rt=0;
-    S.querySelectorAll(".cchip").forEach(function(c){
+    s.querySelectorAll(".chip:not(.cl)").forEach(function(c){
       var b=c.getBoundingClientRect();
       if(b.left<r.left-2)l++;
       if(b.right>r.right+2)rt++;
