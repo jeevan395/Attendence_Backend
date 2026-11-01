@@ -341,16 +341,16 @@ function skin(){
 var CLIST=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
 function cropLabel(k){return k==="tomato"?(TOM[lang]||TOM.en):(CROPN[k][lang]||CROPN[k].en)}
 function stripCount(){
-  var s=document.getElementById("cstrip"),r=s.getBoundingClientRect(),l=0,rt=0;
-  s.querySelectorAll(".chip:not(.cl)").forEach(function(c){
+  var s=document.getElementById("cstrip"),r=s.getBoundingClientRect(),n=CLIST.length,seen={},vis=0;
+  s.querySelectorAll(".chip").forEach(function(c,i){
     var b=c.getBoundingClientRect();
-    if(b.left<r.left-2)l++;
-    if(b.right>r.right+2)rt++;
+    if(b.left>=r.left-2&&b.right<=r.right+2){var k=i%n;if(!seen[k]){seen[k]=1;vis++}}
   });
-  document.getElementById("cbLn").textContent=l?l:"";
-  document.getElementById("cbRn").textContent=rt?rt:"";
-  document.getElementById("cbL").disabled=!l;
-  document.getElementById("cbR").disabled=!rt;
+  var hid=Math.max(0,n-vis);
+  document.getElementById("cbLn").textContent=hid?hid:"";
+  document.getElementById("cbRn").textContent=hid?hid:"";
+  document.getElementById("cbL").disabled=!hid;
+  document.getElementById("cbR").disabled=!hid;
 }
 function drawStrip(){
   var s=document.getElementById("cstrip");
@@ -371,7 +371,7 @@ document.getElementById("cstrip").addEventListener("scroll",function(){
   try{sessionStorage.setItem("cstripX",this.scrollLeft)}catch(e){}
   stripCount();
 });
-document.getElementById("cbL").addEventListener("click",function(){var s=document.getElementById("cstrip");s.scrollBy({left:-s.clientWidth*0.7,behavior:"smooth"})});
+document.getElementById("cbL").addEventListener("click",function(){var s=document.getElementById("cstrip"),a=s.clientWidth*0.7,f=s.querySelector(".chip"),c=s.querySelector(".cl");if(f&&c&&s.scrollLeft<a)s.scrollLeft+=c.offsetLeft-f.offsetLeft;s.scrollBy({left:-a,behavior:"smooth"})});
 document.getElementById("cbR").addEventListener("click",function(){var s=document.getElementById("cstrip");s.scrollBy({left:s.clientWidth*0.7,behavior:"smooth"})});
 window.addEventListener("resize",stripCount);
 window.addEventListener("load",stripCount);
@@ -956,7 +956,7 @@ var payload={files:files};
     if(S.querySelector(".cl"))return;
     var a=S.querySelectorAll(".chip");
     if(!a.length)return;
-    a.forEach(function(c){
+    for(var n=0;n<2;n++)a.forEach(function(c){
       var k=c.cloneNode(true);
       k.className+=" cl";
       k.setAttribute("aria-hidden","true");
