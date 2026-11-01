@@ -145,7 +145,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
   </div>
     <div id="home">
     <div class="cropbar">
-      <button class="cb" id="cbL" type="button" aria-label="Previous crops">‹ <span id="cbLn"></span></button>
+      <button class="cb" id="cbL" type="button" aria-label="Previous crops">‹<span id="cbLn"></span></button>
       <div class="cstrip" id="cstrip"></div>
       <button class="cb" id="cbR" type="button" aria-label="Next crops"><span id="cbRn"></span> ›</button>
     </div>
@@ -341,16 +341,8 @@ function skin(){
 var CLIST=[["tomato","🍅"],["brinjal","🍆"],["cucumber","🥒"],["chilli","🌶️"],["onion","🧅"],["ladyfinger","🌿"],["banana","🍌"],["potato","🥔"],["carrot","🥕"],["cabbage","🥬"],["corn","🌽"]];
 function cropLabel(k){return k==="tomato"?(TOM[lang]||TOM.en):(CROPN[k][lang]||CROPN[k].en)}
 function stripCount(){
-  var s=document.getElementById("cstrip"),r=s.getBoundingClientRect(),n=CLIST.length,seen={},vis=0;
-  s.querySelectorAll(".chip").forEach(function(c,i){
-    var b=c.getBoundingClientRect();
-    if(b.left>=r.left-2&&b.right<=r.right+2){var k=i%n;if(!seen[k]){seen[k]=1;vis++}}
-  });
-  var hid=Math.max(0,n-vis);
-  document.getElementById("cbLn").textContent=hid?hid:"";
-  document.getElementById("cbRn").textContent=hid?hid:"";
-  document.getElementById("cbL").disabled=!hid;
-  document.getElementById("cbR").disabled=!hid;
+  document.getElementById("cbL").disabled=false;
+  document.getElementById("cbR").disabled=false;
 }
 function drawStrip(){
   var s=document.getElementById("cstrip");
