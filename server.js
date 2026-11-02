@@ -44,9 +44,10 @@ const OPEN_PATHS = [
   '/stock/check-mobile',
   '/stock/verify-password',
   '/stock/logout',
-    '/admin',
+  '/admin',
   '/tomato', // NEW
-  '/crops'
+  '/crops',
+  '/weather' // NEW: weather alerts open without login
 ];
 
 function requireLogin(req, res, next) {
@@ -95,6 +96,7 @@ app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api/whatsapp', require('./routes/whatsapp'));
 app.use('/api/tomato', require('./routes/tomato')); // NEW
 app.use('/api/crops', require('./routes/crops'));
+app.use('/api/weather', require('./routes/weather')); // NEW: weather alerts
 
 // ---- Shop ID check (added directly here, no separate route file) ----
 const shopPool = mysql.createPool({
