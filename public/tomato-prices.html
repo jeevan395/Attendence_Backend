@@ -139,9 +139,9 @@ svg{display:block;width:100%;height:auto}
     <a class="bk" href="home.html?agri=1" style="margin-bottom:0">← Back</a>
   </div>
     <div class="cropbar">
-    <button class="cbtn" id="cbL" type="button" aria-label="Previous crops">‹ <span id="cbLn"></span></button>
+    <button class="cbtn" id="cbL" type="button" aria-label="Previous crops">‹</button>
     <div class="cstrip" id="cstrip"></div>
-    <button class="cbtn" id="cbR" type="button" aria-label="Next crops"><span id="cbRn"></span> ›</button>
+    <button class="cbtn" id="cbR" type="button" aria-label="Next crops">›</button>
   </div>
   <div class="top"><h1>Tomato prices</h1><span id="dt"></span></div>
 
@@ -1024,10 +1024,6 @@ $("spopNo").onclick=closeSp;
       if(b.left<r.left-2)l++;
       if(b.right>r.right+2)rt++;
     });
-    document.getElementById("cbLn").textContent=l?l:"";
-    document.getElementById("cbRn").textContent=rt?rt:"";
-    document.getElementById("cbL").disabled=!l;
-    document.getElementById("cbR").disabled=!rt;
   }
   function draw(){
     try{localStorage.setItem("crop_lang",lang)}catch(e){}
@@ -1065,28 +1061,48 @@ $("spopNo").onclick=closeSp;
 (function(){
   var S=document.getElementById("cstrip");
   if(!S)return;
-  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  var WAIT=10000,SPEED=25,pos=0,last=0,endAt=0,hold=Date.now()+2000;
-  function stop(){hold=Date.now()+WAIT}
+  var SPEED=25,WAIT=10000,pos=0,last=0,hold=Date.now()+2000;
+  var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function hasClones(){return !!S.querySelector("[data-clone]")}
+  function addClones(){
+    if(!S.children.length||hasClones())return;
+    Array.prototype.slice.call(S.children).forEach(function(c){
+      var k=c.cloneNode(true);
+      k.setAttribute("data-clone","1");
+      k.setAttribute("aria-hidden","true");
+      k.tabIndex=-1;
+      S.appendChild(k);
+    });
+  }
+  function cycle(){
+    var f=S.querySelector("[data-clone]");
+    return f?f.offsetLeft-S.children[0].offsetLeft:0;
+  }
+  new MutationObserver(addClones).observe(S,{childList:true});
+  addClones();
+  function bump(){hold=Date.now()+WAIT}
   ["touchstart","touchmove","touchend","pointerdown","wheel"].forEach(function(ev){
-    S.addEventListener(ev,stop,{passive:true});
+    S.addEventListener(ev,bump,{passive:true});
   });
-  ["cbL","cbR"].forEach(function(id){
-    var b=document.getElementById(id);
-    if(b)b.addEventListener("click",stop);
+  S.addEventListener("scroll",function(){
+    var c=cycle();if(!c)return;
+    if(S.scrollLeft>=c)S.scrollLeft-=c;
+    else if(S.scrollLeft<1)S.scrollLeft+=c;
+  });
+  document.getElementById("cbR").addEventListener("click",function(){bump()});
+  document.getElementById("cbL").addEventListener("click",function(){
+    bump();
+    var c=cycle();
+    if(c&&S.scrollLeft<S.clientWidth*0.7)S.scrollLeft+=c;
   });
   function frame(t){
     if(!last)last=t;
     var dt=Math.min(t-last,100);last=t;
-    if(Date.now()<hold){pos=S.scrollLeft;requestAnimationFrame(frame);return}
-    var max=S.scrollWidth-S.clientWidth;
-    if(max<=0){requestAnimationFrame(frame);return}
-    if(pos>=max-1){
-      if(!endAt)endAt=Date.now();
-      if(Date.now()-endAt>2000){pos=0;S.scrollLeft=0;endAt=0}
-      requestAnimationFrame(frame);return;
-    }
+    if(Math.abs(S.scrollLeft-pos)>3)pos=S.scrollLeft;
+    var c=cycle();
+    if(still||!c||Date.now()<hold){pos=S.scrollLeft;requestAnimationFrame(frame);return}
     pos+=SPEED*dt/1000;
+    if(pos>=c)pos-=c;
     S.scrollLeft=pos;
     requestAnimationFrame(frame);
   }
