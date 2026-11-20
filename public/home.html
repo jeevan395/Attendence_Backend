@@ -8,124 +8,54 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --green:#16a34a; --green-dark:#0f7c39; --green-soft:#e8f7ee;
-    --card:#ffffff; --ink:#17181a; --ink-soft:#4b5563; --line:#e7e5e0; --page:#fbfaf8;
-    /* card colours */
-    --biz:#1e3fae;  --biz-bg:#ecf1ff;   /* Businesses  - blue */
-    --cust:#e07a10; --cust-bg:#fff0dc;  /* Customers   - light orange */
-    --agri:#4d8a12; --agri-bg:#eef7dc;  /* Agriculture - green */
-    --prc:#0e7490;  --prc-bg:#e0f4f8;   /* Prices - teal */
-  }
-  @media (prefers-color-scheme:dark){
-    :root{ --card:#1a1d18; --ink:#f3f4f1; --ink-soft:#b4b9b0; --line:#2a2d27; --page:#10120f;
-      --biz:#6b8bf5; --biz-bg:#18213d; --cust:#f0963a; --cust-bg:#3a2612; --agri:#8bc34a; --agri-bg:#1f2a10; --prc:#38bdf8; --prc-bg:#0f2a33; }
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;}
-  body{
-    background:var(--page); color:var(--ink); font-family:'Inter',sans-serif;
-    min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
-  }
-  h1,h2,.brand{ font-family:'Manrope',sans-serif; }
+:root{--card:#fff;--ink:#17181a;--soft:#4b5563;--line:#e7e5e0;--page:#fbfaf8;--agri:#4d8a12;--agri-bg:#f6faee;--biz:#1e3fae;--biz-bg:#f5f8ff;--cust:#e07a10;--cust-bg:#fffaf1}
+@media (prefers-color-scheme:dark){:root{--card:#1a1d18;--ink:#f3f4f1;--soft:#b4b9b0;--line:#2a2d27;--page:#10120f;--agri:#8bc34a;--agri-bg:#1f2a10;--biz:#6b8bf5;--biz-bg:#18213d;--cust:#f0963a;--cust-bg:#3a2612}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font-family:'Inter',sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+h1,h2{font-family:'Manrope',sans-serif}
+nav{display:flex;align-items:center;padding:14px 5vw;background:var(--card);border-bottom:1px solid var(--line)}
+.topbar{margin-left:auto}
+.admin-btn{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:11.5px;font-weight:600;color:var(--soft);cursor:pointer;opacity:.8;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.admin-btn:hover{opacity:1}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:clamp(24px,6vh,72px) 5vw clamp(28px,7vh,80px)}
+h1{font-size:clamp(34px,min(6vw,8.5vh),64px);margin:0 0 clamp(4px,1vh,10px);font-weight:800}
+.sub{color:var(--soft);font-size:clamp(15px,min(1.7vw,2.7vh),20px);margin:0 0 clamp(20px,5.5vh,52px)}
+.choices{display:grid;grid-template-columns:1fr;gap:12px;width:100%;max-width:340px;margin:0 auto}
+.choice-card{display:flex;flex-direction:column;align-items:center;border-radius:20px;padding:20px 18px 16px;background:var(--bg);border:1px solid #e2e2e2;box-shadow:0 6px 18px -12px rgba(0,0,0,.2);color:inherit;text-decoration:none;cursor:pointer;transition:transform .25s,box-shadow .25s}
+.choice-card:hover{transform:translateY(-6px);box-shadow:0 18px 34px -16px rgba(0,0,0,.25)}
+.choice-card:active{transform:translateY(-2px) scale(.99)}
+.icon-wrap{width:64px;height:64px;border-radius:50%;background:var(--card);display:grid;place-items:center;margin-bottom:12px}
+.icon-wrap svg{width:42%;height:42%;fill:none;stroke:var(--accent);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.choice-title{font-family:'Manrope',sans-serif;font-weight:700;font-size:22px;margin-bottom:6px}
+.choice-sub{color:var(--soft);font-size:14px;margin-bottom:14px}
+.choice-btn{width:100%;padding:11px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;font-size:15px;filter:brightness(1.18) saturate(.9)}
+.agri{--bg:var(--agri-bg);--accent:var(--agri)}
+.biz{--bg:var(--biz-bg);--accent:var(--biz)}
+.cust{--bg:var(--cust-bg);--accent:var(--cust)}
 
-  /* ---------- top bar ---------- */
-  nav{
-    display:flex; align-items:center; gap:28px; padding:14px 5vw;
-    background:var(--card); border-bottom:1px solid var(--line);
-  }
-  .logo{ width:46px; height:46px; border-radius:13px; background:var(--green); display:grid; place-items:center; }
-  .brand{ font-weight:800; font-size:22px; }
-  nav a{ color:var(--ink); text-decoration:none; font-weight:500; padding:6px 0; }
-  nav a:hover{ color:var(--green-dark); }
+/* crop grid screen */
+.overlay{position:fixed;inset:0;z-index:50;background:var(--page);display:none;overflow:auto;padding:16px 5vw 32px}
+.overlay.open{display:block}
+.ov-inner{max-width:1000px;margin:0 auto;text-align:center}
+.ov-back{display:inline-flex;align-items:center;gap:6px;float:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 16px;font:600 14px 'Inter',sans-serif;cursor:pointer}
+.overlay h2{clear:both;font-weight:800;font-size:clamp(30px,6vw,48px);margin:14px 0 4px}
+.srch{display:block;width:100%;max-width:420px;margin:16px auto 0;padding:11px 14px;font:15px 'Inter',sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px}
+.srch:focus{outline:2px solid var(--agri);outline-offset:1px}
+.crop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:clamp(10px,2vw,20px);margin-top:18px}
+.crop{display:flex;flex-direction:column;align-items:center;padding:clamp(14px,2.6vh,22px) 8px;border-radius:22px;border:1px solid var(--line);box-shadow:0 8px 22px -12px rgba(0,0,0,.22);color:#17181a;text-decoration:none}
+.crop .ic{width:clamp(60px,14vw,88px);height:clamp(60px,14vw,88px);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(32px,7vw,46px);margin-bottom:10px}
+.crop .nm{font-family:'Manrope',sans-serif;font-weight:700;font-size:clamp(15px,2.6vw,19px)}
+.crop .te2{font-size:12px;color:#4b5563;margin-top:2px}
+.nf{display:none;color:var(--soft);padding:36px 0}
 
-  /* ---------- admin button (original code, unchanged) ---------- */
-  .topbar{ margin-left:auto; }
-  .admin-btn{
-    display:flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line);
-    border-radius:20px; padding:6px 12px; font-size:11.5px; font-weight:600; color:var(--ink-soft);
-    cursor:pointer; opacity:.8; text-decoration:none; font-family:inherit;
-    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
-  }
-  .admin-btn:hover{ opacity:1; }
-
-  /* ---------- page ---------- */
-  main{
-    flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center;
-    padding:clamp(24px,6vh,72px) 5vw clamp(28px,7vh,80px);
-  }
-  h1{ font-size:clamp(34px,min(6vw,8.5vh),64px); margin:0 0 clamp(4px,1vh,10px); font-weight:800; }
-  .sub{ color:var(--ink-soft); font-size:clamp(15px,min(1.7vw,2.7vh),20px); margin:0 0 clamp(20px,5.5vh,52px); }
-
-  .choices{
-    display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(14px,2.4vw,32px);
-    width:100%; max-width:1280px; margin:0 auto;
-  }
-  .choice-card{
-    display:flex; flex-direction:column; align-items:center; border-radius:28px;
-    padding:clamp(22px,5.5vh,48px) clamp(16px,2.2vw,30px) clamp(20px,4vh,34px);
-    background:var(--bg); color:inherit; text-decoration:none; cursor:pointer;
-    transition:transform .25s, box-shadow .25s;
-    opacity:0; transform:translateY(18px); animation:cardIn .5s ease forwards;
-  }
-  .choice-card:nth-child(1){ animation-delay:.05s; }
-  .choice-card:nth-child(2){ animation-delay:.2s; }
-  .choice-card:nth-child(3){ animation-delay:.35s; }
-  @keyframes cardIn{ to{ opacity:1; transform:none; } }
-  .choice-card:hover{ transform:translateY(-6px); box-shadow:0 18px 34px -16px rgba(0,0,0,.25); }
-  .choice-card:active{ transform:translateY(-2px) scale(.99); }
-  .choice-card:focus-visible{ outline:3px solid var(--ink); outline-offset:4px; }
-
-  .icon-wrap{
-    width:clamp(64px,min(8vw,14vh),104px); height:clamp(64px,min(8vw,14vh),104px);
-    border-radius:50%; background:var(--card); display:grid; place-items:center;
-    margin-bottom:clamp(14px,3.4vh,28px); transition:transform .25s;
-  }
-  .choice-card:hover .icon-wrap{ transform:scale(1.08); }
-  .icon-wrap svg{ width:42%; height:42%; fill:none; stroke:var(--accent); stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
-  .choice-title{ font-family:'Manrope',sans-serif; font-weight:700; font-size:clamp(21px,min(2.4vw,4.2vh),30px); margin-bottom:10px; }
-  .choice-sub{ color:var(--ink-soft); font-size:clamp(14px,min(1.5vw,2.6vh),18px); margin-bottom:clamp(18px,5.5vh,52px); }
-  .choice-btn{
-    margin-top:auto; width:100%; padding:clamp(12px,2.3vh,18px); border-radius:16px;
-    background:var(--accent); color:#fff; font-weight:700; font-size:clamp(15px,min(1.5vw,2.5vh),18px);
-    transition:filter .2s;
-  }
-  .choice-card:hover .choice-btn{ filter:brightness(1.1); }
-
-  .agri{ --bg:var(--agri-bg); --accent:var(--agri); }
-  .biz { --bg:var(--biz-bg);  --accent:var(--biz); }
-  .cust{ --bg:var(--cust-bg); --accent:var(--cust); }
-
-  @media (max-width:860px){
-    nav a{ display:none; }
-    .choices{ grid-template-columns:1fr; max-width:520px; }
-    .icon-wrap{ width:clamp(60px,10vh,84px); height:clamp(60px,10vh,84px); }
-    .choice-card{ padding:clamp(18px,3vh,28px) 22px clamp(16px,2.6vh,24px); }
-    .choice-sub{ margin-bottom:clamp(14px,2.6vh,24px); }
-    .choice-title{ font-size:clamp(22px,3.4vh,26px); }
-  }
-  @media (prefers-reduced-motion:reduce){ .choice-card{ animation:none; opacity:1; transform:none; } }
-
-
-  /* ---------- Agriculture choice: Nurseries or Prices ---------- */
-  .overlay{ position:fixed; inset:0; z-index:50; background:var(--page); display:none; overflow:auto; padding:24px 5vw; }
-  .overlay.open{ display:flex; align-items:center; justify-content:center; animation:ovIn .25s ease; }
-  @keyframes ovIn{ from{ opacity:0; } }
-  .ov-inner{ width:100%; max-width:760px; text-align:center; }
-  .ov-back{ display:inline-flex; align-items:center; gap:6px; margin-bottom:clamp(12px,3vh,28px); background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:20px; padding:8px 16px; font:600 14px 'Inter',sans-serif; cursor:pointer; }
-  .ov-back:hover{ border-color:var(--agri); color:var(--agri); }
-  .overlay h2{ font-family:'Manrope',sans-serif; font-weight:800; font-size:clamp(30px,min(5vw,7vh),52px); margin:0 0 6px; }
-  .ov-grid{ display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,2.4vw,28px); margin-top:clamp(16px,4vh,36px); }
-  .nur{ --bg:var(--agri-bg); --accent:var(--agri); }
-  .prc{ --bg:var(--prc-bg);  --accent:var(--prc); }
-  @media (max-width:520px){
-    .ov-grid .choice-card{ padding:20px 12px 16px; border-radius:22px; }
-    .ov-grid .icon-wrap{ width:62px; height:62px; margin-bottom:12px; }
-    .ov-grid .choice-title{ font-size:19px; margin-bottom:6px; }
-    .ov-grid .choice-sub{ font-size:12.5px; margin-bottom:14px; }
-    .ov-grid .choice-btn{ padding:11px; font-size:14px; }
-  }
-  #nsplash{position:fixed;inset:0;z-index:9999;background:#ecf7ee;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:'Manrope',sans-serif}
+/* saved for later: Nurseries / Prices screen and splash */
+.ov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.nur{--bg:var(--agri-bg);--accent:var(--agri)}
+.prc{--bg:#e0f4f8;--accent:#0e7490}
+.choice-card.off{filter:grayscale(1) opacity(.6);pointer-events:none}
+#nsplash{position:fixed;inset:0;z-index:9999;background:#ecf7ee;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:'Manrope',sans-serif}
 #nsplash.show{display:flex}
 .ns-pin{position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin-bottom:48px}
 .ns-ring{position:absolute;inset:0;border:2px solid #16a34a;border-radius:50%;opacity:0}
@@ -144,134 +74,79 @@
 .ns-tag .wd{display:inline-block;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease;margin:0 3px}
 .ns-tag .wd.in{opacity:1;transform:none}
 .ns-tag .b{color:#16a34a}
-  .ov-back{position:absolute;top:16px;left:16px;margin:0}
-.overlay .ov-inner{padding-top:clamp(36px,7vh,56px)}
-  .ov-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.ov-grid .choice-card{border:1px solid var(--line);box-shadow:0 8px 22px -12px rgba(0,0,0,.22)}
-.ov-grid .choice-card:hover{box-shadow:0 16px 30px -14px rgba(0,0,0,.3)}
-@media (max-width:360px){.ov-grid .choice-sub{font-size:11.5px}}
-  #cropChoice.open{align-items:flex-start}
-#agriChoice.open{align-items:flex-start}
-#cropChoice .ov-inner{max-width:1000px;padding-top:clamp(36px,7vh,56px)}
-.crop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:clamp(10px,2vw,20px);margin-top:clamp(16px,4vh,32px)}
-.crop{display:flex;flex-direction:column;align-items:center;padding:clamp(14px,2.6vh,22px) 8px;border-radius:22px;background:var(--agri-bg);border:1px solid var(--line);box-shadow:0 8px 22px -12px rgba(0,0,0,.22);color:inherit;text-decoration:none;transition:transform .25s,box-shadow .25s}
-.crop .ic{width:clamp(60px,14vw,88px);height:clamp(60px,14vw,88px);border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:clamp(32px,7vw,46px);margin-bottom:10px}
-.crop .nm{font-family:'Manrope',sans-serif;font-weight:700;font-size:clamp(15px,2.6vw,19px)}
-.crop .st{font-size:12px;margin-top:5px;color:var(--agri);font-weight:600}
-  .crop .te2{font-size:12px;color:var(--ink-soft);margin-top:2px}
-a.crop:hover{transform:translateY(-5px);box-shadow:0 16px 30px -14px rgba(0,0,0,.3)}
-.crop.off{background:#ececec;filter:grayscale(1);opacity:.6;box-shadow:none;cursor:default}
-.crop.off .st{color:#777}
-@media (prefers-color-scheme:dark){.crop.off{background:#262826}}
-.logo,.brand{display:none}
-  .choices .choice-card{border:1px solid #e2e2e2;box-shadow:0 6px 18px -12px rgba(0,0,0,.2)}
-@media (prefers-color-scheme:light){
-  .choices .agri{--bg:#f6faee}
-  .choices .biz{--bg:#f5f8ff}
-  .choices .cust{--bg:#fffaf1}
-}
-  .choices{max-width:900px}
-@media (max-width:860px){
-  .choices{max-width:340px;gap:12px}
-  .choices .choice-card{padding:16px 18px 14px;border-radius:20px}
-  .choices .icon-wrap{width:56px;height:56px;margin-bottom:10px}
-  .choices .choice-title{font-size:20px;margin-bottom:4px}
-  .choices .choice-sub{font-size:13px;margin-bottom:12px}
-  .choices .choice-btn{padding:10px;font-size:14px;border-radius:12px}
-}
-  .choice-btn{filter:brightness(1.18) saturate(.9)}
-.choice-card:hover .choice-btn{filter:brightness(1.25) saturate(.9)}
-.choice-card.off{filter:grayscale(1) opacity(.6);pointer-events:none}
-.crop:nth-child(1){background:#fde8e8!important}
-.crop:nth-child(2){background:#efe6f7!important}
-.crop:nth-child(3){background:#e4f5e4!important}
-.crop:nth-child(4){background:#fdeaea!important}
-.crop:nth-child(5){background:#fdf1e0!important}
-.crop:nth-child(6){background:#eaf5d9!important}
-.crop:nth-child(7){background:#fff7d6!important}
-.crop:nth-child(8){background:#f5ece0!important}
-.crop:nth-child(9){background:#ffeadb!important}
-.crop:nth-child(10){background:#e6f4ea!important}
-.crop:nth-child(11){background:#fff3c9!important}
+
+/* tap animation */
+#fx{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;color:#17181a}
+#fx .big{width:104px;height:104px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:58px}
+#fx .fxn{font-family:'Manrope',sans-serif;font-weight:700;font-size:24px;margin-top:16px}
+@media (prefers-reduced-motion:reduce){.choice-card{transition:none}}
 </style>
 </head>
 <body>
 
-  <nav>
-    <div class="logo">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9M12 12c0-4 3-6 6-6 0 4-2 6-6 6zM12 14c0-3-2-5-5-5 0 3 2 5 5 5z"/></svg>
-    </div>
-    <span class="brand">[YOUR WEBSITE NAME]</span>
-    <a href="#">Home</a><a href="#">About</a><a href="#">Contact</a>
+<nav>
+  <div class="topbar"><button class="admin-btn" id="adminBtn" type="button">⚙ Admin</button></div>
+</nav>
 
-    <!-- Admin button (hold 2.5s or tap 3 times to open admin.html) -->
-    <div class="topbar">
-      <button class="admin-btn" id="adminBtn" type="button">⚙ Admin</button>
-    </div>
-  </nav>
+<main>
+  <h1>Welcome</h1>
+  <p class="sub">Choose how you want to continue</p>
+  <div class="choices">
+    <a class="choice-card agri" id="agriCard" href="#">
+      <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg></div>
+      <div class="choice-title">Agriculture</div>
+      <div class="choice-sub">Crop prices</div>
+      <div class="choice-btn">Continue</div>
+    </a>
+    <!-- Hidden for now. Remove the word hidden to bring them back. -->
+    <a class="choice-card biz" href="index.html" hidden>
+      <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M15 9h3a1 1 0 0 1 1 1v11M3 21h18M8 7h4M8 11h4M8 15h4"/></svg></div>
+      <div class="choice-title">Businesses</div>
+      <div class="choice-sub">Owner &amp; staff login</div>
+      <div class="choice-btn">Continue</div>
+    </a>
+    <a class="choice-card cust" href="marketplace.html" hidden>
+      <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10l2-8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg></div>
+      <div class="choice-title">Customers</div>
+      <div class="choice-sub">Browse &amp; buy nearby</div>
+      <div class="choice-btn">Continue</div>
+    </a>
+  </div>
+</main>
 
+<div id="cropChoice" class="overlay" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+  <div class="ov-inner">
+    <button class="ov-back" id="cropBack" type="button">← Back</button>
+    <h2 id="cropTitle">Crop Prices</h2>
+    <p class="sub" style="margin:0">Tap a crop to see prices</p>
+    <input class="srch" id="cropSearch" type="search" placeholder="Search crop" autocomplete="off">
+    <div class="crop-grid" id="cropGrid"></div>
+    <div class="nf" id="cropNone">No crop found</div>
+  </div>
+</div>
 
-
-  <main>
-    <h1>Welcome</h1>
-    <p class="sub">Choose how you want to continue</p>
-
-    <div class="choices">
-      <!-- 1. Agriculture (opens the Nurseries / Prices choice) -->
-      <a class="choice-card agri" id="agriCard" href="#">
-        <div class="icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>
-        </div>
-        <div class="choice-title">Agriculture</div>
-        <div class="choice-sub">Tomato prices and markets</div>
+<!-- SAVED FOR LATER (not shown now): Nurseries / Prices choice screen. Turn on with USE_AGRI_CHOICE=true in the script -->
+<div id="agriChoice" class="overlay" role="dialog" aria-modal="true">
+  <div class="ov-inner">
+    <button class="ov-back" id="agriBack" type="button">← Back</button>
+    <h2>Agriculture</h2>
+    <p class="sub" style="margin:0">What are you looking for?</p>
+    <div class="ov-grid">
+      <a class="choice-card nur off" href="nursery-marketplace.html" aria-disabled="true" tabindex="-1">
+        <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 13V8M12 10c0-3 2-5 5-5 0 3-2 5-5 5zM12 11c0-2-1-4-4-4 0 2 1 4 4 4zM7 13h10l-1.2 7H8.2z"/></svg></div>
+        <div class="choice-title">Nurseries</div>
+        <div class="choice-sub">Plants and saplings near you</div>
         <div class="choice-btn">Continue</div>
       </a>
-
-      <!-- 2. Businesses (BLOCKED) -->
-      <a class="choice-card biz off" href="index.html" aria-disabled="true" tabindex="-1">
-        <div class="icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M15 9h3a1 1 0 0 1 1 1v11M3 21h18M8 7h4M8 11h4M8 15h4"/></svg>
-        </div>
-        <div class="choice-title">Businesses</div>
-        <div class="choice-sub">Owner &amp; staff login</div>
+      <a class="choice-card prc" id="pricesCard" href="#">
+        <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
+        <div class="choice-title">Prices</div>
+        <div class="choice-sub">Crop prices and markets</div>
         <div class="choice-btn">Continue</div>
       </a>
-
-      <!-- 3. Customers -->
-      <a class="choice-card cust off" href="marketplace.html">
-        <div class="icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10l2-8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>
-        </div>
-        <div class="choice-title">Customers</div>
-        <div class="choice-sub">Browse &amp; buy nearby</div>
-        <div class="choice-btn">Continue</div>
-      </a>
-    </div>
-  </main>
-
-  <!-- Agriculture: two choices in one row -->
-  <div id="agriChoice" class="overlay" role="dialog" aria-modal="true" aria-labelledby="agriChoiceTitle">
-    <div class="ov-inner">
-      <button class="ov-back" id="agriBack" type="button">← Back</button>
-      <h2 id="agriChoiceTitle">Agriculture</h2>
-      <p class="sub">What are you looking for?</p>
-      <div class="ov-grid">
-        <!-- Nurseries (BLOCKED) -->
-        <a class="choice-card nur off" href="nursery-marketplace.html" aria-disabled="true" tabindex="-1">
-          <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 13V8M12 10c0-3 2-5 5-5 0 3-2 5-5 5zM12 11c0-2-1-4-4-4 0 2 1 4 4 4zM7 13h10l-1.2 7H8.2z"/></svg></div>
-          <div class="choice-title">Nurseries</div>
-          <div class="choice-sub">Plants and saplings near you</div>
-          <div class="choice-btn">Continue</div>
-        </a>
-        <a class="choice-card prc" id="pricesCard" href="#">
-          <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
-          <div class="choice-title">Prices</div>
-          <div class="choice-sub">Crop prices and markets</div>
-          <div class="choice-btn">Continue</div>
-        </a>
-      </div>
     </div>
   </div>
+</div>
 <div id="nsplash">
   <div class="ns-pin"><div class="ns-ring"></div><div class="ns-ring r2"></div>
     <svg width="44" height="44" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#16a34a"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>
@@ -280,117 +155,119 @@ a.crop:hover{transform:translateY(-5px);box-shadow:0 16px 30px -14px rgba(0,0,0,
   <div class="ns-ul" id="nsUl"></div>
   <div class="ns-tag"><span class="wd">Find</span><span class="wd">nurseries</span><span class="wd b">near</span><span class="wd b">you</span></div>
 </div>
+
+<div id="fx"></div>
+
 <script>
+/* Admin button: hold 2.5s or tap 3 times */
 (function(){
-  const btn = document.getElementById('adminBtn');
-  const HOLD_MS = 2500;
-  const TAP_WINDOW_MS = 800;
-  let holdTimer = null;
-  let tapCount = 0;
-  let tapTimer = null;
-
-  function goAdmin(){
-    window.location.href = 'admin.html';
-  }
-
-  function startHold(){
-    holdTimer = setTimeout(goAdmin, HOLD_MS);
-  }
-  function cancelHold(){
-    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-  }
-
-  function registerTap(){
+  var btn=document.getElementById('adminBtn'),holdTimer=null,tapCount=0,tapTimer=null;
+  function goAdmin(){location.href='admin.html'}
+  function startHold(){holdTimer=setTimeout(goAdmin,2500)}
+  function cancelHold(){if(holdTimer){clearTimeout(holdTimer);holdTimer=null}}
+  btn.addEventListener('mousedown',startHold);
+  btn.addEventListener('touchstart',startHold,{passive:true});
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(function(ev){btn.addEventListener(ev,cancelHold)});
+  btn.addEventListener('click',function(){
     tapCount++;
-    if (tapCount === 1) {
-      tapTimer = setTimeout(() => { tapCount = 0; }, TAP_WINDOW_MS);
-    }
-    if (tapCount >= 3) {
-      clearTimeout(tapTimer);
-      tapCount = 0;
-      goAdmin();
-    }
-  }
-
-  btn.addEventListener('mousedown', startHold);
-  btn.addEventListener('touchstart', startHold, {passive:true});
-  ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev =>
-    btn.addEventListener(ev, cancelHold)
-  );
-
-  btn.addEventListener('click', registerTap);
+    if(tapCount===1)tapTimer=setTimeout(function(){tapCount=0},800);
+    if(tapCount>=3){clearTimeout(tapTimer);tapCount=0;goAdmin()}
+  });
 })();
-</script>
-<script>
-/* Agriculture card: ask Nurseries or Prices */
+
+/* Crop grid */
 (function(){
-  const box = document.getElementById('agriChoice');
-  const open  = () => { box.classList.add('open');  document.getElementById('agriBack').focus(); };
-  const close = () => { box.classList.remove('open'); document.getElementById('agriCard').focus(); };
-  document.getElementById('agriCard').addEventListener('click', function(e){ e.preventDefault(); open(); });
-  document.getElementById('agriBack').addEventListener('click', close);
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
-})();
-</script>
-  <script>
-(function(){
-  var s=document.getElementById('nsplash'),a=document.getElementById('nsA'),b=document.getElementById('nsB'),cur=document.getElementById('nsCur'),ul=document.getElementById('nsUl');
-  var wds=s.querySelectorAll('.ns-tag .wd'),timers=[];
-  function later(f,ms){timers.push(setTimeout(f,ms))}
-  function play(){
-    timers.forEach(clearTimeout);timers=[];
-    s.classList.remove('go');s.classList.add('show');
-    a.textContent='';b.textContent='';cur.style.display='none';ul.style.width='0';
-    wds.forEach(function(w){w.classList.remove('in')});
-    void s.offsetWidth;s.classList.add('go');
-    var word='LocalMart',i=0;
-    later(function(){cur.style.display='inline-block';(function step(){if(i>=word.length)return;i++;a.textContent=word.slice(0,Math.min(i,5));b.textContent=i>5?word.slice(5,i):'';later(step,120)})()},1000);
-    later(function(){ul.style.width='120px'},2400);
-    wds.forEach(function(w,k){later(function(){w.classList.add('in')},2900+k*220)});
-    later(function(){location.href='nursery-marketplace.html'},4300);
-  }
-  /* Nurseries is blocked: if the card has the "off" class, do nothing */
+  var CROPS=[
+    ['tomato-prices.html','🍅','Tomato','టమాటా','#fde8e8'],
+    ['crop-prices.html?crop=brinjal','🍆','Brinjal','వంకాయ','#efe6f7'],
+    ['crop-prices.html?crop=cucumber','🥒','Cucumber','దోసకాయ','#e4f5e4'],
+    ['crop-prices.html?crop=chilli','🌶️','Chilli','పచ్చిమిర్చి','#fdeaea'],
+    ['crop-prices.html?crop=onion','🧅','Onion','ఉల్లిపాయ','#fdf1e0'],
+    ['crop-prices.html?crop=ladyfinger','🌿','Ladies finger','బెండకాయ','#eaf5d9'],
+    ['crop-prices.html?crop=banana','🍌','Banana','అరటిపండు','#fff7d6'],
+    ['crop-prices.html?crop=potato','🥔','Potato','బంగాళదుంప','#f5ece0'],
+    ['crop-prices.html?crop=carrot','🥕','Carrot','క్యారెట్','#ffeadb'],
+    ['crop-prices.html?crop=cabbage','🥬','Cabbage','క్యాబేజీ','#e6f4ea'],
+    ['crop-prices.html?crop=corn','🌽','Corn','మొక్కజొన్న','#fff3c9']
+  ];
+  var box=document.getElementById('cropChoice'),grid=document.getElementById('cropGrid'),
+      none=document.getElementById('cropNone'),q=document.getElementById('cropSearch'),
+      fx=document.getElementById('fx'),busy=false;
+
+  grid.innerHTML=CROPS.map(function(c,i){
+    return '<a class="crop" href="'+c[0]+'" data-i="'+i+'" data-k="'+(c[2]+' '+c[3]).toLowerCase()+'" style="background:'+c[4]+'">'+
+      '<div class="ic">'+c[1]+'</div><div class="nm">'+c[2]+'</div><div class="te2">'+c[3]+'</div></a>';
+  }).join('');
+
+  /* SWITCH: false = Agriculture opens the crop grid. true = Agriculture opens the Nurseries / Prices screen first */
+  var USE_AGRI_CHOICE=false;
+  var agri=document.getElementById('agriChoice');
+
+  function open(){box.classList.add('open')}
+  function close(){box.classList.remove('open')}
+  document.getElementById('agriCard').addEventListener('click',function(e){
+    e.preventDefault();
+    if(USE_AGRI_CHOICE)agri.classList.add('open');else open();
+  });
+  document.getElementById('agriBack').addEventListener('click',function(){agri.classList.remove('open')});
+  document.getElementById('pricesCard').addEventListener('click',function(e){e.preventDefault();agri.classList.remove('open');open()});
+  document.getElementById('cropBack').addEventListener('click',function(){close();if(USE_AGRI_CHOICE)agri.classList.add('open')});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){close();agri.classList.remove('open')}});
+
+  /* Nurseries splash (blocked now: the card has the "off" class) */
+  var ns=document.getElementById('nsplash'),nsA=document.getElementById('nsA'),nsB=document.getElementById('nsB'),
+      nsCur=document.getElementById('nsCur'),nsUl=document.getElementById('nsUl'),nsW=ns.querySelectorAll('.ns-tag .wd');
   document.querySelector('a.nur').addEventListener('click',function(e){
     e.preventDefault();
-    if(this.classList.contains('off')) return;
-    play();
+    if(this.classList.contains('off'))return;
+    ns.classList.remove('go');ns.classList.add('show');
+    nsA.textContent='';nsB.textContent='';nsCur.style.display='none';nsUl.style.width='0';
+    [].forEach.call(nsW,function(w){w.classList.remove('in')});
+    void ns.offsetWidth;ns.classList.add('go');
+    var word='LocalMart',i=0;
+    setTimeout(function(){nsCur.style.display='inline-block';(function step(){if(i>=word.length)return;i++;nsA.textContent=word.slice(0,Math.min(i,5));nsB.textContent=i>5?word.slice(5,i):'';setTimeout(step,120)})()},1000);
+    setTimeout(function(){nsUl.style.width='120px'},2400);
+    [].forEach.call(nsW,function(w,k){setTimeout(function(){w.classList.add('in')},2900+k*220)});
+    setTimeout(function(){location.href='nursery-marketplace.html'},4300);
   });
-  window.addEventListener('pageshow',function(){s.classList.remove('show','go')});
+  window.addEventListener('pageshow',function(){ns.classList.remove('show','go')});
+
+  q.addEventListener('input',function(){
+    var v=q.value.trim().toLowerCase(),shown=0;
+    [].forEach.call(grid.children,function(a){
+      var m=!v||a.getAttribute('data-k').indexOf(v)>-1;
+      a.style.display=m?'':'none';
+      if(m)shown++;
+    });
+    none.style.display=shown?'none':'block';
+  });
+
+  /* tap: colour fills the screen, big icon, crop name, then the page opens */
+  grid.addEventListener('click',function(e){
+    var a=e.target.closest('.crop');
+    if(!a)return;
+    e.preventDefault();
+    if(busy)return;
+    var c=CROPS[+a.getAttribute('data-i')],href=c[0];
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){location.href=href;return}
+    busy=true;
+    var r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,
+        R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20;
+    fx.style.background=c[4];
+    fx.innerHTML='<div class="big">'+c[1]+'</div><div class="fxn">'+c[2]+' prices</div>';
+    fx.style.display='flex';
+    fx.animate([{clipPath:'circle(0px at '+x+'px '+y+'px)'},{clipPath:'circle('+R+'px at '+x+'px '+y+'px)'}],{duration:450,easing:'ease-out',fill:'forwards'});
+    fx.firstChild.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.7},{transform:'scale(1)',opacity:1}],{duration:500,delay:300,easing:'ease-out',fill:'backwards'});
+    fx.lastChild.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:350,delay:550,fill:'backwards'});
+    setTimeout(function(){location.href=href},1200);
+  });
+
+  /* coming back with the phone Back button: reset the animation */
+  window.addEventListener('pageshow',function(){fx.style.display='none';fx.innerHTML='';busy=false});
+
+  /* old links (home.html?agri=1 and ?crops=1) open the crop grid */
+  if(/[?&](agri|crops)=1/.test(location.search))open();
 })();
-</script>
-  <div id="cropChoice" class="overlay" role="dialog" aria-modal="true">
-  <div class="ov-inner">
-    <button class="ov-back" id="cropBack" type="button">← Back</button>
-    <h2>Crop Prices</h2>
-    <p class="sub">Choose a crop</p>
-    <div class="crop-grid">
-   <a class="crop" href="tomato-prices.html"><div class="ic">🍅</div><div class="nm">Tomato</div><div class="te2">టమాటా</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=brinjal"><div class="ic">🍆</div><div class="nm">Brinjal</div><div class="te2">వంకాయ</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=cucumber"><div class="ic">🥒</div><div class="nm">Cucumber</div><div class="te2">దోసకాయ</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=chilli"><div class="ic">🌶️</div><div class="nm">Chilli</div><div class="te2">పచ్చిమిర్చి</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=onion"><div class="ic">🧅</div><div class="nm">Onion</div><div class="te2">ఉల్లిపాయ</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=ladyfinger"><div class="ic">🌿</div><div class="nm">Ladies finger</div><div class="te2">బెండకాయ</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=banana"><div class="ic">🍌</div><div class="nm">Banana</div><div class="te2">అరటిపండు</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=potato"><div class="ic">🥔</div><div class="nm">Potato</div><div class="te2">బంగాళదుంప</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=carrot"><div class="ic">🥕</div><div class="nm">Carrot</div><div class="te2">క్యారెట్</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=cabbage"><div class="ic">🥬</div><div class="nm">Cabbage</div><div class="te2">క్యాబేజీ</div><div class="st">Live prices</div></a>
-<a class="crop" href="crop-prices.html?crop=corn"><div class="ic">🌽</div><div class="nm">Corn</div><div class="te2">మొక్కజొన్న</div><div class="st">Live prices</div></a>  </div>
-</div>
-  <script>
-(function(){
-  var box=document.getElementById('cropChoice');
-  document.getElementById('pricesCard').addEventListener('click',function(e){e.preventDefault();location.href='crop-prices.html?crop=brinjal'});
-  document.getElementById('cropBack').addEventListener('click',function(){box.classList.remove('open')});
-})();
-</script>
-  <script>
-if(location.search.indexOf('crops=1')>-1){
-  document.getElementById('agriChoice').classList.add('open');
-  document.getElementById('cropChoice').classList.add('open');
-}
-if(location.search.indexOf('agri=1')>-1){
-  document.getElementById('agriChoice').classList.add('open');
-}
 </script>
 </body>
 </html>
