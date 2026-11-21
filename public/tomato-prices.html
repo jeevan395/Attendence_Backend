@@ -139,6 +139,7 @@ svg{display:block;width:100%;height:auto}
 #asPop .asw{flex:1;min-width:0}
 #asPop .aslab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 #asPop input{width:100%;margin:2px 0 0;accent-color:#3FA34D}
+#asBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -1069,38 +1070,56 @@ $("spopNo").onclick=closeSp;
 <script>
 (function(){
   var btn=document.getElementById('asBtn'),pop=document.getElementById('asPop'),play=document.getElementById('asPlay'),sl=document.getElementById('asSl'),val=document.getElementById('asVal');
-  var SP=[0,20,40,70,110,160],run=false,pos=0,last=0;
-  function mark(){btn.classList.toggle('run',run);btn.textContent=run?'❚❚':'↓';play.textContent=run?'❚❚':'▶'}
-  function stop(){run=false;mark()}
+  var SP=[0,20,40,70,110,160],run=false,pos=0,last=0,hold=0,wait=null;
+  var GAP=2000,PAUSE=1000;
+  var MOUSE='<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/></svg>';
+  function mark(){
+    var on=run||!!wait;
+    btn.classList.toggle('run',on);
+    if(on){btn.textContent='❚❚'}else{btn.innerHTML=MOUSE}
+    play.textContent=on?'❚❚':'▶';
+  }
+  function stop(){run=false;clearTimeout(wait);wait=null;mark()}
   function frame(t){
     if(!run)return;
     if(!last)last=t;
     var dt=Math.min(t-last,100);last=t;
     var y=window.pageYOffset;
-    if(Math.abs(y-pos)>3)pos=y;
+    if(Math.abs(y-pos)>3){pos=y;hold=Date.now()+PAUSE}
+    if(y+window.innerHeight>=document.documentElement.scrollHeight-2){stop();return}
+    if(Date.now()<hold){requestAnimationFrame(frame);return}
     pos+=SP[sl.value]*dt/1000;
     window.scrollTo(0,pos);
-    if(window.pageYOffset+window.innerHeight>=document.documentElement.scrollHeight-2){stop();return}
+    requestAnimationFrame(frame);
+  }
+  function begin(){
+    wait=null;
+    if(run)return;
+    run=true;last=0;hold=0;pos=window.pageYOffset;mark();
     requestAnimationFrame(frame);
   }
   function start(){
-    if(run)return;
-    run=true;last=0;pos=window.pageYOffset;mark();
-    requestAnimationFrame(frame);
+    if(run||wait)return;
+    pop.classList.remove('open');
+    wait=setTimeout(begin,GAP);
+    mark();
   }
   btn.onclick=function(e){
     e.stopPropagation();
-    if(run){stop();return}
+    if(run||wait){stop();return}
     pop.classList.toggle('open');
   };
-  play.onclick=function(){run?stop():start()};
+  play.onclick=function(){start()};
   pop.onclick=function(e){e.stopPropagation()};
   document.addEventListener('click',function(){pop.classList.remove('open')});
   sl.oninput=function(){val.textContent=sl.value};
+  ['touchstart','touchmove','wheel'].forEach(function(ev){
+    window.addEventListener(ev,function(){if(run)hold=Date.now()+PAUSE},{passive:true});
+  });
   mark();
 })();
 </script>
-<script>
+  <script>
 (function(){
   var b=document.getElementById('toTop');
   window.addEventListener('scroll',function(){b.classList.toggle('show',window.scrollY>300)});
