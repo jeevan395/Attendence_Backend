@@ -131,9 +131,9 @@ svg{display:block;width:100%;height:auto}
 .cchip{flex:none;display:flex;align-items:center;gap:6px;background:#fff;color:#1c2420;border:1.5px solid #e4e9e2;border-radius:999px;padding:6px 14px 6px 10px;font:13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}
 .cchip i{font-style:normal;font-size:20px;line-height:1}
 .cchip.on{border-color:#3FA34D;background:#e7f6ea;color:#14532d}
-#asBtn{position:fixed;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#1F5A36;font-size:16px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;z-index:8;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#asBtn{position:fixed;bottom:20px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#1F5A36;font-size:16px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;z-index:8;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 #asBtn.run{background:#1F5A36;color:#fff}
-#asPop{position:fixed;top:56px;right:10px;width:220px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:8;display:none;align-items:center;gap:10px}
+#asPop{position:fixed;bottom:70px;right:14px;width:220px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:8;display:none;align-items:center;gap:10px}
 #asPop.open{display:flex}
 #asPlay{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#1F5A36;font-size:14px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
 #asPop .asw{flex:1;min-width:0}
@@ -1058,7 +1058,158 @@ $("spopNo").onclick=closeSp;
   draw();
 })();
 </script>
-  <button id="toTop" aria-label="Go to top">↑</button>
+    <button id="toTop" aria-label="Go to top">↑</button>
+<style>
+#dlBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px;padding:12px;border:1px solid #3FA34D;background:#fff;color:#1F5A36;border-radius:12px;font-size:15px;font-weight:700}
+#dlBtn:disabled{opacity:.6}
+#dlBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dlPop{position:fixed;inset:0;background:rgba(20,28,22,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+#dlPop.open{display:flex}
+#dlPop .bx{background:#fff;border-radius:20px;padding:16px;width:100%;max-width:340px;text-align:center}
+#dlPop p{margin:0 0 6px;font-size:16px}
+#dlPop button{display:block;width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px}
+#dlPop button.go{background:#1F5A36;border-color:#1F5A36;color:#fff}
+</style>
+<script>
+(function(){
+  var D={
+    en:{btn:'Download',wait:'Please wait...',n:'pictures will be saved',c:'Continue',p:'Save as PDF',x:'Cancel',no:'No prices to download yet',fail:'Could not download. Try again.'},
+    te:{btn:'డౌన్‌లోడ్',wait:'కొంచెం ఆగండి...',n:'ఫోటోలు సేవ్ అవుతాయి',c:'కొనసాగించు',p:'PDF గా సేవ్',x:'రద్దు',no:'డౌన్‌లోడ్ చేయడానికి ధరలు లేవు',fail:'డౌన్‌లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.'},
+    hi:{btn:'डाउनलोड',wait:'थोड़ा रुकें...',n:'फोटो सेव होंगे',c:'जारी रखें',p:'PDF में सेव करें',x:'रद्द करें',no:'डाउनलोड करने के लिए भाव नहीं हैं',fail:'डाउनलोड नहीं हो सका। फिर कोशिश करें।'},
+    kn:{btn:'ಡೌನ್‌ಲೋಡ್',wait:'ಸ್ವಲ್ಪ ಕಾಯಿರಿ...',n:'ಚಿತ್ರಗಳು ಸೇವ್ ಆಗುತ್ತವೆ',c:'ಮುಂದುವರಿಸಿ',p:'PDF ಆಗಿ ಸೇವ್',x:'ರದ್ದುಮಾಡಿ',no:'ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಬೆಲೆಗಳಿಲ್ಲ',fail:'ಡೌನ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'},
+    ta:{btn:'பதிவிறக்கு',wait:'சிறிது காத்திருங்கள்...',n:'படங்கள் சேமிக்கப்படும்',c:'தொடரவும்',p:'PDF ஆக சேமி',x:'ரத்து',no:'பதிவிறக்க விலைகள் இல்லை',fail:'பதிவிறக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'}
+  };
+  function T(k){return (D[lang]||D.en)[k]}
+  var ICON='<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>';
+  var po=document.querySelector('.poster');
+  if(!po)return;
+  var $=function(i){return document.getElementById(i)};
+  var btn=document.createElement('button');
+  btn.id='dlBtn';btn.type='button';
+  po.insertAdjacentElement('afterend',btn);
+  var pop=document.createElement('div');
+  pop.id='dlPop';
+  pop.innerHTML='<div class="bx"><p id="dlMsg"></p><button class="go" id="dlGo" type="button"></button><button id="dlPdf" type="button"></button><button id="dlNo" type="button"></button></div>';
+  document.body.appendChild(pop);
+  var busy=false,pages=[],cuts=[],layoutH=0,LIM=1600;
+  function label(){btn.innerHTML=ICON+'<span>'+T('btn')+'</span>'}
+  label();
+  var _al=applyLang;
+  applyLang=function(){_al.apply(this,arguments);label()};
+  function base(){return 'tomato-prices-'+(viewDate||todayStr||'')}
+  function done(){busy=false;btn.disabled=false}
+  function fail(){done();toast(T('fail'))}
+  function loadLib(cb){
+    if(window.html2canvas){cb(true);return}
+    var s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload=function(){cb(true)};
+    s.onerror=function(){cb(false)};
+    document.head.appendChild(s);
+  }
+  function slice(cv){
+    var s=cv.height/layoutH,a=0,parts=[];
+    while(layoutH-a>LIM){
+      var c=0;
+      cuts.forEach(function(y){if(y>a+300&&y<=a+LIM)c=y});
+      if(!c)c=a+LIM;
+      parts.push([a,c]);a=c;
+    }
+    parts.push([a,layoutH]);
+    return parts.map(function(r){
+      var y0=Math.round(r[0]*s),y1=Math.min(cv.height,Math.round(r[1]*s)),h=y1-y0;
+      var c=document.createElement('canvas');
+      c.width=cv.width;c.height=h;
+      var x=c.getContext('2d');
+      x.fillStyle='#fff4e9';x.fillRect(0,0,c.width,h);
+      x.drawImage(cv,0,y0,cv.width,h,0,0,cv.width,h);
+      return c;
+    });
+  }
+  function pdfOf(cvs){
+    var enc=new TextEncoder(),parts=[],off=0,xr=[],N=cvs.length,total=2+N*3;
+    function add(v){var b=typeof v==='string'?enc.encode(v):v;parts.push(b);off+=b.length}
+    function obj(n,dict,data){xr[n]=off;add(n+' 0 obj\n'+dict+'\n');if(data){add('stream\n');add(data);add('\nendstream\n')}add('endobj\n')}
+    add('%PDF-1.4\n');
+    var kids=[];
+    for(var i=0;i<N;i++)kids.push((3+i*3)+' 0 R');
+    obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+    obj(2,'<</Type/Pages/Count '+N+'/Kids['+kids.join(' ')+']>>');
+    cvs.forEach(function(c,i){
+      var SC=595/c.width,H=(c.height*SC).toFixed(2),p=3+i*3,ct=p+1,im=p+2;
+      var bin=atob(c.toDataURL('image/jpeg',0.92).split(',')[1]),jb=new Uint8Array(bin.length);
+      for(var k=0;k<bin.length;k++)jb[k]=bin.charCodeAt(k);
+      var cs='q 595 0 0 '+H+' 0 0 cm /Im0 Do Q';
+      obj(p,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 '+H+']/Resources<</XObject<</Im0 '+im+' 0 R>>>>/Contents '+ct+' 0 R>>');
+      obj(ct,'<</Length '+cs.length+'>>',enc.encode(cs));
+      obj(im,'<</Type/XObject/Subtype/Image/Width '+c.width+'/Height '+c.height+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jb.length+'>>',jb);
+    });
+    var xs=off;
+    add('xref\n0 '+(total+1)+'\n0000000000 65535 f \n');
+    for(var n=1;n<=total;n++)add(('0000000000'+xr[n]).slice(-10)+' 00000 n \n');
+    add('trailer\n<</Size '+(total+1)+'/Root 1 0 R>>\nstartxref\n'+xs+'\n%%EOF');
+    return new Blob(parts,{type:'application/pdf'});
+  }
+  function save(items){
+    items.forEach(function(it,i){
+      setTimeout(function(){
+        var a=document.createElement('a'),u=URL.createObjectURL(it.b);
+        a.href=u;a.download=it.n;document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(u)},4000);
+      },i*400);
+    });
+  }
+  function savePng(){
+    var n=pages.length,out=[],got=0;
+    pages.forEach(function(c,i){
+      c.toBlob(function(b){
+        out[i]={b:b,n:base()+(n>1?'-'+(i+1):'')+'.png'};
+        if(++got===n)save(out);
+      },'image/png');
+    });
+  }
+  function savePdf(){save([{b:pdfOf(pages),n:base()+'.pdf'}])}
+  function shoot(){
+    var ready=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+    ready.then(function(){
+      return window.html2canvas(po,{scale:2,backgroundColor:'#fff4e9',useCORS:true,logging:false,windowWidth:720,
+        onclone:function(d){
+          var p=d.querySelector('.poster');
+          p.style.borderRadius='0';p.style.border='0';
+          var dp=d.querySelector('.daybar');if(dp)dp.style.display='none';
+          var ft=d.querySelector('.pfoot');
+          if(ft){ft.style.background='none';ft.style.color='#8b5cf6'}
+          var top=p.getBoundingClientRect().top;
+          layoutH=p.getBoundingClientRect().height;
+          cuts=[];
+          d.querySelectorAll('.prow').forEach(function(r){cuts.push(r.getBoundingClientRect().top-top-6)});
+          cuts.sort(function(a,b){return a-b});
+        }
+      });
+    }).then(function(cv){
+      pages=slice(cv);
+      done();
+      if(pages.length>1){
+        $('dlMsg').textContent=pages.length+' '+T('n');
+        $('dlGo').textContent=T('c');
+        $('dlPdf').textContent=T('p');
+        $('dlNo').textContent=T('x');
+        pop.classList.add('open');
+      }else{savePng()}
+    }).catch(fail);
+  }
+  btn.onclick=function(){
+    if(busy)return;
+    if(!po.querySelector('.prow')){toast(T('no'));return}
+    busy=true;btn.disabled=true;toast(T('wait'));
+    loadLib(function(ok){if(!ok){fail();return}shoot()});
+  };
+  $('dlGo').onclick=function(){pop.classList.remove('open');savePng()};
+  $('dlPdf').onclick=function(){pop.classList.remove('open');savePdf()};
+  $('dlNo').onclick=function(){pop.classList.remove('open')};
+  pop.onclick=function(e){if(e.target===pop)pop.classList.remove('open')};
+})();
+</script>
 <button id="asBtn" type="button" aria-label="Auto scroll">↓</button>
 <div id="asPop">
   <button id="asPlay" type="button" aria-label="Start or stop">▶</button>
