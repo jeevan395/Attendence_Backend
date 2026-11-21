@@ -131,6 +131,14 @@ svg{display:block;width:100%;height:auto}
 .cchip{flex:none;display:flex;align-items:center;gap:6px;background:#fff;color:#1c2420;border:1.5px solid #e4e9e2;border-radius:999px;padding:6px 14px 6px 10px;font:13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}
 .cchip i{font-style:normal;font-size:20px;line-height:1}
 .cchip.on{border-color:#3FA34D;background:#e7f6ea;color:#14532d}
+#asBtn{position:fixed;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#1F5A36;font-size:16px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;z-index:8;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#asBtn.run{background:#1F5A36;color:#fff}
+#asPop{position:fixed;top:56px;right:10px;width:220px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:8;display:none;align-items:center;gap:10px}
+#asPop.open{display:flex}
+#asPlay{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #3FA34D;background:#fff;color:#1F5A36;font-size:14px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+#asPop .asw{flex:1;min-width:0}
+#asPop .aslab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+#asPop input{width:100%;margin:2px 0 0;accent-color:#3FA34D}
 </style>
 </head>
 <body>
@@ -1050,6 +1058,48 @@ $("spopNo").onclick=closeSp;
 })();
 </script>
   <button id="toTop" aria-label="Go to top">↑</button>
+<button id="asBtn" type="button" aria-label="Auto scroll">↓</button>
+<div id="asPop">
+  <button id="asPlay" type="button" aria-label="Start or stop">▶</button>
+  <div class="asw">
+    <div class="aslab"><span>Speed</span><span id="asVal">3</span></div>
+    <input type="range" id="asSl" min="1" max="5" step="1" value="3">
+  </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('asBtn'),pop=document.getElementById('asPop'),play=document.getElementById('asPlay'),sl=document.getElementById('asSl'),val=document.getElementById('asVal');
+  var SP=[0,20,40,70,110,160],run=false,pos=0,last=0;
+  function mark(){btn.classList.toggle('run',run);btn.textContent=run?'❚❚':'↓';play.textContent=run?'❚❚':'▶'}
+  function stop(){run=false;mark()}
+  function frame(t){
+    if(!run)return;
+    if(!last)last=t;
+    var dt=Math.min(t-last,100);last=t;
+    var y=window.pageYOffset;
+    if(Math.abs(y-pos)>3)pos=y;
+    pos+=SP[sl.value]*dt/1000;
+    window.scrollTo(0,pos);
+    if(window.pageYOffset+window.innerHeight>=document.documentElement.scrollHeight-2){stop();return}
+    requestAnimationFrame(frame);
+  }
+  function start(){
+    if(run)return;
+    run=true;last=0;pos=window.pageYOffset;mark();
+    requestAnimationFrame(frame);
+  }
+  btn.onclick=function(e){
+    e.stopPropagation();
+    if(run){stop();return}
+    pop.classList.toggle('open');
+  };
+  play.onclick=function(){run?stop():start()};
+  pop.onclick=function(e){e.stopPropagation()};
+  document.addEventListener('click',function(){pop.classList.remove('open')});
+  sl.oninput=function(){val.textContent=sl.value};
+  mark();
+})();
+</script>
 <script>
 (function(){
   var b=document.getElementById('toTop');
