@@ -196,7 +196,7 @@ h1{font-size:clamp(34px,min(6vw,8.5vh),64px);margin:0 0 clamp(4px,1vh,10px);font
 
   grid.innerHTML=CROPS.map(function(c,i){
     return '<a class="crop" href="'+c[0]+'" data-i="'+i+'" data-k="'+(c[2]+' '+c[3]).toLowerCase()+'" style="background:'+c[4]+'">'+
-     '<div class="ic"><img src="crops/'+(c[0].split('crop=')[1]||'tomato')+'.jpg" alt="'+c[2]+'" loading="lazy"></div><div class="nm">'+c[2]+'</div><div class="te2">'+c[3]+'</div></a>';
+     '<div class="ic"><img src="'+(c[0].split('crop=')[1]||'tomato')+'.jpg" alt="'+c[2]+'" loading="lazy"></div><div class="nm">'+c[2]+'</div><div class="te2">'+c[3]+'</div></a>';
   }).join('');
 
   /* SWITCH: false = Agriculture opens the crop grid. true = Agriculture opens the Nurseries / Prices screen first */
