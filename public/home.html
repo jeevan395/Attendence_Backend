@@ -45,7 +45,7 @@ h1{font-size:clamp(34px,min(6vw,8.5vh),64px);margin:0 0 clamp(4px,1vh,10px);font
 .srch:focus{outline:2px solid var(--agri);outline-offset:1px}
 .crop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:clamp(10px,2vw,20px);margin-top:18px}
 .crop{display:flex;flex-direction:column;align-items:center;padding:clamp(14px,2.6vh,22px) 8px;border-radius:22px;border:1px solid var(--line);box-shadow:0 8px 22px -12px rgba(0,0,0,.22);color:#17181a;text-decoration:none}
-.crop .ic{width:clamp(60px,14vw,88px);height:clamp(60px,14vw,88px);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(32px,7vw,46px);margin-bottom:10px}
+.crop .ic{width:clamp(70px,16vw,100px);height:clamp(70px,16vw,100px);border-radius:16px;overflow:hidden;background:#fff;margin-bottom:10px} .crop .ic img{width:100%;height:100%;object-fit:contain;display:block}
 .crop .nm{font-family:'Manrope',sans-serif;font-weight:700;font-size:clamp(15px,2.6vw,19px)}
 .crop .te2{font-size:12px;color:#4b5563;margin-top:2px}
 .nf{display:none;color:var(--soft);padding:36px 0}
@@ -180,7 +180,7 @@ h1{font-size:clamp(34px,min(6vw,8.5vh),64px);margin:0 0 clamp(4px,1vh,10px);font
   var CROPS=[
     ['tomato-prices.html','🍅','Tomato','టమాటా','#fde8e8'],
     ['crop-prices.html?crop=brinjal','🍆','Brinjal','వంకాయ','#efe6f7'],
-    ['crop-prices.html?crop=cucumber','🥒','Cucumber','దోసకాయ','#e4f5e4'],
+    ['crop-prices.html?crop=cucumber','🥒','Cucumber','కీర దోసకాయ','#e4f5e4'],
     ['crop-prices.html?crop=chilli','🌶️','Chilli','పచ్చిమిర్చి','#fdeaea'],
     ['crop-prices.html?crop=onion','🧅','Onion','ఉల్లిపాయ','#fdf1e0'],
     ['crop-prices.html?crop=ladyfinger','🌿','Ladies finger','బెండకాయ','#eaf5d9'],
@@ -196,7 +196,7 @@ h1{font-size:clamp(34px,min(6vw,8.5vh),64px);margin:0 0 clamp(4px,1vh,10px);font
 
   grid.innerHTML=CROPS.map(function(c,i){
     return '<a class="crop" href="'+c[0]+'" data-i="'+i+'" data-k="'+(c[2]+' '+c[3]).toLowerCase()+'" style="background:'+c[4]+'">'+
-      '<div class="ic">'+c[1]+'</div><div class="nm">'+c[2]+'</div><div class="te2">'+c[3]+'</div></a>';
+     '<div class="ic"><img src="crops/'+(c[0].split('crop=')[1]||'tomato')+'.jpg" alt="'+c[2]+'" loading="lazy"></div><div class="nm">'+c[2]+'</div><div class="te2">'+c[3]+'</div></a>';
   }).join('');
 
   /* SWITCH: false = Agriculture opens the crop grid. true = Agriculture opens the Nurseries / Prices screen first */
