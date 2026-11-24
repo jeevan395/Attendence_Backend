@@ -430,4 +430,16 @@ router.get("/approve-check", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+// Count how many doubtful markets have prices
+router.get("/need-fix", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const [rows] = await pool.query(
+      "SELECT m.state, m.market, m.status, COUNT(*) AS price_rows FROM markets m JOIN crop_prices c ON c.state = m.state AND c.market = m.market WHERE m.status IN ('check','notfound') GROUP BY m.state, m.market, m.status ORDER BY price_rows DESC"
+    );
+    res.json({ with_prices: rows.length, markets: rows });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 module.exports = router;
