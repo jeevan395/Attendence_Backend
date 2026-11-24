@@ -358,5 +358,27 @@ router.get("/check-list", async (req, res) => {
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-
+// TEST link: shows what the server sees for one market
+router.get("/test", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const state = String(req.query.state || "");
+    const market = String(req.query.market || "");
+    const name = cleanName(market);
+    const q = name + ", " + (STATE_FIX[state] || state);
+    const feats = await photon(q, true);
+    const rows = feats.map((f) => ({
+      name: f.properties.name,
+      state: f.properties.state,
+      key: f.properties.osm_key,
+      value: f.properties.osm_value,
+      stateOk: stateOk(f.properties.state, state),
+      bad: isBad(f.properties)
+    }));
+    const result = await locate(state, market);
+    res.json({ cleaned: name, query: q, photonCount: feats.length, rows, result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 module.exports = router;
