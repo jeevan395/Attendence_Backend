@@ -243,4 +243,65 @@ router.get("/:crop", async (req, res) => {
   }
 });
 
+// ---------- crop page: markets list, 10 at a time ----------
+function hav(lat1, lon1, lat2, lon2) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function num(v) { return v === undefined || v === "" ? NaN : Number(v); }
+
+// GET /api/crops/brinjal/markets?lat=..&lon=..&q=..&offset=0
+router.get("/:crop/markets", async (req, res) => {
+  try {
+    const crop = req.params.crop;
+    if (!CROPS[crop]) return res.status(404).json({ error: "Unknown crop" });
+    res.set("Cache-Control", "no-store");
+    const today = todayIST();
+    const from = addDays(today, -2);
+    const lat = num(req.query.lat), lon = num(req.query.lon);
+    const hasLoc = lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+    const q = String(req.query.q || "").trim().toLowerCase().slice(0, 40);
+    const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
+
+    const [rows] = await pool.query(
+      `SELECT p.state, p.market, DATE_FORMAT(p.price_date, '%Y-%m-%d') AS d, p.modal_price,
+              m.district, m.lat, m.lon
+       FROM crop_prices p
+       JOIN markets m ON m.state = p.state AND m.market = p.market AND m.status IN ('ok','verified')
+       WHERE p.crop = ? AND p.price_date BETWEEN ? AND ?`,
+      [crop, addDays(today, -9), today]
+    );
+
+    const g = {};
+    rows.forEach((r) => { const k = r.state + "||" + r.market; (g[k] = g[k] || []).push(r); });
+
+    let list = [];
+    Object.keys(g).forEach((k) => {
+      const a = g[k].sort((x, y) => (x.d < y.d ? 1 : -1)); // newest first
+      const cur = a[0];
+      if (cur.d < from) return;
+      const old = a[1];
+      list.push({
+        market: cur.market, state: cur.state, district: cur.district || "",
+        d: cur.d, price: kg(cur.modal_price),
+        change: old ? r1(kg(cur.modal_price) - kg(old.modal_price)) : null,
+        days: a.length,
+        km: hasLoc ? Math.round(hav(lat, lon, Number(cur.lat), Number(cur.lon))) : null
+      });
+    });
+
+    if (q) list = list.filter((x) => (x.market + " " + x.district + " " + x.state).toLowerCase().indexOf(q) > -1);
+    if (hasLoc) list.sort((x, y) => x.km - y.km);
+    else if (q) list.sort((x, y) => x.market.localeCompare(y.market));
+    else list.sort((x, y) => y.days - x.days || x.market.localeCompare(y.market)); // popular
+
+    res.json({ crop, today, near: hasLoc, total: list.length, offset, items: list.slice(offset, offset + 10) });
+  } catch (e) {
+    console.error("crops markets error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 module.exports = router;
