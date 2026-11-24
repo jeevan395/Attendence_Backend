@@ -129,4 +129,125 @@ router.get("/list", async (req, res) => {
   }
 });
 
+// ================= Step 2: find latitude and longitude (Photon / OpenStreetMap) =================
+pool.query("ALTER TABLE markets ADD COLUMN found_name VARCHAR(200) NULL").catch(() => {});
+pool.query("ALTER TABLE markets ADD COLUMN found_district VARCHAR(80) NULL").catch(() => {});
+
+const STATE_FIX = { "Keralam": "Kerala", "Chattisgarh": "Chhattisgarh", "NCT of Delhi": "Delhi", "Andaman and Nicobar": "Andaman and Nicobar Islands" };
+const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
+
+function cleanName(m) {
+  let n = String(m || "");
+  n = n.replace(/\(.*?\)/g, " ");                       // remove (Uzhavar Sandhai), (F&V), (Khadiki)
+  n = n.replace(/\b(APMC|Uzhavar Sandhai|Rythu Bazar|RBZ|RM|F&V|Veg\.? ?market|Market|Mandi|Union|New Grain)\b/gi, " ");
+  n = n.replace(/[,]+/g, " ").replace(/\s+/g, " ").trim();
+  return n || String(m || "").trim();
+}
+function stateOk(found, wanted) {
+  const a = norm(found), b = norm(STATE_FIX[wanted] || wanted), c = norm(wanted);
+  return a && (a === b || a === c || a.includes(b) || b.includes(a) || a.includes(c) || c.includes(a));
+}
+function km(lat1, lon1, lat2, lon2) {
+  const R = 6371, t = (x) => x * Math.PI / 180;
+  const dLat = t(lat2 - lat1), dLon = t(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(t(lat1)) * Math.cos(t(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+async function photon(q) {
+  const u = "https://photon.komoot.io/api/?limit=6&q=" + encodeURIComponent(q);
+  const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "LocalMart/1.0 (market price site)" }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  return (j.features || []).filter((f) => f.properties && f.properties.countrycode === "IN");
+}
+
+// returns { lat, lon, status, found_name, found_district }
+async function locate(state, market) {
+  const st = STATE_FIX[state] || state;
+  const name = cleanName(market);
+  let feats = await photon(name + ", " + st);
+  let inState = feats.filter((f) => stateOk(f.properties.state, state));
+  if (!inState.length) {
+    // second try: only the first word group
+    const short = name.split(" ").slice(0, 2).join(" ");
+    if (short && short !== name) { await sleep(1100); feats = await photon(short + ", " + st); inState = feats.filter((f) => stateOk(f.properties.state, state)); }
+  }
+  if (!inState.length) return { status: "notfound" };
+  const places = inState.filter((f) => f.properties.osm_key === "place" || f.properties.osm_key === "boundary");
+  const pick = places[0] || inState[0];
+  let status = places.length ? "ok" : "check";
+  // many places with the same name far apart = doubtful
+  const [lon0, lat0] = pick.geometry.coordinates;
+  const same = places.filter((f) => norm(f.properties.name) === norm(pick.properties.name));
+  if (same.some((f) => km(lat0, lon0, f.geometry.coordinates[1], f.geometry.coordinates[0]) > 30)) status = "check";
+  const p = pick.properties;
+  return { lat: lat0, lon: lon0, status, found_name: [p.name, p.county, p.state].filter(Boolean).join(", ").slice(0, 200), found_district: String(p.county || p.district || p.city || "").slice(0, 80) };
+}
+
+const geo = { running: false, started: null, finished: null, done: 0, total: 0, errors: 0, lastError: null, stoppedEarly: false };
+
+async function geocodeAll(redoStatus) {
+  geo.running = true; geo.started = new Date().toISOString(); geo.finished = null; geo.done = 0; geo.errors = 0; geo.lastError = null; geo.stoppedEarly = false;
+  try {
+    const wanted = redoStatus === "check" ? "('check','notfound')" : "('new')";
+    const [rows] = await pool.query("SELECT state, market FROM markets WHERE status IN " + wanted + " ORDER BY state, market");
+    geo.total = rows.length;
+    let consecutive = 0;
+    for (const r of rows) {
+      try {
+        const x = await locate(r.state, r.market);
+        await pool.query(
+          "UPDATE markets SET lat = ?, lon = ?, status = ?, found_name = ?, found_district = ? WHERE state = ? AND market = ? AND status <> 'verified'",
+          [x.lat == null ? null : x.lat, x.lon == null ? null : x.lon, x.status, x.found_name || null, x.found_district || null, r.state, r.market]
+        );
+        consecutive = 0;
+      } catch (e) {
+        geo.errors++; geo.lastError = r.market + ": " + e.message + (e.cause ? " / " + (e.cause.code || e.cause.message) : "");
+        consecutive++;
+        if (consecutive >= 15) { geo.stoppedEarly = true; break; }
+        await sleep(3000);
+      }
+      geo.done++;
+      await sleep(1200);
+    }
+  } catch (e) {
+    geo.lastError = e.message;
+  } finally {
+    geo.running = false; geo.finished = new Date().toISOString();
+  }
+}
+
+// Start finding locations:  /api/markets/geocode?secret=YOUR_SECRET   (add &redo=check to retry doubtful ones)
+router.get("/geocode", (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  if (geo.running) return res.json({ ok: true, message: "Already running" });
+  geocodeAll(req.query.redo).catch(() => {});
+  res.json({ ok: true, message: "Started. It takes about 40 minutes. Open /api/markets/geo-status?secret=... to see progress" });
+});
+
+// Progress:  /api/markets/geo-status?secret=YOUR_SECRET
+router.get("/geo-status", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const [byStatus] = await pool.query("SELECT status, COUNT(*) AS n FROM markets GROUP BY status");
+    res.json({ geo, byStatus });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Doubtful markets with map links:  /api/markets/check-list?secret=YOUR_SECRET
+router.get("/check-list", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const [rows] = await pool.query("SELECT state, market, status, lat, lon, found_name FROM markets WHERE status IN ('check','notfound') ORDER BY state, market");
+    res.json({
+      count: rows.length,
+      markets: rows.map((r) => ({
+        state: r.state, market: r.market, status: r.status, found: r.found_name,
+        map: r.lat == null ? "https://www.google.com/maps/search/" + encodeURIComponent(r.market + ", " + r.state) : "https://www.google.com/maps/search/?api=1&query=" + r.lat + "," + r.lon
+      }))
+    });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;
