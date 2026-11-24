@@ -136,11 +136,13 @@ pool.query("ALTER TABLE markets ADD COLUMN found_district VARCHAR(80) NULL").cat
 const STATE_FIX = { "Keralam": "Kerala", "Chattisgarh": "Chhattisgarh", "NCT of Delhi": "Delhi", "Andaman and Nicobar": "Andaman and Nicobar Islands" };
 const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
 
+// FIX 1: remove extra words before searching
 function cleanName(m) {
   let n = String(m || "");
   n = n.replace(/\(.*?\)/g, " ");                       // remove (Uzhavar Sandhai), (F&V), (Khadiki)
-  n = n.replace(/\b(APMC|Uzhavar Sandhai|Rythu Bazar|RBZ|RM|F&V|Veg\.? ?market|Market|Mandi|Union|New Grain)\b/gi, " ");
-  n = n.replace(/[,]+/g, " ").replace(/\s+/g, " ").trim();
+  n = n.replace(/\b(APMC|Uzhavar Sandhai|Rythu Bazar|RBZ|RM|F&V|FF&V|FV|VFPCK|PMY|SMY|Sub ?yard|Grain|Veg\.? ?market|Vegetable|Market|Mandi|Union|New Grain)\b/gi, " ");
+  n = n.replace(/\b(Dist|Tal)\b.*$/i, " ");              // remove ", Dist Buldhana" / "Tal Parnet ..."
+  n = n.replace(/[,.]+/g, " ").replace(/\s+/g, " ").trim();
   return n || String(m || "").trim();
 }
 function stateOk(found, wanted) {
@@ -154,8 +156,47 @@ function km(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+// how alike two names are (0 to 1) - allows small spelling differences
+function sim(a, b) {
+  a = norm(a); b = norm(b);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[b.length] / Math.max(a.length, b.length);
+}
+// FIX 3: does the found name look like the market name?
+function nameMatch(found, wanted) {
+  const f = norm(found), w = norm(wanted);
+  if (!f || !w) return false;
+  return f === w || f.startsWith(w) || (f.length >= 4 && w.startsWith(f)) || sim(found, wanted) >= 0.8;
+}
+
+// FIX 2: reject hospitals, colleges, roads, offices etc.
+const BAD_KEYS = new Set(["highway", "healthcare", "office", "shop", "craft", "education", "building", "natural", "man_made", "waterway", "leisure", "tourism", "emergency", "power"]);
+const BAD_VALUES = new Set(["hospital", "clinic", "doctors", "pharmacy", "dentist", "college", "university", "school", "kindergarten", "bus_station", "bus_stop", "police", "place_of_worship", "townhall", "bank", "atm", "parking", "fuel", "cinema", "toilets", "social_facility", "community_centre", "courthouse", "post_office", "fire_station", "research_institute", "bakery"]);
+const BAD_NAME = /(hospital|\bphc\b|\bchc\b|sub ?centre|dispensary|clinic|college|university|school|depot|bus stand|temple|church|mosque|godown|vfpck|blood bank|police|checkpost|health cent|medical|pond|reservoir|observatory|stadium|\bhill\b|vidyalaya|bakery)/i;
+const BAD_NAME_NONLATIN = /[^\x00-\x7F]/;
+function isBad(p) {
+  if (BAD_KEYS.has(p.osm_key)) return true;
+  if (BAD_VALUES.has(p.osm_value)) return true;
+  if (BAD_NAME.test(p.name || "")) return true;
+  if (BAD_NAME_NONLATIN.test(p.name || "")) return true;
+  return false;
+}
+function isGood(f) {
+  const p = f.properties;
+  return p.osm_key === "place" || p.osm_key === "boundary" || (p.osm_key === "amenity" && p.osm_value === "marketplace");
+}
+const SMALL_PLACE = new Set(["village", "hamlet", "locality", "suburb", "neighbourhood", "isolated_dwelling"]);
+const COMPANY = /\b(pvt|ltd|co-?op|samati|samiti|utpann|utpanna|utappan|krushi|krishi|agro|society|company|producer|marketing)\b/i;
+
 async function photon(q) {
-  const u = "https://photon.komoot.io/api/?limit=6&q=" + encodeURIComponent(q);
+  const u = "https://photon.komoot.io/api/?limit=10&q=" + encodeURIComponent(q);
   const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "LocalMart/1.0 (market price site)" }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
@@ -166,29 +207,43 @@ async function photon(q) {
 async function locate(state, market) {
   const st = STATE_FIX[state] || state;
   const name = cleanName(market);
-  let feats = await photon(name + ", " + st);
-  let inState = feats.filter((f) => stateOk(f.properties.state, state));
-  if (!inState.length) {
-    // second try: only the first word group
-    const short = name.split(" ").slice(0, 2).join(" ");
-    if (short && short !== name) { await sleep(1100); feats = await photon(short + ", " + st); inState = feats.filter((f) => stateOk(f.properties.state, state)); }
+  const words = name.split(" ").filter(Boolean);
+  // Hindi/Tamil names, or long company names: skip (fix by hand)
+  if (!name || /[^\x00-\x7F]/.test(name) || words.length > 5 || (words.length > 3 && COMPANY.test(name))) return { status: "notfound" };
+
+  // FIX 4: several search tries for hard names
+  const tries = [name + ", " + st, name + ", India"];
+  const short = words.slice(0, 2).join(" ");
+  if (short && short !== name) tries.push(short + ", " + st);
+
+  let cands = [];
+  for (let i = 0; i < tries.length; i++) {
+    if (i > 0) await sleep(1100);
+    const feats = await photon(tries[i]);
+    cands = feats.filter((f) => stateOk(f.properties.state, state) && !isBad(f.properties));
+    if (cands.length) break;
   }
-  if (!inState.length) return { status: "notfound" };
-  const places = inState.filter((f) => f.properties.osm_key === "place" || f.properties.osm_key === "boundary");
-  const pick = places[0] || inState[0];
-  let status = places.length ? "ok" : "check";
-  // many places with the same name far apart = doubtful
+  if (!cands.length) return { status: "notfound" };
+
+  const places = cands.filter(isGood);
+  const matched = (places.length ? places : cands).find((f) => nameMatch(f.properties.name, name));
+  const pick = matched || places[0] || cands[0];
+  let status = matched && isGood(pick) ? "ok" : "check";
+
+  // small villages with the same name far apart = doubtful (towns and cities are trusted)
   const [lon0, lat0] = pick.geometry.coordinates;
-  const same = places.filter((f) => norm(f.properties.name) === norm(pick.properties.name));
-  if (same.some((f) => km(lat0, lon0, f.geometry.coordinates[1], f.geometry.coordinates[0]) > 30)) status = "check";
+  if (status === "ok" && SMALL_PLACE.has(pick.properties.osm_value)) {
+    const same = places.filter((f) => norm(f.properties.name) === norm(pick.properties.name));
+    if (same.some((f) => km(lat0, lon0, f.geometry.coordinates[1], f.geometry.coordinates[0]) > 30)) status = "check";
+  }
   const p = pick.properties;
   return { lat: lat0, lon: lon0, status, found_name: [p.name, p.county, p.state].filter(Boolean).join(", ").slice(0, 200), found_district: String(p.county || p.district || p.city || "").slice(0, 80) };
 }
 
-const geo = { running: false, started: null, finished: null, done: 0, total: 0, errors: 0, lastError: null, stoppedEarly: false };
+const geo = { running: false, started: null, finished: null, done: 0, total: 0, errors: 0, lastError: null, stoppedEarly: false, sameSpotFlagged: 0 };
 
 async function geocodeAll(redoStatus) {
-  geo.running = true; geo.started = new Date().toISOString(); geo.finished = null; geo.done = 0; geo.errors = 0; geo.lastError = null; geo.stoppedEarly = false;
+  geo.running = true; geo.started = new Date().toISOString(); geo.finished = null; geo.done = 0; geo.errors = 0; geo.lastError = null; geo.stoppedEarly = false; geo.sameSpotFlagged = 0;
   try {
     const wanted = redoStatus === "check" ? "('check','notfound')" : "('new')";
     const [rows] = await pool.query("SELECT state, market FROM markets WHERE status IN " + wanted + " ORDER BY state, market");
@@ -210,6 +265,13 @@ async function geocodeAll(redoStatus) {
       }
       geo.done++;
       await sleep(1200);
+    }
+    // FIX 5: same exact spot for 5 or more different markets = doubtful
+    if (!geo.stoppedEarly) {
+      const [resu] = await pool.query(
+        "UPDATE markets SET status = 'check' WHERE status = 'ok' AND CONCAT(lat, ',', lon) IN (SELECT k FROM (SELECT CONCAT(lat, ',', lon) AS k FROM markets WHERE lat IS NOT NULL GROUP BY lat, lon HAVING COUNT(*) >= 5) t)"
+      );
+      geo.sameSpotFlagged = (resu && resu.affectedRows) || 0;
     }
   } catch (e) {
     geo.lastError = e.message;
