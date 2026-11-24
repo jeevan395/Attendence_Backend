@@ -549,4 +549,29 @@ router.get("/save-pins", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+// Approve more "check" markets (looser safe rule). Without &apply=1 it only shows the list.
+router.get("/approve-loose", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const [rows] = await pool.query("SELECT state, market, lat, lon, found_name FROM markets WHERE status = 'check' AND lat IS NOT NULL AND found_name IS NOT NULL");
+    const [spots] = await pool.query("SELECT lat, lon, COUNT(*) AS n FROM markets WHERE lat IS NOT NULL GROUP BY lat, lon");
+    const count = {};
+    spots.forEach((s) => { count[Number(s.lat) + "," + Number(s.lon)] = s.n; });
+    const apply = req.query.apply === "1";
+    const list = [];
+    for (const r of rows) {
+      const parts = String(r.found_name).split(",").map((x) => x.trim());
+      const foundName = parts[0];
+      const foundState = parts[parts.length - 1];
+      const n = count[Number(r.lat) + "," + Number(r.lon)] || 0;
+      if (sim(foundName, cleanName(r.market)) >= 0.8 && stateOk(foundState, r.state) && n < 5) {
+        list.push(r.market + " -> " + foundName);
+        if (apply) await pool.query("UPDATE markets SET status = 'ok' WHERE state = ? AND market = ? AND status = 'check'", [r.state, r.market]);
+      }
+    }
+    res.json({ applied: apply, count: list.length, list });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 module.exports = router;
