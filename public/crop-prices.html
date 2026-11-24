@@ -127,6 +127,34 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .lf.l{left:10px}
 .lf.r{right:10px;transform:scaleX(-1)}
   /* no bold anywhere */
+.ntog{display:flex;gap:6px;margin:6px 12px 8px}
+.ntb{flex:1;padding:9px 6px;border-radius:999px;border:1px solid #3FA34D;background:var(--card);color:#2f8a3e;font:14px var(--fnt3);cursor:pointer}
+.ntb.on{background:#1F5A36;border-color:#1F5A36;color:#fff}
+.nsb{position:relative;margin:0 12px 8px}
+.nsb .srch{margin:0;padding-right:36px}
+.nsb button{position:absolute;right:4px;top:4px;width:30px;height:30px;border:0;background:none;color:var(--soft);font-size:16px;cursor:pointer;display:none}
+.nst{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 12px 8px;font-size:13px;color:var(--soft)}
+.nst a{color:#2f8a3e;cursor:pointer;text-decoration:underline;white-space:nowrap}
+#nlist{margin:0 12px;display:grid;gap:9px;position:relative;z-index:2}
+#nlist .card{border:0;border-left:4px solid #7FD6B5;border-radius:10px;padding:10px 12px}
+#nlist .card:nth-child(5n+2){border-left-color:#F7C97A}
+#nlist .card:nth-child(5n+3){border-left-color:#9CC8F0}
+#nlist .card:nth-child(5n+4){border-left-color:#B9B4F0}
+#nlist .card:nth-child(5n+5){border-left-color:#F2A9C3}
+.npill{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;background:var(--line);color:var(--soft)}
+.npill.k{background:#e7f6ea;color:#14532d}
+#nmore{margin:9px 12px 0;position:relative;z-index:2}
+#nmore button{width:100%;padding:10px;border-radius:12px;border:1px solid #3FA34D;background:var(--card);color:var(--ink);font:14px var(--fnt3);cursor:pointer}
+#poster.near .daybar,#poster.near .sortrow,#poster.near .pickbtn,#poster.near .picker,#poster.near #grid{display:none}
+#poster.all #nlist,#poster.all #nmore,#poster.all .nsb,#poster.all .nst{display:none}
+#nOv{position:fixed;inset:0;background:rgba(20,28,22,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:70}
+#nOv.open{display:flex}
+#nOv .bx{background:var(--card);color:var(--ink);border-radius:20px;padding:16px;width:100%;max-width:340px;text-align:center}
+#nOv p{margin:0 0 6px;font-size:16px}
+#nOv .ni{font-size:34px}
+#nOv .nd{font-size:13px;color:var(--soft)}
+#nOv button{display:block;width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;cursor:pointer}
+#nOv button.go{background:#1F5A36;border-color:#1F5A36;color:#fff}
 *{font-weight:400!important}
 </style>
 </head>
@@ -156,6 +184,11 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
         <span class="big" id="big"></span>
       </div>
       <svg class="wave" viewBox="0 0 400 30" preserveAspectRatio="none"><path d="M0 30V14C80 -4 160 -4 240 12S350 22 400 6V30Z"/></svg>
+      <div class="ntog"><button class="ntb on" id="nNear" type="button"></button><button class="ntb" id="nAll" type="button"></button></div>
+      <div class="nsb"><input class="srch" id="nq" type="text" autocomplete="off"><button id="nx" type="button" aria-label="Clear">✕</button></div>
+      <div class="nst"><span id="nStl"></span><a id="nLoc"></a></div>
+      <div id="nlist"></div>
+      <div id="nmore"></div>
       <div class="daybar">
         <button class="dbtn" id="dPrev" type="button" aria-label="Previous day">‹</button>
         <label class="dpick"><span id="dLbl"></span><input type="date" id="dt"></label>
@@ -393,7 +426,7 @@ document.addEventListener('DOMContentLoaded',function(){
             var q=p.querySelector('.srch');if(q)q.style.display='none';
           }else{
             p.style.borderRadius='0';p.style.border='0';
-            ['.daybar','.sortrow','.pickbtn','.picker'].forEach(function(s){var e=p.querySelector(s);if(e)e.style.display='none'});
+            ['.daybar','.sortrow','.pickbtn','.picker','.ntog','.nsb','.nst','#nmore'].forEach(function(s){var e=p.querySelector(s);if(e)e.style.display='none'});
             var g=d.getElementById('grid');if(g)g.style.display='';
             var ft=p.querySelector('.foot');
             if(ft){ft.style.background='none';ft.style.color='#8b5cf6'}
@@ -807,6 +840,121 @@ function toast(x){
   e.textContent=x;e.classList.add("show");
   clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("show")},1800);
 }
+</script>
+<script>
+var NM={
+en:{near:"Near me",all:"All India",pop:"Popular markets",nearest:"Nearest to you",use:"Use my location",upd:"Update location",ask:"Show markets near you?",askd:"Allow location to see nearby prices. It is not saved on our server.",allow:"Allow",no:"Not now",find:"Finding nearest markets...",more:"Show {n} more",yest:"Yesterday",fail:"Could not get your location"},
+te:{near:"నా దగ్గర",all:"భారతదేశం మొత్తం",pop:"ప్రసిద్ధ మార్కెట్లు",nearest:"మీకు దగ్గరలో",use:"నా లొకేషన్ వాడండి",upd:"లొకేషన్ అప్‌డేట్",ask:"మీ దగ్గరి మార్కెట్లు చూపాలా?",askd:"దగ్గరి ధరలు చూడటానికి లొకేషన్ అనుమతించండి. ఇది మా సర్వర్‌లో సేవ్ కాదు.",allow:"అనుమతించు",no:"ఇప్పుడు వద్దు",find:"దగ్గరి మార్కెట్లు వెతుకుతున్నాం...",more:"మరో {n} చూపించు",yest:"నిన్న",fail:"లొకేషన్ దొరకలేదు"},
+hi:{near:"मेरे पास",all:"पूरा भारत",pop:"लोकप्रिय मंडियां",nearest:"आपके सबसे पास",use:"मेरी लोकेशन इस्तेमाल करें",upd:"लोकेशन अपडेट करें",ask:"आपके पास की मंडियां दिखाएं?",askd:"पास के भाव देखने के लिए लोकेशन की अनुमति दें। यह हमारे सर्वर पर सेव नहीं होती।",allow:"अनुमति दें",no:"अभी नहीं",find:"पास की मंडियां ढूंढ रहे हैं...",more:"{n} और दिखाएं",yest:"कल",fail:"लोकेशन नहीं मिली"},
+ta:{near:"என் அருகில்",all:"முழு இந்தியா",pop:"பிரபலமான சந்தைகள்",nearest:"உங்களுக்கு அருகில்",use:"என் இருப்பிடத்தைப் பயன்படுத்து",upd:"இருப்பிடத்தைப் புதுப்பி",ask:"உங்கள் அருகிலுள்ள சந்தைகளைக் காட்டவா?",askd:"அருகிலுள்ள விலைகளைப் பார்க்க இருப்பிடத்தை அனுமதிக்கவும். இது எங்கள் சர்வரில் சேமிக்கப்படாது.",allow:"அனுமதி",no:"இப்போது வேண்டாம்",find:"அருகிலுள்ள சந்தைகளைத் தேடுகிறோம்...",more:"மேலும் {n} காட்டு",yest:"நேற்று",fail:"இருப்பிடம் கிடைக்கவில்லை"},
+kn:{near:"ನನ್ನ ಹತ್ತಿರ",all:"ಇಡೀ ಭಾರತ",pop:"ಜನಪ್ರಿಯ ಮಾರುಕಟ್ಟೆಗಳು",nearest:"ನಿಮಗೆ ಹತ್ತಿರ",use:"ನನ್ನ ಸ್ಥಳ ಬಳಸಿ",upd:"ಸ್ಥಳ ಅಪ್‌ಡೇಟ್",ask:"ನಿಮ್ಮ ಹತ್ತಿರದ ಮಾರುಕಟ್ಟೆಗಳನ್ನು ತೋರಿಸಬೇಕೆ?",askd:"ಹತ್ತಿರದ ಬೆಲೆಗಳನ್ನು ನೋಡಲು ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ನೀಡಿ. ಇದು ನಮ್ಮ ಸರ್ವರ್‌ನಲ್ಲಿ ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",allow:"ಅನುಮತಿಸಿ",no:"ಈಗ ಬೇಡ",find:"ಹತ್ತಿರದ ಮಾರುಕಟ್ಟೆಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...",more:"ಇನ್ನೂ {n} ತೋರಿಸಿ",yest:"ನಿನ್ನೆ",fail:"ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ"}
+};
+(function(){
+var P=document.getElementById("poster");
+if(!P)return;
+function $(i){return document.getElementById(i)}
+function n(k){return (NM[lang]&&NM[lang][k])||NM.en[k]}
+var mode=pickDate?"all":"near",me=null,items=[],total=0,near=false,today="",q="",busy=false,err=false,rid=0,tm=0;
+try{var sv=JSON.parse(localStorage.getItem("nm_loc")||"null");if(sv&&typeof sv.lat==="number"&&typeof sv.lon==="number")me={lat:sv.lat,lon:sv.lon}}catch(e){}
+function shortD(x){var p=x.split("-");return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"})}
+function cardH(m){
+  var mn=mname(m.market),en=(mn!==m.market)?'<span class="en">'+esc(m.market)+'</span>':'';
+  var sub=(m.district?m.district+", ":"")+stName(m.state);
+  var pill="";
+  if(today&&m.d&&m.d!==today){pill='<span class="npill">'+esc(m.d===addDay(today,-1)?n("yest"):shortD(m.d))+'</span>'}
+  var km="";
+  if(m.km!=null){var k=+m.km;k=k<10?Math.round(k*10)/10:Math.round(k);km='<span class="npill k">'+k+' km</span>'}
+  return'<div class="card nc"><div class="r1"><p class="te">'+esc(mn)+en+pill+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+esc(sub)+km+'</p>'+chg(m.change)+'</div></div>';
+}
+function draw(){
+  P.classList.toggle("near",mode==="near");
+  P.classList.toggle("all",mode==="all");
+  $("nNear").className="ntb"+(mode==="near"?" on":"");
+  $("nAll").className="ntb"+(mode==="all"?" on":"");
+  $("nNear").textContent="📍 "+n("near");
+  $("nAll").textContent="🌐 "+n("all");
+  if(mode!=="near")return;
+  $("nq").placeholder=t("msearch");
+  $("nx").style.display=q?"block":"none";
+  $("nStl").textContent=(me&&near)?n("nearest"):n("pop");
+  $("nLoc").textContent=me?n("upd"):n("use");
+  var L=$("nlist"),M=$("nmore");
+  M.innerHTML="";
+  if(busy&&!items.length){L.innerHTML=msg(t("loading"));return}
+  if(err&&!items.length){L.innerHTML=msg(t("fail"));return}
+  if(!items.length){L.innerHTML=msg(t("nores"));return}
+  L.innerHTML=items.map(cardH).join("");
+  var left=total-items.length;
+  if(left>0)M.innerHTML='<button type="button" id="nMoreBtn">'+esc(n("more").replace("{n}",Math.min(10,left)))+'</button>';
+}
+function fetchList(more){
+  var my=++rid;
+  busy=true;err=false;
+  if(!more){items=[];total=0}
+  draw();
+  var u=API+"/api/crops/"+crop+"/markets?offset="+(more?items.length:0);
+  if(me)u+="&lat="+me.lat+"&lon="+me.lon;
+  if(q)u+="&q="+encodeURIComponent(q);
+  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    if(my!==rid)return;
+    busy=false;
+    today=j.today||today;near=!!j.near;total=j.total||0;
+    items=more?items.concat(j.items||[]):(j.items||[]);
+    draw();
+  }).catch(function(){
+    if(my!==rid)return;
+    busy=false;err=true;draw();
+  });
+}
+var ov=document.createElement("div");
+ov.id="nOv";ov.innerHTML='<div class="bx" id="nBx"></div>';
+document.body.appendChild(ov);
+function hide(){ov.classList.remove("open")}
+ov.onclick=function(e){if(e.target===ov)hide()};
+function ask(){
+  $("nBx").innerHTML='<p class="ni">📍</p><p>'+esc(n("ask"))+'</p><p class="nd">'+esc(n("askd"))+'</p><button class="go" id="nAl" type="button">'+esc(n("allow"))+'</button><button id="nNo" type="button">'+esc(n("no"))+'</button>';
+  ov.classList.add("open");
+  $("nAl").onclick=getLoc;
+  $("nNo").onclick=function(){try{sessionStorage.setItem("nm_no","1")}catch(e){}hide()};
+}
+function getLoc(){
+  if(!navigator.geolocation){hide();toast(n("fail"));return}
+  $("nBx").innerHTML='<p class="ni">⏳</p><p class="nd">'+esc(n("find"))+'</p>';
+  ov.classList.add("open");
+  navigator.geolocation.getCurrentPosition(function(p){
+    me={lat:Math.round(p.coords.latitude*1000)/1000,lon:Math.round(p.coords.longitude*1000)/1000};
+    try{localStorage.setItem("nm_loc",JSON.stringify(me))}catch(e){}
+    hide();fetchList(false);
+  },function(){hide();toast(n("fail"))},{timeout:15000,maximumAge:600000});
+}
+function setMode(m){
+  if(m===mode)return;
+  mode=m;
+  if(m==="near"){
+    if(pickOpen)document.getElementById("pickBtn").click();
+    if(pickDate)goDay(null);
+    if(items.length)draw();else fetchList(false);
+  }else draw();
+}
+$("nNear").onclick=function(){setMode("near")};
+$("nAll").onclick=function(){setMode("all")};
+$("nLoc").onclick=function(){if(me)getLoc();else ask()};
+$("nq").oninput=function(){
+  var v=this.value.trim();
+  $("nx").style.display=this.value?"block":"none";
+  clearTimeout(tm);
+  tm=setTimeout(function(){if(v===q)return;q=v;fetchList(false)},350);
+};
+$("nx").onclick=function(){$("nq").value="";this.style.display="none";clearTimeout(tm);if(q){q="";fetchList(false)}};
+$("nmore").onclick=function(e){if(e.target.id==="nMoreBtn"&&!busy)fetchList(true)};
+var _s=setText;
+setText=function(){_s.apply(this,arguments);draw()};
+if(mode==="near"){
+  fetchList(false);
+  var no=null;try{no=sessionStorage.getItem("nm_no")}catch(e){}
+  if(!me&&!no)setTimeout(ask,800);
+}else draw();
+})();
 </script>
 <script src="market-auth.js"></script>
 <script>
