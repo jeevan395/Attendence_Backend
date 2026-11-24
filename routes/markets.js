@@ -381,4 +381,27 @@ router.get("/test", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+// Clear the 4 wrong repeated pins (only status "check" at these exact spots)
+router.get("/clear-wrong-pins", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const spots = [
+      [28.857755, 78.671956],
+      [11.460719, 76.718316],
+      [22.927855, 81.172609],
+      [23.364243, 87.943892]
+    ];
+    let cleared = 0;
+    for (const s of spots) {
+      const [r] = await pool.query(
+        "UPDATE markets SET lat = NULL, lon = NULL, status = 'notfound', found_name = NULL, found_district = NULL WHERE status = 'check' AND lat = ? AND lon = ?",
+        [s[0], s[1]]
+      );
+      cleared += (r && r.affectedRows) || 0;
+    }
+    res.json({ ok: true, cleared });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 module.exports = router;
