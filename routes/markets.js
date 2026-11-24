@@ -37,10 +37,10 @@ async function fetchPage(name, isoDate, offset) {
   return r.json();
 }
 
-const job = { running: false, started: null, finished: null, sample: null, apiMarkets: 0, error: null };
+const job = { running: false, started: null, finished: null, sample: null, apiMarkets: 0, error: null, requests: 0, records: 0, fetchErrors: [] };
 
 async function collect() {
-  job.running = true; job.started = new Date().toISOString(); job.finished = null; job.error = null; job.sample = null; job.apiMarkets = 0;
+  job.running = true; job.started = new Date().toISOString(); job.finished = null; job.error = null; job.sample = null; job.apiMarkets = 0; job.requests = 0; job.records = 0; job.fetchErrors = [];
   try {
     // 1) every market already saved in crop_prices (no district yet)
     await pool.query("INSERT IGNORE INTO markets (state, market) SELECT DISTINCT state, market FROM crop_prices");
@@ -55,7 +55,10 @@ async function collect() {
           try {
             for (let page = 0; page < 10; page++) {
               const j = await fetchPage(name, d, page * 1000);
+              job.requests++;
               const recs = j.records || [];
+              job.records += recs.length;
+              if (!recs.length && job.fetchErrors.length < 3 && !j.records) job.fetchErrors.push(name + " " + d + ": no records field. " + JSON.stringify(j).slice(0, 200));
               if (!job.sample && recs[0]) job.sample = recs[0];
               recs.forEach((r) => {
                 const state = String(r.State || "").trim();
@@ -66,7 +69,7 @@ async function collect() {
               if (recs.length < 1000) break;
               await sleep(300);
             }
-          } catch (e) { console.error("markets fetch " + name + " " + d + ":", e.message); }
+          } catch (e) { console.error("markets fetch " + name + " " + d + ":", e.message); if (job.fetchErrors.length < 5) job.fetchErrors.push(name + " " + d + ": " + e.message + (e.cause ? " / " + (e.cause.code || e.cause.message) : "")); }
           await sleep(300);
         }
       }
