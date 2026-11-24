@@ -574,4 +574,89 @@ router.get("/approve-loose", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+// Final cleanup: correct "check" -> ok, wrong "check" -> notfound. Run once.
+router.get("/final-cleanup", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  const good = [
+    ["Uttarakhand", "Dehradoon"],
+    ["Keralam", "ARWM Muvattupuzha"],
+    ["Keralam", "Aralamoodu Market"],
+    ["Maharashtra", "APMC Anajngaon"],
+    ["Maharashtra", "APMC Kille Dharur"],
+    ["Maharashtra", "APMC Pune"],
+    ["Maharashtra", "Pune(Khadiki)"],
+    ["Maharashtra", "Pune(Manjri)"],
+    ["Maharashtra", "Pune(Moshi)"],
+    ["Maharashtra", "Pune(Pimpri)"],
+    ["Odisha", "Balasore"],
+    ["Uttar Pradesh", "Kayamganj"],
+    ["Uttar Pradesh", "Bachranwa"],
+    ["Uttar Pradesh", "Tanda Akbarpur"],
+    ["Uttar Pradesh", "Chandoli"],
+    ["Uttar Pradesh", "Rupaidiha"],
+    ["Madhya Pradesh", "Gadakota"],
+    ["Rajasthan", "Sriganganagar (F&V)"],
+    ["Rajasthan", "Sriganganagar (Grain)"]
+  ];
+  const wrong = [
+    ["Tamil Nadu", "Thiruchengodu RM"],
+    ["Tamil Nadu", "Kangayam(Uzhavar Sandhai )"],
+    ["Tamil Nadu", "Thirukoilur RM"],
+    ["Tamil Nadu", "A.Jattihalli(Uzhavar Sandhai )"],
+    ["Tamil Nadu", "Perampet(Uzhavar Sandhai)"],
+    ["Haryana", "Farukh Nagar"],
+    ["Karnataka", "K.R. Pet"],
+    ["Maharashtra", "APMC Bhusaval"],
+    ["Maharashtra", "APMC Lasur Station"],
+    ["Maharashtra", "APMC Pimpalgaon Baswant"],
+    ["Maharashtra", "Pimpalgaon Baswant(Saykheda)"],
+    ["Maharashtra", "Prasanna Krushi Market, Tal Parnet, Dist Ahilyanagar"],
+    ["Maharashtra", "Shree Sairaj Krushi Market, Dist Ahilyanagar"],
+    ["Maharashtra", "Yashika Agro Marketing, Tal Bhusawal, Jalgaon"],
+    ["Odisha", "Pandkital"],
+    ["Odisha", "Damana Hat"],
+    ["Odisha", "Saraskana"],
+    ["Uttar Pradesh", "Khandhla"],
+    ["Uttar Pradesh", "Sikarpur"],
+    ["Uttar Pradesh", "Ahirora"],
+    ["Uttar Pradesh", "Sehjanwa"],
+    ["Telangana", "Weekly Market Area,RBZ"],
+    ["Punjab", "Ferozepur Cantt."],
+    ["Punjab", "Noor Mehal"],
+    ["Andhra Pradesh", "Thiruchanur"],
+    ["Andaman and Nicobar", "Bathubasti Vegetable Market"],
+    ["Gujarat", "The Agricultural Produce Market Committee-Amreli"],
+    ["Himachal Pradesh", "SMY Takarla"],
+    ["Himachal Pradesh", "PMY Kather Solan"],
+    ["Rajasthan", "Barisadri"],
+    ["Rajasthan", "Madanganj Kishangarh"],
+    ["Madhya Pradesh", "A lot"],
+    ["Madhya Pradesh", "Amarwda"],
+    ["Madhya Pradesh", "Bherunda (Nasrullaganj)"],
+    ["Madhya Pradesh", "Harsood"],
+    ["Keralam", "Kovilnada  VFPCK Market"],
+    ["Keralam", "Parakkodu Market"],
+    ["Keralam", "Kaithepalam VFPCK Market"],
+    ["Keralam", "Kattampak  VFPCK Market"],
+    ["Keralam", "Elamkur  VFPCK Market"],
+    ["Keralam", "Neezhoor VFPCK Market"],
+    ["Keralam", "Pappanchani VFPCK Market"],
+    ["Keralam", "Nedungapra  VFPCK Market"]
+  ];
+  try {
+    let approved = 0, cleared = 0;
+    const missed = [];
+    for (const g of good) {
+      const [r] = await pool.query("UPDATE markets SET status = 'ok' WHERE state = ? AND market = ? AND status = 'check'", g);
+      if (r && r.affectedRows) approved++; else missed.push(g[1]);
+    }
+    for (const w of wrong) {
+      const [r] = await pool.query("UPDATE markets SET lat = NULL, lon = NULL, status = 'notfound', found_name = NULL, found_district = NULL WHERE state = ? AND market = ? AND status = 'check'", w);
+      if (r && r.affectedRows) cleared++; else missed.push(w[1]);
+    }
+    res.json({ ok: true, approved, cleared, missed });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 module.exports = router;
