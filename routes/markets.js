@@ -512,5 +512,41 @@ router.get("/nominatim-status", async (req, res) => {
     res.json({ nom, byStatus });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-
+// Save 17 pins by hand (status verified). Run once.
+router.get("/save-pins", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  const pins = [
+    ["Tamil Nadu", "Jameenrayapettai(Uzhavar Sandhai )", 12.9488876, 80.1556819],
+    ["Tamil Nadu", "Chengalpet(Uzhavar Sandhai )", 12.6819372, 79.9888413],
+    ["Chattisgarh", "Tiphra", 22.062065, 82.1330948],
+    ["Punjab", "Quadian", 31.819064, 75.3791096],
+    ["Tripura", "Gondatwisa", 23.6089757, 91.8173266],
+    ["Tamil Nadu", "Tamarainagar(Uzhavar Sandhai )", 12.2202858, 79.0602684],
+    ["Odisha", "Khariar Road", 20.8968392, 82.5104655],
+    ["Keralam", "Broadway market Market", 9.9798449, 76.2776792],
+    ["Tamil Nadu", "Naravarikuppam(Uzhavar Sandhai )", 13.1956891, 80.1840515],
+    ["Tamil Nadu", "Tiruthuraipoondi(Uzhavar Sandhai )", 10.5426325, 79.6513096],
+    ["Karnataka", "Binny Mill (FF&V) Bengaluru", 12.9688076, 77.5706314],
+    ["Haryana", "Ch. Dadri", 28.5834782, 76.2681495],
+    ["Tamil Nadu", "Keelpennathur(Uzhavar Sandhai )", 12.250494, 79.2196979],
+    ["Tripura", "Pabiacherra", 24.1589066, 92.0388937],
+    ["West Bengal", "Sheoraphuly", 22.7672523, 88.3343498],
+    ["Himachal Pradesh", "SMY Rohroo", 31.1946204, 77.7484336],
+    ["Tamil Nadu", "Jeyankondam (Uzhavar Sandhai )", 11.2217883, 79.3777465]
+  ];
+  try {
+    let saved = 0;
+    const missed = [];
+    for (const p of pins) {
+      const [r] = await pool.query(
+        "UPDATE markets SET lat = ?, lon = ?, status = 'verified', found_name = 'manual (Google Maps)' WHERE state = ? AND market = ?",
+        [p[2], p[3], p[0], p[1]]
+      );
+      if (r && r.affectedRows) saved++; else missed.push(p[1]);
+    }
+    res.json({ ok: true, saved, missed });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 module.exports = router;
