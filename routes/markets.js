@@ -442,4 +442,75 @@ router.get("/need-fix", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+// Second try with Nominatim (only notfound markets)
+const nom = { running: false, done: 0, total: 0, found: 0, errors: 0, lastError: null };
+
+async function nominatim(q) {
+  const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=in&q=" + encodeURIComponent(q);
+  const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "LocalMart/1.0 (market price site)" }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function nominatimAll() {
+  nom.running = true; nom.done = 0; nom.found = 0; nom.errors = 0; nom.lastError = null;
+  try {
+    const [rows] = await pool.query("SELECT state, market FROM markets WHERE status = 'notfound' ORDER BY state, market");
+    nom.total = rows.length;
+    for (const r of rows) {
+      try {
+        const name = cleanName(r.market);
+        const words = name.split(" ").filter(Boolean);
+        const skip = !name || /[^\x00-\x7F]/.test(name) || words.length > 5 || (words.length > 3 && COMPANY.test(name));
+        if (!skip) {
+          const st = STATE_FIX[r.state] || r.state;
+          const list = await nominatim(name + ", " + st + ", India");
+          const hit = list.find((x) => {
+            const a = x.address || {};
+            const p = { osm_key: x.category || x.class, osm_value: x.type, name: x.name || "" };
+            const good = p.osm_key === "place" || p.osm_key === "boundary" || (p.osm_key === "amenity" && p.osm_value === "marketplace");
+            return good && !isBad(p) && stateOk(a.state, r.state);
+          });
+          if (hit) {
+            const a = hit.address || {};
+            const dist = String(a.county || a.state_district || "").slice(0, 80);
+            const fname = [hit.name, dist, a.state].filter(Boolean).join(", ").slice(0, 200);
+            await pool.query(
+              "UPDATE markets SET lat = ?, lon = ?, status = 'check', found_name = ?, found_district = ? WHERE state = ? AND market = ? AND status = 'notfound'",
+              [Number(hit.lat), Number(hit.lon), fname, dist, r.state, r.market]
+            );
+            nom.found++;
+          }
+          await sleep(1200);
+        }
+      } catch (e) {
+        nom.errors++; nom.lastError = r.market + ": " + e.message;
+        await sleep(3000);
+      }
+      nom.done++;
+    }
+  } catch (e) {
+    nom.lastError = e.message;
+  } finally {
+    nom.running = false;
+  }
+}
+
+// Start:  /api/markets/nominatim?secret=YOUR_SECRET
+router.get("/nominatim", (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  if (nom.running) return res.json({ ok: true, message: "Already running" });
+  nominatimAll().catch(() => {});
+  res.json({ ok: true, message: "Started. About 5 minutes. Open /api/markets/nominatim-status?secret=..." });
+});
+
+// Progress:  /api/markets/nominatim-status?secret=YOUR_SECRET
+router.get("/nominatim-status", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const [byStatus] = await pool.query("SELECT status, COUNT(*) AS n FROM markets GROUP BY status");
+    res.json({ nom, byStatus });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;
