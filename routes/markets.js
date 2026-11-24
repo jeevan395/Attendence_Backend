@@ -404,4 +404,30 @@ router.get("/clear-wrong-pins", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+// Mark correct "check" markets as ok (safe rule)
+router.get("/approve-check", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const [rows] = await pool.query("SELECT state, market, lat, lon, found_name FROM markets WHERE status = 'check' AND lat IS NOT NULL AND found_name IS NOT NULL");
+    const [spots] = await pool.query("SELECT lat, lon, COUNT(*) AS n FROM markets WHERE lat IS NOT NULL GROUP BY lat, lon");
+    const count = {};
+    spots.forEach((s) => { count[Number(s.lat) + "," + Number(s.lon)] = s.n; });
+    let approved = 0, skipped = 0;
+    for (const r of rows) {
+      const parts = String(r.found_name).split(",").map((x) => x.trim());
+      const foundName = parts[0];
+      const foundState = parts[parts.length - 1];
+      const n = count[Number(r.lat) + "," + Number(r.lon)] || 0;
+      if (norm(foundName) === norm(cleanName(r.market)) && stateOk(foundState, r.state) && n < 5) {
+        await pool.query("UPDATE markets SET status = 'ok' WHERE state = ? AND market = ? AND status = 'check'", [r.state, r.market]);
+        approved++;
+      } else {
+        skipped++;
+      }
+    }
+    res.json({ ok: true, approved, skipped });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 module.exports = router;
