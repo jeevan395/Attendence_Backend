@@ -134,7 +134,7 @@ pool.query("ALTER TABLE markets ADD COLUMN found_name VARCHAR(200) NULL").catch(
 pool.query("ALTER TABLE markets ADD COLUMN found_district VARCHAR(80) NULL").catch(() => {});
 
 const STATE_FIX = { "Keralam": "Kerala", "Chattisgarh": "Chhattisgarh", "NCT of Delhi": "Delhi", "Andaman and Nicobar": "Andaman and Nicobar Islands" };
-const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
+const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
 
 // FIX 1: remove extra words before searching
 function cleanName(m) {
