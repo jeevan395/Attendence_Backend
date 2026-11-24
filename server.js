@@ -47,6 +47,7 @@ const OPEN_PATHS = [
   '/admin',
   '/tomato', // NEW
   '/crops',
+  '/markets', // NEW: market locations (protected by secret)
   '/weather' // NEW: weather alerts open without login
 ];
 
@@ -96,6 +97,7 @@ app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api/whatsapp', require('./routes/whatsapp'));
 app.use('/api/tomato', require('./routes/tomato')); // NEW
 app.use('/api/crops', require('./routes/crops'));
+app.use('/api/markets', require('./routes/markets')); // NEW: market locations
 app.use('/api/weather', require('./routes/weather')); // NEW: weather alerts
 
 // ---- Shop ID check (added directly here, no separate route file) ----
