@@ -179,8 +179,7 @@ function nameMatch(found, wanted) {
 // FIX 2: reject hospitals, colleges, roads, offices etc.
 const BAD_KEYS = new Set(["highway", "healthcare", "office", "shop", "craft", "education", "building", "natural", "man_made", "waterway", "leisure", "tourism", "emergency", "power"]);
 const BAD_VALUES = new Set(["hospital", "clinic", "doctors", "pharmacy", "dentist", "college", "university", "school", "kindergarten", "bus_station", "bus_stop", "police", "place_of_worship", "townhall", "bank", "atm", "parking", "fuel", "cinema", "toilets", "social_facility", "community_centre", "courthouse", "post_office", "fire_station", "research_institute", "bakery"]);
-const BAD_NAME = /(hospital|\bphc\b|\bchc\b|sub ?centre|dispensary|clinic|college|university|school|depot|bus stand|temple|church|mosque|godown|vfpck|blood bank|police|checkpost|health cent|medical|pond|reservoir|observatory|stadium|\bhill\b|vidyalaya|bakery)/i;
-const BAD_NAME_NONLATIN = /[^\x00-\x7F]/;
+const BAD_NAME = /(hospital|\bphc\b|\bchc\b|sub ?centre|dispensary|clinic|college|university|school|depot|bus stand|temple|church|mosque|godown|vfpck|blood bank|police|checkpost|health cent|medical|pond|reservoir|observatory|stadium|\bhill\b|vidyalaya|bakery|national park|sanctuary|quarters|housing board|forest)/i;const BAD_NAME_NONLATIN = /[^\x00-\x7F]/;
 function isBad(p) {
   if (BAD_KEYS.has(p.osm_key)) return true;
   if (BAD_VALUES.has(p.osm_value)) return true;
@@ -195,12 +194,54 @@ function isGood(f) {
 const SMALL_PLACE = new Set(["village", "hamlet", "locality", "suburb", "neighbourhood", "isolated_dwelling"]);
 const COMPANY = /\b(pvt|ltd|co-?op|samati|samiti|utpann|utpanna|utappan|krushi|krishi|agro|society|company|producer|marketing)\b/i;
 
-async function photon(q) {
-  const u = "https://photon.komoot.io/api/?limit=10&q=" + encodeURIComponent(q);
+async function photon(q, placeOnly) {
+  const u = "https://photon.komoot.io/api/?limit=10&q=" + encodeURIComponent(q) + (placeOnly ? "&osm_tag=place" : "");
   const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "LocalMart/1.0 (market price site)" }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
   return (j.features || []).filter((f) => f.properties && f.properties.countrycode === "IN");
+}
+
+// returns { lat, lon, status, found_name, found_district }
+async function locate(state, market) {
+  const st = STATE_FIX[state] || state;
+  const name = cleanName(market);
+  const words = name.split(" ").filter(Boolean);
+  if (!name || /[^\x00-\x7F]/.test(name) || words.length > 5 || (words.length > 3 && COMPANY.test(name))) return { status: "notfound" };
+
+  const tries = [name + ", " + st, name + ", India"];
+  const short = words.slice(0, 2).join(" ");
+  if (short && short !== name) tries.push(short + ", " + st);
+
+  const okCand = (f) => stateOk(f.properties.state, state) && !isBad(f.properties);
+  let cands = [];
+  // first: places only (towns, villages), so hospitals do not come first
+  for (let i = 0; i < tries.length && !cands.length; i++) {
+    if (i > 0) await sleep(1100);
+    const feats = await photon(tries[i], true);
+    cands = feats.filter(okCand);
+  }
+  // last chance: normal search
+  if (!cands.length) {
+    await sleep(1100);
+    const feats = await photon(tries[0], false);
+    cands = feats.filter(okCand);
+  }
+  if (!cands.length) return { status: "notfound" };
+
+  const places = cands.filter(isGood);
+  const matched = (places.length ? places : cands).find((f) => nameMatch(f.properties.name, name));
+  const pick = matched || places[0] || cands[0];
+  const exact = matched && norm(pick.properties.name) === norm(name);
+  let status = matched && (isGood(pick) || exact) ? "ok" : "check";
+
+  const [lon0, lat0] = pick.geometry.coordinates;
+  if (status === "ok" && SMALL_PLACE.has(pick.properties.osm_value)) {
+    const same = places.filter((f) => norm(f.properties.name) === norm(pick.properties.name));
+    if (same.some((f) => km(lat0, lon0, f.geometry.coordinates[1], f.geometry.coordinates[0]) > 30)) status = "check";
+  }
+  const p = pick.properties;
+  return { lat: lat0, lon: lon0, status, found_name: [p.name, p.county, p.state].filter(Boolean).join(", ").slice(0, 200), found_district: String(p.county || p.district || p.city || "").slice(0, 80) };
 }
 
 // returns { lat, lon, status, found_name, found_district }
@@ -216,19 +257,25 @@ async function locate(state, market) {
   const short = words.slice(0, 2).join(" ");
   if (short && short !== name) tries.push(short + ", " + st);
 
+   const okCand = (f) => stateOk(f.properties.state, state) && !isBad(f.properties);
   let cands = [];
-  for (let i = 0; i < tries.length; i++) {
+  for (let i = 0; i < tries.length && !cands.length; i++) {
     if (i > 0) await sleep(1100);
-    const feats = await photon(tries[i]);
-    cands = feats.filter((f) => stateOk(f.properties.state, state) && !isBad(f.properties));
-    if (cands.length) break;
+    const feats = await photon(tries[i], true);
+    cands = feats.filter(okCand);
+  }
+  if (!cands.length) {
+    await sleep(1100);
+    const feats = await photon(tries[0], false);
+    cands = feats.filter(okCand);
   }
   if (!cands.length) return { status: "notfound" };
 
   const places = cands.filter(isGood);
   const matched = (places.length ? places : cands).find((f) => nameMatch(f.properties.name, name));
   const pick = matched || places[0] || cands[0];
-  let status = matched && isGood(pick) ? "ok" : "check";
+   const exact = matched && norm(pick.properties.name) === norm(name);
+  let status = matched && (isGood(pick) || exact) ? "ok" : "check";
 
   // small villages with the same name far apart = doubtful (towns and cities are trusted)
   const [lon0, lat0] = pick.geometry.coordinates;
