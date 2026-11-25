@@ -209,6 +209,9 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 @media (prefers-color-scheme:dark){.mdbtn i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bbf7d0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}}
 .topnav-inner{display:none!important}
 .mmenu .mhi{display:none}
+#nlist .te{font-size:14px}
+#nlist .price{font-size:17px}
+.nx2{font-family:var(--fnt);font-size:11px;color:var(--soft);margin-left:5px;white-space:nowrap}
 .tophi{flex:1;min-width:0;text-align:center;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mDl::after{content:"";width:18px;height:18px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f8a3e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11'/%3E%3Cpath d='M7 11l5 5 5-5'/%3E%3Cpath d='M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat}
 *{font-weight:400!important}
@@ -938,7 +941,7 @@ function cardH(m){
   if(today&&m.d&&m.d!==today){pill='<span class="npill">'+esc(m.d===addDay(today,-1)?n("yest"):shortD(m.d))+'</span>'}
   var km="";
   if(m.km!=null){var k=+m.km;k=k<10?Math.round(k*10)/10:Math.round(k);km='<span class="npill k">'+k+' km</span>'}
-  return'<div class="card nc"><div class="r1"><p class="te">'+esc(mn)+en+pill+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+esc(sub)+km+'</p>'+chg(m.change)+'</div></div>';
+  var pm=String(mn).match(/^(.*?)\s*(\([^)]*\))\s*$/),nm1=pm?pm[1]:mn,ex=pm?'<span class="nx2">'+esc(pm[2].replace(/\(\s*/,"(").replace(/\s*\)/,")"))+'</span>':"";return'<div class="card nc"><div class="r1"><p class="te">'+esc(nm1)+ex+en+pill+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+esc(sub)+km+'</p>'+chg(m.change)+'</div></div>';
 }
 function draw(){
   P.classList.toggle("near",mode==="near");
