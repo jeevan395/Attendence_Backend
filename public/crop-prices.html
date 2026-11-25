@@ -156,6 +156,31 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 #nOv .nd{font-size:13px;color:var(--soft)}
 #nOv button{display:block;width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;cursor:pointer}
 #nOv button.go{background:#1F5A36;border-color:#1F5A36;color:#fff}
+.topnav-inner{display:none!important}
+#lang{display:none}
+.top{position:relative}
+.mbtn{width:38px;height:38px;border-radius:50%;border:1px solid #3FA34D;background:#e7f6ea;color:#14532d;font-size:22px;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mbtn:active{transform:scale(.94)}
+.mmenu{position:absolute;right:0;top:46px;width:230px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:6px 0;z-index:80;opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.mmenu.open{opacity:1;transform:none;pointer-events:auto}
+.mmenu .mi{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 16px;border:0;background:none;color:var(--ink);font:14px var(--fnt);text-align:left;cursor:pointer}
+.mmenu .mi:active,.mmenu .li:active{background:var(--line)}
+.mmenu .mr{color:var(--soft);font-size:13px;display:flex;align-items:center;gap:6px}
+.mmenu .mr i{font-style:normal;transition:transform .2s}
+.mmenu .msub{max-height:0;overflow:hidden;transition:max-height .22s ease}
+.mmenu .msub.open{max-height:260px}
+.mmenu .li{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 16px 10px 28px;border:0;background:none;color:var(--ink);font:14px var(--fnt);cursor:pointer}
+.mmenu .li b{color:#2f8a3e}
+.mmenu .hr{height:1px;background:var(--line);margin:0 12px}
+.mmenu .mhi{padding:9px 16px 2px;font-size:12px;color:var(--soft)}
+.mmenu .mout{color:var(--down)}
+.daybar{margin:6px 12px 8px;gap:8px}
+.dpick{flex:1;min-width:0;padding:7px 12px;font-size:13px}
+.ctlrow{display:flex;align-items:stretch;gap:8px;margin:0 12px 10px}
+#home .ctlrow .sortrow{flex:1;min-width:0;margin:0;display:flex}
+#home .ctlrow #sortSel{width:100%;border:1px solid #3FA34D;border-radius:999px;padding:6px 12px;font:13px var(--fnt3)}
+#home .ctlrow .pickbtn{flex:1;min-width:0;width:auto;max-width:none;margin:0;border:1px solid #3FA34D;border-radius:999px;color:#2f8a3e;padding:6px 10px;font:13px/1.2 var(--fnt3)}
+#poster.near .ctlrow{display:none}
 *{font-weight:400!important}
 </style>
 </head>
@@ -164,6 +189,16 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
   <div class="topnav-inner"></div>
   <div class="top">
     <a class="back" id="back" href="home.html?agri=1">← Back</a>
+   <button class="mbtn" id="mBtn" type="button" aria-label="Menu">⋮</button>
+    <div class="mmenu" id="mMenu">
+      <button class="mi" id="mLang" type="button"><span id="mLangT"></span><span class="mr"><span id="mLangC"></span><i id="mLangA">⌄</i></span></button>
+      <div class="msub" id="mSub"></div>
+      <div class="hr"></div>
+      <button class="mi" id="mDl" type="button"></button>
+      <div class="hr"></div>
+      <div class="mhi" id="mHi"></div>
+      <button class="mi mout" id="mOut" type="button"></button>
+    </div>
     <select class="lang" id="lang" aria-label="Language">
       <option value="en">English</option>
       <option value="te">తెలుగు</option>
@@ -195,6 +230,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
         <label class="dpick"><span id="dLbl"></span><input type="date" id="dt"></label>
         <button class="dbtn" id="dNext" type="button" aria-label="Next day">›</button>
       </div>
+      <div class="ctlrow">
       <div class="sortrow">
         <select class="lang" id="sortSel" aria-label="Sort">
           <option value="high">Highest price</option>
@@ -203,7 +239,8 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
           <option value="name" selected>Name A to Z</option>
         </select>
       </div>
-      <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
+   <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
+      </div>
       <div class="picker" id="picker"></div>
       <div class="grid" id="grid"></div>
             <div class="foot">JEEVAN . D</div>
@@ -955,6 +992,57 @@ if(mode==="near"){
   var no=null;try{no=sessionStorage.getItem("nm_no")}catch(e){}
   if(!me&&!no)setTimeout(ask,800);
 }else draw();
+})();
+</script>
+<script>
+(function(){
+var MT={
+en:{lang:"Language",dl:"Download prices",out:"Log out",inn:"Log in",hi:"Hi"},
+te:{lang:"భాష",dl:"ధరలు డౌన్‌లోడ్",out:"లాగ్ అవుట్",inn:"లాగిన్",hi:"హాయ్"},
+hi:{lang:"भाषा",dl:"भाव डाउनलोड",out:"लॉग आउट",inn:"लॉग इन",hi:"नमस्ते"},
+ta:{lang:"மொழி",dl:"விலைகள் பதிவிறக்கம்",out:"வெளியேறு",inn:"உள்நுழை",hi:"வணக்கம்"},
+kn:{lang:"ಭಾಷೆ",dl:"ಬೆಲೆ ಡೌನ್‌ಲೋಡ್",out:"ಲಾಗ್ ಔಟ್",inn:"ಲಾಗಿನ್",hi:"ನಮಸ್ಕಾರ"}
+};
+var LN={en:"English",te:"తెలుగు",hi:"हिन्दी",ta:"தமிழ்",kn:"ಕನ್ನಡ"};
+function $(i){return document.getElementById(i)}
+function m(k){return (MT[lang]&&MT[lang][k])||MT.en[k]}
+function store(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function paint(){
+  var tk=store("lm_token"),nm=store("lm_name");
+  $("mLangT").textContent=m("lang");
+  $("mLangC").textContent=LN[lang]||"English";
+  $("mDl").textContent=m("dl");
+  $("mHi").textContent=tk?m("hi")+", "+(nm||""):"";
+  $("mHi").style.display=tk?"":"none";
+  $("mOut").textContent=tk?m("out"):m("inn");
+  $("mSub").innerHTML=Object.keys(LN).map(function(k){return'<button class="li" type="button" data-l="'+k+'"><span>'+LN[k]+'</span><b>'+(k===lang?"✓":"")+'</b></button>'}).join("");
+}
+function closeM(){$("mMenu").classList.remove("open");$("mSub").classList.remove("open");$("mLangA").style.transform=""}
+$("mBtn").onclick=function(e){
+  e.stopPropagation();
+  if($("mMenu").classList.contains("open")){closeM();return}
+  paint();$("mMenu").classList.add("open");
+};
+$("mMenu").onclick=function(e){e.stopPropagation()};
+document.addEventListener("click",closeM);
+$("mLang").onclick=function(){var o=$("mSub").classList.toggle("open");$("mLangA").style.transform=o?"rotate(180deg)":""};
+$("mSub").onclick=function(e){
+  var b=e.target.closest("[data-l]");if(!b)return;
+  var s=$("lang");s.value=b.getAttribute("data-l");
+  s.dispatchEvent(new Event("change"));
+  setTimeout(closeM,200);
+};
+$("mDl").onclick=function(){closeM();var d=$("dlBtn");if(d)d.click()};
+$("mOut").onclick=function(){
+  closeM();
+  if(store("lm_token")){
+    var o=$("maLogout");
+    if(o){o.click()}else{try{localStorage.removeItem("lm_token");localStorage.removeItem("lm_name")}catch(e){}location.reload()}
+  }else if(window.requireLogin){window.requireLogin(function(){})}
+};
+var _s=setText;
+setText=function(){_s.apply(this,arguments);paint()};
+paint();
 })();
 </script>
 <script src="market-auth.js"></script>
