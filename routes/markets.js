@@ -659,4 +659,30 @@ router.get("/final-cleanup", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+// Test one market:  /api/markets/test?secret=YOUR_SECRET&name=Panipat&state=Haryana
+router.get("/test", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  const state = String(req.query.state || ""), market = String(req.query.name || "");
+  try {
+    const st = STATE_FIX[state] || state;
+    const name = cleanName(market);
+    const out = { state, market, cleaned: name, tries: [] };
+    for (const placeOnly of [true, false]) {
+      const q = name + ", " + st;
+      const feats = await photon(q, placeOnly);
+      out.tries.push({
+        q, placeOnly, count: feats.length,
+        results: feats.slice(0, 5).map((f) => ({
+          name: f.properties.name, key: f.properties.osm_key, value: f.properties.osm_value,
+          state: f.properties.state, stateOk: stateOk(f.properties.state, state), bad: isBad(f.properties)
+        }))
+      });
+      await sleep(1100);
+    }
+    out.located = await locate(state, market);
+    res.json(out);
+  } catch (e) {
+    res.status(500).json({ error: e.message + (e.cause ? " / " + (e.cause.code || e.cause.message) : "") });
+  }
+});
 module.exports = router;
