@@ -207,7 +207,9 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 .mdbtn i{display:block;width:16px;height:16px;flex:none;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f8a3e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}
 #home .ctlgrid #sortSel{-webkit-appearance:none;appearance:none;padding:0 38px 0 14px;background-color:var(--card);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f8a3e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:16px}
 @media (prefers-color-scheme:dark){.mdbtn i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bbf7d0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}}
-.mmenu .mhi,.mmenu .mout,.mmenu #mDl + .hr{display:none}
+.topnav-inner{display:none!important}
+.mmenu .mhi{display:none}
+.tophi{flex:1;min-width:0;text-align:center;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mDl::after{content:"";width:18px;height:18px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f8a3e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11'/%3E%3Cpath d='M7 11l5 5 5-5'/%3E%3Cpath d='M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat}
 *{font-weight:400!important}
 </style>
@@ -217,6 +219,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
   <div class="topnav-inner"></div>
   <div class="top">
     <a class="back" id="back" href="home.html?agri=1">← Back</a>
+<span class="tophi" id="topHi"></span>
    <button class="mbtn" id="mBtn" type="button" aria-label="Menu">⋮</button>
     <div class="mmenu" id="mMenu">
       <button class="mi" id="mLang" type="button"><span id="mLangT"></span><span class="mr"><span id="mLangC"></span><i id="mLangA">⌄</i></span></button>
@@ -1099,6 +1102,21 @@ document.addEventListener("click",closeD);
 var _s=setText;
 setText=function(){_s.apply(this,arguments);sync()};
 sync();
+})();
+</script>
+<script>
+(function(){
+var H={en:"Hi",te:"హాయ్",hi:"नमस्ते",ta:"வணக்கம்",kn:"ನಮಸ್ಕಾರ"};
+function st(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function upd(){
+  var e=document.getElementById("topHi");if(!e)return;
+  var tk=st("lm_token"),nm=st("lm_name");
+  e.textContent=(tk&&nm)?(H[lang]||H.en)+", "+nm:"";
+}
+var _s=setText;
+setText=function(){_s.apply(this,arguments);upd()};
+upd();
+setInterval(upd,1500);
 })();
 </script>
 <script src="market-auth.js"></script>
