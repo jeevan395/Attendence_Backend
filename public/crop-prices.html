@@ -866,7 +866,7 @@ function openState(n,push){
   if(mnote)h+='<p class="note">'+esc(mnote)+'</p>';
   h+='<input class="srch" id="mq" type="search" placeholder="'+esc(t("msearch"))+'" autocomplete="off"><div class="grid" id="mg">';  h+=ms.map(function(m){
     var mn=mname(m.market),extra=(mn!==m.market)?'<span class="en">'+esc(m.market)+'</span>':'';
-        return'<div class="card nc" data-k="'+esc((m.market+" "+mn).toLowerCase())+'"><div class="r1"><p class="te">'+esc(mn)+extra+tag(m.d)+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div>'+(pickDate?'':'<p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p>')+'</div>'}).join("");  h+='</div><div class="msg" id="mn" style="display:none">'+esc(t("nores"))+'</div>';
+        return'<div class="card nc" data-ms="'+esc(n)+'" data-mk="'+esc(m.market)+'" data-k="'+esc((m.market+" "+mn).toLowerCase())+'"><div class="r1"><p class="te">'+esc(mn)+extra+tag(m.d)+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="mm">'+esc(t("min"))+' ₹'+fmt(m.min)+' · '+esc(t("max"))+' ₹'+fmt(m.max)+'</p>'+chg(m.change)+'</div>'+(pickDate?'':'<p class="upd">'+esc(t("updated"))+': '+when(m.updated)+'</p>')+'</div>'}).join("");  h+='</div><div class="msg" id="mn" style="display:none">'+esc(t("nores"))+'</div>';
   document.getElementById("detail").innerHTML=h;
   document.getElementById("home").style.display="none";
   document.getElementById("detail").style.display="block";
@@ -944,7 +944,7 @@ function cardH(m){
   if(today&&m.d&&m.d!==today){pill='<span class="npill">'+esc(m.d===addDay(today,-1)?n("yest"):shortD(m.d))+'</span>'}
   var km="";
   if(m.km!=null){var k=+m.km;k=k<10?Math.round(k*10)/10:Math.round(k);km='<span class="npill k">'+k+' km</span>'}
-  var pm=String(mn).match(/^(.*?)\s*(\([^)]*\))\s*$/),nm1=pm?pm[1]:mn,ex=pm?'<span class="nx2">'+esc(pm[2].replace(/\(\s*/,"(").replace(/\s*\)/,")"))+'</span>':"";return'<div class="card nc"><div class="r1"><p class="te">'+esc(nm1)+ex+en+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+esc(sub)+km+pill+'</p>'+chg(m.change)+'</div></div>';
+  var pm=String(mn).match(/^(.*?)\s*(\([^)]*\))\s*$/),nm1=pm?pm[1]:mn,ex=pm?'<span class="nx2">'+esc(pm[2].replace(/\(\s*/,"(").replace(/\s*\)/,")"))+'</span>':"";return'<div class="card nc" data-ms="'+esc(m.state)+'" data-mk="'+esc(m.market)+'"><div class="r1"><p class="te">'+esc(nm1)+ex+en+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+esc(sub)+km+pill+'</p>'+chg(m.change)+'</div></div>';
 }
 function draw(){
   P.classList.toggle("near",mode==="near");
@@ -1123,6 +1123,139 @@ var _s=setText;
 setText=function(){_s.apply(this,arguments);upd()};
 upd();
 setInterval(upd,1500);
+})();
+</script>
+<style>
+[data-mk]{cursor:pointer}
+#tcOv{position:fixed;inset:0;background:rgba(20,28,22,.45);display:flex;align-items:flex-end;justify-content:center;z-index:90;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
+#tcOv.open{visibility:visible;opacity:1}
+#tcBx{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px;max-height:88vh;overflow:auto;transform:translateY(100%);transition:transform .3s ease}
+#tcOv.open #tcBx{transform:none}
+.tch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tct{margin:0;font:16px var(--fnt2)}
+.tcs{margin:2px 0 0;font-size:12.5px;color:var(--soft)}
+#tcX{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:50%;width:32px;height:32px;cursor:pointer;flex:none}
+.tcb{display:flex;gap:6px;margin:12px 0 8px}
+.tcb button{flex:1;padding:8px 4px;border-radius:999px;border:1px solid #3FA34D;background:var(--card);color:#2f8a3e;font:13px var(--fnt3);cursor:pointer}
+.tcb button.on{background:#e7f6ea;color:#14532d}
+@media (prefers-color-scheme:dark){.tcb button.on{background:#16301d;color:#bbf7d0}}
+#tcCu{display:none;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px;color:var(--soft)}
+#tcCu input{padding:6px 8px;font:13px var(--fnt);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
+#tcGo{padding:7px 14px;border-radius:10px;border:0;background:var(--green);color:#fff;font:13px var(--fnt);cursor:pointer}
+.tcn{text-align:center;color:var(--soft);padding:34px 8px;margin:0}
+.tcl{stroke-dasharray:1;stroke-dashoffset:1;animation:tcd 1s ease forwards}
+@keyframes tcd{to{stroke-dashoffset:0}}
+.tcp{opacity:0;animation:tcf .4s ease .8s forwards}
+@keyframes tcf{to{opacity:1}}
+</style>
+<script>
+(function(){
+var TX={
+en:{ttl:"Price trend",d7:"7 days",d30:"30 days",cu:"Custom",fr:"From",to:"To",go:"Show",none:"No prices for these days",fail:"Could not load. Try again.",bad:"From date must be before To date",hi:"High",lo:"Low",lt:"Latest",src:"Prices from Agmarknet, data.gov.in (Government of India)"},
+te:{ttl:"ధరల గ్రాఫ్",d7:"7 రోజులు",d30:"30 రోజులు",cu:"కస్టమ్",fr:"నుండి",to:"వరకు",go:"చూపించు",none:"ఈ రోజులకు ధరలు లేవు",fail:"లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.",bad:"'నుండి' తేదీ 'వరకు' కంటే ముందు ఉండాలి",hi:"గరిష్ట",lo:"కనిష్ట",lt:"ఇటీవలి",src:"ధరల మూలం: అగ్మార్క్‌నెట్, data.gov.in (భారత ప్రభుత్వం)"},
+hi:{ttl:"भाव का ग्राफ",d7:"7 दिन",d30:"30 दिन",cu:"कस्टम",fr:"से",to:"तक",go:"दिखाएं",none:"इन दिनों के भाव नहीं हैं",fail:"लोड नहीं हो सका। फिर कोशिश करें।",bad:"शुरू की तारीख अंत से पहले होनी चाहिए",hi:"अधिकतम",lo:"न्यूनतम",lt:"ताज़ा",src:"भाव स्रोत: एगमार्कनेट, data.gov.in (भारत सरकार)"},
+ta:{ttl:"விலை வரைபடம்",d7:"7 நாட்கள்",d30:"30 நாட்கள்",cu:"தனிப்பயன்",fr:"முதல்",to:"வரை",go:"காட்டு",none:"இந்த நாட்களுக்கு விலைகள் இல்லை",fail:"ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",bad:"தொடக்க தேதி முடிவுக்கு முன் இருக்க வேண்டும்",hi:"அதிகபட்சம்",lo:"குறைந்தபட்சம்",lt:"சமீபத்தியது",src:"விலை ஆதாரம்: அக்மார்க்நெட், data.gov.in (இந்திய அரசு)"},
+kn:{ttl:"ಬೆಲೆ ಗ್ರಾಫ್",d7:"7 ದಿನ",d30:"30 ದಿನ",cu:"ಕಸ್ಟಮ್",fr:"ಇಂದ",to:"ವರೆಗೆ",go:"ತೋರಿಸಿ",none:"ಈ ದಿನಗಳ ಬೆಲೆಗಳಿಲ್ಲ",fail:"ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",bad:"ಆರಂಭ ದಿನಾಂಕ ಕೊನೆಯ ದಿನಾಂಕಕ್ಕಿಂತ ಮೊದಲು ಇರಬೇಕು",hi:"ಗರಿಷ್ಠ",lo:"ಕನಿಷ್ಠ",lt:"ಇತ್ತೀಚಿನ",src:"ಬೆಲೆ ಮೂಲ: ಅಗ್ಮಾರ್ಕ್‌ನೆಟ್, data.gov.in (ಭಾರತ ಸರ್ಕಾರ)"}
+};
+function $(i){return document.getElementById(i)}
+function T(k){return (TX[lang]&&TX[lang][k])||TX.en[k]}
+var cur=null,mode="7",reqN=0;
+
+var ov=document.createElement("div");ov.id="tcOv";
+ov.innerHTML='<div id="tcBx"><div class="tch"><div><p class="tct" id="tcT"></p><p class="tcs" id="tcS"></p></div><button id="tcX" type="button" aria-label="Close">✕</button></div>'
++'<div class="tcb"><button id="tc7" type="button"></button><button id="tc30" type="button"></button><button id="tcC" type="button"></button></div>'
++'<div id="tcCu"><span id="tcFl"></span><input type="date" id="tcF"><span id="tcTl"></span><input type="date" id="tcTo"><button id="tcGo" type="button"></button></div>'
++'<p class="tcs" id="tcEr" style="color:var(--down)"></p><div id="tcCh"></div></div>';
+document.body.appendChild(ov);
+
+var sp=document.createElement("p");
+sp.className="tcs";sp.style.cssText="text-align:center;margin:14px 0 0";
+$("soc").insertAdjacentElement("afterend",sp);
+
+function labels(){
+  $("tc7").textContent=T("d7");$("tc30").textContent=T("d30");$("tcC").textContent=T("cu");
+  $("tcFl").textContent=T("fr");$("tcTl").textContent=T("to");$("tcGo").textContent=T("go");
+  sp.textContent=T("src");
+  if(cur){$("tcT").textContent=T("ttl")+" · "+mname(cur.m);$("tcS").textContent=stName(cur.s)+" · "+cropName()+" "+t("unit")}
+}
+function marks(){
+  $("tc7").className=mode==="7"?"on":"";
+  $("tc30").className=mode==="30"?"on":"";
+  $("tcC").className=mode==="c"?"on":"";
+  $("tcCu").style.display=mode==="c"?"flex":"none";
+}
+function dd(s){var p=s.split("-");return p[2]+"/"+p[1]}
+function r1(v){return Math.round(v*10)/10}
+
+function draw(j){
+  var el=$("tcCh"),pts=j.points||[];
+  if(!pts.length){el.innerHTML='<p class="tcn">'+esc(T("none"))+'</p>';return}
+  var W=320,H=170,L=38,R=12,Tp=14,B=26;
+  var t0=Date.parse(j.from+"T00:00:00Z"),t1=Date.parse(j.to+"T00:00:00Z"),span=Math.max(t1-t0,86400000);
+  var vals=pts.map(function(p){return p.price});
+  var hi=Math.max.apply(null,vals),lo=Math.min.apply(null,vals),mx=hi,mn=lo;
+  if(mx===mn){mx+=1;mn-=1}
+  var pad=(mx-mn)*0.15;mx+=pad;mn-=pad;
+  function X(d){return L+(Date.parse(d+"T00:00:00Z")-t0)/span*(W-L-R)}
+  function Y(v){return Tp+(1-(v-mn)/(mx-mn))*(H-Tp-B)}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block">';
+  [0,0.5,1].forEach(function(f){
+    var v=mn+(mx-mn)*(1-f),y=Tp+f*(H-Tp-B);
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--line)"/>';
+    s+='<text x="'+(L-4)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" style="fill:var(--soft)">'+r1(v)+'</text>';
+  });
+  s+='<text x="'+L+'" y="'+(H-6)+'" font-size="10" style="fill:var(--soft)">'+dd(j.from)+'</text>';
+  s+='<text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" style="fill:var(--soft)">'+dd(j.to)+'</text>';
+  var path=pts.map(function(p,i){return(i?"L":"M")+X(p.d).toFixed(1)+" "+Y(p.price).toFixed(1)}).join(" ");
+  if(pts.length>1)s+='<path class="tcl" pathLength="1" d="'+path+'" fill="none" stroke="#3FA34D" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  pts.forEach(function(p){s+='<circle class="tcp" cx="'+X(p.d).toFixed(1)+'" cy="'+Y(p.price).toFixed(1)+'" r="3.5" fill="#3FA34D"><title>'+dd(p.d)+' ₹'+fmt(p.price)+'</title></circle>'});
+  s+='</svg>';
+  var last=pts[pts.length-1];
+  s+='<p class="tcs" style="text-align:center">'+esc(T("lt"))+' ₹'+fmt(last.price)+' ('+dd(last.d)+') · '+esc(T("hi"))+' ₹'+fmt(r1(hi))+' · '+esc(T("lo"))+' ₹'+fmt(r1(lo))+'</p>';
+  el.innerHTML=s;
+}
+function load(){
+  var n=++reqN;
+  $("tcEr").textContent="";
+  var u=API+"/api/crops/"+crop+"/history?state="+encodeURIComponent(cur.s)+"&market="+encodeURIComponent(cur.m);
+  if(mode==="c"){
+    var f=$("tcF").value,e=$("tcTo").value;
+    if(!f||!e)return;
+    if(f>e){$("tcEr").textContent=T("bad");return}
+    u+="&from="+f+"&to="+e;
+  }else u+="&days="+mode;
+  $("tcCh").innerHTML='<p class="tcn">'+esc(t("loading"))+'</p>';
+  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    if(n===reqN)draw(j);
+  }).catch(function(){
+    if(n===reqN)$("tcCh").innerHTML='<p class="tcn">'+esc(T("fail"))+'</p>';
+  });
+}
+function openSheet(s,m){
+  cur={s:s,m:m};mode="7";   /* always starts at 7 days */
+  var td=(typeof data!=="undefined"&&data&&data.today)||todayIST();
+  $("tcF").max=td;$("tcTo").max=td;
+  $("tcTo").value=td;$("tcF").value=addDay(td,-6);
+  labels();marks();
+  ov.classList.add("open");
+  load();
+}
+function closeSheet(){ov.classList.remove("open")}
+function tap(e){
+  var c=e.target.closest("[data-mk]");if(!c)return;
+  openSheet(c.getAttribute("data-ms"),c.getAttribute("data-mk"));
+}
+$("nlist").addEventListener("click",tap);
+$("detail").addEventListener("click",tap);
+$("tcX").onclick=closeSheet;
+ov.onclick=function(e){if(e.target===ov)closeSheet()};
+$("tc7").onclick=function(){mode="7";marks();load()};
+$("tc30").onclick=function(){mode="30";marks();load()};
+$("tcC").onclick=function(){mode="c";marks();load()};
+$("tcGo").onclick=load;
+var _s=setText;
+setText=function(){_s.apply(this,arguments);labels()};
+labels();
 })();
 </script>
 <script src="market-auth.js"></script>
