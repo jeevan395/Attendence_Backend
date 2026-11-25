@@ -252,6 +252,26 @@ function hav(lat1, lon1, lat2, lon2) {
 }
 function num(v) { return v === undefined || v === "" ? NaN : Number(v); }
 
+// Road distance (km) from OSRM. Returns null if it fails.
+const ROAD = new Map();
+async function roadKm(lat, lon, pts) {
+  const coords = [lon + "," + lat].concat(pts.map((p) => p._lon + "," + p._lat)).join(";");
+  if (ROAD.has(coords)) return ROAD.get(coords);
+  try {
+    const u = "https://router.project-osrm.org/table/v1/driving/" + coords + "?sources=0&annotations=distance";
+    const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "LocalMart/1.0 (market price site)" }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (j.code !== "Ok" || !j.distances || !j.distances[0]) return null;
+    const out = j.distances[0].slice(1).map((m) => (m == null ? null : Math.round(m / 100) / 10));
+    if (ROAD.size > 300) ROAD.delete(ROAD.keys().next().value);
+    ROAD.set(coords, out);
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+
 // GET /api/crops/brinjal/markets?lat=..&lon=..&q=..&offset=0
 router.get("/:crop/markets", async (req, res) => {
   try {
@@ -288,16 +308,26 @@ router.get("/:crop/markets", async (req, res) => {
         d: cur.d, price: kg(cur.modal_price),
         change: old ? r1(kg(cur.modal_price) - kg(old.modal_price)) : null,
         days: a.length,
-        km: hasLoc ? Math.round(hav(lat, lon, Number(cur.lat), Number(cur.lon))) : null
+        km: hasLoc ? Math.round(hav(lat, lon, Number(cur.lat), Number(cur.lon))) : null,
+        _lat: Number(cur.lat), _lon: Number(cur.lon)
       });
     });
 
     if (q) list = list.filter((x) => (x.market + " " + x.district + " " + x.state).toLowerCase().indexOf(q) > -1);
-    if (hasLoc) list.sort((x, y) => x.km - y.km);
+    if (hasLoc) {
+      list.sort((x, y) => x.km - y.km);
+      const top = list.slice(0, 40);
+      const rk = await roadKm(lat, lon, top);
+      if (rk) {
+        top.forEach((x, i) => { if (rk[i] != null) x.km = rk[i]; });
+        top.sort((x, y) => x.km - y.km);
+        list = top.concat(list.slice(40));
+      }
+    }
     else if (q) list.sort((x, y) => x.market.localeCompare(y.market));
     else list.sort((x, y) => y.days - x.days || x.market.localeCompare(y.market)); // popular
 
-    res.json({ crop, today, near: hasLoc, total: list.length, offset, items: list.slice(offset, offset + 10) });
+    res.json({ crop, today, near: hasLoc, total: list.length, offset, items: list.slice(offset, offset + 10).map(({ _lat, _lon, ...x }) => x) });
   } catch (e) {
     console.error("crops markets error:", e);
     res.status(500).json({ error: "Server error" });
