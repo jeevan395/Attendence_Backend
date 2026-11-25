@@ -941,7 +941,7 @@ function cardH(m){
   if(today&&m.d&&m.d!==today){pill='<span class="npill">'+esc(m.d===addDay(today,-1)?n("yest"):shortD(m.d))+'</span>'}
   var km="";
   if(m.km!=null){var k=+m.km;k=k<10?Math.round(k*10)/10:Math.round(k);km='<span class="npill k">'+k+' km</span>'}
-  var pm=String(mn).match(/^(.*?)\s*(\([^)]*\))\s*$/),nm1=pm?pm[1]:mn,ex=pm?'<span class="nx2">'+esc(pm[2].replace(/\(\s*/,"(").replace(/\s*\)/,")"))+'</span>':"";return'<div class="card nc"><div class="r1"><p class="te">'+esc(nm1)+ex+en+pill+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+esc(sub)+km+'</p>'+chg(m.change)+'</div></div>';
+  var pm=String(mn).match(/^(.*?)\s*(\([^)]*\))\s*$/),nm1=pm?pm[1]:mn,ex=pm?'<span class="nx2">'+esc(pm[2].replace(/\(\s*/,"(").replace(/\s*\)/,")"))+'</span>':"";return'<div class="card nc"><div class="r1"><p class="te">'+esc(nm1)+ex+en+'</p><p class="price">₹'+fmt(m.price)+' <small>'+esc(t("unit"))+'</small></p></div><div class="r2"><p class="sm">'+esc(sub)+km+pill+'</p>'+chg(m.change)+'</div></div>';
 }
 function draw(){
   P.classList.toggle("near",mode==="near");
