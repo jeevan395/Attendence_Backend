@@ -685,4 +685,28 @@ router.get("/test", async (req, res) => {
     res.status(500).json({ error: e.message + (e.cause ? " / " + (e.cause.code || e.cause.message) : "") });
   }
 });
+// One-time cleanup:  /api/markets/cleanup?secret=YOUR_SECRET
+router.get("/cleanup", async (req, res) => {
+  if (!allowed(req)) return res.status(403).json({ error: "Not allowed" });
+  try {
+    const spots = [[28.857755, 78.671956], [22.927855, 81.172609], [11.460719, 76.718316], [23.364243, 87.943892]];
+    let cleared = 0;
+    for (const s of spots) {
+      const [r] = await pool.query("UPDATE markets SET lat = NULL, lon = NULL, status = 'notfound', found_name = NULL WHERE status = 'check' AND lat = ? AND lon = ?", s);
+      cleared += (r && r.affectedRows) || 0;
+    }
+    const [rows] = await pool.query("SELECT state, market, found_name FROM markets WHERE status = 'check' AND lat IS NOT NULL AND found_name IS NOT NULL");
+    let madeOk = 0;
+    for (const r of rows) {
+      const parts = String(r.found_name).split(",").map((x) => x.trim());
+      const first = parts[0], last = parts[parts.length - 1];
+      const nm = cleanName(r.market);
+      if ((norm(first) === norm(nm) || sim(first, nm) >= 0.85) && stateOk(last, r.state)) {
+        await pool.query("UPDATE markets SET status = 'ok' WHERE state = ? AND market = ? AND status = 'check'", [r.state, r.market]);
+        madeOk++;
+      }
+    }
+    res.json({ cleared, madeOk });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 module.exports = router;
