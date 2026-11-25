@@ -204,6 +204,10 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 #home .ctlgrid .dpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #home .ctlgrid .sortrow{grid-column:2;grid-row:2;margin:0;display:flex}
 #home .ctlgrid #sortSel{width:100%;height:40px;border:1px solid #3FA34D;border-radius:999px;padding:0 8px;font:12px var(--fnt3)}
+.ctlgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.mdbtn i{display:block;width:16px;height:16px;flex:none;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f8a3e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}
+#home .ctlgrid #sortSel{-webkit-appearance:none;appearance:none;padding:0 38px 0 14px;background-color:var(--card);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f8a3e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:16px}
+@media (prefers-color-scheme:dark){.mdbtn i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bbf7d0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}}
 *{font-weight:400!important}
 </style>
 </head>
