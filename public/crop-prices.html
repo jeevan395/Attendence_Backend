@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded',function(){
   play.onclick=function(){start()};
   pop.onclick=function(e){e.stopPropagation()};
   document.addEventListener('click',function(){pop.classList.remove('open')});
-  sl.oninput=function(){val.textContent=sl.value};
+  try{var ss=localStorage.getItem("as_speed");if(ss>=1&&ss<=5){sl.value=ss;val.textContent=ss}}catch(e){}sl.oninput=function(){val.textContent=sl.value;try{localStorage.setItem("as_speed",sl.value)}catch(e){}};
   ['touchstart','touchmove','wheel'].forEach(function(ev){
     window.addEventListener(ev,function(){if(run)hold=Date.now()+PAUSE},{passive:true});
   });
@@ -757,7 +757,7 @@ function setText(){
   if(typeof drawStrip==="function")drawStrip();
     if(typeof socialText==="function")socialText();
 }
-var sortBy="name";
+var sortBy="name";try{var sv0=localStorage.getItem("crop_sort");if(sv0==="high"||sv0==="low"||sv0==="up"||sv0==="name")sortBy=sv0}catch(e){}
 var WAS={en:"was",te:"ముందు",hi:"पहले",kn:"ಹಿಂದೆ",ta:"முன்"};
 var SORTX={
 en:["Highest price","Lowest price","Biggest rise","Name A to Z"],
@@ -782,7 +782,7 @@ function sortStates(){
     return sortBy==="low"?av-bv:bv-av;
   });
 }
-document.getElementById("sortSel").addEventListener("change",function(){sortBy=this.value;render()});
+document.getElementById("sortSel").value=sortBy;document.getElementById("sortSel").addEventListener("change",function(){sortBy=this.value;try{localStorage.setItem("crop_sort",sortBy)}catch(e){}render()});
 function render(){
   sortText();
   var g=document.getElementById("grid");
@@ -931,7 +931,7 @@ var P=document.getElementById("poster");
 if(!P)return;
 function $(i){return document.getElementById(i)}
 function n(k){return (NM[lang]&&NM[lang][k])||NM.en[k]}
-var mode=pickDate?"all":"near",me=null,items=[],total=0,near=false,today="",q="",busy=false,err=false,rid=0,tm=0;
+var mode=pickDate?"all":(function(){try{return localStorage.getItem("nm_mode")==="all"?"all":"near"}catch(e){return"near"}})(),me=null,items=[],total=0,near=false,today="",q="",busy=false,err=false,rid=0,tm=0;
 try{var sv=JSON.parse(localStorage.getItem("nm_loc")||"null");if(sv&&typeof sv.lat==="number"&&typeof sv.lon==="number")me={lat:sv.lat,lon:sv.lon}}catch(e){}
 function shortD(x){var p=x.split("-");return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"})}
 function cardH(m){
@@ -1004,7 +1004,7 @@ function getLoc(){
     hide();fetchList(false);
   },function(){hide();toast(n("fail"))},{timeout:15000,maximumAge:600000});
 }
-function setMode(m){
+function setMode(m){try{localStorage.setItem("nm_mode",m)}catch(e){}
   if(m===mode)return;
   mode=m;
   if(m==="near"){
