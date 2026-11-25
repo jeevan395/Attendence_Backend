@@ -333,5 +333,39 @@ router.get("/:crop/markets", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
-
+// GET /api/crops/brinjal/history?state=..&market=..&days=7  (or &from=..&to=..)
+router.get("/:crop/history", async (req, res) => {
+  try {
+    const crop = req.params.crop;
+    if (!CROPS[crop]) return res.status(404).json({ error: "Unknown crop" });
+    res.set("Cache-Control", "no-store");
+    const state = String(req.query.state || "").slice(0, 60);
+    const market = String(req.query.market || "").slice(0, 100);
+    if (!state || !market) return res.status(400).json({ error: "Missing market" });
+    const today = todayIST();
+    let from, to = today;
+    if (isDate(req.query.from) && isDate(req.query.to)) {
+      from = req.query.from;
+      to = req.query.to > today ? today : req.query.to;
+      if (from > to) return res.status(400).json({ error: "Bad dates" });
+      if (from < addDays(to, -365)) from = addDays(to, -365);
+    } else {
+      const days = Number(req.query.days) === 30 ? 30 : 7;
+      from = addDays(today, -(days - 1));
+    }
+    const [rows] = await pool.query(
+      `SELECT DATE_FORMAT(price_date, '%Y-%m-%d') AS d, min_price, max_price, modal_price
+       FROM crop_prices WHERE crop = ? AND state = ? AND market = ? AND price_date BETWEEN ? AND ?
+       ORDER BY price_date`,
+      [crop, state, market, from, to]
+    );
+    res.json({
+      crop, state, market, from, to,
+      points: rows.map((r) => ({ d: r.d, price: kg(r.modal_price), min: kg(r.min_price), max: kg(r.max_price) }))
+    });
+  } catch (e) {
+    console.error("crops history error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 module.exports = router;
