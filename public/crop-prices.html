@@ -181,6 +181,29 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
 #home .ctlrow #sortSel{width:100%;border:1px solid #3FA34D;border-radius:999px;padding:6px 12px;font:13px var(--fnt3)}
 #home .ctlrow .pickbtn{flex:1;min-width:0;width:auto;max-width:none;margin:0;border:1px solid #3FA34D;border-radius:999px;color:#2f8a3e;padding:6px 10px;font:13px/1.2 var(--fnt3)}
 #poster.near .ctlrow{display:none}
+#home .poster{display:flex;flex-direction:column}
+.ctlgrid{order:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin:0 12px 10px}
+.nsb,.nst,#nlist,#nmore{order:2}
+.picker,#grid{order:3}
+#home .ctlgrid .ctlrow{display:contents}
+.mdd{grid-column:1;grid-row:1;position:relative}
+#poster.near .mdd{grid-column:1/-1}
+#poster.near .ctlgrid .daybar,#poster.near .ctlgrid .sortrow,#poster.near .ctlgrid .pickbtn{display:none!important}
+.mdbtn{width:100%;height:40px;border-radius:999px;border:1px solid #3FA34D;background:#e7f6ea;color:#14532d;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 12px;font:13px var(--fnt3);cursor:pointer;white-space:nowrap;overflow:hidden}
+.mdbtn i{font-style:normal;transition:transform .2s}
+#mdLbl{overflow:hidden;text-overflow:ellipsis}
+.mdmenu{position:absolute;left:0;top:46px;min-width:100%;width:max-content;max-width:90vw;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;z-index:30;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .16s ease,transform .16s ease;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.mdmenu.open{opacity:1;transform:none;pointer-events:auto}
+.mdmenu .ntb{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:11px 12px;background:none;color:var(--ink);font:14px var(--fnt3)}
+.mdmenu .ntb.on{background:#e7f6ea;color:#14532d}
+@media (prefers-color-scheme:dark){.mdbtn{background:#16301d;color:#bbf7d0}.mdmenu .ntb.on{background:#16301d;color:#bbf7d0}}
+#home .ctlgrid .pickbtn{grid-column:2;grid-row:1;width:auto;max-width:none;margin:0;height:40px;border:1px solid #3FA34D;border-radius:999px;color:#2f8a3e;padding:0 8px;font:12px/1.2 var(--fnt3)}
+#home .ctlgrid .daybar{grid-column:1;grid-row:2;margin:0;gap:4px;justify-content:space-between;height:40px}
+#home .ctlgrid .dbtn{width:28px;height:28px;font-size:16px;flex:none}
+#home .ctlgrid .dpick{flex:1;min-width:0;height:40px;align-items:center;padding:0 4px;font-size:12px;overflow:hidden}
+#home .ctlgrid .dpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home .ctlgrid .sortrow{grid-column:2;grid-row:2;margin:0;display:flex}
+#home .ctlgrid #sortSel{width:100%;height:40px;border:1px solid #3FA34D;border-radius:999px;padding:0 8px;font:12px var(--fnt3)}
 *{font-weight:400!important}
 </style>
 </head>
@@ -220,11 +243,15 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
         <span class="big" id="big"></span>
       </div>
       <svg class="wave" viewBox="0 0 400 30" preserveAspectRatio="none"><path d="M0 30V14C80 -4 160 -4 240 12S350 22 400 6V30Z"/></svg>
-      <div class="ntog"><button class="ntb on" id="nNear" type="button"></button><button class="ntb" id="nAll" type="button"></button></div>
       <div class="nsb"><input class="srch" id="nq" type="text" autocomplete="off"><button id="nx" type="button" aria-label="Clear">✕</button></div>
       <div class="nst"><span id="nStl"></span><a id="nLoc"></a></div>
       <div id="nlist"></div>
       <div id="nmore"></div>
+   <div class="ctlgrid">
+      <div class="mdd">
+        <button class="mdbtn" id="mdBtn" type="button"><span id="mdLbl"></span><i id="mdArr">⌄</i></button>
+        <div class="mdmenu" id="mdMenu"><button class="ntb on" id="nNear" type="button"></button><button class="ntb" id="nAll" type="button"></button></div>
+      </div>
       <div class="daybar">
         <button class="dbtn" id="dPrev" type="button" aria-label="Previous day">‹</button>
         <label class="dpick"><span id="dLbl"></span><input type="date" id="dt"></label>
@@ -241,6 +268,7 @@ h1{font-family:var(--fnt2);font-weight:800;font-size:clamp(26px,6vw,40px);margin
       </div>
    <button class="pickbtn" id="pickBtn" type="button">Select other states</button>
       </div>
+     </div>
       <div class="picker" id="picker"></div>
       <div class="grid" id="grid"></div>
             <div class="foot">JEEVAN . D</div>
@@ -464,7 +492,7 @@ document.addEventListener('DOMContentLoaded',function(){
             var q=p.querySelector('.srch');if(q)q.style.display='none';
           }else{
             p.style.borderRadius='0';p.style.border='0';
-            ['.daybar','.sortrow','.pickbtn','.picker','.ntog','.nsb','.nst','#nmore'].forEach(function(s){var e=p.querySelector(s);if(e)e.style.display='none'});
+            ['.daybar','.sortrow','.pickbtn','.picker','.ntog','.nsb','.nst','#nmore','.mdd'].forEach(function(s){var e=p.querySelector(s);if(e)e.style.display='none'});
             var g=d.getElementById('grid');if(g)g.style.display='';
             var ft=p.querySelector('.foot');
             if(ft){ft.style.background='none';ft.style.color='#8b5cf6'}
@@ -701,7 +729,7 @@ function dateText(){
   dt.max=td;
   dt.value=cur;
   var p=cur.split("-");
-  var s=new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  var s=new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString(loc(),{day:"numeric",month:"short",timeZone:"UTC"});
   document.getElementById("dLbl").textContent=(cur===td?d("tday")+", ":"")+s;
   document.getElementById("dNext").disabled=(cur>=td);
   if(typeof skin==="function")skin();
@@ -1043,6 +1071,29 @@ $("mOut").onclick=function(){
 var _s=setText;
 setText=function(){_s.apply(this,arguments);paint()};
 paint();
+})();
+</script>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+function sync(){
+  var on=$("nNear").className.indexOf("on")>-1?$("nNear"):$("nAll");
+  $("mdLbl").textContent=on.textContent;
+}
+function closeD(){$("mdMenu").classList.remove("open");$("mdArr").style.transform=""}
+$("mdBtn").onclick=function(e){
+  e.stopPropagation();
+  var o=$("mdMenu").classList.toggle("open");
+  $("mdArr").style.transform=o?"rotate(180deg)":"";
+};
+$("mdMenu").addEventListener("click",function(e){
+  e.stopPropagation();
+  if(e.target.closest(".ntb"))setTimeout(function(){sync();closeD()},0);
+});
+document.addEventListener("click",closeD);
+var _s=setText;
+setText=function(){_s.apply(this,arguments);sync()};
+sync();
 })();
 </script>
 <script src="market-auth.js"></script>
