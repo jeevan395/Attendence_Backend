@@ -728,6 +728,7 @@ function loadDay(d){
 document.getElementById('dPrev').onclick=function(){if(todayStr)loadDay(addDays(viewDate||todayStr,-1))};
 document.getElementById('dNext').onclick=function(){var d=viewDate||todayStr;if(todayStr&&d<todayStr)loadDay(addDays(d,1))};
 document.getElementById('dIn').onchange=function(){if(this.value)loadDay(this.value)};
+document.getElementById('dIn').addEventListener('click',function(){try{if(this.showPicker)this.showPicker()}catch(e){}});
 /* date link: a shared link like tomato-prices.html?date=2026-10-10 opens that day */
 (function(){
   var qd=new URLSearchParams(location.search).get('date');
