@@ -161,4 +161,9 @@ startWatcher(io);
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  if (process.env.RENDER_EXTERNAL_URL) {
+    setInterval(function () {
+      fetch(process.env.RENDER_EXTERNAL_URL + '/api/health').catch(function () {});
+    }, 4 * 60 * 1000);
+  }
 });
