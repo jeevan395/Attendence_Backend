@@ -1460,32 +1460,10 @@ function vbtn(id,u){
   if(!id||!u||!/^https?:\/\//i.test(u))return '';
   return '<a class="vb" href="'+esc(u)+'" target="_blank" rel="noopener" data-m="'+id+'" aria-label="Watch video"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></a>';
 }
-function openYT(u){
-  var ua=navigator.userAgent||'';
-  var rest=u.replace(/^https?:\/\//i,'');
-  if(/Android/i.test(ua)){
-    // YouTube app first; Chrome opens the link if the app is missing or fails
-    location.href='intent://'+rest+'#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url='+encodeURIComponent(u)+';end';
-    return true;
-  }
-  if(/iPhone|iPad|iPod/i.test(ua)){
-    var left=false;
-    function vis(){if(document.hidden)left=true}
-    document.addEventListener('visibilitychange',vis);
-    location.href='youtube://'+rest;
-    setTimeout(function(){
-      document.removeEventListener('visibilitychange',vis);
-      if(!left&&!document.hidden)location.href=u; // app did not open, use browser
-    },1500);
-    return true;
-  }
-  return false; // desktop: normal new tab
-}
 document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('.vb');
   if(!b)return;
   try{fetch('/api/tomato/video-click',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({marketId:+b.getAttribute('data-m')}),keepalive:true})}catch(x){}
-  if(openYT(b.getAttribute('href')))e.preventDefault();
 });
 </script>
 </body>
