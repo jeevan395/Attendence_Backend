@@ -227,7 +227,7 @@
       <h3>Visits by crop</h3>
       <p class="sub">Selected dates</p>
       <table>
-        <thead><tr><th>Crop</th><th class="num-col">Visits</th><th class="num-col">Unique users</th><th class="num-col">Logged in</th><th class="num-col">Likes</th><th class="num-col">Comments</th><th class="num-col">Shares</th></tr></thead>
+        <thead><tr><th>Crop</th><th class="num-col">Visits</th><th class="num-col">Unique users</th><th class="num-col">Logged in</th><th class="num-col">Likes</th><th class="num-col">Comments</th><th class="num-col">Shares</th><th class="num-col">Video clicks</th></tr></thead>
         <tbody id="cropRows"></tbody>
       </table>
     </div>
@@ -586,7 +586,7 @@ async function loadTomato(){
     const bc = {}; (d.byCrop || []).forEach(r => { bc[r.crop] = r; });
     $('cropRows').innerHTML = CROPS.slice(1).map(c => {
       const r = bc[c[0]] || {};
-      return `<tr><td>${c[1]}</td><td class="num-col">${num(r.visits)}</td><td class="num-col">${num(r.users)}</td><td class="num-col">${num(r.loggedIn)}</td><td class="num-col">${num(r.likes)}</td><td class="num-col">${num(r.comments)}</td><td class="num-col">${num(r.shares)}</td></tr>`;
+      return `<tr><td>${c[1]}</td><td class="num-col">${num(r.visits)}</td><td class="num-col">${num(r.users)}</td><td class="num-col">${num(r.loggedIn)}</td><td class="num-col">${num(r.likes)}</td><td class="num-col">${num(r.comments)}</td><td class="num-col">${num(r.shares)}</td><td class="num-col">${num(r.videoClicks)}</td></tr>`;
     }).join('');
   } catch (e) {}
 }
