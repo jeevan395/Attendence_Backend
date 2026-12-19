@@ -261,11 +261,11 @@ var CN={te:'చిన్నమండెం',en:'Chinnamandem',hi:'चिन्�
 function showSett(){
   var b=document.getElementById('sbox');if(!b)return;
   var s=viewDate?(viewRowsFor===viewDate?VSETT:null):SETT;
-  if(!s||s.price==null){b.style.display='flex';b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div>'+vbtn(s&&s.market_id,s&&s.video_url)+'<div class="sp">—</div>';return}
+  if(!s||s.price==null){b.style.display='flex';b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div>'+'<div class="sp">—</div>';return}
   
   b.style.display='flex';
   var q=s.prev_price==null?null:Number(s.prev_price),dd=q==null?null:Math.round((Number(s.price)-q)*100)/100;var ch=dd==null?'':(dd>0?'<span class="pc u">▲ '+dd+'</span>':dd<0?'<span class="pc d">▼ '+(-dd)+'</span>':'<span class="pc z">–</span>');
-b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div>'+vbtn(s.market_id,s.video_url)+'<div class="sp">'+Number(s.price)+ch+'</div>';
+b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div>'+'<div class="sp">'+Number(s.price)+ch+'</div>';
 }
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
