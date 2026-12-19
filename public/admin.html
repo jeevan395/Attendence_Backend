@@ -146,6 +146,8 @@ tr:last-child td{border-bottom:none;}
   .tabs{padding:10px 12px 0}
   .panel{padding:14px}
 }
+.t-link{width:clamp(150px,45vw,260px);padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--bg);font-family:inherit}
+.t-link:focus{outline:none;border-color:var(--green);background:#fff}
 </style>
 </head>
 <body>
@@ -883,8 +885,11 @@ async function loadTomato(){
       const val = m.price !== null && m.price !== undefined ? Number(m.price) : '';
       return `<div class="t-row"${/settlement/i.test(m.market_name) ? ' style="background:#fff1dc;border-radius:10px;padding:10px 12px"' : ''}>
         <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span></div>
-        <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
-      </div>`;
+                <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
+          <input class="t-link" type="url" data-lid="${m.market_id}" value="${escA(m.video_url || '')}" placeholder="YouTube link">
+        </div>
+        </div>`;
     }).join('');
   } catch (e) {
     list.textContent = 'Could not reach server.';
@@ -904,7 +909,8 @@ document.getElementById('tSaveBtn').onclick = async () => {
     prices[inp.dataset.id] = v;
     if (v !== '') count++;
   });
-
+  const links = {};
+  document.querySelectorAll('#tList .t-link').forEach(i => { links[i.dataset.lid] = i.value.trim(); });
   const isPast = date < todayIST();
   const text = isPast
     ? `⚠️ ${date} is a PAST date.\nSave ${count} prices and change old data?`
@@ -914,7 +920,7 @@ document.getElementById('tSaveBtn').onclick = async () => {
   try {
     const res = await fetch(`${TAPI}/save`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date, prices })
+      body: JSON.stringify({ date, prices, links })
     });
     const data = await res.json();
     if (res.status === 401) { showMsg('tomMsg', 'Login expired. Log out and log in again.', 'error'); return; }
