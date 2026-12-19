@@ -155,17 +155,32 @@ lastChange = Date.now();
     res.status(500).json({ error: "Server error" });
   }
 });
+const https = require("https");
+function getJSON(url) {
+  return new Promise((resolve, reject) => {
+    https.get(url, { headers: { "User-Agent": "Mozilla/5.0" } }, (r) => {
+      let d = "";
+      r.on("data", (c) => (d += c));
+      r.on("end", () => { try { resolve(JSON.parse(d)); } catch (e) { reject(new Error("HTTP " + r.statusCode + ": " + d.slice(0, 80))); } });
+    }).on("error", reject);
+  });
+}
 router.get("/video-title", async (req, res) => {
-  try {
-    const u = String(req.query.url || "").trim();
-    if (u.length > 500 || !/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u)) return res.json({ title: "" });
-    const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(u));
-    if (!r.ok) return res.json({ title: "" });
-    const j = await r.json();
-    res.json({ title: String(j.title || "") });
-  } catch (e) {
-    res.json({ title: "" });
+  const u = String(req.query.url || "").trim();
+  if (u.length > 500 || !/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u)) return res.json({ title: "" });
+  const tries = [
+    "https://www.youtube.com/oembed?format=json&url=",
+    "https://noembed.com/embed?url="
+  ];
+  for (const base of tries) {
+    try {
+      const j = await getJSON(base + encodeURIComponent(u));
+      if (j && j.title) return res.json({ title: String(j.title) });
+    } catch (e) {
+      console.error("video-title failed:", base, e.message);
+    }
   }
+  res.json({ title: "" });
 });
 router.post("/video-click", async (req, res) => {
 router.post("/video-click", async (req, res) => {
