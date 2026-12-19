@@ -155,6 +155,19 @@ lastChange = Date.now();
     res.status(500).json({ error: "Server error" });
   }
 });
+router.get("/video-title", async (req, res) => {
+  try {
+    const u = String(req.query.url || "").trim();
+    if (u.length > 500 || !/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u)) return res.json({ title: "" });
+    const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(u));
+    if (!r.ok) return res.json({ title: "" });
+    const j = await r.json();
+    res.json({ title: String(j.title || "") });
+  } catch (e) {
+    res.json({ title: "" });
+  }
+});
+router.post("/video-click", async (req, res) => {
 router.post("/video-click", async (req, res) => {
   try {
     const id = parseInt((req.body || {}).marketId, 10);
