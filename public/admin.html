@@ -145,8 +145,10 @@ tr:last-child td{border-bottom:none;}
   .grid2{grid-template-columns:1fr}
   .tabs{padding:10px 12px 0}
   .panel{padding:14px}
-}
-.t-link{width:clamp(150px,45vw,260px);padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--bg);font-family:inherit}
+}.t-link{order:-1;width:130px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--bg);font-family:inherit}
+.t-ctrl{display:flex;flex-wrap:wrap-reverse;align-items:center;justify-content:flex-end;gap:6px 8px}
+.t-name{min-width:110px}
+.t-title{display:block;font-size:11.5px;color:var(--green-dark);font-weight:400;font-family:'Inter',sans-serif;margin-top:2px;word-break:break-word}
 .t-link:focus{outline:none;border-color:var(--green);background:#fff}
 </style>
 </head>
@@ -884,10 +886,10 @@ async function loadTomato(){
         ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
       const val = m.price !== null && m.price !== undefined ? Number(m.price) : '';
       return `<div class="t-row"${/settlement/i.test(m.market_name) ? ' style="background:#fff1dc;border-radius:10px;padding:10px 12px"' : ''}>
-        <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span></div>
-                <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span><span class="t-title" id="tt_${m.market_id}"></span></div>
+                <div class="t-ctrl">
           <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
-          <input class="t-link" type="url" data-lid="${m.market_id}" value="${escA(m.video_url || '')}" placeholder="YouTube link">
+          ${/settlement/i.test(m.market_name) ? '' : `<input class="t-link" type="url" data-lid="${m.market_id}" value="${escA(m.video_url || '')}" placeholder="YouTube link">`}
         </div>
         </div>`;
     }).join('');
@@ -897,6 +899,35 @@ async function loadTomato(){
 }
 
 document.getElementById('tDate').onchange = () => { loadTomato(); };
+
+const titleCache = {};
+async function ytTitle(url){
+  if (titleCache[url] !== undefined) return titleCache[url];
+  try {
+    const r = await fetch(`${TAPI}/video-title?url=${encodeURIComponent(url)}`);
+    const j = await r.json();
+    titleCache[url] = j.title || '';
+  } catch (e) { return ''; }
+  return titleCache[url];
+}
+async function showTitle(inp){
+  const el = document.getElementById('tt_' + inp.dataset.lid);
+  if (!el) return;
+  const u = inp.value.trim();
+  if (!u) { el.textContent = ''; return; }
+  el.textContent = 'Checking…';
+  const t = await ytTitle(u);
+  if (inp.value.trim() !== u) return;
+  el.textContent = t ? '▶ ' + t : 'Title not found';
+}
+function refreshTitles(){ document.querySelectorAll('#tList .t-link').forEach(showTitle); }
+new MutationObserver(refreshTitles).observe(document.getElementById('tList'), { childList: true });
+document.getElementById('tList').addEventListener('input', e => {
+  if (e.target.classList.contains('t-link')) {
+    clearTimeout(e.target._t);
+    e.target._t = setTimeout(() => showTitle(e.target), 600);
+  }
+});
 
 document.getElementById('tSaveBtn').onclick = async () => {
   const date = document.getElementById('tDate').value;
