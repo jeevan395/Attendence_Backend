@@ -4,6 +4,12 @@ const pool = require("../db/pool");
 const { requireAdmin } = require("../auth");
 
 const router = express.Router();
+pool.query(`CREATE TABLE IF NOT EXISTS tomato_video_links (
+  market_id INT NOT NULL, link_date DATE NOT NULL, url VARCHAR(500) NOT NULL,
+  PRIMARY KEY (market_id, link_date))`).catch(e => console.error("video links table:", e));
+pool.query(`CREATE TABLE IF NOT EXISTS tomato_video_clicks (
+  id INT AUTO_INCREMENT PRIMARY KEY, market_id INT NOT NULL, click_date DATE NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (click_date))`).catch(e => console.error("video clicks table:", e));
 pool.query("UPDATE tomato_markets SET box_kg = 28, market_name = REPLACE(REPLACE(market_name,'30 kg','28 kg'),'30kg','28kg') WHERE market_name LIKE '%Tirupati%' OR market_name LIKE '%తిరుపతి%'").catch(function(e){console.error("tirupati fix:",e)});
 let lastChange = Date.now();
 router.get("/version", (req, res) => res.json({ v: lastChange }));
@@ -33,11 +39,13 @@ router.get("/today", async (req, res) => {
           WHERE p.market_id = m.market_id AND p.price_date < ?
                     ORDER BY p.price_date DESC LIMIT 1) AS prev_price,
         (SELECT p.updated_at FROM tomato_prices p
-          WHERE p.market_id = m.market_id AND p.price_date = ?) AS updated_at
+          WHERE p.market_id = m.market_id AND p.price_date = ?) AS updated_at,
+        (SELECT v.url FROM tomato_video_links v
+          WHERE v.market_id = m.market_id AND v.link_date = ?) AS video_url
        FROM tomato_markets m
        WHERE m.is_active = 1
        ORDER BY m.sort_order, m.market_id`,
-          [date, date, date]
+          [date, date, date, date]
     );
 
     res.json({ date, today, markets: rows });
@@ -124,6 +132,22 @@ router.post("/save", requireAdmin, async (req, res) => {
         [values]
       );
     }
+        const links = (req.body || {}).links;
+    if (links && typeof links === "object") {
+      const lv = [], lc = [];
+      for (const [id, val] of Object.entries(links)) {
+        const marketId = parseInt(id, 10);
+        if (!Number.isInteger(marketId) || marketId <= 0) continue;
+        const u = String(val || "").trim();
+        if (!u) { lc.push(marketId); continue; }
+        if (u.length > 500 || !/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u)) {
+          return res.status(400).json({ error: "Invalid YouTube link for market " + id });
+        }
+        lv.push([marketId, date, u]);
+      }
+      if (lc.length) await pool.query("DELETE FROM tomato_video_links WHERE link_date = ? AND market_id IN (?)", [date, lc]);
+      if (lv.length) await pool.query("INSERT INTO tomato_video_links (market_id, link_date, url) VALUES ? ON DUPLICATE KEY UPDATE url = VALUES(url)", [lv]);
+    }
 lastChange = Date.now();
     res.json({ ok: true, saved: values.length, cleared: clearIds.length, date });
   } catch (e) {
@@ -131,7 +155,17 @@ lastChange = Date.now();
     res.status(500).json({ error: "Server error" });
   }
 });
-
+router.post("/video-click", async (req, res) => {
+  try {
+    const id = parseInt((req.body || {}).marketId, 10);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "Bad id" });
+    await pool.query("INSERT INTO tomato_video_clicks (market_id, click_date) VALUES (?, ?)", [id, todayIST()]);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("video click error:", e);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 // ---- Visit tracking (all crops) ----
 const CROP_LIST = ["tomato", "brinjal", "cucumber", "chilli", "onion", "ladyfinger", "potato", "carrot", "cabbage", "corn", "banana"];
 function cleanCrop(c) {
@@ -258,6 +292,11 @@ router.get("/visits", async (req, res) => {
       x[k] = Number(r.n) || 0;
     });
     add(lk, "likes"); add(cm, "comments"); add(sh, "shares");
+        const [[vc]] = await pool.query(
+      `SELECT COUNT(*) AS n FROM tomato_video_clicks${useR ? " WHERE click_date BETWEEN ? AND ?" : ""}`, dp);
+    let tmx = byCrop.find(b => b.crop === "tomato");
+    if (!tmx) { tmx = { crop: "tomato", visits: 0, users: 0, loggedIn: 0 }; byCrop.push(tmx); }
+    tmx.videoClicks = Number(vc.n) || 0;
     res.json({
       today, total: all.total, users: all.users, loggedIn: all.loggedIn,
       todayStats: { visits: t.visits, users: t.users }, days, byCrop
