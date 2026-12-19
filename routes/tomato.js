@@ -183,7 +183,6 @@ router.get("/video-title", async (req, res) => {
   res.json({ title: "" });
 });
 router.post("/video-click", async (req, res) => {
-router.post("/video-click", async (req, res) => {
   try {
     const id = parseInt((req.body || {}).marketId, 10);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "Bad id" });
