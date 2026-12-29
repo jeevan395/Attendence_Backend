@@ -1456,6 +1456,72 @@ new MutationObserver(function(){
 })();
 </script>
  <script>
+(function(){
+  var box=null, player=null;
+  function ytId(u){
+    var m=String(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/);
+    return m?m[1]:'';
+  }
+  function close(){
+    if(player&&player.destroy)player.destroy();
+    player=null;
+    if(box)box.remove();
+    box=null;
+  }
+  function loadApi(done){
+    if(window.YT&&window.YT.Player)return done();
+    var old=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=function(){if(old)old();done()};
+    if(!document.getElementById('ytApi')){
+      var s=document.createElement('script');
+      s.id='ytApi'; s.src='https://www.youtube.com/iframe_api';
+      s.onerror=function(){s.remove()};
+      document.head.appendChild(s);
+    }
+  }
+  function open(url,id,tall){
+    close();
+    var me=box=document.createElement('div');
+    me.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';
+    me.innerHTML='<button type="button" style="align-self:flex-end;background:#fff;border:0;border-radius:20px;padding:8px 16px;margin-bottom:10px;font-size:14px">✕ Close</button>'+
+      '<div style="position:relative;width:100%;max-width:'+(tall?'360px':'800px')+';aspect-ratio:'+(tall?'9/16':'16/9')+';max-height:80vh"></div>';
+    document.body.appendChild(me);
+    me.firstChild.onclick=close;
+    var area=me.lastChild;
+    function message(html){
+      if(player&&player.destroy)player.destroy();
+      player=null;
+      area.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">'+html+'</div>';
+    }
+    function play(){
+      area.innerHTML='<div></div>';
+      player=new YT.Player(area.firstChild,{
+        videoId:id, width:'100%', height:'100%',
+        playerVars:{autoplay:1,playsinline:1,rel:0},
+        events:{
+          onStateChange:function(e){
+            if(e.data!==0)return;
+            message('<button type="button" style="border:0;border-radius:24px;padding:12px 22px;font-size:16px">▶ Watch again</button>');
+            area.querySelector('button').onclick=play;
+          },
+          onError:function(){
+            message('<a style="color:#fff" target="_blank" rel="noopener">Cannot play here. Open in YouTube</a>');
+            area.querySelector('a').href=url;
+          }
+        }
+      });
+    }
+    loadApi(function(){if(box===me)play()});
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('.vb');
+    if(!a)return;
+    var url=a.getAttribute('href'), id=ytId(url);
+    if(!id)return;
+    e.preventDefault();
+    open(url,id,url.indexOf('/shorts/')>-1);
+  });
+})();
 function vbtn(id,u){
   if(!id||!u||!/^https?:\/\//i.test(u))return '';
   return '<a class="vb" href="'+esc(u)+'" target="_blank" rel="noopener" data-m="'+id+'" aria-label="Watch video"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></a>';
