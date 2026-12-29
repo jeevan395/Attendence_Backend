@@ -264,7 +264,7 @@ function showSett(){
   if(!s||s.price==null){b.style.display='flex';b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div>'+'<div class="sp">—</div>';return}
   
   b.style.display='flex';
-  var q=s.prev_price==null?null:Number(s.prev_price),dd=q==null?null:Math.round((Number(s.price)-q)*100)/100;var ch=dd==null?'':(dd>0?'<span class="pc u">▲ '+dd+'</span>':dd<0?'<span class="pc d">▼ '+(-dd)+'</span>':'<span class="pc z">–</span>');
+  var q=s.prev_price==null?null:Number(s.prev_price),dd=q==null?null:Math.round((Number(s.price)-q)*100)/100;var ch=dd==null?'<span class="pc z">NA</span>':(dd>0?'<span class="pc u">▲ '+dd+'</span>':dd<0?'<span class="pc d">▼ '+(-dd)+'</span>':'<span class="pc z">–</span>');
 b.innerHTML='<div class="sn">'+SN[lang]+' ('+CN[lang]+')</div>'+'<div class="sp">'+Number(s.price)+ch+'</div>';
 }
 
@@ -304,9 +304,9 @@ function renderList(){
   });
       box.innerHTML='<div class="grid">'+r.map(function(x){
     var cls=x.d>0?'rise':x.d<0?'fall':'';
-    var ch=x.d==null?'':(x.d>0?'<div class="pc u">▲ '+x.d+'</div>':x.d<0?'<div class="pc d">▼ '+(-x.d)+'</div>':'<div class="pc z">–</div>');
+    var ch=x.d==null?'<div class="pc z">NA</div>':(x.d>0?'<div class="pc u">▲ '+x.d+'</div>':x.d<0?'<div class="pc d">▼ '+(-x.d)+'</div>':'<div class="pc z">–</div>');
     var sub=[];
-    if(x.q!=null)sub.push(WAS[lang]+' '+x.q);
+    sub.push(WAS[lang]+' '+(x.q!=null?x.q:'NA'));
     var tm=fmtTime(x.u);if(tm)sub.push('<span class="tm">'+tm+'</span>');
     return '<div class="prow '+cls+(x.v?' hv':'')+'"><div class="pl"><div class="pn">'+esc(nm(x.n))+(x.b?' <span class="pk">'+x.b+'kg</span>':'')+'</div>'+(sub.length?'<div class="ps">'+sub.join(' · ')+'</div>':'')+'</div><div class="pr"><div class="pp">'+x.p+'</div>'+ch+'</div>'+vbtn(x.id,x.v)+'</div>';
   }).join('')+'</div>';
