@@ -36,8 +36,7 @@ router.get("/today", async (req, res) => {
         (SELECT p.price FROM tomato_prices p
           WHERE p.market_id = m.market_id AND p.price_date = ?) AS price,
         (SELECT p.price FROM tomato_prices p
-          WHERE p.market_id = m.market_id AND p.price_date < ?
-                    ORDER BY p.price_date DESC LIMIT 1) AS prev_price,
+          WHERE p.market_id = m.market_id AND p.price_date = DATE_SUB(?, INTERVAL 1 DAY)) AS prev_price,
         (SELECT p.updated_at FROM tomato_prices p
           WHERE p.market_id = m.market_id AND p.price_date = ?) AS updated_at,
         (SELECT v.url FROM tomato_video_links v
