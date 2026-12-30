@@ -421,6 +421,8 @@ tr:last-child td{border-bottom:none;}
   btn.textContent = isOpen ? '+ Add business' : '− Hide form';
 };const API = window.location.origin + "/api/admin";
    const TAPI = window.location.origin + "/api/tomato";
+  const tidy = s => String(s || '').replace(/₹|,/g, '').replace(/\s*(to|–|—|-)\s*/g, '-').trim();
+  const hi = s => Math.max(0, ...(tidy(s).match(/\d+(\.\d+)?/g) || []).map(Number));
   function popup(title, sub, okText, extra, warn){
     return new Promise(done => {
       const back = document.createElement('div');
@@ -473,7 +475,7 @@ tr:last-child td{border-bottom:none;}
     const inp = document.querySelector('#tList .t-input[data-id="' + a.to + '"]');
     if (!inp) return;
     const name = inp.closest('.tc').querySelector('.t-name').textContent;
-    if (inp.value.trim() !== '' && !(await popup(name + ' already filled', 'Replace the data?', 'Replace', priceChange(Number(inp.value), a.top)))) return;
+    if (inp.value.trim() !== '' && !(await popup(name + ' already filled', 'Replace the data?', 'Replace', priceChange(hi(inp.value), hi(a.top))))) return;
     inp.value = a.top;
     document.getElementById('low_' + a.to).value = a.low;
     document.getElementById('mid_' + a.to).value = a.mid;
@@ -507,37 +509,49 @@ tr:last-child td{border-bottom:none;}
       row.appendChild(words); host.appendChild(row);
     });
   }
-  async function readVideo(box){
+   async function readVideo(box){
     const url = box.value.trim(), id = box.dataset.lid;
     const say = t => { const el = document.getElementById('msg_' + id); if (el) el.textContent = t; renderAsks(); };
     const forget = () => setAsks(getAsks().filter(a => a.from !== Number(id)));
     if (!url) { box.dataset.read = ''; forget(); say(''); return; }
     if (!/youtu\.?be/.test(url) || box.dataset.read === url) return;
-    box.dataset.read = url; forget(); say('Reading… please wait');
-    try {
-      const res = await fetch(TAPI + '/read-video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
-      const d = await res.json();
+    box.dataset.read = url; forget();
+    const found = x => hi(x.top) > 0 && document.querySelector('#tList .t-input[data-id="' + Number(x.id) + '"]');
+    let d = null, error = '';
+    for (let n = 1; n <= 3; n++) {
+      say(n === 1 ? 'Reading… please wait' : 'Trying again… ' + n + ' of 3');
+      let stop = false;
+      try {
+        const res = await fetch(TAPI + '/read-video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+        const j = await res.json();
+        if (res.ok) { d = j; error = ''; if (j.markets.some(found)) break; }
+        else { error = j.error || 'Failed'; stop = res.status < 500; }
+      } catch (e) { error = 'Could not reach server.'; }
       if (box.value.trim() !== url) return;
-      if (!res.ok) { box.dataset.read = ''; say(d.error || 'Failed'); return; }
-      const done = {}, notes = [], asks = [];
-      d.markets.forEach(x => {
-        const n = Number(x.id), name = x.market || 'Unknown';
-        const low = document.getElementById('low_' + n);
-        const inp = document.querySelector('#tList .t-input[data-id="' + n + '"]');
-        if (!inp) return notes.push('⚠️ ' + name + ': not in your list');
-        if (!low) return;
-        if (x.date !== d.today || document.getElementById('tDate').value !== d.today) return notes.push('⚠️ ' + name + ': date is not today (' + (x.date || 'not said') + ')');
-        if (!(Number(x.top) > 0)) return notes.push('⚠️ ' + name + ': top price not said');
-        if (done[n]) return notes.push('⚠️ ' + name + ': found twice, check it');
-        done[n] = 1;
-        if (String(n) !== id) return asks.push({ from: Number(id), to: n, url, top: Number(x.top), low: x.low || '', mid: x.medium || '' });
-        inp.value = Number(x.top); low.value = x.low || '';
-        document.getElementById('mid_' + n).value = x.medium || '';
-      });
-      if (!done[id]) notes.unshift('⚠️ No price filled for this market. Check the link before Save.');
-      setAsks(getAsks().filter(a => a.from !== Number(id)).concat(asks));
-      say(notes.join('\n'));
-    } catch (e) { box.dataset.read = ''; say('Could not reach server.'); }
+      if (stop || n === 3) break;
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    if (box.value.trim() !== url) return;
+    if (!d) { box.dataset.read = ''; say(error); return; }
+    if (!d.markets.some(found)) box.dataset.read = '';
+    const done = {}, notes = [], asks = [];
+    d.markets.forEach(x => {
+      const n = Number(x.id), name = x.market || 'Unknown';
+      const low = document.getElementById('low_' + n);
+      const inp = document.querySelector('#tList .t-input[data-id="' + n + '"]');
+      if (!inp) return notes.push('⚠️ ' + name + ': not in your list');
+      if (!low) return;
+      if (x.date !== d.today || document.getElementById('tDate').value !== d.today) return notes.push('⚠️ ' + name + ': date is not today (' + (x.date || 'not said') + ')');
+      if (!(hi(x.top) > 0)) return notes.push('⚠️ ' + name + ': top price not said');
+      if (done[n]) return notes.push('⚠️ ' + name + ': found twice, check it');
+      done[n] = 1;
+      if (String(n) !== id) return asks.push({ from: Number(id), to: n, url, top: tidy(x.top), low: tidy(x.low), mid: tidy(x.medium) });
+      inp.value = tidy(x.top); low.value = tidy(x.low);
+      document.getElementById('mid_' + n).value = tidy(x.medium);
+    });
+    if (!done[id]) notes.unshift('⚠️ No price filled for this market. Check the link before Save.');
+    setAsks(getAsks().filter(a => a.from !== Number(id)).concat(asks));
+    say(notes.join('\n'));
   }
 let mobileNumber = "", adminData = {};
   let editingShopId = null;
@@ -1018,7 +1032,7 @@ async function loadTomato(){
     list.innerHTML = data.markets.map(m => {
       const prev = m.prev_price !== null && m.prev_price !== undefined
         ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
-      const val = m.price !== null && m.price !== undefined ? Number(m.price) : '';
+      const val = m.price !== null && m.price !== undefined ? (m.topr && hi(m.topr) === Number(m.price) ? m.topr : Number(m.price)) : '';
          if (/settlement/i.test(m.market_name)) return `<div class="tc own">
         <div class="tc-top"><span class="t-name">${m.market_name}</span><span class="t-prev">${prev}</span></div>
         <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
@@ -1028,7 +1042,7 @@ async function loadTomato(){
         <div class="tc-row">
           <label>Low<input id="low_${m.market_id}" data-d="${m.market_id}" value="${escA(m.low)}"></label>
           <label>Medium<input id="mid_${m.market_id}" value="${escA(m.mid)}"></label>
-          <label>Top<input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹"></label>
+          <label>Top<input class="t-input" data-id="${m.market_id}" value="${escA(val)}" placeholder="₹"></label>
         </div>
         <input class="t-link" type="url" data-lid="${m.market_id}" value="${escA(m.video_url || '')}" placeholder="Paste YouTube link">
         <span class="t-title" id="tt_${m.market_id}"></span>
@@ -1075,13 +1089,15 @@ document.getElementById('tSaveBtn').onclick = async () => {
   const date = document.getElementById('tDate').value;
   if (!date) { showMsg('tomMsg', 'Pick a date', 'error'); return; }
 
-    const prices = {};
-  let count = 0;
+       const prices = {};
+  let count = 0, wrong = false;
   document.querySelectorAll('#tList .t-input').forEach(inp => {
     const v = inp.value.trim();
-    prices[inp.dataset.id] = v;
+    if (v !== '' && !hi(v)) wrong = true;
+    prices[inp.dataset.id] = v === '' ? '' : hi(v);
     if (v !== '') count++;
   });
+  if (wrong) { showMsg('tomMsg', 'A Top box has no number. Check it.', 'error'); return; }
   const links = {};
   document.querySelectorAll('#tList .t-link').forEach(i => { links[i.dataset.lid] = i.value.trim(); });
   const isPast = date < todayIST();
@@ -1092,7 +1108,7 @@ document.getElementById('tSaveBtn').onclick = async () => {
   try {
     const res = await fetch(`${TAPI}/save`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, prices, links, details: Object.fromEntries([...document.querySelectorAll('#tList [data-d]')].map(i => [i.dataset.d, { low: i.value, mid: document.getElementById('mid_' + i.dataset.d).value }])) })
+          body: JSON.stringify({ date, prices, links, details: Object.fromEntries([...document.querySelectorAll('#tList [data-d]')].map(i => [i.dataset.d, { top: tidy(document.querySelector('#tList .t-input[data-id="' + i.dataset.d + '"]').value), low: i.value, mid: document.getElementById('mid_' + i.dataset.d).value }])) })
     });
     const data = await res.json();
     if (res.status === 401) { showMsg('tomMsg', 'Login expired. Log out and log in again.', 'error'); return; }
