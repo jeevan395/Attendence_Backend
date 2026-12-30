@@ -560,7 +560,7 @@ router.post("/read-video", requireAdmin, async (req, res) => {
     const m = String(req.body.url || "").match(/(?:youtu\.be\/|v=|shorts\/|live\/)([\w-]{11})/);
     if (!m) return res.status(400).json({ error: "Wrong YouTube link" });
     const [list] = await pool.query("SELECT market_id, market_name, box_kg FROM tomato_markets WHERE is_active = 1");
-    const ask = "Find the tomato box prices of every market in this video. Take market names and date from what is spoken or shown inside the video, not the title. Do not guess; use null. Today is " + todayIST() + ". My markets: " + Include a market only if its own price is clearly said or shown for it; never copy one market price to another, and skip markets that are only mentioned by name.
+        const ask = "Find the tomato box prices of every market in this video. Take market names and date from what is spoken or shown inside the video, not the title. Do not guess; use null. Include a market only if its own price is clearly said or shown for it; never copy one market price to another, and skip markets that are only mentioned by name. Today is " + todayIST() + ". My markets: " +
       list.map(x => x.market_id + "=" + x.market_name + " (" + x.box_kg + " kg)").join(", ") +
       '. Set id to the matching market id (use box weight if a market is listed twice), or null if it is not in my list. For low, medium and top give the full range said for each, like "10-50", or one number if only one is said. Reply only as a JSON array: [{"id":0,"market":"","date":"YYYY-MM-DD","low":"","medium":"","top":""}]';
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
