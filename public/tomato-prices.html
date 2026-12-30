@@ -287,7 +287,9 @@ document.head.insertAdjacentHTML('beforeend','<style>.prow.has{flex-wrap:wrap;cu
 document.getElementById('list').addEventListener('click',function(e){
   var c=e.target.closest('.prow.has');
   if(!c||e.target.closest('a,button'))return;
-  openIds[c.dataset.id]=c.classList.toggle('open');
+  var open=c.classList.toggle('open');
+  document.querySelectorAll('#list .prow.open').forEach(function(o){if(o!==c)o.classList.remove('open')});
+  openIds={}; openIds[c.dataset.id]=open;
 });
 function renderList(){
     showDay();
