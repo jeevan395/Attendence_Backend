@@ -297,7 +297,7 @@ function renderList(){
   if(!markets.length){box.innerHTML='<div class="empty">No markets yet.</div>';return}
   var r=src.map(function(m){
     var p=m.price==null?null:Number(m.price), q=m.prev_price==null?null:Number(m.prev_price);
-        return {id:m.market_id,lo:m.low,mi:m.mid,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:/tirupati|తిరుపతి/i.test(m.market_name)?28:m.box_kg),p:p,q:q,u:m.updated_at,v:m.video_url||'',d:(p!=null&&q!=null)?p-q:null};
+        return {id:m.market_id,lo:m.low,mi:m.mid,tr:m.topr,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:/tirupati|తిరుపతి/i.test(m.market_name)?28:m.box_kg),p:p,q:q,u:m.updated_at,v:m.video_url||'',d:(p!=null&&q!=null)?p-q:null};
   });
     r=r.filter(function(x){return x.p!=null});
   if(!r.length){box.innerHTML='<div class="empty">'+(viewDate?NOD[lang]:t('no'))+'</div>';return}
@@ -316,8 +316,9 @@ function renderList(){
     var sub=[];
     sub.push(WAS[lang]+' '+(x.q!=null?x.q:'NA'));
     var tm=fmtTime(x.u);if(tm)sub.push('<span class="tm">'+tm+'</span>');
-        var has=x.lo||x.mi, L=LB[lang]||LB.en;
-    var more=has?'<div class="more">'+[[L[0],x.lo],[L[1],x.mi],[L[2],x.p]].filter(function(a){return a[1]}).map(function(a){return '<div><span>'+a[0]+'</span><b>'+esc(String(a[1]))+'</b></div>'}).join('')+'</div>':'';
+          var tr=x.tr&&Math.max.apply(null,String(x.tr).match(/[\d.]+/g)||[0])===Number(x.p)?x.tr:x.p;
+    var has=x.lo||x.mi||String(tr).indexOf('-')>0, L=LB[lang]||LB.en;
+    var more=has?'<div class="more">'+[[L[0],x.lo],[L[1],x.mi],[L[2],tr]].filter(function(a){return a[1]}).map(function(a){return '<div><span>'+a[0]+'</span><b>'+esc(String(a[1]))+'</b></div>'}).join('')+'</div>':'';
     return '<div data-id="'+x.id+'" class="prow '+cls+(x.v?' hv':'')+(has?' has':'')+(openIds[x.id]?' open':'')+'"><div class="pl"><div class="pn">'+esc(nm(x.n))+(x.b?' <span class="pk">'+x.b+'kg</span>':'')+'</div>'+(sub.length?'<div class="ps">'+sub.join(' · ')+'</div>':'')+'</div><div class="pr"><div class="pp">'+x.p+'</div>'+ch+'</div>'+vbtn(x.id,x.v)+more+'</div>';
   }).join('')+'</div>';
 }
