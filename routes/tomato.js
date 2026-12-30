@@ -12,6 +12,7 @@ pool.query(`CREATE TABLE IF NOT EXISTS tomato_video_clicks (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (click_date))`).catch(e => console.error("video clicks table:", e));
 pool.query("UPDATE tomato_markets SET box_kg = 28, market_name = REPLACE(REPLACE(market_name,'30 kg','28 kg'),'30kg','28kg') WHERE market_name LIKE '%Tirupati%' OR market_name LIKE '%తిరుపతి%'").catch(function(e){console.error("tirupati fix:",e)});
 pool.query("INSERT INTO tomato_markets (market_id, market_name, box_kg, is_active, sort_order) SELECT MAX(market_id)+1, 'వేలూరు', 27, 1, MAX(sort_order)+1 FROM tomato_markets HAVING SUM(market_name = 'వేలూరు') = 0").catch(function(e){console.error("vellore add:",e)});
+["low_price", "mid_price"].forEach(c => pool.query("ALTER TABLE tomato_prices ADD COLUMN IF NOT EXISTS " + c + " VARCHAR(20)").catch(e => console.error("price cols:", e)));
 let lastChange = Date.now();
 router.get("/version", (req, res) => res.json({ v: lastChange }));
 // Today's date in India (YYYY-MM-DD)
@@ -48,6 +49,8 @@ router.get("/today", async (req, res) => {
           [date, date, date, date]
     );
 
+    const [more] = await pool.query("SELECT market_id, low_price, mid_price FROM tomato_prices WHERE price_date = ?", [date]);
+    rows.forEach(r => { const x = more.find(y => y.market_id === r.market_id) || {}; r.low = x.low_price || ""; r.mid = x.mid_price || ""; });
     res.json({ date, today, markets: rows });
   } catch (e) {
     console.error("tomato today error:", e);
@@ -149,6 +152,10 @@ router.post("/save", requireAdmin, async (req, res) => {
       if (lv.length) await pool.query("INSERT INTO tomato_video_links (market_id, link_date, url) VALUES ? ON DUPLICATE KEY UPDATE url = VALUES(url)", [lv]);
     }
 lastChange = Date.now();
+    for (const [id, x] of Object.entries(req.body.details || {})) {
+      await pool.query("UPDATE tomato_prices SET low_price = ?, mid_price = ? WHERE market_id = ? AND price_date = ?",
+        [String(x.low || "").slice(0, 20), String(x.mid || "").slice(0, 20), parseInt(id, 10) || 0, date]);
+    }
     res.json({ ok: true, saved: values.length, cleared: clearIds.length, date });
   } catch (e) {
     console.error("tomato save error:", e);
@@ -540,7 +547,10 @@ router.post("/read-video", requireAdmin, async (req, res) => {
   try {
     const m = String(req.body.url || "").match(/(?:youtu\.be\/|v=|shorts\/|live\/)([\w-]{11})/);
     if (!m) return res.status(400).json({ error: "Wrong YouTube link" });
-    const ask = 'Find the tomato market prices in this video. Take the market name from what is spoken or shown inside the video, not the title. Do not guess. Use null if not said. Reply only as a JSON array: [{"market":"","date":"","box_kg":0,"low":0,"medium":"","top":0}]';
+    const [list] = await pool.query("SELECT market_id, market_name, box_kg FROM tomato_markets WHERE is_active = 1");
+    const ask = "Find the tomato box prices of every market in this video. Take market names and date from what is spoken or shown inside the video, not the title. Do not guess; use null. Today is " + todayIST() + ". My markets: " +
+      list.map(x => x.market_id + "=" + x.market_name + " (" + x.box_kg + " kg)").join(", ") +
+      '. Set id to the matching market id (use box weight if a market is listed twice), or null if it is not in my list. Reply only as a JSON array: [{"id":0,"market":"","date":"YYYY-MM-DD","low":"","medium":"","top":0}]';
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
@@ -551,8 +561,7 @@ router.post("/read-video", requireAdmin, async (req, res) => {
     });
     const d = await r.json();
     if (!r.ok) return res.status(502).json({ error: (d.error && d.error.message) || "Gemini error" });
-    const text = d.candidates[0].content.parts.map(p => p.text || "").join("");
-    res.json({ markets: JSON.parse(text) });
+    res.json({ today: todayIST(), markets: JSON.parse(d.candidates[0].content.parts.map(p => p.text || "").join("")) });
   } catch (e) {
     console.error("read video:", e);
     res.status(500).json({ error: "Could not read video" });
