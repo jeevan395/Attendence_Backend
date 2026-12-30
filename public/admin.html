@@ -554,6 +554,13 @@ tr:last-child td{border-bottom:none;}
       inp.value = tidy(x.top); low.value = tidy(x.low);
       document.getElementById('mid_' + n).value = tidy(x.medium);
     });
+        const own = asks.length && done[id] ? [document.getElementById('low_' + id).value, document.getElementById('mid_' + id).value, document.querySelector('#tList .t-input[data-id="' + id + '"]').value].join('|') : '';
+    for (let i = asks.length - 1; i >= 0; i--) {
+      if ([asks[i].low, asks[i].mid, asks[i].top].join('|') !== own) continue;
+      const card = document.querySelector('#tList .t-input[data-id="' + asks[i].to + '"]').closest('.tc');
+      notes.push('⚠️ ' + card.querySelector('.t-name').textContent + ': same price as this market, so not added.');
+      asks.splice(i, 1);
+    }
     if (!done[id]) notes.unshift('⚠️ No price filled for this market. Check the link before Save.');
     setAsks(getAsks().filter(a => a.from !== Number(id)).concat(asks));
     say(notes.join('\n'));
@@ -1039,7 +1046,7 @@ async function loadTomato(){
         ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
       const val = m.price !== null && m.price !== undefined ? (m.topr && hi(m.topr) === Number(m.price) ? m.topr : Number(m.price)) : '';
          if (/settlement/i.test(m.market_name)) return `<div class="tc own">
-        <div class="tc-top"><span class="t-name">${m.market_name}</span><span class="t-prev">${prev}</span></div>
+        <span class="t-name">${m.market_name}${m.box_kg && !/kg/i.test(m.market_name) ? ' (' + Number(m.box_kg) + ' kg)' : ''}</span>
         <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
       </div>`;
       return `<div class="tc">
