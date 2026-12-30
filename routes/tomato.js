@@ -11,6 +11,7 @@ pool.query(`CREATE TABLE IF NOT EXISTS tomato_video_clicks (
   id INT AUTO_INCREMENT PRIMARY KEY, market_id INT NOT NULL, click_date DATE NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (click_date))`).catch(e => console.error("video clicks table:", e));
 pool.query("UPDATE tomato_markets SET box_kg = 28, market_name = REPLACE(REPLACE(market_name,'30 kg','28 kg'),'30kg','28kg') WHERE market_name LIKE '%Tirupati%' OR market_name LIKE '%తిరుపతి%'").catch(function(e){console.error("tirupati fix:",e)});
+pool.query("INSERT INTO tomato_markets (market_id, market_name, box_kg, is_active, sort_order) SELECT MAX(market_id)+1, 'వేలూరు', 27, 1, MAX(sort_order)+1 FROM tomato_markets HAVING SUM(market_name = 'వేలూరు') = 0").catch(function(e){console.error("vellore add:",e)});
 let lastChange = Date.now();
 router.get("/version", (req, res) => res.json({ v: lastChange }));
 // Today's date in India (YYYY-MM-DD)
