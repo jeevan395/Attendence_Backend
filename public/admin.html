@@ -358,7 +358,8 @@ tr:last-child td{border-bottom:none;}
         </div>
         <div class="t-warn" id="tWarn">⚠️ This is a PAST date. Saving will change old prices.</div>
                <div id="tList">Loading…</div>
-        <input type="url" id="gUrl" placeholder="Test: paste YouTube link" style="width:100%;margin-top:14px;padding:12px;">
+             <input type="url" id="gUrl" placeholder="Paste YouTube link to fill prices" style="width:100%;margin-top:14px;padding:12px;">
+        <pre id="gOut" style="white-space:pre-wrap;"></pre>
         <button type="button" class="btn sm" id="gBtn" style="width:100%;margin-top:8px;padding:12px;">Read video</button>
         <pre id="gOut" style="white-space:pre-wrap;"></pre>
         <button class="btn pri" id="tSaveBtn" style="margin-top:16px;width:100%;padding:14px;font-size:15px;">Save prices</button>
@@ -408,19 +409,32 @@ tr:last-child td{border-bottom:none;}
   btn.textContent = isOpen ? '+ Add business' : '− Hide form';
 };const API = window.location.origin + "/api/admin";
    const TAPI = window.location.origin + "/api/tomato";
-  document.getElementById('gBtn').onclick = async () => {
-    const out = document.getElementById('gOut');
-    out.textContent = 'Reading… please wait';
+  let lastVid = '';
+  document.getElementById('gUrl').oninput = async (ev) => {
+    const url = ev.target.value.trim(), out = document.getElementById('gOut');
+    if (!/youtu\.?be/.test(url) || url === lastVid) return;
+    lastVid = url; out.textContent = 'Reading… please wait';
     try {
-      const res = await fetch(TAPI + '/read-video', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: document.getElementById('gUrl').value })
-      });
+      const res = await fetch(TAPI + '/read-video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
       const d = await res.json();
-      if (!res.ok) { out.textContent = d.error || 'Failed'; return; }
-      out.textContent = d.markets.map(x => Object.entries(x).map(p => p[0] + ': ' + (p[1] ?? 'not said')).join('\n')).join('\n\n') || 'No prices found';
-    } catch (e) { out.textContent = 'Could not reach server.'; }
+      if (!res.ok) { lastVid = ''; out.textContent = d.error || 'Failed'; return; }
+      const done = {};
+      out.textContent = d.markets.map(x => {
+        const inp = document.querySelector('#tList .t-input[data-id="' + Number(x.id) + '"]');
+        const name = x.market || 'Unknown';
+        if (!inp) return '⚠️ ' + name + ': not in your list';
+        if (x.date !== d.today || document.getElementById('tDate').value !== d.today) return '⚠️ ' + name + ': date is not today (' + (x.date || 'not said') + ')';
+        if (!(Number(x.top) > 0)) return '⚠️ ' + name + ': top price not said';
+        if (done[x.id]) return '⚠️ ' + name + ': found twice, check it';
+        done[x.id] = 1; inp.value = Number(x.top);
+        document.getElementById('low_' + x.id).value = x.low || '';
+        document.getElementById('mid_' + x.id).value = x.medium || '';
+        document.getElementById('low_' + x.id).closest('details').open = true;
+        const link = document.querySelector('#tList .t-link[data-lid="' + Number(x.id) + '"]');
+        if (link) link.value = url;
+        return '✅ ' + name + ': ' + x.top;
+      }).join('\n') || 'No prices found';
+    } catch (e) { lastVid = ''; out.textContent = 'Could not reach server.'; }
   };
 let mobileNumber = "", adminData = {};
   let editingShopId = null;
@@ -903,7 +917,11 @@ async function loadTomato(){
         ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
       const val = m.price !== null && m.price !== undefined ? Number(m.price) : '';
       return `<div class="t-row"${/settlement/i.test(m.market_name) ? ' style="background:#fff1dc;border-radius:10px;padding:10px 12px"' : ''}>
-        <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span><span class="t-title" id="tt_${m.market_id}"></span></div>
+               <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span><span class="t-title" id="tt_${m.market_id}"></span>
+          <details><summary>Low / Medium</summary>
+            <input id="low_${m.market_id}" data-d="${m.market_id}" value="${escA(m.low)}" placeholder="Low" style="width:110px">
+            <input id="mid_${m.market_id}" value="${escA(m.mid)}" placeholder="Medium" style="width:110px">
+          </details></div>
                 <div class="t-ctrl">
           <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
           ${/settlement/i.test(m.market_name) ? '' : `<input class="t-link" type="url" data-lid="${m.market_id}" value="${escA(m.video_url || '')}" placeholder="YouTube link">`}
@@ -968,7 +986,7 @@ document.getElementById('tSaveBtn').onclick = async () => {
   try {
     const res = await fetch(`${TAPI}/save`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date, prices, links })
+          body: JSON.stringify({ date, prices, links, details: Object.fromEntries([...document.querySelectorAll('#tList [data-d]')].map(i => [i.dataset.d, { low: i.value, mid: document.getElementById('mid_' + i.dataset.d).value }])) })
     });
     const data = await res.json();
     if (res.status === 401) { showMsg('tomMsg', 'Login expired. Log out and log in again.', 'error'); return; }
