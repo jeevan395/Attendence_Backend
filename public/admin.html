@@ -407,7 +407,21 @@ tr:last-child td{border-bottom:none;}
   form.style.display = isOpen ? 'none' : 'block';
   btn.textContent = isOpen ? '+ Add business' : '− Hide form';
 };const API = window.location.origin + "/api/admin";
-  const TAPI = window.location.origin + "/api/tomato";
+   const TAPI = window.location.origin + "/api/tomato";
+  document.getElementById('gBtn').onclick = async () => {
+    const out = document.getElementById('gOut');
+    out.textContent = 'Reading… please wait';
+    try {
+      const res = await fetch(TAPI + '/read-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: document.getElementById('gUrl').value })
+      });
+      const d = await res.json();
+      if (!res.ok) { out.textContent = d.error || 'Failed'; return; }
+      out.textContent = d.markets.map(x => Object.entries(x).map(p => p[0] + ': ' + (p[1] ?? 'not said')).join('\n')).join('\n\n') || 'No prices found';
+    } catch (e) { out.textContent = 'Could not reach server.'; }
+  };
 let mobileNumber = "", adminData = {};
   let editingShopId = null;
 let businesses = [];
