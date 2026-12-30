@@ -1046,11 +1046,11 @@ async function loadTomato(){
         ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
       const val = m.price !== null && m.price !== undefined ? (m.topr && hi(m.topr) === Number(m.price) ? m.topr : Number(m.price)) : '';
          if (/settlement/i.test(m.market_name)) return `<div class="tc own">
-        <span class="t-name">${m.market_name}${m.box_kg && !/kg/i.test(m.market_name) ? ' (' + Number(m.box_kg) + ' kg)' : ''}</span>
+                <div class="tc-top"><span class="t-name">${m.market_name}</span><span class="t-prev">${prev}</span></div>
         <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
       </div>`;
       return `<div class="tc">
-        <div class="tc-top"><span class="t-name">${m.market_name}</span><span class="t-prev">${prev}</span></div>
+               <div class="tc-top"><span class="t-name">${m.market_name}${m.box_kg && !/kg/i.test(m.market_name) ? ' (' + Number(m.box_kg) + ' kg)' : ''}</span><span class="t-prev">${prev}</span></div>
         <div class="tc-row">
           <label>Low<input id="low_${m.market_id}" data-d="${m.market_id}" value="${escA(m.low)}"></label>
           <label>Medium<input id="mid_${m.market_id}" value="${escA(m.mid)}"></label>
