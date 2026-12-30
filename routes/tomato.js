@@ -563,7 +563,7 @@ router.post("/read-video", requireAdmin, async (req, res) => {
         const ask = "Find the tomato box prices of every market in this video. Take market names and date from what is spoken or shown inside the video, not the title. Do not guess; use null. Include a market only if its own price is clearly said or shown for it; never copy one market price to another, and skip markets that are only mentioned by name. Today is " + todayIST() + ". My markets: " +
       list.map(x => x.market_id + "=" + x.market_name + " (" + x.box_kg + " kg)").join(", ") +
        '. Set id to the matching market id (use box weight if a market is listed twice), or null if it is not in my list. Videos may name many grades. Put them like this: low = small and third quality prices; medium = second quality or average prices; top = first or top quality and super top prices, and the highest price said for that market (super top included) must be the upper end of top. For each give the full range, like "10-50", or one number if only one is said. Reply only as a JSON array: [{"id":0,"market":"","date":"YYYY-MM-DD","low":"","medium":"","top":""}]';
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
       body: JSON.stringify({
