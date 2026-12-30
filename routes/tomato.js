@@ -543,16 +543,24 @@ router.get("/social-stats", async (req, res) => {
   }
 });
 function titleDate(t) {
-  const m = String(t || "").match(/(?<!\d)(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{4}|\d{2})(?!\d)/);
-  if (!m) return "";
-  return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+  const s = String(t || "");
+  const iso = (y, mo, d) => (String(y).length === 2 ? "20" + y : y) + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  let m = s.match(/(?<!\d)(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{4}|\d{2})(?!\d)/);
+  if (m) return iso(m[3], m[2], m[1]);
+  const mon = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
+  const day = "(\\d{1,2})(?:st|nd|rd|th)?";
+  const num = x => "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(x.toLowerCase()) / 3 + 1;
+  m = s.match(new RegExp("\\b" + mon + "\\s*" + day + "[\\s,]+(\\d{4})", "i"));
+  if (m) return iso(m[3], num(m[1]), m[2]);
+  m = s.match(new RegExp("(?<!\\d)" + day + "[\\s-]*" + mon + "[\\s,-]*(\\d{4})", "i"));
+  return m ? iso(m[3], num(m[2]), m[1]) : "";
 }
 router.post("/read-video", requireAdmin, async (req, res) => {
   try {
     const m = String(req.body.url || "").match(/(?:youtu\.be\/|v=|shorts\/|live\/)([\w-]{11})/);
     if (!m) return res.status(400).json({ error: "Wrong YouTube link" });
     const [list] = await pool.query("SELECT market_id, market_name, box_kg FROM tomato_markets WHERE is_active = 1");
-    const ask = "Find the tomato box prices of every market in this video. Take market names and date from what is spoken or shown inside the video, not the title. Do not guess; use null. Today is " + todayIST() + ". My markets: " +
+    const ask = "Find the tomato box prices of every market in this video. Take market names and date from what is spoken or shown inside the video, not the title. Do not guess; use null. Today is " + todayIST() + ". My markets: " + Include a market only if its own price is clearly said or shown for it; never copy one market price to another, and skip markets that are only mentioned by name.
       list.map(x => x.market_id + "=" + x.market_name + " (" + x.box_kg + " kg)").join(", ") +
       '. Set id to the matching market id (use box weight if a market is listed twice), or null if it is not in my list. For low, medium and top give the full range said for each, like "10-50", or one number if only one is said. Reply only as a JSON array: [{"id":0,"market":"","date":"YYYY-MM-DD","low":"","medium":"","top":""}]';
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
