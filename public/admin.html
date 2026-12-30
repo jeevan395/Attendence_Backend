@@ -150,7 +150,7 @@ tr:last-child td{border-bottom:none;}
 .t-name{min-width:110px}
 .t-title{display:block;font-size:11.5px;color:var(--green-dark);font-weight:400;font-family:'Inter',sans-serif;margin-top:2px;word-break:break-word}
 .t-link:focus{outline:none;border-color:var(--green);background:#fff}
-#tList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px;align-items:start}
+#tList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px;align-items:stretch}
 .tc{border:1px solid #cfd4d1;box-shadow:0 3px 10px rgba(0,0,0,.10);border-radius:14px;padding:12px;background:#fff;min-width:0}
 .tc.own{grid-column:1/-1;width:100%;max-width:360px;box-sizing:border-box;background:#fff1dc}
 .tc-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
@@ -421,18 +421,105 @@ tr:last-child td{border-bottom:none;}
   btn.textContent = isOpen ? '+ Add business' : '− Hide form';
 };const API = window.location.origin + "/api/admin";
    const TAPI = window.location.origin + "/api/tomato";
-   async function readVideo(box){
+  function popup(title, sub, okText, extra, warn){
+    return new Promise(done => {
+      const back = document.createElement('div');
+      back.className = 'pop-back';
+      back.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px';
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#fff;border-radius:16px;padding:20px;width:100%;max-width:300px;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+      const add = (text, css) => { const e = document.createElement('div'); e.textContent = text; e.style.cssText = css; card.appendChild(e); return e; };
+      add(title, 'font-size:17px;font-weight:700');
+      add(sub, 'font-size:14px;color:var(--ink-soft);margin-top:6px');
+      if (warn) add(warn, 'font-size:14px;color:#c62828;margin-top:8px');
+      if (extra) card.appendChild(extra);
+      const row = add('', 'display:flex;justify-content:flex-end;gap:12px;margin-top:18px');
+      [['Cancel', '#c62828', false], [okText, 'var(--green-dark)', true]].forEach(([text, color, value]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = text;
+        b.style.cssText = 'background:none;border:none;padding:6px 8px;font-size:15px;font-weight:700;cursor:pointer;color:' + color;
+        b.onclick = () => { back.remove(); done(value); };
+        row.appendChild(b);
+      });
+      back.onclick = e => { if (e.target === back) { back.remove(); done(false); } };
+      back.appendChild(card); document.body.appendChild(back);
+    });
+  }
+  function priceChange(oldTop, newTop){
+    const box = document.createElement('div');
+    const diff = newTop - oldTop;
+    const color = diff < 0 ? '#c62828' : 'var(--green-dark)';
+    box.style.cssText = 'text-align:center;margin-top:16px';
+    box.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;gap:18px">'
+      + '<div><div style="font-size:12px;color:var(--ink-soft)">Now (Top)</div><div style="font-size:24px;font-weight:700">₹' + Number(oldTop) + '</div></div>'
+      + '<div style="font-size:22px;color:var(--ink-soft)">→</div>'
+      + '<div style="color:' + color + '"><div style="font-size:12px">New (Top)</div><div style="font-size:24px;font-weight:700">₹' + Number(newTop) + '</div></div></div>'
+      + (diff ? '<div style="font-size:13px;margin-top:6px;color:' + color + '">' + (diff < 0 ? '▼ ₹' + (-diff) + ' less' : '▲ ₹' + diff + ' more') + '</div>' : '');
+    return box;
+  }
+  function getAsks(){
+    try {
+      const s = JSON.parse(localStorage.getItem('tomatoAsks'));
+      if (s && s.date === todayIST()) return s.list;
+    } catch (e) {}
+    return [];
+  }
+  function setAsks(list){
+    try { localStorage.setItem('tomatoAsks', JSON.stringify({ date: todayIST(), list })); } catch (e) {}
+  }
+  const sameAsk = (a, b) => a.from === b.from && a.to === b.to;
+  const linkBox = n => document.querySelector('#tList .t-link[data-lid="' + n + '"]');
+  async function allowAsk(a){
+    const inp = document.querySelector('#tList .t-input[data-id="' + a.to + '"]');
+    if (!inp) return;
+    const name = inp.closest('.tc').querySelector('.t-name').textContent;
+    if (inp.value.trim() !== '' && !(await popup(name + ' already filled', 'Replace the data?', 'Replace', priceChange(Number(inp.value), a.top)))) return;
+    inp.value = a.top;
+    document.getElementById('low_' + a.to).value = a.low;
+    document.getElementById('mid_' + a.to).value = a.mid;
+    const link = linkBox(a.to);
+    if (link) { link.value = a.url; link.dataset.read = a.url; showTitle(link); }
+    setAsks(getAsks().filter(x => !sameAsk(x, a)));
+    renderAsks();
+  }
+  function renderAsks(){
+    document.querySelectorAll('#tList .tc-ask').forEach(e => e.remove());
+    if (document.getElementById('tDate').value !== todayIST()) return;
+    let list = getAsks();
+    const same = a => { const l = linkBox(a.to); return l && l.value.trim() === a.url; };
+    if (list.some(same)) { list = list.filter(a => !same(a)); setAsks(list); }
+    list.forEach(a => {
+      const host = document.getElementById('msg_' + a.from);
+      const inp = document.querySelector('#tList .t-input[data-id="' + a.to + '"]');
+      if (!host || !inp) return;
+      const row = document.createElement('div');
+      row.className = 'tc-ask';
+      row.style.marginTop = '4px';
+      row.textContent = '⏳ Add ' + inp.closest('.tc').querySelector('.t-name').textContent + ' data also? (Top ' + a.top + ') ';
+      const words = document.createElement('span');
+      words.style.whiteSpace = 'nowrap';
+      [['Allow', 'var(--green-dark)', () => allowAsk(a)], ['Stop', '#c62828', () => { setAsks(getAsks().filter(x => !sameAsk(x, a))); renderAsks(); }]].forEach(([text, color, act]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = text;
+        b.style.cssText = 'background:none;border:none;padding:4px 8px;font-size:13px;font-weight:700;cursor:pointer;color:' + color;
+        b.onclick = act; words.appendChild(b);
+      });
+      row.appendChild(words); host.appendChild(row);
+    });
+  }
+  async function readVideo(box){
     const url = box.value.trim(), id = box.dataset.lid;
-    const say = t => { const el = document.getElementById('msg_' + id); if (el) el.textContent = t; };
-    if (!url) { box.dataset.read = ''; say(''); return; }
+    const say = t => { const el = document.getElementById('msg_' + id); if (el) el.textContent = t; renderAsks(); };
+    const forget = () => setAsks(getAsks().filter(a => a.from !== Number(id)));
+    if (!url) { box.dataset.read = ''; forget(); say(''); return; }
     if (!/youtu\.?be/.test(url) || box.dataset.read === url) return;
-    box.dataset.read = url; say('Reading… please wait');
+    box.dataset.read = url; forget(); say('Reading… please wait');
     try {
       const res = await fetch(TAPI + '/read-video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
       const d = await res.json();
       if (box.value.trim() !== url) return;
       if (!res.ok) { box.dataset.read = ''; say(d.error || 'Failed'); return; }
-      const done = {}, notes = [];
+      const done = {}, notes = [], asks = [];
       d.markets.forEach(x => {
         const n = Number(x.id), name = x.market || 'Unknown';
         const low = document.getElementById('low_' + n);
@@ -443,13 +530,12 @@ tr:last-child td{border-bottom:none;}
         if (!(Number(x.top) > 0)) return notes.push('⚠️ ' + name + ': top price not said');
         if (done[n]) return notes.push('⚠️ ' + name + ': found twice, check it');
         done[n] = 1;
+        if (String(n) !== id) return asks.push({ from: Number(id), to: n, url, top: Number(x.top), low: x.low || '', mid: x.medium || '' });
         inp.value = Number(x.top); low.value = x.low || '';
         document.getElementById('mid_' + n).value = x.medium || '';
-        const link = document.querySelector('#tList .t-link[data-lid="' + n + '"]');
-        if (link && link !== box) { link.value = url; link.dataset.read = url; showTitle(link); }
-        notes.push('✅ ' + name + ': ' + x.top);
       });
       if (!done[id]) notes.unshift('⚠️ No price filled for this market. Check the link before Save.');
+      setAsks(getAsks().filter(a => a.from !== Number(id)).concat(asks));
       say(notes.join('\n'));
     } catch (e) { box.dataset.read = ''; say('Could not reach server.'); }
   }
@@ -977,7 +1063,7 @@ async function showTitle(inp){
   el.textContent = t ? '▶ ' + t : 'Title not found';
 }
 function refreshTitles(){ document.querySelectorAll('#tList .t-link').forEach(showTitle); }
-new MutationObserver(refreshTitles).observe(document.getElementById('tList'), { childList: true });
+new MutationObserver(() => { refreshTitles(); renderAsks(); }).observe(document.getElementById('tList'), { childList: true });
 document.getElementById('tList').addEventListener('input', e => {
   if (e.target.classList.contains('t-link')) {
     clearTimeout(e.target._t);
@@ -999,10 +1085,9 @@ document.getElementById('tSaveBtn').onclick = async () => {
   const links = {};
   document.querySelectorAll('#tList .t-link').forEach(i => { links[i.dataset.lid] = i.value.trim(); });
   const isPast = date < todayIST();
-  const text = isPast
-    ? `⚠️ ${date} is a PAST date.\nSave ${count} prices and change old data?`
-    : `Save ${count} prices for ${date}?`;
-  if (!confirm(text)) return;
+  const okSave = await popup(count ? 'Save prices?' : 'Save changes?', count + ' prices for ' + date.split('-').reverse().join('-'), 'Save', null,
+    isPast ? '⚠️ This is a PAST date. Old data will change.' : '');
+  if (!okSave) return;
 
   try {
     const res = await fetch(`${TAPI}/save`, {
