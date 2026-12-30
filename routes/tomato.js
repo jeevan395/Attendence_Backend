@@ -542,7 +542,11 @@ router.get("/social-stats", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
-
+function titleDate(t) {
+  const m = String(t || "").match(/(?<!\d)(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{4}|\d{2})(?!\d)/);
+  if (!m) return "";
+  return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+}
 router.post("/read-video", requireAdmin, async (req, res) => {
   try {
     const m = String(req.body.url || "").match(/(?:youtu\.be\/|v=|shorts\/|live\/)([\w-]{11})/);
@@ -561,7 +565,8 @@ router.post("/read-video", requireAdmin, async (req, res) => {
     });
     const d = await r.json();
     if (!r.ok) return res.status(502).json({ error: (d.error && d.error.message) || "Gemini error" });
-    res.json({ today: todayIST(), markets: JSON.parse(d.candidates[0].content.parts.map(p => p.text || "").join("")) });
+       const info = await fetch("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=" + m[1]).then(x => x.json()).catch(() => ({}));
+    res.json({ today: todayIST(), titleDate: titleDate(info.title), markets: JSON.parse(d.candidates[0].content.parts.map(p => p.text || "").join("")) });
   } catch (e) {
     console.error("read video:", e);
     res.status(500).json({ error: "Could not read video" });
