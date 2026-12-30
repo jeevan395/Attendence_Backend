@@ -281,6 +281,14 @@ function allowed(t){return (t==='line'||t==='pie')?sel.length<=5:true}
 function fixType(){if(!allowed(type))type='hbar'}
 
 /* ---------- today's list ---------- */
+var openIds={};
+var LB={te:['తక్కువ','మధ్యస్థం','గరిష్ఠం'],en:['Low','Medium','Top'],hi:['कम','मध्यम','ऊँचा'],kn:['ಕಡಿಮೆ','ಮಧ್ಯಮ','ಗರಿಷ್ಠ'],ta:['குறைவு','நடுத்தரம்','அதிகம்']};
+document.head.insertAdjacentHTML('beforeend','<style>.prow.has{flex-wrap:wrap;cursor:pointer}.prow.has .pl{flex:1;min-width:0}.more{width:100%;max-height:0;overflow:hidden;transition:max-height .3s}.prow.open .more{max-height:120px}.more div{display:flex;justify-content:space-between;font-size:14px;padding-top:4px}</style>');
+document.getElementById('list').addEventListener('click',function(e){
+  var c=e.target.closest('.prow.has');
+  if(!c||e.target.closest('a,button'))return;
+  openIds[c.dataset.id]=c.classList.toggle('open');
+});
 function renderList(){
     showDay();
   var box=document.getElementById('list');
@@ -289,7 +297,7 @@ function renderList(){
   if(!markets.length){box.innerHTML='<div class="empty">No markets yet.</div>';return}
   var r=src.map(function(m){
     var p=m.price==null?null:Number(m.price), q=m.prev_price==null?null:Number(m.prev_price);
-    return {id:m.market_id,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:/tirupati|తిరుపతి/i.test(m.market_name)?28:m.box_kg),p:p,q:q,u:m.updated_at,v:m.video_url||'',d:(p!=null&&q!=null)?p-q:null};
+        return {id:m.market_id,lo:m.low,mi:m.mid,n:m.market_name,b:(/koyambedu/i.test(m.market_name)?25:/tirupati|తిరుపతి/i.test(m.market_name)?28:m.box_kg),p:p,q:q,u:m.updated_at,v:m.video_url||'',d:(p!=null&&q!=null)?p-q:null};
   });
     r=r.filter(function(x){return x.p!=null});
   if(!r.length){box.innerHTML='<div class="empty">'+(viewDate?NOD[lang]:t('no'))+'</div>';return}
@@ -308,7 +316,9 @@ function renderList(){
     var sub=[];
     sub.push(WAS[lang]+' '+(x.q!=null?x.q:'NA'));
     var tm=fmtTime(x.u);if(tm)sub.push('<span class="tm">'+tm+'</span>');
-    return '<div class="prow '+cls+(x.v?' hv':'')+'"><div class="pl"><div class="pn">'+esc(nm(x.n))+(x.b?' <span class="pk">'+x.b+'kg</span>':'')+'</div>'+(sub.length?'<div class="ps">'+sub.join(' · ')+'</div>':'')+'</div><div class="pr"><div class="pp">'+x.p+'</div>'+ch+'</div>'+vbtn(x.id,x.v)+'</div>';
+        var has=x.lo||x.mi, L=LB[lang]||LB.en;
+    var more=has?'<div class="more">'+[[L[0],x.lo],[L[1],x.mi],[L[2],x.p]].filter(function(a){return a[1]}).map(function(a){return '<div><span>'+a[0]+'</span><b>'+esc(String(a[1]))+'</b></div>'}).join('')+'</div>':'';
+    return '<div data-id="'+x.id+'" class="prow '+cls+(x.v?' hv':'')+(has?' has':'')+(openIds[x.id]?' open':'')+'"><div class="pl"><div class="pn">'+esc(nm(x.n))+(x.b?' <span class="pk">'+x.b+'kg</span>':'')+'</div>'+(sub.length?'<div class="ps">'+sub.join(' · ')+'</div>':'')+'</div><div class="pr"><div class="pp">'+x.p+'</div>'+ch+'</div>'+vbtn(x.id,x.v)+more+'</div>';
   }).join('')+'</div>';
 }
 
