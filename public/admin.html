@@ -150,6 +150,20 @@ tr:last-child td{border-bottom:none;}
 .t-name{min-width:110px}
 .t-title{display:block;font-size:11.5px;color:var(--green-dark);font-weight:400;font-family:'Inter',sans-serif;margin-top:2px;word-break:break-word}
 .t-link:focus{outline:none;border-color:var(--green);background:#fff}
+#tList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px;align-items:start}
+.tc{border:1px solid #cfd4d1;box-shadow:0 3px 10px rgba(0,0,0,.10);border-radius:14px;padding:12px;background:#fff;min-width:0}
+.tc.own{grid-column:1/-1;width:100%;max-width:360px;box-sizing:border-box;background:#fff1dc}
+.tc-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.tc-top .t-prev{margin:0;white-space:nowrap}
+.tc-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tc-row label{font-size:11.5px;color:var(--ink-soft)}
+#tList .tc input{width:100%;box-sizing:border-box;margin-top:3px}
+.tc-row label input{padding:10px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--bg)}
+#tList .tc .t-link{margin-top:8px}
+#tList .tc-row .t-input{border:2px solid var(--green)}
+.tc .t-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tc-row label:last-child{color:var(--green-dark);font-weight:700}
+.tc-msg{font-size:12px;margin-top:4px;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -358,13 +372,13 @@ tr:last-child td{border-bottom:none;}
         </div>
         <div class="t-warn" id="tWarn">⚠️ This is a PAST date. Saving will change old prices.</div>
                <div id="tList">Loading…</div>
-             <input type="url" id="gUrl" placeholder="Paste YouTube link to fill prices" style="width:100%;margin-top:14px;padding:12px;">
-             <pre id="gOut" style="white-space:pre-wrap;"></pre>
-               <button class="btn pri" id="tSaveBtn" style="margin-top:16px;width:100%;padding:14px;font-size:15px;">Save prices</button>
+                   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+          <button class="btn pri" id="tSaveBtn" style="flex:1 1 220px;padding:14px;font-size:15px;">Save prices</button>
+          <a href="video-maker.html" class="btn pri" style="flex:1 1 220px;text-align:center;text-decoration:none;padding:14px;font-size:15px;">🎬 Make full video</a>
+        </div>
         <button type="button" class="btn pri" onclick="document.getElementById('tSaveBtn').click()" style="position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:400;border-radius:30px;padding:14px 26px;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3);">💾 Save</button>
-<button class="btn sm" id="tImgBtn" style="display:none;margin-top:10px;width:100%;padding:14px;font-size:15px;">📥 Download video image</button>
-<a href="video-maker.html" class="btn pri" style="display:block;text-align:center;text-decoration:none;margin-top:10px;width:100%;padding:14px;font-size:15px;">🎬 Make full video</a>     </div>
-            <div class="panel">
+        <button class="btn sm" id="tImgBtn" style="display:none;margin-top:10px;width:100%;padding:14px;font-size:15px;">📥 Download video image</button>
+      </div>            <div class="panel">
                 <h3>Comments</h3>
         <select id="cCrop" class="shop-select">
           <option value="all">All crops</option>
@@ -408,33 +422,38 @@ tr:last-child td{border-bottom:none;}
   btn.textContent = isOpen ? '+ Add business' : '− Hide form';
 };const API = window.location.origin + "/api/admin";
    const TAPI = window.location.origin + "/api/tomato";
-  let lastVid = '';
-  document.getElementById('gUrl').oninput = async (ev) => {
-    const url = ev.target.value.trim(), out = document.getElementById('gOut');
-    if (!/youtu\.?be/.test(url) || url === lastVid) return;
-    lastVid = url; out.textContent = 'Reading… please wait';
+   async function readVideo(box){
+    const url = box.value.trim(), id = box.dataset.lid;
+    const say = t => { const el = document.getElementById('msg_' + id); if (el) el.textContent = t; };
+    if (!url) { box.dataset.read = ''; say(''); return; }
+    if (!/youtu\.?be/.test(url) || box.dataset.read === url) return;
+    box.dataset.read = url; say('Reading… please wait');
     try {
       const res = await fetch(TAPI + '/read-video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
       const d = await res.json();
-      if (!res.ok) { lastVid = ''; out.textContent = d.error || 'Failed'; return; }
-      const done = {};
-      out.textContent = d.markets.map(x => {
-        const inp = document.querySelector('#tList .t-input[data-id="' + Number(x.id) + '"]');
-        const name = x.market || 'Unknown';
-        if (!inp) return '⚠️ ' + name + ': not in your list';
-        if (x.date !== d.today || document.getElementById('tDate').value !== d.today) return '⚠️ ' + name + ': date is not today (' + (x.date || 'not said') + ')';
-        if (!(Number(x.top) > 0)) return '⚠️ ' + name + ': top price not said';
-        if (done[x.id]) return '⚠️ ' + name + ': found twice, check it';
-        done[x.id] = 1; inp.value = Number(x.top);
-        document.getElementById('low_' + x.id).value = x.low || '';
-        document.getElementById('mid_' + x.id).value = x.medium || '';
-        document.getElementById('low_' + x.id).closest('details').open = true;
-        const link = document.querySelector('#tList .t-link[data-lid="' + Number(x.id) + '"]');
-        if (link) link.value = url;
-        return '✅ ' + name + ': ' + x.top;
-      }).join('\n') || 'No prices found';
-    } catch (e) { lastVid = ''; out.textContent = 'Could not reach server.'; }
-  };
+      if (box.value.trim() !== url) return;
+      if (!res.ok) { box.dataset.read = ''; say(d.error || 'Failed'); return; }
+      const done = {}, notes = [];
+      d.markets.forEach(x => {
+        const n = Number(x.id), name = x.market || 'Unknown';
+        const low = document.getElementById('low_' + n);
+        const inp = document.querySelector('#tList .t-input[data-id="' + n + '"]');
+        if (!inp) return notes.push('⚠️ ' + name + ': not in your list');
+        if (!low) return;
+        if (x.date !== d.today || document.getElementById('tDate').value !== d.today) return notes.push('⚠️ ' + name + ': date is not today (' + (x.date || 'not said') + ')');
+        if (!(Number(x.top) > 0)) return notes.push('⚠️ ' + name + ': top price not said');
+        if (done[n]) return notes.push('⚠️ ' + name + ': found twice, check it');
+        done[n] = 1;
+        inp.value = Number(x.top); low.value = x.low || '';
+        document.getElementById('mid_' + n).value = x.medium || '';
+        const link = document.querySelector('#tList .t-link[data-lid="' + n + '"]');
+        if (link && link !== box) { link.value = url; link.dataset.read = url; showTitle(link); }
+        notes.push('✅ ' + name + ': ' + x.top);
+      });
+      if (!done[id]) notes.unshift('⚠️ No price filled for this market. Check the link before Save.');
+      say(notes.join('\n'));
+    } catch (e) { box.dataset.read = ''; say('Could not reach server.'); }
+  }
 let mobileNumber = "", adminData = {};
   let editingShopId = null;
 let businesses = [];
@@ -915,17 +934,21 @@ async function loadTomato(){
       const prev = m.prev_price !== null && m.prev_price !== undefined
         ? 'Previous: ₹' + Number(m.prev_price) : 'Previous: —';
       const val = m.price !== null && m.price !== undefined ? Number(m.price) : '';
-      return `<div class="t-row"${/settlement/i.test(m.market_name) ? ' style="background:#fff1dc;border-radius:10px;padding:10px 12px"' : ''}>
-               <div class="t-name">${m.market_name}<span class="t-prev">${prev}</span><span class="t-title" id="tt_${m.market_id}"></span>
-          <details><summary>Low / Medium</summary>
-            <input id="low_${m.market_id}" data-d="${m.market_id}" value="${escA(m.low)}" placeholder="Low" style="width:110px">
-            <input id="mid_${m.market_id}" value="${escA(m.mid)}" placeholder="Medium" style="width:110px">
-          </details></div>
-                <div class="t-ctrl">
-          <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
-          ${/settlement/i.test(m.market_name) ? '' : `<input class="t-link" type="url" data-lid="${m.market_id}" value="${escA(m.video_url || '')}" placeholder="YouTube link">`}
+         if (/settlement/i.test(m.market_name)) return `<div class="tc own">
+        <div class="tc-top"><span class="t-name">${m.market_name}</span><span class="t-prev">${prev}</span></div>
+        <input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹">
+      </div>`;
+      return `<div class="tc">
+        <div class="tc-top"><span class="t-name">${m.market_name}</span><span class="t-prev">${prev}</span></div>
+        <div class="tc-row">
+          <label>Low<input id="low_${m.market_id}" data-d="${m.market_id}" value="${escA(m.low)}"></label>
+          <label>Medium<input id="mid_${m.market_id}" value="${escA(m.mid)}"></label>
+          <label>Top<input class="t-input" type="number" inputmode="decimal" step="0.01" min="0" data-id="${m.market_id}" value="${val}" placeholder="₹"></label>
         </div>
-        </div>`;
+        <input class="t-link" type="url" data-lid="${m.market_id}" value="${escA(m.video_url || '')}" placeholder="Paste YouTube link">
+        <span class="t-title" id="tt_${m.market_id}"></span>
+        <div class="tc-msg" id="msg_${m.market_id}"></div>
+      </div>`;
     }).join('');
   } catch (e) {
     list.textContent = 'Could not reach server.';
@@ -959,7 +982,7 @@ new MutationObserver(refreshTitles).observe(document.getElementById('tList'), { 
 document.getElementById('tList').addEventListener('input', e => {
   if (e.target.classList.contains('t-link')) {
     clearTimeout(e.target._t);
-    e.target._t = setTimeout(() => showTitle(e.target), 600);
+    e.target._t = setTimeout(() => { showTitle(e.target); readVideo(e.target); }, 600);
   }
 });
 
