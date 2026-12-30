@@ -142,6 +142,11 @@ svg{display:block;width:100%;height:auto}
 #asBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} #asBtn{bottom:80px;z-index:50} #asPop{bottom:130px;z-index:50}
 .vb{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #1b8a2f;background:#fff;color:#1b8a2f;padding:0;display:flex;align-items:center;justify-content:center;margin:0 0 0 8px;text-decoration:none}
 .vb svg{width:13px;height:13px;fill:currentColor}
+.prow .more{box-sizing:border-box}
+.prow.hv .more{grid-column:1/-1;padding-right:44px}
+.prow .more div{padding-top:10px}
+.prow .more b{font-weight:400}
+.prow.has.open .more{max-height:180px}
 @media (max-width:600px){
  .prow.hv{grid-template-columns:minmax(0,1fr) auto auto}
  .prow.hv .pn{grid-column:1/3}
