@@ -536,4 +536,27 @@ router.get("/social-stats", async (req, res) => {
   }
 });
 
+router.post("/read-video", requireAdmin, async (req, res) => {
+  try {
+    const m = String(req.body.url || "").match(/(?:youtu\.be\/|v=|shorts\/|live\/)([\w-]{11})/);
+    if (!m) return res.status(400).json({ error: "Wrong YouTube link" });
+    const ask = 'Find the tomato market prices in this video. Take the market name from what is spoken or shown inside the video, not the title. Do not guess. Use null if not said. Reply only as a JSON array: [{"market":"","date":"","box_kg":0,"low":0,"medium":"","top":0}]';
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ file_data: { file_uri: "https://www.youtube.com/watch?v=" + m[1] } }, { text: ask }] }],
+        generationConfig: { responseMimeType: "application/json" }
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) return res.status(502).json({ error: (d.error && d.error.message) || "Gemini error" });
+    const text = d.candidates[0].content.parts.map(p => p.text || "").join("");
+    res.json({ markets: JSON.parse(text) });
+  } catch (e) {
+    console.error("read video:", e);
+    res.status(500).json({ error: "Could not read video" });
+  }
+});
+
 module.exports = router;
