@@ -4,8 +4,7 @@ self.addEventListener("push", function (event) {
   event.waitUntil(
     self.registration.showNotification(d.title || "LocalMart", {
             body: d.body || "",
-      icon: "/icon-192.png",
-      badge: "/badge-72.png",
+         icon: "/logo.webp",
       data: { url: d.url || "/home.html" }
     })
   );
