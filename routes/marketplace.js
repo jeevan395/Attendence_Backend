@@ -322,6 +322,103 @@ router.get("/admin/app-stats", requirePushKey, async (req, res) => {
     res.status(500).json({ error: "Could not load" });
   }
 });
+/* tomato market notification */
+pool.query(`CREATE TABLE IF NOT EXISTS notify_sent (
+  market_id INT NOT NULL, price_date DATE NOT NULL, price DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (market_id, price_date)
+)`).catch(err => console.error("notify_sent table error:", err));
+
+const TE = { kalakada:"కలకడ", kolar:"కోలార్", madanapalle:"మదనపల్లి", chintamani:"చింతామణి", palamaner:"పలమనేరు", kalikiri:"కలికిరి", delhi:"ఢిల్లీ", vaddipalli:"వడ్డిపల్లి", anantapur:"అనంతపురం", "v. kota":"V. కోట", punganur:"పుంగనూరు", nashik:"నాసిక్", bagepalli:"బాగేపల్లి", tirupati:"తిరుపతి", koyambedu:"కోయంబేడు", vellore:"వేలూరు" };
+const teName = n => {
+  const c = String(n).replace(/\s*\(?\d+\s*kg(\s*box)?\)?/i, "").trim();
+  return TE[c.toLowerCase()] || c;
+};
+const todayIN = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+async function todayMarkets() {
+  const d = todayIN();
+  const [rows] = await pool.query(`SELECT m.market_id, m.market_name, p.price, s.price AS sent_price
+    FROM tomato_markets m
+    JOIN tomato_prices p ON p.market_id = m.market_id AND p.price_date = ?
+    LEFT JOIN notify_sent s ON s.market_id = m.market_id AND s.price_date = p.price_date
+    WHERE m.is_active = 1 ORDER BY m.sort_order, m.market_id`, [d]);
+  return rows.map(r => ({
+    id: r.market_id,
+    name: teName(r.market_name),
+    price: r.price,
+    settlement: /settlement|సెటిల్/i.test(r.market_name),
+    isNew: r.sent_price === null || Number(r.sent_price) !== Number(r.price)
+  }));
+}
+
+async function pushToUsers(title, message, source, url) {
+  let where = "", params = [];
+  if (source === "unknown") where = " WHERE u.signup_source IS NULL";
+  else if (source !== "all") { where = " WHERE u.signup_source = ?"; params = [source]; }
+  const [subs] = await pool.query("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subs p JOIN market_users u ON u.id = p.user_id" + where, params);
+  const [apps] = await pool.query("SELECT f.token FROM fcm_tokens f JOIN market_users u ON u.id = f.user_id" + where, params);
+  let sent = 0;
+  const payload = JSON.stringify({ title, body: message, url });
+  await Promise.all(subs.map(async s => {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
+      sent++;
+    } catch (e) {
+      if (e.statusCode === 404 || e.statusCode === 410) await pool.query("DELETE FROM push_subs WHERE id = ?", [s.id]);
+    }
+  }));
+  if (fcm) await Promise.all(apps.map(async a => {
+    try {
+      await fcm.send({ token: a.token, notification: { title, body: message }, data: { url }, android: { priority: "high" } });
+      sent++;
+    } catch (e) {
+      if (e.code === "messaging/registration-token-not-registered") await pool.query("DELETE FROM fcm_tokens WHERE token = ?", [a.token]);
+    }
+  }));
+  return { sent, total: subs.length + apps.length };
+}
+
+router.get("/admin/push/tomato", requirePushKey, async (req, res) => {
+  try {
+    res.json({ markets: await todayMarkets() });
+  } catch (err) {
+    console.error("tomato notify list error:", err);
+    res.status(500).json({ error: "Could not load markets" });
+  }
+});
+
+router.post("/admin/push/tomato", requirePushKey, async (req, res) => {
+  try {
+    const source = String(req.body.source || "all");
+    let title = "All tomato market prices have been updated";
+    let message = "Tap to see the details";
+    let picked = [];
+    const all = !!req.body.all;
+    const markets = await todayMarkets();
+    if (all) {
+      picked = markets;
+    } else {
+      const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).map(Number);
+      picked = markets.filter(m => ids.includes(m.id));
+      if (!picked.length) return res.status(400).json({ error: "Tick at least one market" });
+      const names = picked.filter(m => !m.settlement).map(m => "• " + m.name);
+      const lines = picked.some(m => m.settlement) ? ["🔶 Settlement rate updated"] : [];
+      for (let i = 0; i < Math.min(names.length, 10); i += 2) lines.push(names.slice(i, i + 2).join("     "));
+      if (names.length > 10) lines.push("+ " + (names.length - 10) + " more");
+      title = "Tomato prices updated";
+      message = lines.join("\n");
+    }
+    const result = await pushToUsers(title, message, source, "/tomato-prices.html");
+    if (result.sent && picked.length) {
+      await pool.query("INSERT INTO notify_sent (market_id, price_date, price) VALUES ? ON DUPLICATE KEY UPDATE price = VALUES(price)",
+        [picked.map(m => [m.id, todayIN(), m.price])]);
+    }
+    res.json(result);
+  } catch (err) {
+    console.error("tomato notify send error:", err);
+    res.status(500).json({ error: "Could not send" });
+  }
+});
 router.get("/admin/push/sources", requirePushKey, async (req, res) => {
   try {
     const [rows] = await pool.query(
