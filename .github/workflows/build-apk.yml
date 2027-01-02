@@ -23,7 +23,7 @@ jobs:
         run: |
           printf '%s' "$GS" > android/app/google-services.json
           python3 -m json.tool android/app/google-services.json > /dev/null
-          - run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Icon, permissions, version
         run: |
           RES=android/app/src/main/res
