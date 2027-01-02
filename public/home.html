@@ -175,6 +175,16 @@ h1{color:#0b2e13}
 <div id="fx"></div>
 
 <script>
+/* count app installs */
+(function(){
+  var cap=window.Capacitor;
+  if(!cap||!cap.isNativePlatform||!cap.isNativePlatform())return;
+  try{
+    var id=localStorage.getItem('lm_id');
+    if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,12);localStorage.setItem('lm_id',id)}
+    fetch('/api/marketplace/app/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).catch(function(){});
+  }catch(e){}
+})();
 /* update button (only inside the app) */
 (function(){
   var cap=window.Capacitor,App=cap&&cap.Plugins&&cap.Plugins.App;
