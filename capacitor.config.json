@@ -1,0 +1,6 @@
+{
+  "appId": "com.jeevan.localmart",
+  "appName": "LocalMart",
+  "webDir": "public",
+  "server": { "url": "https://mylocalmart-otbn.onrender.com" }
+}
