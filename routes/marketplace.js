@@ -23,6 +23,18 @@ pool.query(`CREATE TABLE IF NOT EXISTS push_subs (
   UNIQUE KEY uq_endpoint (endpoint_hash),
   KEY idx_user (user_id)
 )`).catch(err => console.error("push_subs table error:", err));
+let fcm = null;
+try {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    const admin = require("firebase-admin");
+    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+    fcm = admin.messaging();
+  }
+} catch (e) { console.error("Firebase start failed", e.message); }
+pool.query(`CREATE TABLE IF NOT EXISTS fcm_tokens (
+  token VARCHAR(255) PRIMARY KEY,
+  user_id INT NOT NULL
+)`).catch(err => console.error("fcm_tokens table error:", err));
 
 // ============================================================
 // Customer login helpers
@@ -266,6 +278,22 @@ router.post("/push/subscribe", requireLogin, async (req, res) => {
   }
 });
 
+router.post("/push/app-token", requireLogin, async (req, res) => {
+  try {
+    const token = String(req.body.token || "");
+    if (!token || token.length > 255) return res.status(400).json({ error: "Bad token" });
+    if (req.body.remove) {
+      await pool.query("DELETE FROM fcm_tokens WHERE token = ? AND user_id = ?", [token, req.user.id]);
+    } else {
+      await pool.query("INSERT INTO fcm_tokens (token, user_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE user_id = VALUES(user_id)", [token, req.user.id]);
+    }
+    res.json({ success: true });
+  } catch (err) {
+    console.error("app token error:", err);
+    res.status(500).json({ error: "Could not save" });
+  }
+});
+
 router.get("/admin/push/sources", requirePushKey, async (req, res) => {
   try {
     const [rows] = await pool.query(
@@ -273,7 +301,7 @@ router.get("/admin/push/sources", requirePushKey, async (req, res) => {
               COUNT(DISTINCT u.id) AS users,
               COUNT(DISTINCT p.user_id) AS subscribed
        FROM market_users u
-       LEFT JOIN push_subs p ON p.user_id = u.id
+       LEFT JOIN (SELECT user_id FROM push_subs UNION SELECT user_id FROM fcm_tokens) p ON p.user_id = u.id
        GROUP BY COALESCE(u.signup_source, 'unknown')
        ORDER BY users DESC`
     );
@@ -316,7 +344,20 @@ router.post("/admin/push/send", requirePushKey, async (req, res) => {
       }
     }));
     if (dead.length) await pool.query(`DELETE FROM push_subs WHERE id IN (?)`, [dead]);
-    res.json({ success: true, total: subs.length, sent, failed });
+    let appSql = "SELECT f.token FROM fcm_tokens f JOIN market_users u ON u.id = f.user_id";
+    if (source === "unknown") appSql += " WHERE u.signup_source IS NULL";
+    else if (source !== "all") appSql += " WHERE u.signup_source = ?";
+    const [apps] = await pool.query(appSql, params);
+    if (fcm) await Promise.all(apps.map(async a => {
+      try {
+        await fcm.send({ token: a.token, notification: { title, body: message }, data: { url: openUrl }, android: { priority: "high" } });
+        sent++;
+      } catch (e) {
+        failed++;
+        if (e.code === "messaging/registration-token-not-registered") await pool.query("DELETE FROM fcm_tokens WHERE token = ?", [a.token]);
+      }
+    }));
+    res.json({ success: true, total: subs.length + apps.length, sent, failed });
   } catch (err) {
     console.error("push send error:", err);
     res.status(500).json({ error: "Could not send" });
