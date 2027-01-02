@@ -99,6 +99,7 @@ h1{color:#0b2e13}
 <body>
 
 <nav>
+  <button id="updateBtn" type="button" hidden style="margin-right:auto;border:0;border-radius:20px;padding:10px 18px;background:#e07a10;color:#fff;font-weight:700;font-size:14px">⬇ Update</button>
   <div class="topbar"><button class="admin-btn" id="adminBtn" type="button">⚙ Admin</button></div>
 </nav>
 
@@ -174,6 +175,23 @@ h1{color:#0b2e13}
 <div id="fx"></div>
 
 <script>
+/* update button (only inside the app) */
+(function(){
+  var cap=window.Capacitor,App=cap&&cap.Plugins&&cap.Plugins.App;
+  if(!App||!cap.isNativePlatform())return;
+  var btn=document.getElementById('updateBtn');
+  App.getInfo().then(function(info){
+    return fetch('https://api.github.com/repos/jeevan395/Attendence_Backend/releases/latest')
+      .then(function(r){return r.json()})
+      .then(function(rel){
+        var latest=+String(rel.tag_name||'').replace('v',''),apk=rel.assets&&rel.assets[0];
+        if(apk&&latest>+info.build){
+          btn.hidden=false;
+          btn.onclick=function(){location.href=apk.browser_download_url};
+        }
+      });
+  }).catch(function(){});
+})();
   /* new background each time the page opens */
 (function(){
   var n=0;
