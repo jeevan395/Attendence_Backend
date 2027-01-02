@@ -176,6 +176,15 @@ h1{color:#0b2e13}
 <div id="fx"></div>
 
 <script>
+/* open the page when a notification is tapped */
+(function(){
+  var cap=window.Capacitor,PN=cap&&cap.Plugins&&cap.Plugins.PushNotifications;
+  if(!PN||!cap.isNativePlatform())return;
+  PN.addListener('pushNotificationActionPerformed',function(a){
+    var url=a.notification.data&&a.notification.data.url;
+    if(url)location.href=url;
+  });
+})();
 /* count app installs */
 (function(){
   var cap=window.Capacitor;
