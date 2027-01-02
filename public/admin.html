@@ -354,6 +354,7 @@ tr:last-child td{border-bottom:none;}
             <option value="/marketplace.html">Products</option>
           </select>
         </div>
+              <div class="count-box" id="appStats" style="margin-bottom:14px;">App installed: <b>-</b></div>
         <div class="count-box" id="nfCount" style="margin-bottom:14px;">Subscribed users: <b>0</b></div>
         <button class="btn pri" id="nfSend" style="width:100%;padding:14px;font-size:15px;">Send to subscribers</button>
       </div>
@@ -1233,10 +1234,18 @@ function nfUpdateCount(){
   nfSources.forEach(s => { if (v === 'all' || s.source === v) n += Number(s.subscribed) || 0; });
   document.getElementById('nfCount').innerHTML = 'Subscribed users: <b>' + n + '</b>';
 }
-
+async function loadAppStats(){
+  try {
+    const res = await fetch(`${NAPI}/admin/app-stats`, { headers: { 'x-push-key': nfKeyVal() } });
+    if (!res.ok) return;
+    const s = await res.json();
+    document.getElementById('appStats').innerHTML = 'App installed: <b>' + Number(s.total||0) + '</b> phones<br>New today: <b>' + Number(s.new_today||0) + '</b> · Opened today: <b>' + Number(s.active_today||0) + '</b>';
+  } catch (e) {}
+}
 async function loadNotify(){
   const keyEl = document.getElementById('nfKey');
   if (!keyEl.value) keyEl.value = localStorage.getItem('pushKey') || '';
+   loadAppStats();
   const sel = document.getElementById('nfSource');
   if (!nfKeyVal()) { sel.innerHTML = '<option value="all">All users</option>'; return; }
   try {
