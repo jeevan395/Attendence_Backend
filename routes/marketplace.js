@@ -293,7 +293,35 @@ router.post("/push/app-token", requireLogin, async (req, res) => {
     res.status(500).json({ error: "Could not save" });
   }
 });
+/* app install count */
+pool.query(`CREATE TABLE IF NOT EXISTS app_installs (
+  id VARCHAR(64) PRIMARY KEY,
+  first_seen DATE NOT NULL,
+  last_seen DATE NOT NULL
+)`).catch(err => console.error("app_installs table error:", err));
+const TODAY = "DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE))";
 
+router.post("/app/ping", async (req, res) => {
+  try {
+    const id = String(req.body.id || "");
+    if (!/^[a-z0-9]{10,64}$/.test(id)) return res.status(400).json({ error: "Bad id" });
+    await pool.query(`INSERT INTO app_installs (id, first_seen, last_seen) VALUES (?, ${TODAY}, ${TODAY}) ON DUPLICATE KEY UPDATE last_seen = ${TODAY}`, [id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("app ping error:", err);
+    res.status(500).json({ error: "Could not save" });
+  }
+});
+
+router.get("/admin/app-stats", requirePushKey, async (req, res) => {
+  try {
+    const [[s]] = await pool.query(`SELECT COUNT(*) AS total, SUM(first_seen = ${TODAY}) AS new_today, SUM(last_seen = ${TODAY}) AS active_today FROM app_installs`);
+    res.json(s);
+  } catch (err) {
+    console.error("app stats error:", err);
+    res.status(500).json({ error: "Could not load" });
+  }
+});
 router.get("/admin/push/sources", requirePushKey, async (req, res) => {
   try {
     const [rows] = await pool.query(
