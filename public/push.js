@@ -83,7 +83,54 @@
     }).catch(function () {});
   }
 
+  var cap = window.Capacitor;
+  var isApp = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+  var PN = isApp && cap.Plugins && cap.Plugins.PushNotifications;
+
+  function appSend(token, remove) {
+    return fetch("/api/marketplace/push/app-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok() },
+      body: JSON.stringify({ token: token, remove: remove })
+    }).then(function (r) { if (!r.ok) throw new Error(); });
+  }
+
+  if (PN) {
+    PN.addListener("registration", function (t) {
+      appSend(t.value).then(function () {
+        localStorage.setItem("lm_fcm", t.value);
+        btn.classList.add("on");
+      }).catch(function () { toast("Could not turn on. Try again."); });
+    });
+    PN.addListener("registrationError", function () { toast("Could not turn on. Try again."); });
+    PN.addListener("pushNotificationActionPerformed", function (a) {
+      var url = a.notification.data && a.notification.data.url;
+      if (url) location.href = url;
+    });
+  }
+
+  function appOn() {
+    PN.requestPermissions().then(function (p) {
+      if (p.receive === "granted") PN.register();
+      else toast("Notifications were not allowed");
+    });
+  }
+
+  function appOff() {
+    appSend(localStorage.getItem("lm_fcm"), true).then(function () {
+      localStorage.removeItem("lm_fcm");
+      btn.classList.remove("on");
+      toast("Notifications turned off");
+    }).catch(function () { toast("Try again."); });
+  }
+
   btn.addEventListener("click", function () {
+    if (PN) {
+      if (btn.classList.contains("on")) appOff();
+      else if (window.requireLogin) window.requireLogin(appOn);
+      else appOn();
+      return;
+    }
     if (!supported()) {
       toast("On iPhone: tap Share, then Add to Home Screen, then open the app from there.");
       return;
@@ -92,6 +139,8 @@
     if (window.requireLogin) window.requireLogin(subscribe);
     else subscribe();
   });
+
+  if (PN && tok() && localStorage.getItem("lm_fcm")) PN.register();
 
   if (supported() && Notification.permission === "granted") {
     getReg().then(function (reg) {
