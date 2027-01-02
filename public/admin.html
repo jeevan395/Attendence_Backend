@@ -486,11 +486,10 @@ tr:last-child td{border-bottom:none;}
   }
   function renderAsks(){
     document.querySelectorAll('#tList .tc-ask').forEach(e => e.remove());
-    if (document.getElementById('tDate').value !== todayIST()) return;
     let list = getAsks();
     const same = a => { const l = linkBox(a.to); return l && l.value.trim() === a.url; };
     if (list.some(same)) { list = list.filter(a => !same(a)); setAsks(list); }
-    list.forEach(a => {
+    list.filter(a => a.date === document.getElementById('tDate').value).forEach(a => {
       const host = document.getElementById('msg_' + a.from);
       const inp = document.querySelector('#tList .t-input[data-id="' + a.to + '"]');
       if (!host || !inp) return;
@@ -544,13 +543,13 @@ tr:last-child td{border-bottom:none;}
           const td = d.titleDate, vd = /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : '';
       const show = s => s ? s.split('-').reverse().join('-') : 'no date';
       const dates = ' (title: ' + show(td) + ', video: ' + show(vd) + ')';
-      if (document.getElementById('tDate').value !== d.today) return notes.push('⚠️ ' + name + ': page date is not today');
-      if (td !== d.today && vd !== d.today) return notes.push('⚠️ ' + name + ': date is not today' + dates);
+const pd = document.getElementById('tDate').value;
+if (td !== pd && vd !== pd) return notes.push('⚠️ ' + name + ': date does not match ' + show(pd) + dates);
       if (!(hi(x.top) > 0)) return notes.push('⚠️ ' + name + ': top price not said');
       if (done[n]) return notes.push('⚠️ ' + name + ': found twice, check it');
       done[n] = 1;
             if (td && vd && td !== vd) notes.push('⚠️ ' + name + ': dates differ' + dates + '. Check the price.');
-      if (String(n) !== id) return asks.push({ from: Number(id), to: n, url, top: tidy(x.top), low: tidy(x.low), mid: tidy(x.medium) });
+      if (String(n) !== id) return asks.push({ from: Number(id),return asks.push({ date: pd, from: Number(id), to: n, url, top: tidy(x.top), low: tidy(x.low), mid: tidy(x.medium) });
       inp.value = tidy(x.top); low.value = tidy(x.low);
       document.getElementById('mid_' + n).value = tidy(x.medium);
     });
