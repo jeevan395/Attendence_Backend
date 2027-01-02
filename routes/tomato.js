@@ -582,7 +582,6 @@ for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) {
   }
   if (r.ok) break;
 }
-d = await r.json(); if (r.ok) break; }
     if (!r.ok) return res.status(502).json({ error: (d.error && d.error.message) || "Gemini error" });
        const info = await fetch("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=" + m[1]).then(x => x.json()).catch(() => ({}));
     res.json({ today: todayIST(), titleDate: titleDate(info.title), markets: JSON.parse(d.candidates[0].content.parts.map(p => p.text || "").join("")) });
