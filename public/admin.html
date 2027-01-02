@@ -326,6 +326,13 @@ tr:last-child td{border-bottom:none;}
         <!-- NOTIFICATIONS -->
     <section class="view" id="v-notify">
       <div class="msg" id="nfMsg"></div>
+         <div class="panel" style="margin-bottom:14px;">
+        <h3>Tomato market update</h3>
+        <p class="hint">New markets are already ticked. Tick or untick as you like.</p>
+        <div id="tnList" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;"></div>
+        <button class="btn pri" id="tnSend" style="width:100%;padding:14px;margin-bottom:10px;">Send ticked markets</button>
+        <button class="btn pri" id="tnAll" style="width:100%;padding:14px;">Send "All updated"</button>
+      </div>
       <div class="panel">
         <h3>Send notification</h3>
         <p class="hint">Only users who allowed notifications will get it.</p>
@@ -1242,10 +1249,40 @@ async function loadAppStats(){
     document.getElementById('appStats').innerHTML = 'App installed: <b>' + Number(s.total||0) + '</b> phones<br>New today: <b>' + Number(s.new_today||0) + '</b> · Opened today: <b>' + Number(s.active_today||0) + '</b>';
   } catch (e) {}
 }
+async function loadTomatoNotify(){
+  const box = document.getElementById('tnList');
+  if (!nfKeyVal()) { box.innerHTML = 'Enter the secret key below'; return; }
+  try {
+    const res = await fetch(`${NAPI}/admin/push/tomato`, { headers: { 'x-push-key': nfKeyVal() } });
+    const data = await res.json();
+    if (!res.ok) { box.innerHTML = escA(data.error || 'Could not load'); return; }
+    box.innerHTML = data.markets.map(m => `<label><input type="checkbox" value="${Number(m.id)}" ${m.isNew ? 'checked' : ''}> ${m.settlement ? '🔶 <b>Settlement rate</b>' : escA(m.name)}</label>`).join('') || 'No prices saved today';
+  } catch (e) { box.innerHTML = 'Server error'; }
+}
+async function sendTomatoNotify(all){
+  const ids = [...document.querySelectorAll('#tnList input:checked')].map(c => Number(c.value));
+  if (!nfKeyVal()) { showMsg('nfMsg', 'Enter the secret key', 'error'); return; }
+  if (!all && !ids.length) { showMsg('nfMsg', 'No new markets ticked', 'error'); return; }
+  if (!confirm(all ? 'Send "All updated"?' : `Send ${ids.length} ticked?`)) return;
+  try {
+    const res = await fetch(`${NAPI}/admin/push/tomato`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-push-key': nfKeyVal() },
+      body: JSON.stringify({ all, ids, source: document.getElementById('nfSource').value })
+    });
+    const data = await res.json();
+    if (!res.ok) { showMsg('nfMsg', data.error || 'Could not send', 'error'); return; }
+    showMsg('nfMsg', `✓ Sent to ${data.sent} of ${data.total}`, 'success');
+    loadTomatoNotify();
+  } catch (e) { showMsg('nfMsg', 'Server error', 'error'); }
+}
+document.getElementById('tnSend').onclick = () => sendTomatoNotify(false);
+document.getElementById('tnAll').onclick = () => sendTomatoNotify(true);
 async function loadNotify(){
   const keyEl = document.getElementById('nfKey');
   if (!keyEl.value) keyEl.value = localStorage.getItem('pushKey') || '';
    loadAppStats();
+    loadTomatoNotify();
   const sel = document.getElementById('nfSource');
   if (!nfKeyVal()) { sel.innerHTML = '<option value="all">All users</option>'; return; }
   try {
