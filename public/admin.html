@@ -549,7 +549,7 @@ if (td !== pd && vd !== pd) return notes.push('⚠️ ' + name + ': date does no
       if (done[n]) return notes.push('⚠️ ' + name + ': found twice, check it');
       done[n] = 1;
             if (td && vd && td !== vd) notes.push('⚠️ ' + name + ': dates differ' + dates + '. Check the price.');
-      if (String(n) !== id) return asks.push({ from: Number(id),return asks.push({ date: pd, from: Number(id), to: n, url, top: tidy(x.top), low: tidy(x.low), mid: tidy(x.medium) });
+      if (String(n) !== id) return asks.push({ date: pd, from: Number(id), to: n, url, top: tidy(x.top), low: tidy(x.low), mid: tidy(x.medium) });
       inp.value = tidy(x.top); low.value = tidy(x.low);
       document.getElementById('mid_' + n).value = tidy(x.medium);
     });
