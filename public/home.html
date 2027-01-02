@@ -195,6 +195,41 @@ h1{color:#0b2e13}
     fetch('/api/marketplace/app/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).catch(function(){});
   }catch(e){}
 })();
+/* download with % inside the app, then install */
+function updateApp(btn,url){
+  var P=window.Capacitor.Plugins,FS=P.Filesystem,FO=P.FileOpener;
+  if(!FS||!FO){location.href=url;return}
+  btn.disabled=true;
+  var box=document.createElement('div');
+  box.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px';
+  box.innerHTML='<div style="background:#fff;color:#17181a;border-radius:18px;padding:22px;width:100%;max-width:320px;text-align:center">'+
+    '<b>Updating LocalMart</b><div style="height:10px;background:#e7e5e0;border-radius:6px;margin:16px 0 8px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#2e9e1f"></i></div>'+
+    '<div class="t">0%</div><button class="go" hidden style="margin-top:14px;width:100%;padding:12px;border:0;border-radius:12px;background:#2e9e1f;color:#fff;font-weight:700">Install</button>'+
+    '<button class="x" hidden style="margin-top:8px;border:0;background:none;color:#4b5563;padding:8px">Close</button></div>';
+  document.body.appendChild(box);
+  var bar=box.querySelector('i'),txt=box.querySelector('.t'),go=box.querySelector('.go'),x=box.querySelector('.x'),listener;
+  function done(){if(listener)listener.remove();x.hidden=false}
+  x.onclick=function(){box.remove();btn.disabled=false};
+  Promise.resolve(FS.addListener('progress',function(p){
+    var mb=(p.bytes/1048576).toFixed(1)+' MB';
+    if(p.contentLength>0){
+      var n=Math.min(100,Math.round(p.bytes*100/p.contentLength));
+      bar.style.width=n+'%';
+      txt.textContent=n+'% \u00b7 '+mb+' of '+(p.contentLength/1048576).toFixed(1)+' MB';
+    }else txt.textContent=mb+' downloaded';
+  })).then(function(h){
+    listener=h;
+    return FS.downloadFile({url:url,path:'LocalMart.apk',directory:'CACHE',progress:true});
+  }).then(function(r){
+    bar.style.width='100%';
+    txt.textContent='100% downloaded';
+    function install(){
+      FO.open({filePath:r.path,contentType:'application/vnd.android.package-archive'})
+        .catch(function(){txt.textContent='Could not open. Tap Install again.'});
+    }
+    go.hidden=false;go.onclick=install;done();install();
+  }).catch(function(){txt.textContent='Download failed. Check internet and try again.';done()});
+}
 /* update button (only inside the app) */
 (function(){
   var cap=window.Capacitor,App=cap&&cap.Plugins&&cap.Plugins.App;
@@ -207,7 +242,7 @@ h1{color:#0b2e13}
         var latest=+String(rel.tag_name||'').replace('v',''),apk=rel.assets&&rel.assets[0];
         if(apk&&latest>+info.build){
           btn.hidden=false;
-          btn.onclick=function(){location.href=apk.browser_download_url};
+          btn.onclick=function(){updateApp(btn,apk.browser_download_url)};
         }
       });
   }).catch(function(){});
